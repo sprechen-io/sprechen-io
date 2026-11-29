@@ -6,7 +6,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree
 
 
 def source_path(filename, roots):
@@ -31,7 +31,7 @@ def prepare(raw, staging):
     paths_by_name = defaultdict(set)
     documents = []
     for report in reports:
-        document = ET.parse(report)
+        document = ElementTree.parse(report)
         roots = [Path(node.text) for node in document.findall("./sources/source") if node.text]
         classes = [(node, source_path(node.attrib["filename"], roots)) for node in document.iter("class")]
         documents.append((report, document, classes))
@@ -69,7 +69,7 @@ def restore(staging, report):
     with (staging / "paths.json").open(encoding="utf-8") as mapping:
         original_by_alias = json.load(mapping)
 
-    document = ET.parse(report)
+    document = ElementTree.parse(report)
     for node in document.iter("class"):
         filename = node.attrib["filename"]
         if Path(filename).is_relative_to(alias_root):
