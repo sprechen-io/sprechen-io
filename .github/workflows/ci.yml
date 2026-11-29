@@ -103,13 +103,18 @@ jobs:
 
       - name: Merge coverage reports
         run: |
-          dotnet tool install --global dotnet-reportgenerator-globaltool
+          set -euo pipefail
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.1
+          python3 scripts/test_coverage_paths.py
+          staged=$(mktemp -d "$RUNNER_TEMP/coverage-inputs.XXXXXX")
+          python3 scripts/coverage_paths.py prepare "$RUNNER_TEMP/test-results" "$staged"
           reportgenerator \
-            "-reports:$RUNNER_TEMP/test-results/*/coverage.cobertura.xml" \
+            "-reports:$staged/*/coverage.cobertura.xml" \
             "-targetdir:$RUNNER_TEMP/coverage" \
             "-reporttypes:Cobertura;MarkdownSummaryGithub" \
             "-filefilters:-**/obj/**" \
             "-assemblyfilters:-*.TestDoubles"
+          python3 scripts/coverage_paths.py restore "$staged" "$RUNNER_TEMP/coverage/Cobertura.xml"
           cat "$RUNNER_TEMP/coverage/SummaryGithub.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
