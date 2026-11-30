@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Sprechen.Forms.TypeScriptCodegen;
 
@@ -104,7 +105,7 @@ internal static class TelemetryCheckpointSchemaLiteralValidator
     {
         try
         {
-            _ = new System.Text.RegularExpressions.Regex(value);
+            _ = new Regex(value, RegexOptions.None, TimeSpan.FromSeconds(1));
         }
         catch (ArgumentException exception)
         {
