@@ -1,6 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.InputAcceptedCueTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -14,14 +12,7 @@ public sealed class WakeSetupInputAcceptedCueTests
         var speechClient = new ScriptedSpeechInputClient();
         await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
         speechClient.Script.EnqueueTranscript("ja");
-        var worker = new SpeechRecognitionWorker(speechClient);
-        var interactor = new WakeWordSetupSpeechInteractor(
-            speechClient,
-            worker,
-            new RecordingTextToSpeechPlayer(),
-            new NoOpEarconPlayer(),
-            indicator.Object,
-            NullLogger<WakeWordSetupSpeechInteractor>.Instance);
+        var interactor = CreateWakeSetupInteractor(speechClient, indicator.Object);
 
         var result = await interactor.PromptSpeechToTextAsync("Bitte sprechen", "de", CancellationToken.None);
 
@@ -35,14 +26,7 @@ public sealed class WakeSetupInputAcceptedCueTests
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
         await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        var worker = new SpeechRecognitionWorker(speechClient);
-        var interactor = new WakeWordSetupSpeechInteractor(
-            speechClient,
-            worker,
-            new RecordingTextToSpeechPlayer(),
-            new NoOpEarconPlayer(),
-            indicator.Object,
-            NullLogger<WakeWordSetupSpeechInteractor>.Instance);
+        var interactor = CreateWakeSetupInteractor(speechClient, indicator.Object);
 
         var result = await interactor.PromptSpeechToTextAsync("Bitte sprechen", "de", CancellationToken.None);
 

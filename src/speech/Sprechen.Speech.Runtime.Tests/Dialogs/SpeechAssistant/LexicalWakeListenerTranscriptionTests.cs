@@ -15,10 +15,7 @@ public sealed class LexicalWakeListenerTranscriptionTests
         speechClient.Queue.EnqueueTranscript(string.Empty);
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var (context, _) = CreateContext(speechClient);
-        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
-
-        await RunLexicalAsync(CreateLoop(), context, outcomeSink, BuildOkayParameters());
+        var dispatchedEvents = await RunOkayAsync(speechClient, CreateLoop());
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay", detected.Transcript);
@@ -36,10 +33,7 @@ public sealed class LexicalWakeListenerTranscriptionTests
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var (context, _) = CreateContext(speechClient);
-        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
-
-        await RunLexicalAsync(CreateLoop(), context, outcomeSink, BuildOkayParameters());
+        var dispatchedEvents = await RunOkayAsync(speechClient, CreateLoop());
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay", detected.Transcript);
@@ -78,13 +72,7 @@ public sealed class LexicalWakeListenerTranscriptionTests
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var (context, _) = CreateContext(speechClient);
-        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
-        using var pacerCancellation = new CancellationTokenSource();
-        var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: int.MaxValue, pacerCancellation);
-        var loop = CreateLoop(captureRetryPacer: pacer);
-
-        await RunLexicalAsync(loop, context, outcomeSink, BuildOkayParameters());
+        var (dispatchedEvents, pacer) = await RunWithRetryPacerAsync(speechClient);
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay", detected.Transcript);
@@ -107,13 +95,7 @@ public sealed class LexicalWakeListenerTranscriptionTests
 
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var (context, _) = CreateContext(speechClient);
-        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
-        using var pacerCancellation = new CancellationTokenSource();
-        var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: int.MaxValue, pacerCancellation);
-        var loop = CreateLoop(captureFailureBackoff: new ExponentialBackoffPolicy(), captureRetryPacer: pacer);
-
-        await RunLexicalAsync(loop, context, outcomeSink, BuildOkayParameters());
+        var (dispatchedEvents, pacer) = await RunWithRetryPacerAsync(speechClient, new ExponentialBackoffPolicy());
 
         Assert.Equal(
             new[]
@@ -141,13 +123,7 @@ public sealed class LexicalWakeListenerTranscriptionTests
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var (context, _) = CreateContext(speechClient);
-        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
-        using var pacerCancellation = new CancellationTokenSource();
-        var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: int.MaxValue, pacerCancellation);
-        var loop = CreateLoop(captureFailureBackoff: new ExponentialBackoffPolicy(), captureRetryPacer: pacer);
-
-        await RunLexicalAsync(loop, context, outcomeSink, BuildOkayParameters());
+        var (_, pacer) = await RunWithRetryPacerAsync(speechClient, new ExponentialBackoffPolicy());
 
         Assert.Equal(
             new[]
@@ -157,6 +133,27 @@ public sealed class LexicalWakeListenerTranscriptionTests
                 TimeSpan.FromMilliseconds(200),
             },
             pacer.RequestedDelays);
+    }
+
+    private static async Task<List<SpeechAssistantEvent>> RunOkayAsync(
+        QueuedSpeechInputClient speechClient,
+        LexicalWakeListenerCoordinator loop)
+    {
+        var (context, _) = CreateContext(speechClient);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
+        await RunLexicalAsync(loop, context, outcomeSink, BuildOkayParameters());
+        return dispatchedEvents;
+    }
+
+    private static async Task<(List<SpeechAssistantEvent> Events, RecordingWakeCaptureRetryPacer Pacer)> RunWithRetryPacerAsync(
+        QueuedSpeechInputClient speechClient,
+        IBackoffPolicy? captureFailureBackoff = null)
+    {
+        using var pacerCancellation = new CancellationTokenSource();
+        var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: int.MaxValue, pacerCancellation);
+        var loop = CreateLoop(captureFailureBackoff: captureFailureBackoff, captureRetryPacer: pacer);
+        var events = await RunOkayAsync(speechClient, loop);
+        return (events, pacer);
     }
 
     private static async Task<QueuedSpeechInputClient> QueueRecordingsAsync(params byte[][] pcmSamples)

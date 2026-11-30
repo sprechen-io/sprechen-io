@@ -78,6 +78,15 @@ internal sealed class RecordedWakeDispatch
         });
     }
 
+    internal static Mock<IEventDispatcher<SpeechAssistantEvent>> RecordEvents(List<SpeechAssistantEvent> events)
+        => WakeWordEffectScenario.RecordDispatch((@event, _) =>
+        {
+            lock (events)
+            {
+                events.Add(@event);
+            }
+        });
+
     internal SpeechAssistantEvent? Event { get; private set; }
     internal DispatchMode? Mode { get; private set; }
 

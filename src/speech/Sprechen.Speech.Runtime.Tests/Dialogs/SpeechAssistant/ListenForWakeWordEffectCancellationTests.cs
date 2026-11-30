@@ -43,13 +43,7 @@ public sealed class ListenForWakeWordEffectCancellationTests
             .CreateContext(speechAssistantTrace: trace, earconPlayer: earconPlayer);
 
         var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var dispatcher = RecordDispatch((@event, _) =>
-        {
-            lock (dispatchedEvents)
-            {
-                dispatchedEvents.Add(@event);
-            }
-        });
+        var dispatcher = RecordedWakeDispatch.RecordEvents(dispatchedEvents);
 
         using var cts = new CancellationTokenSource();
         var effect = new ListenForWakeWordEffect("de");

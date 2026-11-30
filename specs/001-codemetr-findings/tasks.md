@@ -1517,6 +1517,26 @@ affected tests pass and the existing Behavior skip remains. The local
 changed parser scope covers 96.9% of changed lines and 91.4% of
 changed branches.
 
+### Eighty-fourth follow-up batch
+
+The comparison base is `9744f3777b71ee35c658852692e7122b7f288499`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-MULTISELECT-SCENARIO-SEQUENCE-ARRANGEMENTS` | Reuse input sequences and discovery steps while preserving all options, order, confidence and outcome checks. |
+| T012 | `DUP-SPEECH-WAKE-ONSET-AND-MISS-TEST-ARRANGEMENTS` | Use the existing wake recorder for event collection and share wake cue, input and stitching fixtures. Retain the original timing, dispatch, prompt, telemetry and cleanup assertions. |
+| T012 | `DUP-EVALUATION-TELEMETRY-COMMAND-AND-RECOGNITION-TEST-FIXTURES` | Share telemetry session and payload arrangement while preserving the original event sequence, data and privacy checks. |
+| T012 | `DUP-SPEECH-PLAYBACK-MODE-AND-FIRST-PCM-TEST-ARRANGEMENTS` | Reuse playback, speech-capture and first-frame setup while keeping all original synchronization, time bounds, inputs and assertions. |
+| T012 | `TEST-WAKE-ACOUSTIC-REGISTERED-CALLER-CANCELLATION-COVERAGE` | Add a test that waits for scorer entry, cancels the caller and checks the original token and absence of fallback or detection. The isolated test hits both historical lines. Separate mutants fail when cancellation is swallowed or classified as detector failure. |
+
+Duplicated lines fall from 17,866 of 221,209
+(8.077%) to 17,431 of 221,111
+(7.883%). Clone groups fall from 1,375 to 1,335.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 96 previous affected declarations and 7,091
+original discoveries remain plus one acoustic cancellation case. All 2,178
+Speech Runtime and 4,942 Dialogs tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1528,17 +1548,6 @@ changed branches.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
-- T012 tracks `TEST-WAKE-ACOUSTIC-REGISTERED-CALLER-CANCELLATION-COVERAGE`
-  in the eighty-fourth follow-up batch under Alexander Bleissem.
-  [PR #110](https://github.com/sprechen-io/sprechen-io/pull/110) hit lines 95
-  and 97 in `WakeAcousticDetectionPath` once. The same source shows zero
-  hits in the exact reports for PRs #102 through #109 and in the first
-  [PR #111](https://github.com/sprechen-io/sprechen-io/pull/111) run.
-  A directed Runtime test waits for the acoustic scorer to start, cancels
-  the caller token, and verifies the rethrown exception token and absence of
-  fallback, detection and failure events. Verify both lines in the isolated
-  and exact hosted reports and show that the test detects swallowed cancellation.
-
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms
