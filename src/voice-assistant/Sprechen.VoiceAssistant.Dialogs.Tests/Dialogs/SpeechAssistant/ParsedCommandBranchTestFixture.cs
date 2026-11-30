@@ -29,10 +29,16 @@ internal static class ParsedCommandBranchTestFixture
     internal static void SetupNextCommand(
         Mock<IFormVoiceCommandGlobalCommandRouter> router,
         VoiceCommandDialogResult? result)
+        => SetupCommand(router, GlobalCommandIds.Next, result);
+
+    internal static void SetupCommand(
+        Mock<IFormVoiceCommandGlobalCommandRouter> router,
+        string commandId,
+        VoiceCommandDialogResult? result)
     {
         router
             .Setup(r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Next),
+                CommandId.From(commandId),
                 It.IsAny<FormVoiceCommandGlobalCommandContext>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(result);
@@ -49,22 +55,33 @@ internal static class ParsedCommandBranchTestFixture
 
     internal static FormVoiceCommandTranscriptInterpretation CreateNextInterpretation(
         bool isLiteralMode,
-        bool shouldExecuteParsedCommand)
-        => CreateTextFieldInterpretation(
-            "weiter",
+        bool shouldExecuteParsedCommand,
+        string transcript = "weiter")
+        => CreateClearCommandInterpretation(
+            GlobalCommandIds.Next, transcript, shouldExecuteParsedCommand, isLiteralMode);
+
+    internal static FormVoiceCommandTranscriptInterpretation CreateClearCommandInterpretation(
+        string commandId,
+        string transcript,
+        bool shouldExecuteParsedCommand,
+        bool isLiteralMode = false,
+        bool isTextField = true)
+        => CreateInterpretation(
+            transcript,
             hasExplicitCommandPrefix: false,
             new FormVoiceCommandParsedCommand(
                 HasParsedCommand: true,
-                ParsedCommandId: GlobalCommandIds.Next,
+                ParsedCommandId: commandId,
                 ParsedCommandArgument: null,
                 CommandSignalClass: CommandSignalClass.Clear),
+            isTextField,
             isLiteralMode,
             shouldExecuteParsedCommand);
 
     internal static FormVoiceCommandTranscriptInterpretation CreateNoCommandInterpretation(
         string transcript,
         bool hasExplicitCommandPrefix)
-        => CreateTextFieldInterpretation(
+        => CreateInterpretation(
             transcript,
             hasExplicitCommandPrefix,
             new FormVoiceCommandParsedCommand(
@@ -72,13 +89,15 @@ internal static class ParsedCommandBranchTestFixture
                 ParsedCommandId: string.Empty,
                 ParsedCommandArgument: null,
                 CommandSignalClass: CommandSignalClass.NoCommand),
+            isTextField: true,
             isLiteralMode: false,
             shouldExecuteParsedCommand: false);
 
-    private static FormVoiceCommandTranscriptInterpretation CreateTextFieldInterpretation(
+    private static FormVoiceCommandTranscriptInterpretation CreateInterpretation(
         string transcript,
         bool hasExplicitCommandPrefix,
         FormVoiceCommandParsedCommand parsedCommand,
+        bool isTextField,
         bool isLiteralMode,
         bool shouldExecuteParsedCommand)
         => new(
@@ -88,7 +107,7 @@ internal static class ParsedCommandBranchTestFixture
                 HasExplicitCommandPrefix: hasExplicitCommandPrefix),
             parsedCommand,
             new FormVoiceCommandInterpretationMode(
-                IsTextField: true,
+                IsTextField: isTextField,
                 IsLiteralMode: isLiteralMode,
                 IsDigitsMode: false,
                 ShouldExecuteParsedCommand: shouldExecuteParsedCommand,

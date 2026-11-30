@@ -43,16 +43,12 @@ public sealed class DeepgramTextToSpeechAdapterTests
 
         // Nach Flushed wird die Verbindung mit SendClose geschlossen und der Client freigegeben.
         wsClient.Setup(c => c.SendClose(It.IsAny<bool>(), It.IsAny<CancellationTokenSource>())).Returns(Task.CompletedTask);
-        wsClient.As<IDisposable>().Setup(c => c.Dispose());
-
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => wsClient.Object);
-
-        var adapter = CreateAdapter(new DeepgramOptions
+        var (adapter, factory) = CreateAdapterWithDisposableClient(wsClient, new DeepgramOptions
         {
             ApiKey = "k",
             Endpoint = "https://api.eu.deepgram.com/",
             TtsModels = new Dictionary<string, string> { ["de"] = "aura-2-aurelia-de" }
-        }, factory);
+        });
 
         var chunks = new List<byte[]>();
         await foreach (var audioChunk in adapter.SynthesizeAsync("Hello", AudioMimeType.Pcm, "de", CancellationToken.None))

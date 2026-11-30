@@ -19,15 +19,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
     {
         var (result, telemetry, router, confirmationPrompts, stateTracker, helpPromptService) = await RunAmbiguousCommandTurnAsync(
             "befehl hilfe",
-            router =>
-            {
-                router
-                    .Setup(r => r.TryHandleAsync(
-                        CommandId.From(GlobalCommandIds.Help),
-                        It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                        It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((VoiceCommandDialogResult?)null);
-            });
+            router => SetupCommand(router, GlobalCommandIds.Help, result: null));
 
         Assert.True(result.HasFinalResult);
         Assert.True(result.FinalResult!.ShouldContinue);
@@ -74,15 +66,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
         var (result, telemetry, router, _, _, _) = await RunAmbiguousCommandTurnAsync(
             "befehl abbrechen",
-            router =>
-            {
-                router
-                    .Setup(r => r.TryHandleAsync(
-                        CommandId.From(GlobalCommandIds.Cancel),
-                        It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                        It.IsAny<CancellationToken>()))
-                    .ReturnsAsync(expectedDialogResult);
-            });
+            router => SetupCommand(router, GlobalCommandIds.Cancel, expectedDialogResult));
 
         Assert.True(result.HasFinalResult);
         Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);

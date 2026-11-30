@@ -53,11 +53,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
     public async Task ApplyAsync_WhenNonSpellingCaptureIsRejected_UsesUnchangedGatePathWithoutEscalationCue(InputMode mode)
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speechService.ForwardConfirmationCaptureToValueCapture();
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var speechService = CreateLooseSpeechWithConfirmationAndFeedback();
 
         var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Loose);
         var apply = new FormVoiceCommandFieldApplyScenario(
@@ -151,11 +147,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
     {
         // Die vier Fälle prüfen die Ablehnung bei maskiertem Freitext sowie Code-, Ganzzahl- und Wahrheitswertfeldern.
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speechService.ForwardConfirmationCaptureToValueCapture();
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var speechService = CreateLooseSpeechWithConfirmationAndFeedback();
 
         var apply = new FormVoiceCommandFieldApplyScenario("session-strict", telemetry.Object, speechService.Object);
 
@@ -173,6 +165,16 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
         interpreter.VerifyNoOtherCalls();
         apply.Router.VerifyNoOtherCalls();
         apply.SubmissionService.VerifyNoOtherCalls();
+    }
+
+    private static Mock<IFormVoiceCommandSpeechService> CreateLooseSpeechWithConfirmationAndFeedback()
+    {
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
+        speechService.ForwardConfirmationCaptureToValueCapture();
+        speechService
+            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        return speechService;
     }
 
     private static void ExpectFailedRecognition(

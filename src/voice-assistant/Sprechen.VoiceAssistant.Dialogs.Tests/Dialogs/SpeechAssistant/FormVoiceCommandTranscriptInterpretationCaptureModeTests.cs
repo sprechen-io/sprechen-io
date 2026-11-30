@@ -10,16 +10,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [InlineData("abbrechen", GlobalCommandIds.Cancel)]
     public void Interpret_WhenDigitsModeAndBareCommandWord_StaysContent(string transcript, string expectedCommandId)
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Digits, codeStyle: false);
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Digits,
-            transcript: transcript);
+        var interpretation = InterpretTextField(transcript, InputMode.Digits);
 
         // Die beiden Befehlswörter bleiben im Ziffernmodus ohne Aktivierungsform für die weitere Eingabeinterpretation erhalten.
         Assert.True(interpretation.IsDigitsMode);
@@ -33,16 +24,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [InlineData("okay abbrechen", GlobalCommandIds.Cancel)]
     public void Interpret_WhenDigitsModeAndOkayAnchoredCommand_Executes(string transcript, string expectedCommandId)
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Digits, codeStyle: false);
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Digits,
-            transcript: transcript);
+        var interpretation = InterpretTextField(transcript, InputMode.Digits);
 
         Assert.True(interpretation.IsDigitsMode);
         Assert.True(interpretation.HasParsedCommand);
@@ -53,16 +35,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [Fact]
     public void Interpret_WhenLiteralModeAndBareCommandWord_StaysContent()
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Literal, codeStyle: false);
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Literal,
-            transcript: "weiter");
+        var interpretation = InterpretTextField("weiter", InputMode.Literal);
 
         Assert.True(interpretation.IsLiteralMode);
         Assert.True(interpretation.HasParsedCommand);
@@ -75,16 +48,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [InlineData("okay abbrechen", GlobalCommandIds.Cancel)]
     public void Interpret_WhenLiteralModeAndOkayAnchoredCommand_Executes(string transcript, string expectedCommandId)
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Literal, codeStyle: false);
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Literal,
-            transcript: transcript);
+        var interpretation = InterpretTextField(transcript, InputMode.Literal);
 
         Assert.True(interpretation.IsLiteralMode);
         Assert.True(interpretation.HasParsedCommand);
@@ -97,16 +61,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [InlineData("okay literal aus")]
     public void Interpret_WhenLiteralModeAndModeExit_ExecutesWithoutAnchor(string transcript)
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Literal, codeStyle: false);
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Literal,
-            transcript: transcript);
+        var interpretation = InterpretTextField(transcript, InputMode.Literal);
 
         // Der Befehl zum Beenden des wörtlichen Modus bleibt auch ohne Aktivierungsform ausführbar.
         Assert.True(interpretation.IsLiteralMode);
@@ -118,16 +73,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [Fact]
     public void Interpret_WhenLiteralModeAndBareSpellingWord_StaysVerbatimContent()
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Literal, codeStyle: false);
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Literal,
-            transcript: "buchstabieren");
+        var interpretation = InterpretTextField("buchstabieren", InputMode.Literal);
 
         // Im wörtlichen Modus wird „buchstabieren“ ohne Aktivierungsform nicht als Moduswechsel freigegeben.
         Assert.True(interpretation.IsLiteralMode);

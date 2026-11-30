@@ -5,6 +5,7 @@ using Moq;
 using Moq.Language.Flow;
 using Sprechen.Service.Deepgram.Services;
 using Sprechen.Service.Deepgram.Tests.TestDoubles;
+using static Sprechen.Service.Deepgram.Tests.Services.DeepgramSpeechToTextTestSetup;
 using DeepgramListenRestClient = global::Deepgram.Clients.Interfaces.v1.IListenRESTClient;
 using DeepgramListenWebSocketClient = global::Deepgram.Clients.Interfaces.v2.IListenWebSocketClient;
 using Prerecorded = global::Deepgram.Models.Listen.v1.REST;
@@ -46,6 +47,35 @@ internal static class DeepgramSpeechToTextTestSetup
 
     public static byte[] PcmForDurationMs(int durationMs)
         => new byte[16_000 * 2 * durationMs / 1_000];
+
+    public static DeepgramOptions CreateSchemaOptions(
+        bool enableCommandKeyterms,
+        bool enableWakeWordKeyterms,
+        bool enableConfirmationKeyterms)
+    {
+        return new DeepgramOptions
+        {
+            ApiKey = "k",
+            Endpoint = "https://api.eu.deepgram.com/",
+            SttModel = "nova-3-general",
+            EnableCommandKeyterms = enableCommandKeyterms,
+            EnableWakeWordKeyterms = enableWakeWordKeyterms,
+            EnableConfirmationKeyterms = enableConfirmationKeyterms
+        };
+    }
+
+    public static string[] CreateExampleKeyterms()
+        => ["Einfaches Beispiel", "Komplexes Beispiel"];
+
+    public static CommandKeytermVocabulary CreateOverLimitCommandVocabulary()
+    {
+        return new CommandKeytermVocabulary(
+            new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal)
+            {
+                ["de"] = Enumerable.Range(0, DeepgramKeytermRequestPolicy.MaximumCount + 1)
+                    .Select(index => $"command-{index}")
+            });
+    }
 }
 
 internal sealed class PrerecordedTranscriptionTestSetup
@@ -61,6 +91,23 @@ internal sealed class PrerecordedTranscriptionTestSetup
     public byte[]? RequestPayload { get; private set; }
     public Prerecorded.PreRecordedSchema? RequestSchema { get; private set; }
     public Dictionary<string, string>? RequestAddons { get; private set; }
+
+    public Task<SpeechTranscript> TranscribePcmAsync(
+        int durationMs,
+        string? languageCode,
+        RecognitionProfile recognitionProfile = RecognitionProfile.Conversational,
+        SpeechKeyterms? keyterms = null,
+        string? clientCorrelationId = null)
+    {
+        return Adapter.TranscribeStreamingAsync(
+            SingleChunk(PcmForDurationMs(durationMs)),
+            AudioMimeType.Pcm,
+            CancellationToken.None,
+            languageCode,
+            recognitionProfile,
+            keyterms,
+            clientCorrelationId);
+    }
 
     public void RespondWithTranscript(string transcript, double confidence, string? requestId = null)
     {
@@ -128,6 +175,30 @@ internal sealed class LiveTranscriptionTestSetup
     public DelegatingDeepgramListenWebSocketClientFactory Factory { get; }
     public DeepgramSpeechToTextAdapter Adapter { get; }
 
+    public static LiveTranscriptionTestSetup CreateForTranscription(bool requireMipOptOut = false)
+    {
+        var setup = new LiveTranscriptionTestSetup();
+        setup.AllowTranscription(requireMipOptOut);
+        return setup;
+    }
+
+    public void ExpectInterimOnSend(string transcript, double confidence)
+    {
+        Client.Setup(c => c.Send(It.IsAny<byte[]>(), It.IsAny<int>()))
+            .Callback(() => EmitResult(transcript, isFinal: false, confidence: confidence));
+    }
+
+    public void ExpectFinalResultOnFinalize(string transcript, double confidence)
+    {
+        Client.Setup(c => c.SendFinalize())
+            .Callback(() =>
+            {
+                EmitResult(transcript, isFinal: true, confidence: confidence);
+                Close();
+            })
+            .Returns(Task.CompletedTask);
+    }
+
     public void AllowConnection(bool requireMipOptOut = false)
     {
         Client.Setup(c => c.Connect(
@@ -139,7 +210,7 @@ internal sealed class LiveTranscriptionTestSetup
             .ReturnsAsync(true);
     }
 
-    public void AllowTranscription(bool requireMipOptOut = false)
+    private void AllowTranscription(bool requireMipOptOut)
     {
         Client.Setup(c => c.Subscribe(It.IsAny<EventHandler<ResultResponse>>()))
             .Callback<EventHandler<ResultResponse>>(handler => _onResult = handler)

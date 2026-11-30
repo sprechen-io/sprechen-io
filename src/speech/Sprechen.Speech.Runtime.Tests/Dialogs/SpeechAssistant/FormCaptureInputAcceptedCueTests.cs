@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Moq.Language.Flow;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSpeechServiceFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.InputAcceptedCueTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -12,20 +14,7 @@ public sealed class FormCaptureInputAcceptedCueTests
     public async Task FormCaptureBargeIn_WhenSpeechCaptured_PlaysInputAcceptedCueOnce()
     {
         var indicator = CreateRecordingIndicatorSpy();
-        var recordingService = new Mock<IFormVoiceCommandRecordingService>();
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.PromptInterruption,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Utterance());
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.PromptInterruption,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Utterance());
+        var recordingService = CreateBargeInRecorder(setup => setup.ReturnsAsync(Utterance()));
         var runner = CreateFormRunner(indicator.Object, recordingService.Object);
 
         await runner.CaptureAsync(CreateRequest(allowBargeIn: true), CancellationToken.None);
@@ -37,20 +26,7 @@ public sealed class FormCaptureInputAcceptedCueTests
     public async Task FormCaptureBargeIn_WhenNoSpeech_DoesNotPlayInputAcceptedCue()
     {
         var indicator = CreateRecordingIndicatorSpy();
-        var recordingService = new Mock<IFormVoiceCommandRecordingService>();
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.PromptInterruption,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new NoSpeechDetectedException());
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.PromptInterruption,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new NoSpeechDetectedException());
+        var recordingService = CreateBargeInRecorder(setup => setup.ThrowsAsync(new NoSpeechDetectedException()));
         var runner = CreateFormRunner(indicator.Object, recordingService.Object);
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(
@@ -63,16 +39,8 @@ public sealed class FormCaptureInputAcceptedCueTests
     public async Task FormCaptureAfterPrompt_WhenSpeechCaptured_PlaysInputAcceptedCueOnce()
     {
         var indicator = CreateRecordingIndicatorSpy();
-        var recordingService = new Mock<IFormVoiceCommandRecordingService>();
-        recordingService
-            .Setup(r => r.SnapshotLiveCaptureCursor())
-            .Returns((SampleCursor?)null);
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
+        var recordingService = CreateAfterPromptRecorder();
+        SetupListeningRecording(recordingService)
             .ReturnsAsync(Utterance());
         var runner = CreateFormRunner(indicator.Object, recordingService.Object);
 
@@ -89,12 +57,7 @@ public sealed class FormCaptureInputAcceptedCueTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var recordingService = new Mock<IFormVoiceCommandRecordingService>();
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
+        SetupListeningRecording(recordingService)
             .ReturnsAsync(Utterance());
         var runner = CreateFormRunner(indicator.Object, recordingService.Object);
 
@@ -115,12 +78,7 @@ public sealed class FormCaptureInputAcceptedCueTests
             .Callback(() => sequence.Add("listening"))
             .Returns(new ValueTask<IAsyncDisposable>(Mock.Of<IAsyncDisposable>()));
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
+        SetupListeningRecording(recordingService)
             .Callback(() => sequence.Add("record"))
             .ReturnsAsync(Utterance());
         var runner = CreateFormRunner(
@@ -143,16 +101,8 @@ public sealed class FormCaptureInputAcceptedCueTests
     public async Task FormCaptureAfterPrompt_WhenNoSpeech_DoesNotPlayInputAcceptedCue()
     {
         var indicator = CreateRecordingIndicatorSpy();
-        var recordingService = new Mock<IFormVoiceCommandRecordingService>();
-        recordingService
-            .Setup(r => r.SnapshotLiveCaptureCursor())
-            .Returns((SampleCursor?)null);
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
+        var recordingService = CreateAfterPromptRecorder();
+        SetupListeningRecording(recordingService)
             .ThrowsAsync(new NoSpeechDetectedException());
         var runner = CreateFormRunner(indicator.Object, recordingService.Object);
 
@@ -180,12 +130,7 @@ public sealed class FormCaptureInputAcceptedCueTests
             .Returns(ValueTask.CompletedTask);
 
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
+        SetupListeningRecording(recordingService)
             .Callback((SpeechCaptureMode _, VoiceDialogSettings _, SampleCursor? startCursor, CancellationToken _) =>
             {
                 sequence.Add("record");
@@ -199,6 +144,31 @@ public sealed class FormCaptureInputAcceptedCueTests
 
         Assert.Equal(["cue", "record"], sequence);
         Assert.Null(capturedStartCursor);
+    }
+
+    private static Mock<IFormVoiceCommandRecordingService> CreateBargeInRecorder(
+        Action<ISetup<IFormVoiceCommandRecordingService, Task<CapturedSpeechAudio>>> configureRecording)
+    {
+        var recordingService = new Mock<IFormVoiceCommandRecordingService>();
+        configureRecording(recordingService.Setup(r => r.RecordUntilSpeechAsync(
+            SpeechCaptureMode.PromptInterruption,
+            It.IsAny<VoiceDialogSettings>(),
+            It.IsAny<CancellationToken>())));
+        configureRecording(recordingService.Setup(r => r.RecordUntilSpeechAsync(
+            SpeechCaptureMode.PromptInterruption,
+            It.IsAny<VoiceDialogSettings>(),
+            It.IsAny<SampleCursor?>(),
+            It.IsAny<CancellationToken>())));
+        return recordingService;
+    }
+
+    private static Mock<IFormVoiceCommandRecordingService> CreateAfterPromptRecorder()
+    {
+        var recordingService = new Mock<IFormVoiceCommandRecordingService>();
+        recordingService
+            .Setup(r => r.SnapshotLiveCaptureCursor())
+            .Returns((SampleCursor?)null);
+        return recordingService;
     }
 
     private static FormVoiceCommandPromptCaptureRunner CreateFormRunner(

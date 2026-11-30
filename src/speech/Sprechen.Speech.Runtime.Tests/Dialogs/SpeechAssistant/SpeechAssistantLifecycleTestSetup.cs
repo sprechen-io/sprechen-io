@@ -1,7 +1,8 @@
-using Sprechen.Speech.State;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Speech.State;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -29,7 +30,8 @@ internal static class SpeechAssistantLifecycleTestSetup
 
     internal static SpeechAssistantContext CreateContext(
         ISpeechCaptureClient speechCaptureClient,
-        ISpeechInteractionSignals? speechInteractionSignals = null)
+        ISpeechInteractionSignals? speechInteractionSignals = null,
+        ILogger<ISpeechAssistantService>? logger = null)
     {
         return SpeechAssistantContextTestFactory.Create(
             speechInteractionSignals ?? SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
@@ -43,6 +45,6 @@ internal static class SpeechAssistantLifecycleTestSetup
                 new NoOpFormsCatalogDialog(),
                 new NoOpFormSelectionDialog(),
                 Mock.Of<IVoiceCommandDialog>()),
-            new(NullLogger<SpeechAssistantService>.Instance));
+            new(logger ?? NullLogger<SpeechAssistantService>.Instance));
     }
 }

@@ -1,12 +1,12 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryExpectations;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.ShortFormDialogTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -16,17 +16,8 @@ public sealed class FormVoiceCommandDialogCancellationTests
     [Fact]
     public async Task ExecuteAsync_WhenCancelledDuringFirstField_DoesNotConfirmValue_AndEmitsCancelledTelemetry()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateFormsCatalog());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateShortFormContract());
         var evaluationSession = new EvaluationSession("cancel-session", EvaluationChannel.Voice, "short-form", "form-1");
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.StartSessionAsync("short-form", "short-form", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(evaluationSession);
+        var telemetry = CreateVoiceSessionTelemetry(evaluationSession, "short-form", "short-form");
         telemetry
             .Setup(t => t.EndSessionAsync(evaluationSession, It.IsAny<EvaluationOutcome>(), It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateAcceptance(evaluationSession));
@@ -49,15 +40,7 @@ public sealed class FormVoiceCommandDialogCancellationTests
                 GlobalCommandIds.Cancel));
 
         // Im Textfeld benötigt Abbrechen den ausdrücklich gesetzten Befehlsanker.
-        await EnqueueUtterancesAsync(speechClient, "befehl abbrechen", "ja");
-
-        var dialog = CreateDialog(
-            messageBus.Signals,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
+        var (dialog, _, tts, _, _) = await ArrangeShortFormDialogAsync(telemetry.Object, "befehl abbrechen", "ja");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "short-form", formId: null);
 

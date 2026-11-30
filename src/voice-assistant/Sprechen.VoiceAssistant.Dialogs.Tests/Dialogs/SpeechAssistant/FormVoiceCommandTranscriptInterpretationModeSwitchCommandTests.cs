@@ -15,13 +15,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationModeSwitchCommandTes
         string transcript,
         string expectedCommandId)
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: transcript);
+        var interpretation = InterpretTextField(transcript);
 
         // Alleinstehende Modusbefehle werden außerhalb des wörtlichen Modus auch ohne Aktivierungsform zur Ausführung freigegeben.
         Assert.True(interpretation.HasParsedCommand);
@@ -33,16 +27,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationModeSwitchCommandTes
     [Fact]
     public void Interpret_WhenBareSpellingWordInChoiceField_EntersSpellingWithoutAnchor()
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateCareChoiceFieldSnapshot();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: "buchstabieren");
+        var interpretation = InterpretChoiceField("buchstabieren", CreateCareChoiceFieldSnapshot());
 
         Assert.True(interpretation.HasParsedCommand);
         Assert.Equal(GlobalCommandIds.InputModeSpelling, interpretation.ParsedCommandId);
@@ -52,13 +37,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationModeSwitchCommandTes
     [Fact]
     public void Interpret_WhenAnchoredSpellingWordInValueField_StillEntersSpelling()
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: "okay buchstabieren");
+        var interpretation = InterpretTextField("okay buchstabieren");
 
         Assert.True(interpretation.HasParsedCommand);
         Assert.Equal(GlobalCommandIds.InputModeSpelling, interpretation.ParsedCommandId);
@@ -68,13 +47,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationModeSwitchCommandTes
     [Fact]
     public void Interpret_WhenModeWordIsEmbeddedInFlowingValue_StaysContent()
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: "ich moechte das jetzt buchstabieren bitte");
+        var interpretation = InterpretTextField("ich moechte das jetzt buchstabieren bitte");
 
         Assert.False(interpretation.ShouldExecuteParsedCommand);
     }

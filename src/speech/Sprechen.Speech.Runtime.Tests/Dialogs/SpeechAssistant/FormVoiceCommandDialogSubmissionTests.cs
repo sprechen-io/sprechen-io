@@ -1,13 +1,10 @@
-using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryExpectations;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.ShortFormDialogTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -17,17 +14,8 @@ public sealed class FormVoiceCommandDialogSubmissionTests
     [Fact]
     public async Task ExecuteAsync_WhenApplicationProvided_PromptsAndConfirmsEachField_AndEmitsEvaluationTelemetry()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateFormsCatalog());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateShortFormContract());
         var evaluationSession = new EvaluationSession("test-session", EvaluationChannel.Voice, "short-form", "form-1");
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.StartSessionAsync("short-form", "short-form", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(evaluationSession);
+        var telemetry = CreateVoiceSessionTelemetry(evaluationSession, "short-form", "short-form");
         ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
         ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
         telemetry
@@ -40,24 +28,17 @@ public sealed class FormVoiceCommandDialogSubmissionTests
                 It.IsAny<string>(),
                 It.IsAny<string?>()));
 
-        await EnqueueUtterancesAsync(speechClient, 9);
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("Mustermann");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("max@example.com");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("max@example.com");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus.Signals,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
+        var (dialog, speechClient, tts, _, _) = await ArrangeShortFormDialogAsync(
+            telemetry.Object,
+            "Max",
+            "übernehmen",
+            "Mustermann",
+            "übernehmen",
+            "max@example.com",
+            "übernehmen",
+            "max@example.com",
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "short-form", formId: null);
 
@@ -111,45 +92,20 @@ public sealed class FormVoiceCommandDialogSubmissionTests
     public async Task ExecuteAsync_AtClosingTurn_ReviewsAllValuesThenSubmitsOnlyOnExplicitSubmit()
     {
         // Die Abschlussprüfung bleibt nach einer Zusammenfassung erneut offen; erst das ausdrückliche Absenden beendet sie.
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateRequiredOneFieldContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
+        var (dialog, speechClient, tts, _, telemetryLogger) = await ArrangeOneFieldDialogWithLoggedTelemetryAsync(
+            CreateRequiredOneFieldContract,
+            recordingCount: 4,
+            "Max",
+            "übernehmen",
+            "zusammenfassung",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("zusammenfassung");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus.Signals,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
+        var result = await RunDialogWithTimeoutAsync(
+            dialog,
             "one-field",
             formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Closing-turn review dialog timed out. RecordCallCount={speechClient.RecordCallCount}, SpeechToTextCallCount={speechClient.SpeechToTextCallCount}, Prompts={prompts}");
-        }
-
-        var result = await executionTask;
+            tts,
+            prompts => $"Closing-turn review dialog timed out. RecordCallCount={speechClient.RecordCallCount}, SpeechToTextCallCount={speechClient.SpeechToTextCallCount}, Prompts={prompts}");
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
