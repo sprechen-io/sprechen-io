@@ -28,22 +28,42 @@ internal sealed class CharacterAccumulationAnchoredCommandFlow
     }
 
     /// <summary>
-    /// Erkennt ein Aktivierungswort ohne folgenden Befehl. Es darf beim
-    /// Buchstabieren nicht als Teil des Feldwerts übernommen werden.
+    /// Bereitet das Transkript für die Befehlsauflösung des Eingabemodus vor.
+    /// Bei einem alleinstehenden Aktivierungswort oder leerem Befehlstext
+    /// wird der Hinweis angesagt und der Aufrufer wartet auf die nächste Eingabe.
     /// </summary>
-    public static bool IsBareAnchor(CharacterAccumulationContext context, string transcript)
+    public async Task<(FormVoiceCommandTranscriptSourceResolution SourceResolution, string CommandTranscript)?> PrepareTurnAsync(
+        CharacterAccumulationContext context,
+        string transcript,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return FormGlobalCommandParser.IsBareCommandAnchor(transcript, context.Context.AcceptedCommandAnchorForms);
+
+        if (FormGlobalCommandParser.IsBareCommandAnchor(transcript, context.Context.AcceptedCommandAnchorForms))
+        {
+            await SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+
+        var sourceResolution = _sourceResolver.Resolve(context.Context, transcript);
+        var commandTranscript = sourceResolution.Source.HasExplicitCommandPrefix
+            ? sourceResolution.CommandTranscript
+            : transcript;
+        if (string.IsNullOrWhiteSpace(commandTranscript))
+        {
+            await SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+
+        return (sourceResolution, commandTranscript);
     }
 
     /// <summary>
     /// Fordert den modellierten Hinweis zur Formulierung eines Befehls mit
     /// Aktivierungswort an.
     /// </summary>
-    public Task SpeakAnchorHintAsync(CharacterAccumulationContext context, CancellationToken cancellationToken)
+    private Task SpeakAnchorHintAsync(CharacterAccumulationContext context, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
         var voiceContext = context.Context;
         return _speechService.SpeakSafeAsync(
             FormCommandAnchorHintPromptBuilder.BuildPrompt(
@@ -53,18 +73,6 @@ internal sealed class CharacterAccumulationAnchoredCommandFlow
             voiceContext.IsoCode,
             voiceContext.VoiceSettings,
             cancellationToken);
-    }
-
-    /// <summary>
-    /// Trennt Aktivierungswort und Befehlspräfix vom Transkript. Die weitere
-    /// Moduserkennung verwendet <see cref="FormVoiceCommandTranscriptSourceResolution.CommandTranscript"/>,
-    /// damit das Aktivierungswort vor einem Abschlussbefehl nicht als Inhalt
-    /// in den Feldwert gelangt.
-    /// </summary>
-    public FormVoiceCommandTranscriptSourceResolution ResolveTranscriptSource(CharacterAccumulationContext context, string transcript)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        return _sourceResolver.Resolve(context.Context, transcript);
     }
 
     /// <summary>

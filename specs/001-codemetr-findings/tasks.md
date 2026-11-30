@@ -123,18 +123,32 @@ of 236,658 (23.96%). Clone groups fall from 4,544 to 4,442. A syntax comparison
 confirmed all 41 original test declarations, signatures and attributes in the two
 moved fixtures.
 
+### Seventh follow-up batch
+
+The comparison base is `df44e484a3936d3e7071e6b5f658f5030d8a691a`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `DUP-VOICE-ANCHOR-PREP`, `DUP-VOICE-REPAIR-TELEMETRY` | The command flow owns shared anchor and prefix preparation for spelling, digits and set accumulation. Four single-field dialog tests reuse identical strict telemetry setup. All 2,161 Speech Runtime and 4,908 Dialogs tests passed. |
+| T011 | `CM-260a56676f2227aa`, `CM-7699b662d383824e`, `CM-1ce1a20b2cd98810` | Forms event logger tests group envelope, diagnostics, interaction and task/navigation data around shared valid payloads. All 342 Forms tests passed. |
+| T011 | `CM-2714ebec6bb4e937` | The internal prerecorded transcription method receives shared request options. Parameter count goes from 8 to 4. The public adapter entry point keeps its signature. All 202 Deepgram tests passed. |
+
+The count falls from 520 to 516, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 56,693 of 236,658 (23.96%) to 56,562
+of 236,579 (23.91%). There are 4,442 clone groups in both measurements. The
+syntax comparison retained 106 test declarations, parameters and attributes.
+
 ### Open batches
 
-- T010 has 441 original findings open. Inspect the shared command handling spans
-  in spelling, digits and set accumulation and the repeated single-field repair
-  test setup in `FormVoiceCommandDialogTests`. Preserve modality rules, secret
-  readback, cancellation and strict telemetry assertions. Run the Dialogs and
-  Speech Runtime suites against the exact candidate. The public capture methods
-  (`CM-be04740fe2f35c9b`, `CM-524523e3f5e24db7`) and scoped constructor
-  (`CM-0a18eab558408414`, `CM-4b92535c9391f6ab`) need separate contract and
-  dependency ownership review.
-- T011 has 79 original findings open. The next slice is the Forms telemetry
-  assertion fixture (`CM-260a56676f2227aa`, `CM-7699b662d383824e`,
-  `CM-1ce1a20b2cd98810`). Keep event identity, logging and rejection tests in
-  separate focused scenarios with shared valid event setup and run the Forms
-  suite. The separate Deepgram `TranscribeAsync` finding stays in the inventory.
+- T010 has 441 original findings open. Next, review scoped ownership of the voice
+  capture constructor (`CM-0a18eab558408414`, `CM-4b92535c9391f6ab`) and preserve
+  its existing scoped registration and public call contracts. Run Speech Runtime
+  and Dialogs tests. The two eight-parameter public interface methods
+  (`CM-be04740fe2f35c9b`, `CM-524523e3f5e24db7`) still need contract review. Inspect
+  the remaining shared-variable and repair fixture clone for matching telemetry
+  expectations before adding any shared setup.
+- T011 has 75 original findings open. The next production slice is
+  `TextToSpeechAudioStreamWriter.WriteAsync` (`CM-9f5e4a00405d9043`). Preserve
+  first-chunk behavior and cancellation while grouping stream metadata. Run the
+  Service gRPC suite. Keep existing public adapter contract findings in the
+  inventory until an agreed compatible resolution is verified.
