@@ -50,15 +50,32 @@ after the package and playback changes. The batch resolves 9 findings and improv
 The count falls from 575 to 566. Duplicated lines fall from 58,696 of 237,741
 (24.69%) to 58,530 of 237,729 (24.62%). Clone groups fall from 4,655 to 4,627.
 
+### Second follow-up batch
+
+Measured against `d67f8ba2cf3c1df57ab4aa607111b6f185e20723`, the final first-batch
+revision with the Cobertura fixture assertions and schema default clause. The
+revision had 58,530 duplicated lines out of 237,733 eligible lines.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-0cbd81eadadfbd1c`, `CM-fda50d44e9bbf37c`, `CM-3e885d5f1c507b00`, `CM-edb8d303241a086a`, `CM-3d80887a55a7df0b` | Field application fixtures now group confirmation, confidence, parse recovery and spelling escalation. |
+| T010 | `CM-3c6aff13e99354cc`, `CM-0693c6bcc3b93fd5`, `CM-a71c42acb80eca05`, `CM-edb91fc08dd6a880`, `CM-b0cae047a3332f15` | Session runner fixtures group terminal acceptance, delivery and restore scenarios. Across both changes, all 44 original test declarations and their theory rows were retained, and all 4,908 Dialogs tests passed locally. |
+| T011 | `CM-8b9d6392d129dc61`, `CM-cd6b4fb9f5bab780` | The telemetry result has separate six-argument acceptance and single-argument rejection constructors. All 342 Forms tests and 24 JSONL Store tests passed. |
+| T011 | `CM-1159465181ffa9ae`, `CM-0a2000f275fe6c1e` | MDA policy validation passes an issue target with the variable path and issue details. Parameter counts drop from 11 to 5 and from 10 to 4. All 634 MDA Contracts tests passed. |
+
+The count falls from 566 to 552, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall to 57,949 out of 237,395 (24.41%).
+Clone groups fall from 4,627 to 4,594.
+
 ### Open batches
 
-- T010 has 470 original findings open. Continue with the field-application and
-  session-runner fixtures in `Sprechen.VoiceAssistant.Dialogs.Tests`. Retain all
-  scenario assertions and run the Dialogs suite before accepting the batch. Then
-  take the next fixture or runtime owner from the speech and voice-assistant rows.
-- T011 has 96 original findings open. Continue with the two constructor findings
-  in `EvaluationTelemetryEnvelopeBuildResult` and the two parameter findings in
-  `EffectiveSensitiveDataPolicyPreflightMapper`. Verify the Forms and telemetry
-  suites for the envelope and MDA validation suites for the policy mapper. The
-  remaining Forms logger findings stay with T011, including its maintainability
-  score (0 to 4) and length (735 to 728).
+- T010 has 460 original findings open. The next slice is the continuous segment
+  source fixture, covering `CM-c22255b7c3f162b0`, `CM-12a76910f039c8a8`,
+  `CM-8b6134fdcc71d1b8` and `CM-7faeb2f31caf133b`. Retain the existing PCM stream
+  and lifecycle assertions and run the full Speech Runtime suite before accepting
+  the slice. More speech and voice-assistant items are listed in the inventory.
+- T011 has 92 original findings open. The next slice is the form-surface owner
+  fixture, covering `CM-282b26b66c805a49`, `CM-de4cce6899d9b0f6` and
+  `CM-674c2fe3da2278fe`. Retain each projection scenario and run the Contracts
+  suite. The Forms logger maintainability, length and public method findings
+  remain with T011, along with the other subsystem rows in the inventory.
