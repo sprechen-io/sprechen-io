@@ -1,5 +1,4 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -26,10 +25,7 @@ internal static class SpellingAccumulationScenario
         string isoCode = "de",
         IDialogDecisionSink? decisionSink = null)
     {
-        var renderer = new Mock<IPhoneticSpellOutRenderer>(MockBehavior.Loose);
-        renderer
-            .Setup(r => r.Render(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns<string, string>((value, _) => $"PHON[{value}]");
+        var renderer = SpellingWorkflowTestFactory.CreateValueRenderer();
 
         var evaluationTelemetry = new Mock<IEvaluationFormTelemetry>(MockBehavior.Loose).Object;
         var service = SpellingWorkflowServiceTestFactory.Create(
@@ -63,23 +59,11 @@ internal static class SpellingAccumulationScenario
 
     private static FormVoiceCommandFieldTurnContext CreateFieldTurnContext(string isoCode, bool spellOutAllowed)
     {
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy
-            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
-            .ReturnsAsync(spellOutAllowed);
-
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
+        var privacy = SpellingWorkflowTestFactory.CreateSpellOutPrivacy(spellOutAllowed);
+        var session = AccumulationListeningTurnTestSetup.CreateSession();
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
-        var tracker = new FormVoiceCommandStateTracker(telemetry, session);
-        tracker.BeginFieldPrompt("main");
-        tracker.BeginListening();
-
-        var autoHelp = new FormVoiceCommandAutoHelpTracker(
-            new VoiceDialogSettings(),
-            new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-            new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            "de");
+        var tracker = AccumulationListeningTurnTestSetup.CreateListeningStateTracker(telemetry, session);
+        var autoHelp = AccumulationListeningTurnTestSetup.CreateAutoHelpTracker();
 
         return new FormVoiceCommandFieldTurnContext(
             SpellingWorkflowTestFactory.CreateContext(isoCode),

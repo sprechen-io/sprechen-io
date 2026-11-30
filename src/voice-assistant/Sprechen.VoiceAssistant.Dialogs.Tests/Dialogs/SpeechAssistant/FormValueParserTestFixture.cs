@@ -13,6 +13,9 @@ internal static class FormValueParserTestFixture
     internal static ImmutableArray<FormChoiceOption> CreateAppleAndPearOptions()
         => [new("a", "Apfel"), new("b", "Birne")];
 
+    internal static ImmutableArray<FormChoiceOption> CreateApplePearAndCherryOptions()
+        => CreateAppleAndPearOptions().Add(new("c", "Kirsche"));
+
     internal static bool TryParseSelection(
         string requestedIsoCode,
         string valueTypeKind,

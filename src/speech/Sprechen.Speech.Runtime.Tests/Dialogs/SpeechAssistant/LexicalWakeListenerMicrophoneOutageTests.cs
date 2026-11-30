@@ -1,8 +1,3 @@
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestContext;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestCoordinator;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestOutcomes;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestParameters;
-
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 [Collection(nameof(LexicalWakeListenerCoordinatorTests))]
@@ -19,18 +14,12 @@ public sealed class LexicalWakeListenerMicrophoneOutageTests
             CaptureNextSegmentFailure = new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.PermissionDenied),
         };
 
-        var context = CreateContinuousCaptureContext(speechClient, wakeSegmentSource);
-        var guidance = CreateMicrophoneGuidance(unavailableThreshold: 2);
+        var run = new LexicalWakeMicrophoneTestRun(speechClient, wakeSegmentSource, unavailableThreshold: 2);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: 3, cts);
         var recordingTts = new RecordingTextToSpeechPlayer();
-        var loop = CreateLoop(captureRetryPacer: pacer, microphoneAvailabilityGate: CreateMicGate());
 
-        await loop.RunAsync(
-            CreateWakeRuntimeContext(context, guidance, recordingTts),
-            CreateRecordingOutcomeSink([]),
-            BuildParameters(new WakeWordInventory(["Okay"], [])),
-            cts.Token);
+        await run.RunAsync(recordingTts, pacer, cts.Token);
 
         var call = Assert.Single(recordingTts.Calls);
         Assert.Equal("Zugriff blockiert.", call.Text);
@@ -53,24 +42,17 @@ public sealed class LexicalWakeListenerMicrophoneOutageTests
                 new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.DeviceNotFound)),
         };
 
-        var context = CreateContinuousCaptureContext(speechClient, wakeSegmentSource);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
+        var run = new LexicalWakeMicrophoneTestRun(speechClient, wakeSegmentSource, unavailableThreshold: 1);
         var recordingTts = new RecordingTextToSpeechPlayer();
-        var guidance = CreateMicrophoneGuidance(unavailableThreshold: 1);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: 2, cts);
-        var loop = CreateLoop(captureRetryPacer: pacer, microphoneAvailabilityGate: CreateMicGate());
 
-        await loop.RunAsync(
-            CreateWakeRuntimeContext(context, guidance, recordingTts),
-            CreateRecordingOutcomeSink(dispatchedEvents),
-            BuildParameters(new WakeWordInventory(["Okay"], [])),
-            cts.Token);
+        await run.RunAsync(recordingTts, pacer, cts.Token);
 
         var call = Assert.Single(recordingTts.Calls);
         Assert.Equal("Kein Mikrofon gefunden.", call.Text);
         Assert.Equal(2, pacer.RequestedDelays.Count);
-        Assert.Empty(dispatchedEvents);
+        Assert.Empty(run.DispatchedEvents);
         Assert.Empty(speechClient.RecordModes);
         Assert.Equal(2, wakeSegmentSource.BeginListeningCallCount);
         Assert.Equal(0, wakeSegmentSource.CaptureNextSegmentCallCount);
@@ -93,25 +75,12 @@ public sealed class LexicalWakeListenerMicrophoneOutageTests
             CaptureNextSegmentFailure = new MicrophoneAcquisitionException(failureCode),
         };
 
-        var inventory = new WakeWordInventory(["Okay"], []);
-        var context = CreateContinuousCaptureContext(speechClient, wakeSegmentSource);
-
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
-
+        var run = new LexicalWakeMicrophoneTestRun(speechClient, wakeSegmentSource, unavailableThreshold: 1);
         var recordingTts = new RecordingTextToSpeechPlayer();
-        var guidance = CreateMicrophoneGuidance(unavailableThreshold: 1);
-        var micGate = CreateMicGate();
-
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: 2, cts);
-        var loop = CreateLoop(captureRetryPacer: pacer, microphoneAvailabilityGate: micGate);
 
-        await loop.RunAsync(
-            CreateWakeRuntimeContext(context, guidance, recordingTts),
-            outcomeSink,
-            BuildParameters(inventory),
-            cts.Token);
+        await run.RunAsync(recordingTts, pacer, cts.Token);
 
         var call = Assert.Single(recordingTts.Calls);
         Assert.Equal(expectedSpokenText, call.Text);
@@ -128,23 +97,12 @@ public sealed class LexicalWakeListenerMicrophoneOutageTests
             CaptureNextSegmentFailure = new InvalidOperationException("transient glitch, no code"),
         };
 
-        var inventory = new WakeWordInventory(["Okay"], []);
-        var context = CreateContinuousCaptureContext(speechClient, wakeSegmentSource);
-
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var run = new LexicalWakeMicrophoneTestRun(speechClient, wakeSegmentSource, unavailableThreshold: 1);
         var recordingTts = new RecordingTextToSpeechPlayer();
-        var guidance = CreateMicrophoneGuidance(unavailableThreshold: 1);
-
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: 3, cts);
-        var loop = CreateLoop(captureRetryPacer: pacer, microphoneAvailabilityGate: CreateMicGate());
 
-        await loop.RunAsync(
-            CreateWakeRuntimeContext(context, guidance, recordingTts),
-            outcomeSink,
-            BuildParameters(inventory),
-            cts.Token);
+        await run.RunAsync(recordingTts, pacer, cts.Token);
 
         var announcement = Assert.Single(recordingTts.Calls);
         Assert.Equal("Mikrofon technisch nicht verfuegbar.", announcement.Text);

@@ -1,28 +1,18 @@
-using System.Buffers.Binary;
 using Microsoft.Extensions.Time.Testing;
-using Microsoft.Extensions.Options;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Capture;
 
 public sealed class ActiveSegmentCoordinatorLivenessTests
 {
-    private const int SampleRateHz = InMemorySpeechSampleRing.SampleRateHz;
-    private const int BytesPerSample = InMemorySpeechSampleRing.BytesPerSample;
-
     [Fact]
     public async Task CaptureNextSegmentAsync_WhenNoChunkEverArrives_FailsWithStallAfterLivenessWindow()
     {
-        using var coordinator = CreateCoordinator(TimeSpan.FromMilliseconds(200), out _);
-        coordinator.ResetToLiveEdge();
+        using var setup = new ActiveSegmentCoordinatorTestSetup(TimeSpan.FromMilliseconds(200));
+        setup.Coordinator.ResetToLiveEdge();
 
         // Ohne äußere Zeitgrenze muss ausbleibendes Audio über die eigene Überwachung zum Fehler führen.
-        var capture = coordinator.CaptureNextSegmentAsync(
-            SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 20,
-            SpeechCaptureStartContext.CleanListening,
-            SpeechCaptureModeBehavior.For(SpeechCaptureMode.ActivationListening),
-            CancellationToken.None);
+        var capture = setup.StartCapture();
         await Assert.ThrowsAsync<SpeechCaptureStreamStalledException>(
             () => capture.WaitAsync(TimeSpan.FromSeconds(5)));
     }
@@ -30,23 +20,13 @@ public sealed class ActiveSegmentCoordinatorLivenessTests
     [Fact]
     public async Task CaptureNextSegmentAsync_WhenChunksStopMidUtterance_FailsWithStallAfterLivenessWindow()
     {
-        using var coordinator = CreateCoordinator(TimeSpan.FromMilliseconds(200), out var ring);
-        coordinator.ResetToLiveEdge();
+        using var setup = new ActiveSegmentCoordinatorTestSetup(TimeSpan.FromMilliseconds(200));
+        setup.Coordinator.ResetToLiveEdge();
 
-        var capture = coordinator.CaptureNextSegmentAsync(
-            SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 20,
-            SpeechCaptureStartContext.CleanListening,
-            SpeechCaptureModeBehavior.For(SpeechCaptureMode.ActivationListening),
-            CancellationToken.None);
+        var capture = setup.StartCapture();
 
         // Nach Sprachbeginn kommen keine weiteren Blöcke und kein Endsignal; dies simuliert einen Stillstand während der Äußerung.
-        for (var i = 0; i < 8; i++)
-        {
-            var chunk = CreatePcmChunk(20, sampleValue: 1000);
-            ring.WriteSamples(chunk);
-            await coordinator.ProcessChunkAsync(chunk, CancellationToken.None);
-        }
+        await setup.ProcessChunksAsync(count: 8, sampleValue: 1000);
 
         await Assert.ThrowsAsync<SpeechCaptureStreamStalledException>(
             () => capture.WaitAsync(TimeSpan.FromSeconds(5)));
@@ -56,35 +36,17 @@ public sealed class ActiveSegmentCoordinatorLivenessTests
     public async Task ProcessChunkAsync_WhenSpeechOnsetTraceNeverReturns_StillCompletesHealthyCapture()
     {
         var debugConsole = new MessageBlockingBrowserDebugConsole("speech onset confirmed");
-        using var coordinator = CreateCoordinator(
-            TimeSpan.FromSeconds(1),
-            out var ring,
-            debugConsole);
-        coordinator.ResetToLiveEdge();
+        using var setup = new ActiveSegmentCoordinatorTestSetup(TimeSpan.FromSeconds(1), debugConsole);
+        setup.Coordinator.ResetToLiveEdge();
 
-        var capture = coordinator.CaptureNextSegmentAsync(
-            SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 20,
-            SpeechCaptureStartContext.CleanListening,
-            SpeechCaptureModeBehavior.For(SpeechCaptureMode.ActivationListening),
-            CancellationToken.None);
+        var capture = setup.StartCapture();
         await debugConsole.CaptureArmed.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
-        for (var i = 0; i < 20; i++)
-        {
-            var chunk = CreatePcmChunk(20, sampleValue: 1000);
-            ring.WriteSamples(chunk);
-            await coordinator.ProcessChunkAsync(chunk, CancellationToken.None);
-        }
+        await setup.ProcessChunksAsync(count: 20, sampleValue: 1000);
 
         await debugConsole.BlockingWriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
-        for (var i = 0; i < 80; i++)
-        {
-            var silence = CreatePcmChunk(20, sampleValue: 0);
-            ring.WriteSamples(silence);
-            await coordinator.ProcessChunkAsync(silence, CancellationToken.None);
-        }
+        await setup.ProcessChunksAsync(count: 80, sampleValue: 0);
 
         try
         {
@@ -167,37 +129,4 @@ public sealed class ActiveSegmentCoordinatorLivenessTests
 
     private static TaskCompletionSource<CapturedSpeechAudio> NewCapture() =>
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-    private static ActiveSegmentCoordinator CreateCoordinator(
-        TimeSpan livenessTimeout,
-        out InMemorySpeechSampleRing ring,
-        IBrowserDebugConsole? browserDebugConsole = null)
-    {
-        var optionsFactory = new SpeechCaptureSegmenterOptionsFactory(
-            Options.Create(new SpeechCaptureClientOptions()),
-            Options.Create(new PcmSpeechCaptureSegmenterOptions
-            {
-                SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
-                TailSilence = TimeSpan.FromMilliseconds(20),
-                MaxInitialSilence = TimeSpan.FromSeconds(30),
-            }));
-        var factory = new SpeechCaptureSegmenterFactory(optionsFactory);
-        ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        return new ActiveSegmentCoordinator(
-            factory,
-            ring,
-            browserDebugConsole ?? new NoOpBrowserDebugConsole(),
-            Options.Create(new SpeechCaptureClientOptions { ChunkArrivalLivenessTimeout = livenessTimeout }));
-    }
-
-    private static byte[] CreatePcmChunk(int durationMs, short sampleValue)
-    {
-        var bytes = new byte[durationMs * SampleRateHz * BytesPerSample / 1000];
-        for (var i = 0; i < bytes.Length; i += BytesPerSample)
-        {
-            BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(i, BytesPerSample), sampleValue);
-        }
-
-        return bytes;
-    }
 }

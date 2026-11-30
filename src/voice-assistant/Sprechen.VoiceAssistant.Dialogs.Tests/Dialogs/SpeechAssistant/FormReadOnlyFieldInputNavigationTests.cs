@@ -13,27 +13,23 @@ public sealed class FormReadOnlyFieldInputNavigationTests
     {
         // Ein Sprung zu einem Eingabefeld verschiebt den Fokus. Der Sprunghandler
         // gibt dabei keinen Text aus und meldet keinen Navigationsfehler.
-        var jump = new FormReadOnlyFieldJumpFixture();
         IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Stadt");
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: "Stadt");
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
         Assert.Equal("cityField", (await interpreter.GetFocusedFieldAsync()).FieldId);
         Assert.Empty(jump.Speech.Calls);
-        jump.Telemetry.Verify(
-            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
-            Times.Never);
+        jump.VerifyNoNavigationError();
     }
 
     [Fact]
     public async Task JumpToUnknownTarget_KeepsNotFoundTelemetryAndPrompt()
     {
-        var jump = new FormReadOnlyFieldJumpFixture();
         IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "gibt es nicht");
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: "gibt es nicht");
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
         jump.Telemetry.Verify(
             t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), NavigationErrorCodes.JumpTargetNotFound, It.IsAny<string>()),
@@ -50,19 +46,16 @@ public sealed class FormReadOnlyFieldInputNavigationTests
         // Der genaue Sprung zu „Vorname“ bleibt beim Eingabefeld, ohne Ausgabeaufruf,
         // Aufnahme oder Navigationsfehler. Die Reihenfolge einer gesprochenen Anleitung
         // wird in diesem Test nicht ausgeführt.
-        var jump = new FormReadOnlyFieldJumpFixture();
         IFormDialogRuntime interpreter = CreateInterpreter(CreateGuidedNamePairContract());
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Vorname");
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: "Vorname");
 
         Assert.Equal("nameField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
         Assert.Equal("nameField", (await interpreter.GetFocusedFieldAsync()).FieldId);
         Assert.Empty(jump.Speech.Calls);
-        jump.Telemetry.Verify(
-            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
-            Times.Never);
+        jump.VerifyNoNavigationError();
     }
 
     // Der Sprungvertrag ergänzt das gemeinsame Beispiel um die Synonyme beider Felder.

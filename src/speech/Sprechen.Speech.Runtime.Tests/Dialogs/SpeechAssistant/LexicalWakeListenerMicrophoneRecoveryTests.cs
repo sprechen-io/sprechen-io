@@ -1,8 +1,5 @@
 using Moq;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestContext;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestCoordinator;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestOutcomes;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestParameters;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -24,22 +21,15 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
         };
         await wakeSegmentSource.EnqueueSegmentAsync(CreatePcmAudio(1, 2, 3));
 
-        var context = CreateContinuousCaptureContext(speechClient, wakeSegmentSource);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
+        var run = new LexicalWakeMicrophoneTestRun(speechClient, wakeSegmentSource, unavailableThreshold: 1);
         var recordingTts = new RecordingTextToSpeechPlayer();
-        var guidance = CreateMicrophoneGuidance(unavailableThreshold: 1);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var pacer = new RecordingWakeCaptureRetryPacer(
             cancelAfterFailures: int.MaxValue,
             cts,
             afterDelay: _ => wakeSegmentSource.BeginListeningFailure = null);
-        var loop = CreateLoop(captureRetryPacer: pacer, microphoneAvailabilityGate: CreateMicGate());
 
-        await loop.RunAsync(
-            CreateWakeRuntimeContext(context, guidance, recordingTts),
-            CreateRecordingOutcomeSink(dispatchedEvents),
-            BuildParameters(new WakeWordInventory(["Okay"], [])),
-            cts.Token);
+        await run.RunAsync(recordingTts, pacer, cts.Token);
 
         Assert.Equal(
             ["Mikrofon technisch nicht verfuegbar.", "Mikrofon wieder verfuegbar."],
@@ -47,7 +37,7 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
         Assert.Single(pacer.RequestedDelays);
         Assert.Equal(2, wakeSegmentSource.BeginListeningCallCount);
         Assert.Equal(1, wakeSegmentSource.CaptureNextSegmentCallCount);
-        Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
+        Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(run.DispatchedEvents));
     }
 
     [Theory]
@@ -66,29 +56,22 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
         };
         await wakeSegmentSource.EnqueueSegmentAsync(CreatePcmAudio(1, 2, 3));
 
-        var context = CreateContinuousCaptureContext(speechClient, wakeSegmentSource);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
+        var run = new LexicalWakeMicrophoneTestRun(speechClient, wakeSegmentSource, unavailableThreshold: 1);
         var recordingTts = new RecordingTextToSpeechPlayer();
-        var guidance = CreateMicrophoneGuidance(unavailableThreshold: 1);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var pacer = new RecordingWakeCaptureRetryPacer(
             cancelAfterFailures: int.MaxValue,
             cts,
             afterDelay: _ => wakeSegmentSource.CaptureNextSegmentFailure = null);
-        var loop = CreateLoop(captureRetryPacer: pacer, microphoneAvailabilityGate: CreateMicGate());
 
-        await loop.RunAsync(
-            CreateWakeRuntimeContext(context, guidance, recordingTts),
-            CreateRecordingOutcomeSink(dispatchedEvents),
-            BuildParameters(new WakeWordInventory(["Okay"], [])),
-            cts.Token);
+        await run.RunAsync(recordingTts, pacer, cts.Token);
 
         Assert.Equal(
             ["Mikrofon technisch nicht verfuegbar.", "Mikrofon wieder verfuegbar."],
             recordingTts.Calls.Select(call => call.Text));
         Assert.Single(pacer.RequestedDelays);
         Assert.Equal(2, wakeSegmentSource.CaptureNextSegmentCallCount);
-        Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
+        Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(run.DispatchedEvents));
     }
 
     [Fact]
@@ -102,8 +85,7 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
         };
         await wakeSegmentSource.EnqueueSegmentAsync(CreatePcmAudio(1, 2, 3));
 
-        var context = CreateContinuousCaptureContext(speechClient, wakeSegmentSource);
-        var guidance = CreateMicrophoneGuidance(unavailableThreshold: 1);
+        var run = new LexicalWakeMicrophoneTestRun(speechClient, wakeSegmentSource, unavailableThreshold: 1);
         var spokenAttempts = new List<string>();
         var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
         textToSpeech
@@ -132,14 +114,8 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
                     wakeSegmentSource.CaptureNextSegmentFailure = null;
                 }
             });
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var loop = CreateLoop(captureRetryPacer: pacer, microphoneAvailabilityGate: CreateMicGate());
 
-        await loop.RunAsync(
-            CreateWakeRuntimeContext(context, guidance, textToSpeech.Object),
-            CreateRecordingOutcomeSink(dispatchedEvents),
-            BuildParameters(new WakeWordInventory(["Okay"], [])),
-            cts.Token);
+        await run.RunAsync(textToSpeech.Object, pacer, cts.Token);
 
         Assert.Equal(
             [
@@ -149,6 +125,6 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
             ],
             spokenAttempts);
         Assert.Equal(2, pacer.RequestedDelays.Count);
-        Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
+        Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(run.DispatchedEvents));
     }
 }

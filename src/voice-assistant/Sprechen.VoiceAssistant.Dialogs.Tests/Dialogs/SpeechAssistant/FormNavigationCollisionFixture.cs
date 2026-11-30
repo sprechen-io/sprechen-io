@@ -1,6 +1,4 @@
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 
@@ -13,53 +11,13 @@ internal static class FormNavigationCollisionFixture
     // Feldgruppe, „einstieg“ Titel einer Feldgruppe und Synonym eines Felds.
     public static FormJumpTargetResolver CreateResolver()
     {
-        var orderedFieldIds = ImmutableArray.Create("streetField", "mailField", "cityField");
-        var fieldsById = new Dictionary<string, FieldDefinition>(StringComparer.Ordinal)
-        {
-            ["streetField"] = Field("streetField", "street", "Kontakt"),
-            ["mailField"] = Field("mailField", "mail", "E-Mail", spokenName: "Kontakt"),
-            ["cityField"] = Field("cityField", "city", "Adresse")
-        }.ToImmutableDictionary(kvp => FieldId.From(kvp.Key), kvp => kvp.Value);
-
-        var fieldGroupsById = new Dictionary<string, FieldGroupDefinition>(StringComparer.Ordinal)
-        {
-            ["entry"] = new()
-            {
-                FieldGroupId = FieldGroupId.From("entry"),
-                Title = new LocalizedText { ["de"] = "Einstieg" },
-                Members =
-                [
-                    new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("streetField") },
-                    new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("mailField") },
-                    new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("address") }
-                ]
-            },
-            ["address"] = GermanFormTestBuilder.CreateGroup("address", "Adresse", "cityField")
-        };
-
-        var localizationResolver = new FormLocalizationResolver(
-            requestedIsoCode: "de",
-            contract: new FormContract { DefaultLanguage = "de", SupportedLanguages = ["de"] },
-            politenessLevel: PolitenessLevel.Formal,
-            variablesById: ImmutableDictionary<VariableId, VariableDefinition>.Empty,
-            fieldGroupsById: fieldGroupsById.ToImmutableDictionary(kvp => FieldGroupId.From(kvp.Key), kvp => kvp.Value));
-
-        var navigatorState = new TestNavigatorState(
-            orderedFieldIds,
-            orderedFieldIds
-                .Select((fieldId, index) => (fieldId, index))
-                .ToImmutableDictionary(pair => pair.fieldId, pair => pair.index, StringComparer.Ordinal),
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["streetField"] = "entry",
-                ["mailField"] = "entry",
-                ["cityField"] = "address"
-            }.ToImmutableDictionary(StringComparer.Ordinal),
-            new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                ["entry"] = null,
-                ["address"] = "entry"
-            }.ToImmutableDictionary(StringComparer.Ordinal));
+        var fixture = new FormJumpTargetResolverFixture(
+            entryFields:
+            [
+                Field("streetField", "street", "Kontakt"),
+                Field("mailField", "mail", "E-Mail", spokenName: "Kontakt")
+            ],
+            addressField: Field("cityField", "city", "Adresse"));
 
         var fieldNameSynonyms = new Dictionary<string, SynonymSet>(StringComparer.Ordinal)
         {
@@ -70,13 +28,7 @@ internal static class FormNavigationCollisionFixture
             }
         };
 
-        return new FormJumpTargetResolver(
-            orderedFieldIds,
-            fieldsById,
-            ImmutableArray.Create("entry", "address"),
-            fieldNameSynonyms,
-            localizationResolver,
-            navigatorState);
+        return fixture.CreateResolver(fieldNameSynonyms);
     }
 
     private static FieldDefinition Field(string fieldId, string variableId, string label, string? spokenName = null)

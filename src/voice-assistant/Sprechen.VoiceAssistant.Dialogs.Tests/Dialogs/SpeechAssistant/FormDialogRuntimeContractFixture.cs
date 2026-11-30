@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
@@ -8,6 +9,46 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormDialogRuntimeContractFixture
 {
+    internal static IFormDialogRuntime CreateUnseededRuntime(FormContract contract) =>
+        new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+
+    internal static FormContract CreateSectionedContract(
+        string applicationId,
+        string formId,
+        List<VariableDefinition> variables,
+        List<FieldDefinition> fields,
+        FieldGroupDefinition entryGroup,
+        FieldGroupDefinition section) =>
+        new()
+        {
+            SchemaVersion = "1",
+            ContractVersion = "1",
+            ApplicationId = applicationId,
+            FormId = FormId.From(formId),
+            SupportedLanguages = ["de"],
+            EntryFieldGroupId = entryGroup.FieldGroupId,
+            StrictLocalization = true,
+            Variables = variables,
+            Fields = fields,
+            FieldGroups = [entryGroup, section]
+        };
+
+    internal static FieldGroupDefinition CreateEntryGroup(
+        string groupId,
+        string title,
+        FieldId fieldId,
+        FieldGroupId sectionId) =>
+        new()
+        {
+            FieldGroupId = FieldGroupId.From(groupId),
+            Title = new LocalizedText { ["de"] = title },
+            Members =
+            [
+                new FieldGroupMember { Kind = MemberKinds.Field, FieldId = fieldId },
+                new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = sectionId }
+            ]
+        };
+
     internal static FormContract CreateVisibilityContract() =>
         CreateConditionalGroupContract(
             new("shippingDifferent", "shippingDifferentField", "Lieferadresse anders?"),

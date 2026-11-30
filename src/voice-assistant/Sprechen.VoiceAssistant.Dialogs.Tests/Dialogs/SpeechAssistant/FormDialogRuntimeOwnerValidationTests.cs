@@ -14,7 +14,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     public async Task ValidateAll_WhenRequiredMissing_ReturnsViolation()
     {
         var contract = CreateRequiredContract();
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateUnseededRuntime(contract);
 
         var violations = await interpreter.ValidateAllAsync();
 
@@ -68,7 +68,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     public async Task GetStatusSnapshot_TracksCompletionAcrossFieldsAndFieldGroups()
     {
         var contract = CreateTwoSectionRequiredContract();
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateUnseededRuntime(contract);
 
         var initial = (await interpreter.GetStatusSnapshotAsync());
 
@@ -106,7 +106,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     public async Task GetStatusSnapshot_WhenCrossGroupConstraintFails_KeepsUnrelatedFieldGroupsComplete()
     {
         var contract = CreateTwoSectionCrossGroupContract();
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateUnseededRuntime(contract);
 
         var firstApply = await interpreter.TryApplyTranscriptAsync("Max");
         Assert.True(firstApply.ValueCaptured);
@@ -207,37 +207,20 @@ public sealed class FormDialogRuntimeOwnerValidationTests
         var firstName = stringFields.Create(FieldId.From("firstNameField"), VariableId.From("firstName"), "Vorname");
         var city = stringFields.Create(FieldId.From("cityField"), VariableId.From("city"), "Stadt");
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("status"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("personal"),
-            StrictLocalization = true,
-            Variables = [firstName.Variable, city.Variable],
-            Fields = [firstName.Field, city.Field],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("personal"),
-                    Title = new LocalizedText { ["de"] = "Persönlich" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("firstNameField") },
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("contact") }
-                    ]
-                },
-                GermanFormTestBuilder.CreateGroup("contact", "Kontakt", "cityField")
-            ],
-            Constraints =
-            [
-                CreateRequiredConstraint("firstNameRequired", "firstNameField", "Vorname ist erforderlich."),
-                CreateRequiredConstraint("cityRequired", "cityField", "Stadt ist erforderlich.")
-            ]
-        };
+        var section = GermanFormTestBuilder.CreateGroup("contact", "Kontakt", "cityField");
+        var contract = CreateSectionedContract(
+            applicationId: "test",
+            formId: "status",
+            variables: [firstName.Variable, city.Variable],
+            fields: [firstName.Field, city.Field],
+            entryGroup: CreateEntryGroup("personal", "Persönlich", firstName.Field.FieldId, section.FieldGroupId),
+            section: section);
+        contract.Constraints =
+        [
+            CreateRequiredConstraint("firstNameRequired", "firstNameField", "Vorname ist erforderlich."),
+            CreateRequiredConstraint("cityRequired", "cityField", "Stadt ist erforderlich.")
+        ];
+        return contract;
     }
 
     private static FormContract CreateTwoSectionCrossGroupContract()

@@ -64,10 +64,7 @@ public sealed class FormVoiceCommandSpellingTranscriptBranchTests
 
         var speech = CharacterWorkflowTestSpeech.Create(followUpCaptures);
 
-        var renderer = new Mock<IPhoneticSpellOutRenderer>(MockBehavior.Loose);
-        renderer
-            .Setup(r => r.Render(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns<string, string>((value, _) => $"PHON[{value}]");
+        var renderer = SpellingWorkflowTestFactory.CreateValueRenderer();
 
         var service = SpellingWorkflowServiceTestFactory.Create(
             formTelemetry.Object,
@@ -77,39 +74,18 @@ public sealed class FormVoiceCommandSpellingTranscriptBranchTests
         var branch = new FormVoiceCommandSpellingTranscriptBranch(service);
 
         var turnContext = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateForCharacterAccumulation(
-            isoCode, CreateSpellOutAllowedPrivacy);
+            isoCode, () => SpellingWorkflowTestFactory.CreateSpellOutPrivacy(spellOutAllowed: true));
 
-        var interpretation = new FormVoiceCommandTranscriptInterpretation(
-            new FormVoiceCommandTranscriptSource(
-                TrimmedTranscript: initialTranscript,
-                InputTranscript: initialTranscript,
-                HasExplicitCommandPrefix: false),
-            new FormVoiceCommandParsedCommand(
-                HasParsedCommand: false,
-                ParsedCommandId: string.Empty,
-                ParsedCommandArgument: null,
-                CommandSignalClass: string.Empty),
-            new FormVoiceCommandInterpretationMode(
-                IsTextField: true,
-                IsLiteralMode: false,
-                IsDigitsMode: false,
-                ShouldExecuteParsedCommand: false,
-                ShouldExecuteParsedCommandInDigitsMode: false,
-                IsSpellingMode: true));
+        var interpretation = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateUnparsedInterpretation(
+            initialTranscript,
+            isTextField: true,
+            isDigitsMode: false,
+            isSpellingMode: true);
 
         return await branch.TryHandleAsync(
             turnContext,
             interpretation,
             sttConfidencePercent: 95,
             CancellationToken.None);
-    }
-
-    private static Mock<IFormDialogPrivacyReadbackPolicy> CreateSpellOutAllowedPrivacy()
-    {
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy
-            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
-            .ReturnsAsync(true);
-        return privacy;
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -14,7 +13,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     public async Task TryMoveFocusNext_WhenSectionHiddenByRule_SkipsHiddenFields()
     {
         var contract = CreateVisibilityContract();
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateUnseededRuntime(contract);
 
         Assert.Equal("shippingDifferentField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
@@ -30,7 +29,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     public async Task TryMoveFocusNext_WhenSectionVisibleByRule_AllowsNavigatingIntoSection()
     {
         var contract = CreateVisibilityContract();
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateUnseededRuntime(contract);
 
         var result = await interpreter.TryApplyTranscriptAsync("ja");
 
@@ -115,31 +114,13 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
         var second = stringFields.Create(FieldId.From("field2"), VariableId.From("value2"), "Zweites Feld");
         var third = stringFields.Create(FieldId.From("field3"), VariableId.From("value3"), "Drittes Feld");
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test-app",
-            FormId = FormId.From("test-form"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("root"),
-            StrictLocalization = true,
-            Variables = [first.Variable, second.Variable, third.Variable],
-            Fields = [first.Field, second.Field, third.Field],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("root"),
-                    Title = new LocalizedText { ["de"] = "Root" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("field1") },
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("section2") }
-                    ]
-                },
-                GermanFormTestBuilder.CreateGroup("section2", "Unterbereich", "field2", "field3")
-            ]
-        };
+        var section = GermanFormTestBuilder.CreateGroup("section2", "Unterbereich", "field2", "field3");
+        return CreateSectionedContract(
+            applicationId: "test-app",
+            formId: "test-form",
+            variables: [first.Variable, second.Variable, third.Variable],
+            fields: [first.Field, second.Field, third.Field],
+            entryGroup: CreateEntryGroup("root", "Root", first.Field.FieldId, section.FieldGroupId),
+            section: section);
     }
 }

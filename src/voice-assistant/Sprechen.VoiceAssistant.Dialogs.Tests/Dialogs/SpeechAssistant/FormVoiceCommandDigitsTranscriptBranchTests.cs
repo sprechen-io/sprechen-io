@@ -51,22 +51,11 @@ public sealed class FormVoiceCommandDigitsTranscriptBranchTests
 
         var turnContext = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateForCharacterAccumulation("de");
 
-        var interpretation = new FormVoiceCommandTranscriptInterpretation(
-            new FormVoiceCommandTranscriptSource(
-                TrimmedTranscript: initialTranscript,
-                InputTranscript: initialTranscript,
-                HasExplicitCommandPrefix: false),
-            new FormVoiceCommandParsedCommand(
-                HasParsedCommand: false,
-                ParsedCommandId: string.Empty,
-                ParsedCommandArgument: null,
-                CommandSignalClass: string.Empty),
-            new FormVoiceCommandInterpretationMode(
-                IsTextField: false,
-                IsLiteralMode: false,
-                IsDigitsMode: true,
-                ShouldExecuteParsedCommand: false,
-                ShouldExecuteParsedCommandInDigitsMode: false));
+        var interpretation = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateUnparsedInterpretation(
+            initialTranscript,
+            isTextField: false,
+            isDigitsMode: true,
+            isSpellingMode: false);
 
         return await branch.TryHandleAsync(
             turnContext,
