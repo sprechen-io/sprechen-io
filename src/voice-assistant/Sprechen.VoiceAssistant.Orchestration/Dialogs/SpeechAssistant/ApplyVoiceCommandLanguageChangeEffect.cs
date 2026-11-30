@@ -60,7 +60,7 @@ internal sealed class ApplyVoiceCommandLanguageChangeEffect(string targetIsoCode
         }
         catch (Exception ex)
         {
-            await SpeechAssistantPreferenceChangeFailure.ReportAsync(
+            await SpeechAssistantEffectFailure.ReportAsync(
                     context.InteractionDependencies,
                     resolvedCorrelationId,
                     SpeechAssistantTraceScope.LanguageChangeEffect,

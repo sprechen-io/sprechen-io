@@ -74,21 +74,11 @@ internal static class FormVoiceCommandDialogSingleFieldConstraintFixture
         JsonElement valueType,
         ConstraintDefinition constraint)
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = applicationId,
-            FormId = FormId.From(formId),
-            DisplayName = new LocalizedText { ["de"] = label },
-            DefaultLanguage = "de",
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables = [GermanFormTestBuilder.CreateVariable(VariableId.From(fieldId), fieldId, valueType)],
-            Fields = [GermanFormTestBuilder.CreateField(fieldId, fieldId, label, FieldEditability.UserEditable)],
-            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", fieldId)],
-            Constraints = [constraint]
-        };
+        var contract = CreateGermanSingleFieldContract(
+            applicationId, formId, label, GermanFormTestBuilder.CreateField(fieldId, fieldId, label, FieldEditability.UserEditable));
+        contract.DefaultLanguage = "de";
+        contract.Variables = [GermanFormTestBuilder.CreateVariable(VariableId.From(fieldId), fieldId, valueType)];
+        contract.Constraints = [constraint];
+        return contract;
     }
 }

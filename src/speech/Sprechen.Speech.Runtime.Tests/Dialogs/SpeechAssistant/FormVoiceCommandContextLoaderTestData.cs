@@ -8,6 +8,8 @@ using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -84,35 +86,12 @@ internal static class FormVoiceCommandContextLoaderTestData
         VoiceDialogSettings? catalogVoiceDialogSettings = null,
         VoiceDialogSettings? applicationVoiceDialogSettings = null)
     {
-        return new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            VoiceDialogSettings = catalogVoiceDialogSettings,
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "app",
-                    DisplayName = new LocalizedText { ["de"] = "App" },
-                    Description = new LocalizedText { ["de"] = "App" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    VoiceDialogSettings = applicationVoiceDialogSettings,
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("form"),
-                            DisplayName = new LocalizedText { ["de"] = "Form" },
-                            Description = new LocalizedText { ["de"] = "Form" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                }
-            ]
-        };
+        var application = CreateGermanApplication("app", "App", CreateGermanForm("form", "Form"));
+        application.VoiceDialogSettings = applicationVoiceDialogSettings;
+
+        var catalog = CreateCatalogWithApplications([application], generatedAt: null);
+        catalog.VoiceDialogSettings = catalogVoiceDialogSettings;
+        return catalog;
     }
 
     internal static FormContract CreateContractWithField()
@@ -122,28 +101,18 @@ internal static class FormVoiceCommandContextLoaderTestData
         VoiceHintsDefinition? hints = null,
         FormVoiceProfile? formVoiceProfile = null)
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Form" },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Projections = hints is null && formVoiceProfile is null
-                ? null
-                : new ContractProjections
+        var contract = CreateGermanSingleFieldContract(
+            "app", "form", "Form", GermanFormTestBuilder.CreateField("name", "name", "Name"));
+        contract.Projections = hints is null && formVoiceProfile is null
+            ? null
+            : new ContractProjections
+            {
+                Voice = new VoiceProjection
                 {
-                    Voice = new VoiceProjection
-                    {
-                        Hints = hints,
-                        FormVoiceProfile = formVoiceProfile
-                    }
-                },
-            Fields = [GermanFormTestBuilder.CreateField("name", "name", "Name")],
-            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "name")]
-        };
+                    Hints = hints,
+                    FormVoiceProfile = formVoiceProfile
+                }
+            };
+        return contract;
     }
 }

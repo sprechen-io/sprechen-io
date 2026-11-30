@@ -56,33 +56,24 @@ internal static class FormVoiceCommandDialogPrivacyContracts
 
     internal static FormContract CreateReadbackOptInContract()
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "one-field",
-            FormId = FormId.From("one-field"),
-            DisplayName = new LocalizedText { ["de"] = "Ein Feld" },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
+        var contract = CreateGermanSingleFieldContract(
+            "one-field", "one-field", "Ein Feld",
+            GermanFormTestBuilder.CreateField("secret", "secret", "Geheim", FieldEditability.UserEditable));
+        contract.Variables =
+        [
+            new VariableDefinition
+            {
+                VariableId = VariableId.From("secret"),
+                Name = "secret",
+                ValueType = CreateValueType("string"),
+                PrivacyClass = PrivacyClass.Sensitive,
+                SensitiveDataPolicy = new SensitiveDataPolicy
                 {
-                    VariableId = VariableId.From("secret"),
-                    Name = "secret",
-                    ValueType = CreateValueType("string"),
-                    PrivacyClass = PrivacyClass.Sensitive,
-                    SensitiveDataPolicy = new SensitiveDataPolicy
-                    {
-                        VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputRecommended,
-                        ReadbackPolicy = SensitiveDataPolicyDefaults.ReadbackOptInRequired
-                    }
+                    VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputRecommended,
+                    ReadbackPolicy = SensitiveDataPolicyDefaults.ReadbackOptInRequired
                 }
-            ],
-            Fields = [GermanFormTestBuilder.CreateField("secret", "secret", "Geheim", FieldEditability.UserEditable)],
-            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "secret")]
-        };
+            }
+        ];
+        return contract;
     }
 }

@@ -60,7 +60,7 @@ internal sealed class ApplyVoiceCommandPolitenessChangeEffect(PolitenessLevel ta
         }
         catch (Exception ex)
         {
-            await SpeechAssistantPreferenceChangeFailure.ReportAsync(
+            await SpeechAssistantEffectFailure.ReportAsync(
                     context.InteractionDependencies,
                     resolvedCorrelationId,
                     SpeechAssistantTraceScope.PolitenessChangeEffect,

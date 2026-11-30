@@ -1395,6 +1395,26 @@ worsened findings and zero parse errors. All 98 previous affected declarations
 and 7,058 discovered case names match, with one added outbox case. All 2,174
 Speech Runtime and 4,913 Dialogs tests pass.
 
+### Seventy-eighth follow-up batch
+
+The comparison base is `fb399423f9e5668b459f28ee0c7365152c53afcc`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-BROWSER-SPEECH-TRACE-CASE-ARRANGEMENTS` | Browser trace suites share strict console, structured logging and cancellation setup. All original trace cases remain. The exact full scan finds zero matched lines between the two files, down from 114. |
+| T012 | `DUP-FORM-LANGUAGE-AND-POLITENESS-HANDLER-TEST-CONTEXT` | Share form preference test context and the exact existing speech and telemetry expectations. Keep test locale, prompt, routing and state observations. |
+| T012 | `DUP-SHORT-FORM-AND-CONTEXT-LOADER-TEST-CONTRACT-FIXTURES` | Reuse short form, field, navigation and catalog contract construction. The compiled model and wire snapshots match byte for byte. |
+| T012 | `DUP-VOICE-DIALOG-EFFECT-FAILURE-REPORTING` | Use the existing ordered debug log, error trace and failure signal for all five dialogue effects. Preserve scope, failure identity, cancellation and result dispatch. All 70 ordered effect observations match. |
+| T012 | `TEST-EVALUATION-TASK-OWNER-FAILURE-COVERAGE` | The unchanged exception handler is covered on all seven previously intermittent lines by the stable new test in [GitHub run 46525909944](https://github.com/sprechen-io/sprechen-io/actions/runs/46525909944). |
+
+Duplicated lines fall from 20,605 of 222,107
+(9.277%) to 20,299 of 221,913
+(9.147%). Clone groups fall from 1,551 to 1,527.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 26 affected declarations and 7,059
+discovered case names match. All 2,174 Speech Runtime and 4,913 Dialogs tests
+pass. The focused run passes all 17 effect cases.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1406,23 +1426,6 @@ Speech Runtime and 4,913 Dialogs tests pass.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
-- T012 tracks `TEST-EVALUATION-TASK-OWNER-FAILURE-COVERAGE` under Alexander
-  Bleissem in the seventy-seventh follow-up batch. The hosted reports for
-  PRs #94 through #104 and [PR #106](https://github.com/sprechen-io/sprechen-io/pull/106)
-  missed lines 92 and 94 through 99 of `EvaluationTelemetryTaskOutbox`.
-  [PR #105](https://github.com/sprechen-io/sprechen-io/pull/105) hit each line
-  once. The affected file had Git blob `52f81bcfb8e65862559c11f3a8b67e97954d67ba`
-  throughout those runs. Add a directed unexpected task-owner exception test
-  and assert the logged failure, completion and persisted-event quarantine.
-  The assigned follow-up verifies all seven line hits in the exact local
-  and GitHub reports before closure.
-- T012 tracks `DUP-BROWSER-SPEECH-TRACE-CASE-ARRANGEMENTS` under Alexander
-  Bleissem in the seventy-eighth follow-up batch. The released analyzer ranks
-  114 matching lines across `BrowserDebugConsoleSpeechAssistantTraceTests`
-  and `BrowserDebugConsoleSpeechClientTraceTests` in PR #106, up from 48 in
-  PR #105 after both suites adopted the shared console double. Extract genuinely
-  shared test arrangement while preserving the original trace categories and
-  assertions. Compare that pair, the full corpus and the compiled case inventory.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

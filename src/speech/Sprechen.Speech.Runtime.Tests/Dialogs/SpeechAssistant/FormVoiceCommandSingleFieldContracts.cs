@@ -57,21 +57,10 @@ internal static class FormVoiceCommandSingleFieldContracts
         string fieldLabel,
         VariableDefinition variable)
     {
-        var groupId = FieldGroupId.From("main");
         var fieldId = variable.VariableId.Value;
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = applicationId,
-            FormId = FormId.From(formId),
-            DisplayName = new LocalizedText { ["de"] = displayName },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = groupId,
-            StrictLocalization = true,
-            Variables = [variable],
-            Fields = [GermanFormTestBuilder.CreateField(fieldId, fieldId, fieldLabel)],
-            FieldGroups = [GermanFormTestBuilder.CreateGroup(groupId, "Main", fieldId)]
-        };
+        var contract = CreateGermanSingleFieldContract(
+            applicationId, formId, displayName, GermanFormTestBuilder.CreateField(fieldId, fieldId, fieldLabel));
+        contract.Variables = [variable];
+        return contract;
     }
 }
