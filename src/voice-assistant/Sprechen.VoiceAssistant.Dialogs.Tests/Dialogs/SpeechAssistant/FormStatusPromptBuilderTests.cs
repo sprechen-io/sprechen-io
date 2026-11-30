@@ -3,91 +3,13 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormStatusPromptTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(FormStatusPromptBuilderTests))]
 public sealed class FormStatusPromptBuilderTests
 {
-    [Fact]
-    public void BuildFormListPrompt_MultipleFormsGerman_ListsAllForms()
-    {
-        var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
-
-        var result = FormStatusPromptBuilder.BuildFormListPrompt(app, "de", CreateVoiceSettings());
-
-        Assert.Contains("Diese Anwendung hat 2 Formulare", result);
-        Assert.Contains("Nummer 1 ist Erstes Formular", result);
-        Assert.Contains("Nummer 2 ist Zweites Formular", result);
-    }
-
-    [Fact]
-    public void BuildFormStatusPrompt_FormalGerman_UsesFormalAddressing()
-    {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
-        var status = CreateStatus();
-
-        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(
-            app,
-            form,
-            status,
-            "de",
-            CreateVoiceSettings(politenessLevel: PolitenessLevel.Formal));
-
-        Assert.Contains("Sie sind im Formular Hauptformular", result);
-        Assert.Contains("Aktuelles Feld Vorname", result);
-        Assert.Contains("Eingabefelder abgeschlossen 2 von 5", result);
-    }
-
-    [Fact]
-    public void BuildFormStatusPrompt_InformalGerman_UsesInformalAddressing()
-    {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
-        var status = CreateStatus();
-
-        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(
-            app,
-            form,
-            status,
-            "de",
-            CreateVoiceSettings(politenessLevel: PolitenessLevel.Informal));
-
-        Assert.Contains("Du bist im Formular Hauptformular", result);
-    }
-
-    [Fact]
-    public void BuildFieldGroupListPrompt_German_ListsRelevantFieldGroups()
-    {
-        var discovery = CreateDiscoverySnapshot();
-
-        var result = FormStatusPromptBuilder.BuildFieldGroupListPrompt(
-            discovery,
-            "de",
-            CreateVoiceSettings());
-
-        Assert.Contains("Es gibt 2 relevante Feldgruppen", result);
-        Assert.Contains("Nummer 1 ist Persönliche Daten", result);
-        Assert.Contains("Nummer 2 ist Adresse", result);
-    }
-
-    [Fact]
-    public void BuildFieldListPrompt_WithModelTemplate_UsesContractPrompt()
-    {
-        var discovery = CreateDiscoverySnapshot();
-        var contract = CreateContractWithPrompts(
-            (FormDialogPromptIds.DiscoveryFieldListSummary, "MODEL {{fieldGroupTitle}} | {{count}} | {{items}}"),
-            (FormDialogPromptIds.DiscoveryFieldListItem, "ITEM {{number}} {{fieldLabel}}"));
-
-        var result = FormStatusPromptBuilder.BuildFieldListPrompt(
-            discovery,
-            contract,
-            "de",
-            CreateVoiceSettings());
-
-        Assert.StartsWith("MODEL Adresse | 2 | ITEM 1 Straße ITEM 2 Hausnummer", result, StringComparison.Ordinal);
-    }
-
     [Fact]
     public void BuildStatusPrompt_RequiredFieldsOnly_UsesRequiredProgress()
     {
@@ -213,25 +135,6 @@ public sealed class FormStatusPromptBuilderTests
     }
 
     [Fact]
-    public void BuildFormListPrompt_WithModelTemplates_UsesContractPrompts()
-    {
-        var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
-        var contract = CreateContractWithPrompts(
-            (FormDialogPromptIds.FormListItem, "Modell Nummer {{number}}: {{formName}}"),
-            (FormDialogPromptIds.FormListSummary, "Modell hat {{count}} Formulare. {{items}}."));
-
-        var result = FormStatusPromptBuilder.BuildFormListPrompt(
-            app,
-            contract,
-            "de",
-            CreateVoiceSettings());
-
-        Assert.Contains("Modell hat 2 Formulare", result);
-        Assert.Contains("Modell Nummer 1: Erstes Formular", result);
-        Assert.Contains("Modell Nummer 2: Zweites Formular", result);
-    }
-
-    [Fact]
     public void BuildStatusPrompt_WithModelTemplate_UsesContractPrompt()
     {
         var app = CreateApplicationWithForms(("main", "Hauptformular"));
@@ -249,6 +152,46 @@ public sealed class FormStatusPromptBuilderTests
             CreateVoiceSettings());
 
         Assert.StartsWith("MODEL Hauptformular | Vorname | ", result, StringComparison.Ordinal);
+    }
+}
+
+[Collection(nameof(FormStatusPromptBuilderTests))]
+public sealed class FormStatusNavigationPromptTests
+{
+    [Fact]
+    public void BuildFormStatusPrompt_FormalGerman_UsesFormalAddressing()
+    {
+        var app = CreateApplicationWithForms(("main", "Hauptformular"));
+        var form = app.Forms[0];
+        var status = CreateStatus();
+
+        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(
+            app,
+            form,
+            status,
+            "de",
+            CreateVoiceSettings(politenessLevel: PolitenessLevel.Formal));
+
+        Assert.Contains("Sie sind im Formular Hauptformular", result);
+        Assert.Contains("Aktuelles Feld Vorname", result);
+        Assert.Contains("Eingabefelder abgeschlossen 2 von 5", result);
+    }
+
+    [Fact]
+    public void BuildFormStatusPrompt_InformalGerman_UsesInformalAddressing()
+    {
+        var app = CreateApplicationWithForms(("main", "Hauptformular"));
+        var form = app.Forms[0];
+        var status = CreateStatus();
+
+        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(
+            app,
+            form,
+            status,
+            "de",
+            CreateVoiceSettings(politenessLevel: PolitenessLevel.Informal));
+
+        Assert.Contains("Du bist im Formular Hauptformular", result);
     }
 
     [Fact]
@@ -336,8 +279,95 @@ public sealed class FormStatusPromptBuilderTests
         Assert.DoesNotContain("Aktuelles Feld .", result, StringComparison.Ordinal);
         Assert.DoesNotContain("{{", result, StringComparison.Ordinal);
     }
+}
 
-    private static ApplicationDescriptor CreateApplicationWithForms(params (string formId, string name)[] forms)
+[Collection(nameof(FormStatusPromptBuilderTests))]
+public sealed class FormStatusListPromptTests
+{
+    [Fact]
+    public void BuildFormListPrompt_MultipleFormsGerman_ListsAllForms()
+    {
+        var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
+
+        var result = FormStatusPromptBuilder.BuildFormListPrompt(app, "de", CreateVoiceSettings());
+
+        Assert.Contains("Diese Anwendung hat 2 Formulare", result);
+        Assert.Contains("Nummer 1 ist Erstes Formular", result);
+        Assert.Contains("Nummer 2 ist Zweites Formular", result);
+    }
+
+    [Fact]
+    public void BuildFieldGroupListPrompt_German_ListsRelevantFieldGroups()
+    {
+        var discovery = CreateDiscoverySnapshot();
+
+        var result = FormStatusPromptBuilder.BuildFieldGroupListPrompt(
+            discovery,
+            "de",
+            CreateVoiceSettings());
+
+        Assert.Contains("Es gibt 2 relevante Feldgruppen", result);
+        Assert.Contains("Nummer 1 ist Persönliche Daten", result);
+        Assert.Contains("Nummer 2 ist Adresse", result);
+    }
+
+    [Fact]
+    public void BuildFieldListPrompt_WithModelTemplate_UsesContractPrompt()
+    {
+        var discovery = CreateDiscoverySnapshot();
+        var contract = CreateContractWithPrompts(
+            (FormDialogPromptIds.DiscoveryFieldListSummary, "MODEL {{fieldGroupTitle}} | {{count}} | {{items}}"),
+            (FormDialogPromptIds.DiscoveryFieldListItem, "ITEM {{number}} {{fieldLabel}}"));
+
+        var result = FormStatusPromptBuilder.BuildFieldListPrompt(
+            discovery,
+            contract,
+            "de",
+            CreateVoiceSettings());
+
+        Assert.StartsWith("MODEL Adresse | 2 | ITEM 1 Straße ITEM 2 Hausnummer", result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildFormListPrompt_WithModelTemplates_UsesContractPrompts()
+    {
+        var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
+        var contract = CreateContractWithPrompts(
+            (FormDialogPromptIds.FormListItem, "Modell Nummer {{number}}: {{formName}}"),
+            (FormDialogPromptIds.FormListSummary, "Modell hat {{count}} Formulare. {{items}}."));
+
+        var result = FormStatusPromptBuilder.BuildFormListPrompt(
+            app,
+            contract,
+            "de",
+            CreateVoiceSettings());
+
+        Assert.Contains("Modell hat 2 Formulare", result);
+        Assert.Contains("Modell Nummer 1: Erstes Formular", result);
+        Assert.Contains("Modell Nummer 2: Zweites Formular", result);
+    }
+
+    private static FormDiscoverySnapshot CreateDiscoverySnapshot()
+    {
+        return new FormDiscoverySnapshot(
+            CurrentFieldGroupId: "address",
+            CurrentFieldGroupTitle: "Adresse",
+            FieldGroups:
+            [
+                new FormFieldGroupDiscoveryItem("personal", "Persönliche Daten", 1, IsCurrent: false),
+                new FormFieldGroupDiscoveryItem("address", "Adresse", 2, IsCurrent: true)
+            ],
+            CurrentFieldGroupFields:
+            [
+                new FormFieldDiscoveryItem("street", "address", "Straße", 1, IsCurrent: true),
+                new FormFieldDiscoveryItem("houseNumber", "address", "Hausnummer", 2, IsCurrent: false)
+            ]);
+    }
+}
+
+internal static class FormStatusPromptTestData
+{
+    internal static ApplicationDescriptor CreateApplicationWithForms(params (string formId, string name)[] forms)
     {
         return new ApplicationDescriptor
         {
@@ -352,7 +382,7 @@ public sealed class FormStatusPromptBuilderTests
         };
     }
 
-    private static VoiceDialogSettings CreateVoiceSettings(
+    internal static VoiceDialogSettings CreateVoiceSettings(
         PolitenessLevel politenessLevel = PolitenessLevel.Formal,
         ProgressCalculationBasis progressBasis = ProgressCalculationBasis.AllFields)
     {
@@ -363,7 +393,7 @@ public sealed class FormStatusPromptBuilderTests
         };
     }
 
-    private static FormStatusSnapshot CreateStatus()
+    internal static FormStatusSnapshot CreateStatus()
     {
         return new FormStatusSnapshot(
             Navigation: new FormStatusNavigationPosition(
@@ -385,24 +415,7 @@ public sealed class FormStatusPromptBuilderTests
             ValidationErrorCount: 1);
     }
 
-    private static FormDiscoverySnapshot CreateDiscoverySnapshot()
-    {
-        return new FormDiscoverySnapshot(
-            CurrentFieldGroupId: "address",
-            CurrentFieldGroupTitle: "Adresse",
-            FieldGroups:
-            [
-                new FormFieldGroupDiscoveryItem("personal", "Persönliche Daten", 1, IsCurrent: false),
-                new FormFieldGroupDiscoveryItem("address", "Adresse", 2, IsCurrent: true)
-            ],
-            CurrentFieldGroupFields:
-            [
-                new FormFieldDiscoveryItem("street", "address", "Straße", 1, IsCurrent: true),
-                new FormFieldDiscoveryItem("houseNumber", "address", "Hausnummer", 2, IsCurrent: false)
-            ]);
-    }
-
-    private static FormContract CreateContractWithPrompts(params (string PromptId, string DeText)[] prompts)
+    internal static FormContract CreateContractWithPrompts(params (string PromptId, string DeText)[] prompts)
     {
         return new FormContract
         {
