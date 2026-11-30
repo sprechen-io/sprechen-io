@@ -213,9 +213,4 @@ public sealed class SpeechToTextStreamingSessionTests
             trace: CreateTrace(browserDebugConsole),
             cancellationToken: CancellationToken.None);
     }
-
-    private static AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent> CreateFinalTranscriptCall()
-    {
-        return CreateSpeechCall(new CollectingClientStreamWriter<AudioChunk>(), CreateTranscriptFinalized("ok"));
-    }
 }

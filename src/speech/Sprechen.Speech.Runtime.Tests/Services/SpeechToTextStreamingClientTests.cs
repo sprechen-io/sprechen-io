@@ -1,13 +1,9 @@
 using Bunit;
 using Grpc.Core;
-using Sprechen.Proto;
 using Moq;
 using Sprechen.Proto.Transport;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
-using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechStreamingTestFixture;
-using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -20,31 +16,18 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
         var chunkSourceFactory = new FixedSpeechCaptureLocalSessionChunkSourceFactory(chunkSource);
         Metadata? capturedHeaders = null;
 
-        var bargeIn = new Mock<IUserSpeechBargeInHandler>();
-        bargeIn
-            .Setup(h => h.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var bargeIn = CreateBargeInHandler();
+        var call = CreateFinalTranscriptCall();
 
-        var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = SequenceAsyncStreamReader<GrpcSpeechConversationEvent>.RespectingCancellation(new[]
-        {
-            CreateTranscriptFinalized("ok")
-        });
-        var call = CreateSpeechCall(requestWriter, responseReader, () => Status.DefaultSuccess);
-
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToConversationStream(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
+        var transport = new SpeechGrpcClientTestTransport();
+        transport.SetUpConversationStream()
             .Callback<Metadata?, DateTime?, CancellationToken>((headers, _, _) => capturedHeaders = headers)
             .Returns(call);
 
         var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         var trace = CreateTrace(browserDebugConsole);
 
-        var client = new SpeechToTextStreamingClient(chunkSourceFactory, bargeIn.Object, grpcClient.Object, trace);
+        var client = new SpeechToTextStreamingClient(chunkSourceFactory, bargeIn.Object, transport.Client.Object, trace);
 
         var session = await client.StartAsync("de", CancellationToken.None);
 
@@ -52,7 +35,7 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
 
         bargeIn.Verify(h => h.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal(1, chunkSourceFactory.CreateCallCount);
-        grpcClient.VerifyAll();
+        transport.Client.VerifyAll();
         Assert.True(SprechenGrpcCorrelationMetadata.TryGetCorrelationId(capturedHeaders, out var correlationId));
         Assert.False(string.IsNullOrWhiteSpace(correlationId));
 
@@ -72,23 +55,16 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
         await using var chunkSource = CreatePcmChunkSource();
         var chunkSourceFactory = new FixedSpeechCaptureLocalSessionChunkSourceFactory(chunkSource);
 
-        var bargeIn = new Mock<IUserSpeechBargeInHandler>();
-        bargeIn
-            .Setup(h => h.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var bargeIn = CreateBargeInHandler();
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToConversationStream(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
+        var transport = new SpeechGrpcClientTestTransport();
+        transport.SetUpConversationStream()
             .Throws(new InvalidOperationException("boom"));
 
         var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         var trace = CreateTrace(browserDebugConsole);
 
-        var client = new SpeechToTextStreamingClient(chunkSourceFactory, bargeIn.Object, grpcClient.Object, trace);
+        var client = new SpeechToTextStreamingClient(chunkSourceFactory, bargeIn.Object, transport.Client.Object, trace);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => client.StartAsync("de", CancellationToken.None));
         Assert.Contains("boom", exception.Message, StringComparison.OrdinalIgnoreCase);

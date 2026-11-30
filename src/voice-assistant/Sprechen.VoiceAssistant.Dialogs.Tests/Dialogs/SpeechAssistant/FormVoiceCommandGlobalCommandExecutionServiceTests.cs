@@ -1,9 +1,6 @@
 using Moq;
 using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandStateTrackerTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -165,24 +162,8 @@ public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
 
     private static FormVoiceCommandContext CreateContext()
     {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Form" },
-            Description = new LocalizedText { ["de"] = "Form" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
+        var form = FormVoiceCommandContextFixture.CreateGermanForm("form", "Form");
+        var application = FormVoiceCommandContextFixture.CreateGermanApplication("app", "App", form);
 
         var contract = GermanMainFormTestContract.Create(
             applicationId: "app",
@@ -191,20 +172,11 @@ public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
             fields: [],
             fieldGroups: []);
 
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "form",
-                WakeWordActivationForms: []),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        return FormVoiceCommandContextFixture.CreateEmptyContext(
+            new FormVoiceCommandSessionIdentity("de", "app", "form", []),
+            new VoiceDialogSettings(),
+            application,
+            form,
+            contract);
     }
 }

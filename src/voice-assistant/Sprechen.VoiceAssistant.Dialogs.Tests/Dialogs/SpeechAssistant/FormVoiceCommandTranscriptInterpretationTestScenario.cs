@@ -1,8 +1,5 @@
 using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -41,46 +38,22 @@ internal static class FormVoiceCommandTranscriptInterpretationTestScenario
     }
 
     internal static FormFieldSnapshot CreateSingleSelectFieldSnapshot(ImmutableArray<FormChoiceOption> options)
-    {
-        return new FormFieldSnapshot(
-            Identity: new FormFieldIdentitySnapshot(
-                FieldId: "choice",
-                VariableId: "choice",
-                FieldGroupId: "main"),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Auswahl",
-                HelpText: null,
-                Examples: [],
-                Options: options),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.Enum,
-                SpeakValueInConfirmation: true));
-    }
+        => FormVoiceCommandFieldSnapshotTestFixture.CreateEditableField(
+            new FormFieldIdentitySnapshot(FieldId: "choice", VariableId: "choice", FieldGroupId: "main"),
+            fieldGroupTitle: "Main",
+            label: "Auswahl",
+            inputMode: InputMode.Voice,
+            valueTypeKind: ValueTypeKinds.Enum,
+            options: options);
 
     private static FormFieldSnapshot CreateTextFieldSnapshot(InputMode inputMode)
-    {
-        return new FormFieldSnapshot(
-            Identity: new FormFieldIdentitySnapshot(
-                FieldId: "name",
-                VariableId: "name",
-                FieldGroupId: "main"),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Name",
-                HelpText: null,
-                Examples: [],
-                Options: []),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: inputMode,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.String,
-                SpeakValueInConfirmation: true));
-    }
+        => FormVoiceCommandFieldSnapshotTestFixture.CreateEditableField(
+            new FormFieldIdentitySnapshot(FieldId: "name", VariableId: "name", FieldGroupId: "main"),
+            fieldGroupTitle: "Main",
+            label: "Name",
+            inputMode: inputMode,
+            valueTypeKind: ValueTypeKinds.String,
+            options: []);
 
     private static FormVoiceCommandContext CreateContext(FormContract contract, ImmutableArray<string> wakeWordSuffixes)
     {
@@ -90,39 +63,14 @@ internal static class FormVoiceCommandTranscriptInterpretationTestScenario
             wakeWordSuffixes = ["okay"];
         }
 
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            Description = new LocalizedText { ["de"] = "Teil 1" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
+        var form = FormVoiceCommandContextFixture.CreateGermanForm("current", "Teil 1");
+        var application = FormVoiceCommandContextFixture.CreateGermanApplication("app", "App", form);
 
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
-
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "current",
-                WakeWordActivationForms: wakeWordSuffixes),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        return FormVoiceCommandContextFixture.CreateEmptyContext(
+            new FormVoiceCommandSessionIdentity("de", "app", "current", wakeWordSuffixes),
+            new VoiceDialogSettings(),
+            application,
+            form,
+            contract);
     }
 }

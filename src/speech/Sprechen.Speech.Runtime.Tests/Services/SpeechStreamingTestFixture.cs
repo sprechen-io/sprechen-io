@@ -1,4 +1,5 @@
 using Grpc.Core;
+using Moq;
 using Sprechen.Proto;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
@@ -40,6 +41,20 @@ internal static class SpeechStreamingTestFixture
         };
     }
 
+    internal static Mock<IUserSpeechBargeInHandler> CreateBargeInHandler()
+    {
+        var bargeIn = new Mock<IUserSpeechBargeInHandler>();
+        bargeIn
+            .Setup(handler => handler.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.CompletedTask);
+        return bargeIn;
+    }
+
+    internal static AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent> CreateFinalTranscriptCall()
+    {
+        return CreateSpeechCall(new CollectingClientStreamWriter<AudioChunk>(), CreateTranscriptFinalized("ok"));
+    }
+
     internal static AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent> CreateSpeechCall(
         IClientStreamWriter<AudioChunk> requestWriter,
         params GrpcSpeechConversationEvent[] responses)
@@ -49,14 +64,13 @@ internal static class SpeechStreamingTestFixture
 
     internal static AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent> CreateSpeechCall(
         IClientStreamWriter<AudioChunk> requestWriter,
-        IAsyncStreamReader<GrpcSpeechConversationEvent> responseReader,
-        Func<Status>? getStatus = null)
+        IAsyncStreamReader<GrpcSpeechConversationEvent> responseReader)
     {
         return new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
             requestWriter,
             responseReader,
             Task.FromResult(new Metadata()),
-            getStatus ?? (() => new Status(StatusCode.OK, string.Empty)),
+            () => Status.DefaultSuccess,
             () => new Metadata(),
             () => { });
     }

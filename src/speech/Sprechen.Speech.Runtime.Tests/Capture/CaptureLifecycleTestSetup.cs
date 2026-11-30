@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Moq;
 using Sprechen.Speech.Runtime.Tests.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 
@@ -15,14 +16,15 @@ internal static class CaptureLifecycleTestSetup
     internal static (
         SpeechCaptureLocalSessionLifecycle Lifecycle,
         SpeechCaptureSessionCoordinator SessionCoordinator,
-        SpeechCaptureActiveCaptureCoordinator ActiveCaptureCoordinator) CreateLifecycleWithCoordinators(
+        SpeechCaptureActiveCaptureCoordinator ActiveCaptureCoordinator,
+        SpeechCaptureChunkDispatcher Dispatcher) CreateLifecycleWithCoordinators(
         IMicrophoneRecorder recorder,
-        TimeSpan idleTimeout)
+        TimeSpan idleTimeout,
+        IMicGateState? micGate = null)
     {
         var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
         var captureOptions = new SpeechCaptureClientOptions
         {
-
             LocalSessionIdleTimeout = idleTimeout,
         };
         var segmenterFactory = CreateSegmenterFactory(captureOptions);
@@ -31,7 +33,7 @@ internal static class CaptureLifecycleTestSetup
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,
-            new StubMicGateState(isHardOff: false));
+            micGate ?? new StubMicGateState(isHardOff: false));
         var dispatcher = new SpeechCaptureChunkDispatcher(activeCaptureCoordinator);
         var sessionCoordinator = new SpeechCaptureSessionCoordinator(
             recorder,
@@ -43,7 +45,7 @@ internal static class CaptureLifecycleTestSetup
             sessionCoordinator,
             dispatcher,
             Options.Create(captureOptions));
-        return (lifecycle, sessionCoordinator, activeCaptureCoordinator);
+        return (lifecycle, sessionCoordinator, activeCaptureCoordinator, dispatcher);
     }
 
     internal static SpeechCaptureSegmenterFactory CreateSegmenterFactory(SpeechCaptureClientOptions captureOptions)
@@ -74,6 +76,40 @@ internal static class CaptureLifecycleTestSetup
         }
 
         throw new TimeoutException("Condition was not met before the timeout elapsed.");
+    }
+
+    internal static (ControlledMicrophoneRecorder Recorder, Task StopEntered, TaskCompletionSource ContinueStop)
+        CreateRecorderWithBlockedStop()
+    {
+        var stopEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var continueStop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var recorder = new ControlledMicrophoneRecorder(beforeStopCompletesAsync: async () =>
+        {
+            stopEntered.TrySetResult();
+            await continueStop.Task.ConfigureAwait(false);
+        });
+        return (recorder, stopEntered.Task, continueStop);
+    }
+
+    internal static Mock<IMicrophoneRecording> CreatePcmRecordingMock()
+    {
+        var recording = new Mock<IMicrophoneRecording>(MockBehavior.Strict);
+        recording.SetupGet(candidate => candidate.Completion).Returns(Task.CompletedTask);
+        recording.SetupGet(candidate => candidate.MimeType).Returns("audio/pcm");
+        recording.SetupGet(candidate => candidate.Chunks).Returns(EmptyChunks());
+        return recording;
+    }
+
+    internal static Mock<IMicrophoneRecorder> CreateRecorderMock(IMicrophoneRecording recording)
+    {
+        var recorder = new Mock<IMicrophoneRecorder>(MockBehavior.Strict);
+        recorder
+            .Setup(candidate => candidate.RequestAccessAsync(It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        recorder
+            .Setup(candidate => candidate.StartAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(recording);
+        return recorder;
     }
 
     internal static async IAsyncEnumerable<byte[]> EmptyChunks()

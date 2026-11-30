@@ -53,6 +53,16 @@ internal static class FormVoiceCommandFieldTurnContextTestExtensions
             cancellationToken);
     }
 
+    internal static FormVoiceCommandAutoHelpTracker CreateNoRetryAutoHelpTracker(
+        FormVoiceCommandStateTracker stateTracker,
+        IFormDialogRuntime interpreter)
+        => new(
+            new VoiceDialogSettings { MaxRetries = 0 },
+            Mock.Of<IFormVoiceCommandPromptService>(),
+            stateTracker,
+            interpreter,
+            isoCode: "de");
+
     internal static FormVoiceCommandFieldTurnContext CreateTurnContext(
         FormVoiceCommandContext context,
         IFormDialogRuntime interpreter,
