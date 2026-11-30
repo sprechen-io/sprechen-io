@@ -20,9 +20,7 @@ public class SchemaIntrospectorTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         Assert.NotNull(result.Properties);
         Assert.Equal(["kept"], result.Properties!.Select(property => property.Name));
@@ -41,9 +39,7 @@ public class SchemaIntrospectorTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         Assert.Equal(SchemaNodeType.Object, result.Type);
         Assert.NotNull(result.Properties);
@@ -70,9 +66,7 @@ public class SchemaIntrospectorTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         var statusProp = result.Properties![0];
         Assert.Equal(SchemaNodeType.String, statusProp.Type);
@@ -100,9 +94,7 @@ public class SchemaIntrospectorTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         var confProp = result.Properties![0];
         Assert.Equal(SchemaNodeType.Integer, confProp.Type);
@@ -126,9 +118,7 @@ public class SchemaIntrospectorTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         var tagsProp = result.Properties![0];
         Assert.Equal(SchemaNodeType.Array, tagsProp.Type);
@@ -147,9 +137,7 @@ public class SchemaIntrospectorTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         Assert.True(result.IsMap);
         Assert.NotNull(result.AdditionalProperties);
@@ -175,9 +163,7 @@ public class SchemaIntrospectorTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         var addressProp = result.Properties![0];
         Assert.Equal(SchemaNodeType.Object, addressProp.Type);

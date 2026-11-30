@@ -1284,6 +1284,26 @@ worsened findings and zero parse errors. All 81 affected declarations and
 coverage gate passes at 91.1% changed-line coverage and 64.2% changed-branch
 coverage. The new isolated test reaches all three active slot lines.
 
+### Seventy-second follow-up batch
+
+The comparison base is `191204a2d493c315fe89401a1a6257a475b147dc`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-MDA-COMPOSER-SCHEMA-AND-EXAMPLE-TEST-ARRANGEMENTS` | Share schema composition and example mutation setup. All 160 cases and source-expanded inputs and assertions match, including all-of and reference handling. |
+| T012 | `DUP-PCM-SEGMENTER-ONSET-PLAYBACK-AND-COMPLETION-ARRANGEMENTS` | Reuse PCM setup for utterance startup, playback and terminal limits. The original source expansion matches all 20 targeted cases and 95 assertions. |
+| T012 | `DUP-FORM-NAVIGATION-AND-SILENT-TRANSITION-ARRANGEMENTS` | Share compatible next/back command and silent transition fixtures. The 22 focused cases preserve cursor, prompt, telemetry and input state. |
+| T012 | `DUP-PREFERENCE-CHANGE-EFFECT-FAILURE-REPORTING` | Both preference effects use the same failure reporting sequence. Language and politeness retain their respective failure code, trace scope, message and dispatcher behavior. |
+| T012 | `TEST-ACTIVE-SEGMENT-SLOT-CANCELLATION-COVERAGE` | Closed after [GitHub run 46515516632](https://github.com/sprechen-io/sprechen-io/actions/runs/46515516632) for PR #102 hit lines 37, 39 and 40. |
+
+Duplicated lines fall from 23,367 of 223,118 (10.473%) to 22,995 of 222,964
+(10.313%). Clone groups fall from 1,761 to 1,743. The scan reports zero new or
+worsened findings and zero parse errors. All 68 affected declarations and
+7,212 discovered names match. All 160 Composer, 2,168 Speech Runtime and
+4,912 Dialogs tests pass. The original and candidate preference effects
+produce 45 identical route records. The scoped release checks cover every
+changed executable line. This diff has no applicable changed branches.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1295,12 +1315,6 @@ coverage. The new isolated test reaches all three active slot lines.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
-- T012 tracks `TEST-ACTIVE-SEGMENT-SLOT-CANCELLATION-COVERAGE` under Alexander
-  Bleissem in the seventy-first follow-up batch. PR #99 did not hit lines
-  37, 39 and 40 in `ActiveSegmentTerminalSignal.CancelSlot`. PRs #81, #86
-  and #87 also missed them on identical source. The assigned follow-up
-  checks the targeted slot, cancellation token and different live slot
-  behavior under explicit ordering, then verifies each exact line hit.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

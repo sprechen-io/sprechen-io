@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static Sprechen.MdaComposer.SchemaEngine.Tests.ExampleAuthoringTestSetup;
 
 namespace Sprechen.MdaComposer.SchemaEngine.Tests;
 
@@ -11,7 +12,7 @@ public sealed class ExampleAuthoringSessionMutationOrchestratorTests
         var notificationCount = 0;
         var dispatcher = CreateDispatcher(workspace, () => notificationCount++);
 
-        dispatcher.SelectRootSchema(CreateRootInfo(), CreateRootSchema());
+        dispatcher.SelectRootSchema(CreateTestRootInfo(), CreateRootWithRequiredTitle());
 
         Assert.False(dispatcher.IsDirty);
         Assert.False(dispatcher.CanUndo);
@@ -27,7 +28,7 @@ public sealed class ExampleAuthoringSessionMutationOrchestratorTests
         var workspace = new ExampleAuthoringDocumentWorkspace();
         var notificationCount = 0;
         var dispatcher = CreateDispatcher(workspace, () => notificationCount++);
-        dispatcher.SelectRootSchema(CreateRootInfo(), CreateRootSchema());
+        dispatcher.SelectRootSchema(CreateTestRootInfo(), CreateRootWithRequiredTitle());
 
         dispatcher.ApplyDocumentMutation(document => workspace.SetValue(document, "/title", JsonValue.Create("changed")));
 
@@ -50,7 +51,7 @@ public sealed class ExampleAuthoringSessionMutationOrchestratorTests
         var workspace = new ExampleAuthoringDocumentWorkspace();
         var notificationCount = 0;
         var dispatcher = CreateDispatcher(workspace, () => notificationCount++);
-        dispatcher.SelectRootSchema(CreateRootInfo(), CreateRootSchema());
+        dispatcher.SelectRootSchema(CreateTestRootInfo(), CreateRootWithRequiredTitle());
 
         dispatcher.ApplyDocumentMutation(document => document);
 
@@ -71,23 +72,4 @@ public sealed class ExampleAuthoringSessionMutationOrchestratorTests
                 new ExampleRepairPlanner()),
             stateChanged);
     }
-
-    private static ComposerRootSchemaInfo CreateRootInfo()
-        => new("test.schema.json", "Test Root", "Tests", "Test root schema");
-
-    private static SchemaNode CreateRootSchema()
-        => new()
-        {
-            Name = "(root)",
-            Type = SchemaNodeType.Object,
-            Properties =
-            [
-                new SchemaNode
-                {
-                    Name = "title",
-                    Type = SchemaNodeType.String,
-                    IsRequired = true,
-                },
-            ],
-        };
 }

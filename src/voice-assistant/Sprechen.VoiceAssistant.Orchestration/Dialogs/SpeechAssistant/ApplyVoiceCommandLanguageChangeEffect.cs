@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.State;
 
@@ -61,17 +60,13 @@ internal sealed class ApplyVoiceCommandLanguageChangeEffect(string targetIsoCode
         }
         catch (Exception ex)
         {
-            context.InteractionDependencies.Logger.LogDebug(ex, "Applying in-session language change failed.");
-            await context.InteractionDependencies.SpeechAssistantTrace
-                .WriteIfConfiguredAsync(
+            await SpeechAssistantPreferenceChangeFailure.ReportAsync(
+                    context.InteractionDependencies,
                     resolvedCorrelationId,
                     SpeechAssistantTraceScope.LanguageChangeEffect,
-                    SpeechAssistantTraceLevel.Error,
+                    SpeechErrorCode.VoiceCommandLanguageChangeFailed,
                     "Applying in-session language change failed.",
-                    SpeechAssistantTerminalCancellation.ForRequiredTerminalWork())
-                .ConfigureAwait(false);
-            await context.InteractionDependencies.SpeechInteractionSignals
-                .ReportFailureAsync(SpeechErrorCode.VoiceCommandLanguageChangeFailed, "Applying in-session language change failed.")
+                    ex)
                 .ConfigureAwait(false);
 
             await dispatcher.DispatchAsync(

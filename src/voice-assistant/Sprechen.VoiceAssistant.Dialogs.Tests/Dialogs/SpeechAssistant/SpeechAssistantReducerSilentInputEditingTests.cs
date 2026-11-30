@@ -51,17 +51,7 @@ public sealed class SpeechAssistantReducerSilentInputEditingTests
     public void Reduce_WhenSilentInputReadyPlaybackMatches_EntersEditing()
     {
         var reducer = new SpeechAssistantReducer();
-        var transitioning = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            SurfaceRevision = 1,
-            SilentInput = new SpeechAssistantFormSurfaceInteractionState(
-                SpeechAssistantSilentInputPhase.Transitioning,
-                "nameField",
-                SpeechAssistantSilentInputControlKind.Text,
-                OriginSurfaceRevision: 0,
-                RepairKind: null)
-        };
+        var transitioning = CreateTransitioningState();
 
         var update = reducer.Reduce(
             transitioning,
@@ -77,17 +67,7 @@ public sealed class SpeechAssistantReducerSilentInputEditingTests
     public void Reduce_WhenSilentInputReadyPlaybackIsStale_LeavesStateUnchanged()
     {
         var reducer = new SpeechAssistantReducer();
-        var transitioning = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            SurfaceRevision = 1,
-            SilentInput = new SpeechAssistantFormSurfaceInteractionState(
-                SpeechAssistantSilentInputPhase.Transitioning,
-                "nameField",
-                SpeechAssistantSilentInputControlKind.Text,
-                OriginSurfaceRevision: 0,
-                RepairKind: null)
-        };
+        var transitioning = CreateTransitioningState();
 
         var update = reducer.Reduce(
             transitioning,
@@ -100,18 +80,7 @@ public sealed class SpeechAssistantReducerSilentInputEditingTests
     public void Reduce_WhenSilentInputReadyPlaybackFails_ReturnsToAvailable()
     {
         var reducer = new SpeechAssistantReducer();
-        var transitioning = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            SelectedIsoCode = "de",
-            SurfaceRevision = 1,
-            SilentInput = new SpeechAssistantFormSurfaceInteractionState(
-                SpeechAssistantSilentInputPhase.Transitioning,
-                "nameField",
-                SpeechAssistantSilentInputControlKind.Text,
-                OriginSurfaceRevision: 0,
-                RepairKind: null)
-        };
+        var transitioning = CreateTransitioningState(selectedIsoCode: "de");
 
         var update = reducer.Reduce(
             transitioning,
@@ -120,4 +89,18 @@ public sealed class SpeechAssistantReducerSilentInputEditingTests
         Assert.Equal(SpeechAssistantSilentInputPhase.Available, update.State.SilentInput!.Phase);
         Assert.Equal(2, update.State.SurfaceRevision);
     }
+
+    private static SpeechAssistantState CreateTransitioningState(string? selectedIsoCode = null)
+        => SpeechAssistantState.Initial with
+        {
+            Phase = SpeechAssistantPhase.Paused,
+            SelectedIsoCode = selectedIsoCode,
+            SurfaceRevision = 1,
+            SilentInput = new SpeechAssistantFormSurfaceInteractionState(
+                SpeechAssistantSilentInputPhase.Transitioning,
+                "nameField",
+                SpeechAssistantSilentInputControlKind.Text,
+                OriginSurfaceRevision: 0,
+                RepairKind: null)
+        };
 }

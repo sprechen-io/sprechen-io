@@ -12,7 +12,7 @@ public sealed class NavigateNextCommandHandlerTests
     [Fact]
     public async Task HandleAsync_WithAvailableNextField_MovesToNext()
     {
-        var context = new NavigationCommandTestContext(["field1", "field2", "field3"], currentFocus: "field1");
+        var context = NavigationCommandTestContext.WithThreeFields(currentFocus: "field1");
         var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
         var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
@@ -24,7 +24,7 @@ public sealed class NavigateNextCommandHandlerTests
     [Fact]
     public async Task HandleAsync_AtLastField_ReturnsFalse()
     {
-        var context = new NavigationCommandTestContext(["field1", "field2"], currentFocus: "field2");
+        var context = NavigationCommandTestContext.WithTwoFields(currentFocus: "field2");
         var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
         var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
@@ -36,7 +36,7 @@ public sealed class NavigateNextCommandHandlerTests
     [Fact]
     public async Task HandleAsync_NoFocus_ReturnsFalse()
     {
-        var context = new NavigationCommandTestContext(["field1", "field2"], currentFocus: null);
+        var context = NavigationCommandTestContext.WithTwoFields(currentFocus: null);
         var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
         var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
@@ -47,7 +47,7 @@ public sealed class NavigateNextCommandHandlerTests
     [Fact]
     public async Task HandleAsync_SkipsInvisibleFields()
     {
-        var context = new NavigationCommandTestContext(["field1", "field2", "field3"], currentFocus: "field1", invisibleFields: ["field2"]);
+        var context = NavigationCommandTestContext.WithUnavailableMiddleField(currentFocus: "field1");
         var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
         var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
@@ -59,7 +59,7 @@ public sealed class NavigateNextCommandHandlerTests
     [Fact]
     public async Task HandleAsync_Success_RecordsFocusMovedEvent()
     {
-        var context = new NavigationCommandTestContext(["field1", "field2"], currentFocus: "field1");
+        var context = NavigationCommandTestContext.WithTwoFields(currentFocus: "field1");
         var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
         await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
