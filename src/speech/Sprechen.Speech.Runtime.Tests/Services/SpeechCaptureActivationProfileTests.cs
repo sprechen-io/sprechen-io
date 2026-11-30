@@ -1,8 +1,8 @@
 using Bunit;
-using Moq;
 using Sprechen.Speech.App.ClientInfrastructure.Services;
 using Sprechen.Speech.App.Contracts.Services;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureClientTestSetup;
+using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureRecordingArrangement;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -18,104 +18,50 @@ public sealed class SpeechCaptureActivationProfileTests : TestContext
     };
 
     [Fact]
-    public async Task RecordAsync_WhenActivationListeningModeIsUsed_AppliesWakeWordCaptureProfile()
-    {
-        await using var recording = CreateInjectedRecording(JSInterop);
-
-        var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
-
-        var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
-
-        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
-
-        await using var client = CreateClient(
-            CreateRecorder(recording).Object,
-            bargeInHandler.Object,
-            textToSpeechPlaybackState.Object,
-            browserDebugConsole,
-            ActivationOptions);
-
-        var recordTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(
+    public Task RecordAsync_WhenActivationListeningModeIsUsed_AppliesWakeWordCaptureProfile()
+        => AssertActivationProfileAsync(
             SpeechCaptureMode.ActivationListening,
-            CancellationToken.None);
-
-        await browserDebugConsole.WaitForEntryAsync(
-            "speech-capture: capture armed mode=ActivationListening startContext=CleanListening",
-            TimeSpan.FromSeconds(1));
-
-        for (var i = 0; i < 9; i++)
-        {
-            recording.OnChunk(CreateSpeechChunkMs(20));
-        }
-
-        Assert.False(recordTask.IsCompleted);
-
-        recording.OnChunk(CreateSpeechChunkMs(20));
-        for (var i = 0; i < 60; i++)
-        {
-            recording.OnChunk(CreateSilenceChunkMs(20));
-        }
-
-        var utterance = await recordTask;
-
-        Assert.Equal(SpeechAudioMimeType.Pcm, utterance.MimeType);
-        Assert.True(utterance.Chunks.Count >= 10);
-        Assert.Contains(
-            browserDebugConsole.Entries,
-            entry => string.Equals(
-                entry,
-                "speech-capture: record start mode=ActivationListening silenceDebounceMs=900 startContext=CleanListening bargeInEnabled=False",
-                StringComparison.Ordinal));
-    }
+            confirmationChunks: 10,
+            silenceDebounceMs: 900);
 
     [Fact]
-    public async Task RecordAsync_WhenActivationListeningContinuationModeIsUsed_AppliesContinuationCaptureProfile()
+    public Task RecordAsync_WhenActivationListeningContinuationModeIsUsed_AppliesContinuationCaptureProfile()
+        => AssertActivationProfileAsync(
+            SpeechCaptureMode.ActivationListeningContinuation,
+            confirmationChunks: 16,
+            silenceDebounceMs: 500);
+
+    private async Task AssertActivationProfileAsync(
+        SpeechCaptureMode mode,
+        int confirmationChunks,
+        int silenceDebounceMs)
     {
         await using var recording = CreateInjectedRecording(JSInterop);
-
-        var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
-
-        var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
-
-        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
-
-        await using var client = CreateClient(
-            CreateRecorder(recording).Object,
-            bargeInHandler.Object,
-            textToSpeechPlaybackState.Object,
-            browserDebugConsole,
+        var (captureClient, browserDebugConsole) = await CreateRecordingClientAsync(
+            recording,
+            CreateBargeInHandler().Object,
+            CreateTextToSpeechPlaybackState().Object,
             ActivationOptions);
+        await using var client = captureClient;
 
-        var recordTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(
-            SpeechCaptureMode.ActivationListeningContinuation,
-            CancellationToken.None);
+        var recordTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(mode, CancellationToken.None);
+        await WaitForCaptureArmedAsync(browserDebugConsole, mode, SpeechCaptureStartContext.CleanListening);
 
-        await browserDebugConsole.WaitForEntryAsync(
-            "speech-capture: capture armed mode=ActivationListeningContinuation startContext=CleanListening",
-            TimeSpan.FromSeconds(1));
-
-        for (var i = 0; i < 15; i++)
-        {
-            recording.OnChunk(CreateSpeechChunkMs(20));
-        }
-
+        FeedSpeechChunks(recording, confirmationChunks - 1);
         Assert.False(recordTask.IsCompleted);
 
         recording.OnChunk(CreateSpeechChunkMs(20));
-        for (var i = 0; i < 60; i++)
-        {
-            recording.OnChunk(CreateSilenceChunkMs(20));
-        }
+        FeedSilenceChunks(recording, count: 60);
 
         var utterance = await recordTask;
 
         Assert.Equal(SpeechAudioMimeType.Pcm, utterance.MimeType);
-        Assert.True(utterance.Chunks.Count >= 16);
+        Assert.True(utterance.Chunks.Count >= confirmationChunks);
         Assert.Contains(
             browserDebugConsole.Entries,
             entry => string.Equals(
                 entry,
-                "speech-capture: record start mode=ActivationListeningContinuation silenceDebounceMs=500 startContext=CleanListening bargeInEnabled=False",
+                $"speech-capture: record start mode={mode} silenceDebounceMs={silenceDebounceMs} startContext=CleanListening bargeInEnabled=False",
                 StringComparison.Ordinal));
     }
 }

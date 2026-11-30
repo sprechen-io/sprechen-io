@@ -10,35 +10,11 @@ public sealed class FormFieldVisibilityPolicyTests
     [Fact]
     public void IsFieldGroupVisible_WhenAncestorIsHidden_ReturnsFalse()
     {
-        var service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = true,
-                ["child"] = true,
-                ["grandchild"] = true
-            },
-            parentFieldGroupById: new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                ["main"] = null,
-                ["child"] = "main",
-                ["grandchild"] = "child"
-            });
+        var service = CreateNestedGroupPolicy(mainVisible: true);
 
         Assert.True(service.IsFieldGroupVisible("grandchild"));
 
-        service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = false,
-                ["child"] = true,
-                ["grandchild"] = true
-            },
-            parentFieldGroupById: new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                ["main"] = null,
-                ["child"] = "main",
-                ["grandchild"] = "child"
-            });
+        service = CreateNestedGroupPolicy(mainVisible: false);
 
         Assert.False(service.IsFieldGroupVisible("grandchild"));
     }
@@ -46,13 +22,7 @@ public sealed class FormFieldVisibilityPolicyTests
     [Fact]
     public void IsFieldGroupOnPath_WhenAncestorMatches_ReturnsTrue()
     {
-        var service = CreateService(
-            parentFieldGroupById: new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                ["main"] = null,
-                ["child"] = "main",
-                ["grandchild"] = "child"
-            });
+        var service = CreateNestedGroupPolicy();
 
         Assert.True(service.IsFieldGroupOnPath("grandchild", "main"));
         Assert.True(service.IsFieldGroupOnPath("grandchild", "child"));
@@ -62,51 +32,15 @@ public sealed class FormFieldVisibilityPolicyTests
     [Fact]
     public void IsFieldEffectivelyVisible_WhenFieldOrSectionHidden_ReturnsFalse()
     {
-        var service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = true
-            },
-            fieldVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = true
-            },
-            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["name"] = "main"
-            });
+        var service = CreateNameFieldPolicy(groupVisible: true, fieldVisible: true);
 
         Assert.True(service.IsFieldEffectivelyVisible("name"));
 
-        service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = false
-            },
-            fieldVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = true
-            },
-            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["name"] = "main"
-            });
+        service = CreateNameFieldPolicy(groupVisible: false, fieldVisible: true);
 
         Assert.False(service.IsFieldEffectivelyVisible("name"));
 
-        service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = true
-            },
-            fieldVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = false
-            },
-            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["name"] = "main"
-            });
+        service = CreateNameFieldPolicy(groupVisible: true, fieldVisible: false);
 
         Assert.False(service.IsFieldEffectivelyVisible("name"));
     }
@@ -178,117 +112,22 @@ public sealed class FormFieldVisibilityPolicyTests
             """{"fieldId":"name","variableId":"name","label":{"de":"Name"},"editability":"totally-bogus"}""")!;
         Assert.Equal(FieldEditability.Unknown, field.Editability);
 
-        var service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal) { ["main"] = true },
-            fieldVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal) { ["name"] = true },
-            fieldEnabledById: new Dictionary<string, bool>(StringComparer.Ordinal) { ["name"] = true },
-            fieldReadOnlyById: new Dictionary<string, bool>(StringComparer.Ordinal) { ["name"] = false },
-            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal) { ["name"] = "main" },
-            fieldsById: new Dictionary<string, FieldDefinition>(StringComparer.Ordinal) { ["name"] = field });
+        var service = CreateNameFieldPolicy(
+            groupVisible: true, fieldVisible: true, enabled: true, runtimeReadOnly: false, field: field);
 
         Assert.True(service.IsFieldInputAvailable("name"));
         Assert.True(service.IsFieldAudiblyAvailable("name"));
         Assert.Equal(service.IsFieldInputAvailable("name"), service.IsFieldAudiblyAvailable("name"));
     }
 
-    private static FormFieldVisibilityPolicy CreateAvailabilityService(
-        FieldEditability editability,
-        bool visible,
-        bool enabled,
-        bool runtimeReadOnly)
-        => CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = true
-            },
-            fieldVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = visible
-            },
-            fieldEnabledById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = enabled
-            },
-            fieldReadOnlyById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = runtimeReadOnly
-            },
-            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["name"] = "main"
-            },
-            fieldsById: new Dictionary<string, FieldDefinition>(StringComparer.Ordinal)
-            {
-                ["name"] = new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Editability = editability
-                }
-            });
-
     [Fact]
     public void IsFieldInputAvailable_RespectsEnabledReadOnlyAndEditability()
     {
-        var service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = true
-            },
-            fieldVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = true
-            },
-            fieldEnabledById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = true
-            },
-            fieldReadOnlyById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = false
-            },
-            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["name"] = "main"
-            },
-            fieldsById: new Dictionary<string, FieldDefinition>(StringComparer.Ordinal)
-            {
-                ["name"] = new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Editability = FieldEditability.UserEditable
-                }
-            });
+        var service = CreateAvailabilityService(FieldEditability.UserEditable, visible: true, enabled: true, runtimeReadOnly: false);
 
         Assert.True(service.IsFieldInputAvailable("name"));
 
-        service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["main"] = true
-            },
-            fieldVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = true
-            },
-            fieldEnabledById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["name"] = false
-            },
-            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["name"] = "main"
-            },
-            fieldsById: new Dictionary<string, FieldDefinition>(StringComparer.Ordinal)
-            {
-                ["name"] = new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Editability = FieldEditability.UserEditable
-                }
-            });
+        service = CreateAvailabilityService(FieldEditability.UserEditable, visible: true, enabled: false);
 
         Assert.False(service.IsFieldInputAvailable("name"));
     }
@@ -296,17 +135,7 @@ public sealed class FormFieldVisibilityPolicyTests
     [Fact]
     public void IsFieldGroupVisible_WithCyclicHierarchy_TerminatesWithoutHang()
     {
-        var service = CreateService(
-            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal)
-            {
-                ["a"] = true,
-                ["b"] = true
-            },
-            parentFieldGroupById: new Dictionary<string, string?>(StringComparer.Ordinal)
-            {
-                ["a"] = "b",
-                ["b"] = "a"
-            });
+        var service = CreateCyclicGroupPolicy(trackVisibility: true);
 
         var result = service.IsFieldGroupVisible("a");
 
@@ -316,17 +145,76 @@ public sealed class FormFieldVisibilityPolicyTests
     [Fact]
     public void IsFieldGroupOnPath_WithCyclicHierarchy_TerminatesWithoutHang()
     {
-        var service = CreateService(
+        var service = CreateCyclicGroupPolicy();
+
+        var result = service.IsFieldGroupOnPath("a", "nonexistent");
+
+        Assert.False(result);
+    }
+
+    private static FormFieldVisibilityPolicy CreateNestedGroupPolicy(bool? mainVisible = null)
+        => CreateService(
+            fieldGroupVisibleById: mainVisible is bool visible
+                ? new Dictionary<string, bool>(StringComparer.Ordinal)
+                {
+                    ["main"] = visible,
+                    ["child"] = true,
+                    ["grandchild"] = true
+                }
+                : null,
+            parentFieldGroupById: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                ["main"] = null,
+                ["child"] = "main",
+                ["grandchild"] = "child"
+            });
+
+    private static FormFieldVisibilityPolicy CreateCyclicGroupPolicy(bool trackVisibility = false)
+        => CreateService(
+            fieldGroupVisibleById: trackVisibility
+                ? new Dictionary<string, bool>(StringComparer.Ordinal) { ["a"] = true, ["b"] = true }
+                : null,
             parentFieldGroupById: new Dictionary<string, string?>(StringComparer.Ordinal)
             {
                 ["a"] = "b",
                 ["b"] = "a"
             });
 
-        var result = service.IsFieldGroupOnPath("a", "nonexistent");
+    private static FormFieldVisibilityPolicy CreateAvailabilityService(
+        FieldEditability editability,
+        bool visible,
+        bool enabled,
+        bool? runtimeReadOnly = null)
+        => CreateNameFieldPolicy(
+            groupVisible: true,
+            fieldVisible: visible,
+            enabled: enabled,
+            runtimeReadOnly: runtimeReadOnly,
+            field: new FieldDefinition
+            {
+                FieldId = FieldId.From("name"),
+                VariableId = VariableId.From("name"),
+                Editability = editability
+            });
 
-        Assert.False(result);
-    }
+    private static FormFieldVisibilityPolicy CreateNameFieldPolicy(
+        bool groupVisible,
+        bool fieldVisible,
+        bool? enabled = null,
+        bool? runtimeReadOnly = null,
+        FieldDefinition? field = null)
+        => CreateService(
+            fieldGroupVisibleById: new Dictionary<string, bool>(StringComparer.Ordinal) { ["main"] = groupVisible },
+            fieldVisibleById: CreateNameFieldState(fieldVisible),
+            fieldEnabledById: CreateNameFieldState(enabled),
+            fieldReadOnlyById: CreateNameFieldState(runtimeReadOnly),
+            fieldToFieldGroupId: new Dictionary<string, string>(StringComparer.Ordinal) { ["name"] = "main" },
+            fieldsById: field is null
+                ? null
+                : new Dictionary<string, FieldDefinition>(StringComparer.Ordinal) { ["name"] = field });
+
+    private static Dictionary<string, bool>? CreateNameFieldState(bool? value)
+        => value is bool flag ? new(StringComparer.Ordinal) { ["name"] = flag } : null;
 
     private static FormFieldVisibilityPolicy CreateService(
         IDictionary<string, bool>? fieldGroupVisibleById = null,

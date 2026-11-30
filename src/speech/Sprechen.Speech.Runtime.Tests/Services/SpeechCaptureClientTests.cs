@@ -352,11 +352,7 @@ public sealed class SpeechCaptureClientTests : TestContext
             cts.Token,
             firstEntryIndex: firstRestartEntry);
 
-        for (var i = 0; i < 6; i++)
-        {
-            secondRecording.OnChunk(CreateSpeechChunkMs(20));
-        }
-
+        FeedSpeechChunks(secondRecording, count: 6);
         FeedClosingSilence(secondRecording, SpeechCaptureMode.Listening);
 
         var utterance = await secondCaptureTask;

@@ -5,15 +5,16 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 public sealed class FormVoiceCommandInputModeHandlerTests
 {
+    private const string SpellingFeedback = "Buchstabiermodus aktiv. Nutzen Sie am besten die Buchstabiertafel, zum Beispiel Anton, Berta, Dora. Sagen Sie zurück, um das letzte Zeichen zu löschen, wiederholen, um das Erfasste zu hören, oder fertig, wenn der Wert vollständig ist.";
+    private const string VoiceFeedback = "Normale Spracheingabe aktiv.";
+
     [Fact]
     public async Task HandleAsync_WhenSpellingCommand_SetsSpellingModeAndSpeaksFeedback()
     {
-        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(InputModes.Voice, InputModes.Spelling);
+        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
+            InputModes.Voice, InputModes.Spelling, SpellingFeedback);
         var telemetry = fixture.Telemetry;
         var speechService = fixture.SpeechService;
-        speechService
-            .Setup(service => service.SpeakSafeAsync("Buchstabiermodus aktiv. Nutzen Sie am besten die Buchstabiertafel, zum Beispiel Anton, Berta, Dora. Sagen Sie zurück, um das letzte Zeichen zu löschen, wiederholen, um das Erfasste zu hören, oder fertig, wenn der Wert vollständig ist.", "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeSpelling);
 
@@ -28,12 +29,10 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     [Fact]
     public async Task HandleAsync_WhenVoiceCommand_SetsVoiceModeAndSpeaksFeedback()
     {
-        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(InputModes.Spelling, InputModes.Voice);
+        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
+            InputModes.Spelling, InputModes.Voice, VoiceFeedback);
         var telemetry = fixture.Telemetry;
         var speechService = fixture.SpeechService;
-        speechService
-            .Setup(service => service.SpeakSafeAsync("Normale Spracheingabe aktiv.", "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeVoice);
         Assert.True(await context.Interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Spelling));
@@ -71,13 +70,7 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     {
         var fixture = new FormVoiceCommandInputModeHandlerFixture(telemetryBehavior: MockBehavior.Loose);
         var speechService = fixture.SpeechService;
-        speechService
-            .Setup(service => service.SpeakSafeAsync(
-                "Stille Eingabe ist für dieses Feld nicht verfügbar.",
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        speechService.ExpectFeedback("de", "Stille Eingabe ist für dieses Feld nicht verfügbar.");
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeKeyboard, """{"kind":"boolean"}""");
 
@@ -92,12 +85,10 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     public async Task HandleAsync_WhenDigitsCommand_SetsDigitsModeAndSpeaksFeedback()
     {
         // Der Formathinweis phone macht den Ziffernmodus für dieses Textfeld verfügbar.
-        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(InputModes.Voice, InputModes.Digits);
+        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
+            InputModes.Voice, InputModes.Digits, "Ziffernmodus aktiv.");
         var telemetry = fixture.Telemetry;
         var speechService = fixture.SpeechService;
-        speechService
-            .Setup(service => service.SpeakSafeAsync("Ziffernmodus aktiv.", "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeDigits, """{"kind":"string","formatHint":"phone"}""");
 
@@ -112,12 +103,10 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     [Fact]
     public async Task HandleAsync_WhenLiteralCommand_SetsLiteralModeAndSpeaksFeedback()
     {
-        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(InputModes.Voice, InputModes.Literal);
+        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
+            InputModes.Voice, InputModes.Literal, "W\u00f6rtlichmodus aktiv.");
         var telemetry = fixture.Telemetry;
         var speechService = fixture.SpeechService;
-        speechService
-            .Setup(service => service.SpeakSafeAsync("W\u00f6rtlichmodus aktiv.", "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeLiteral);
 
@@ -132,12 +121,10 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     [Fact]
     public async Task HandleAsync_WhenLiteralOffCommand_SetsVoiceModeAndSpeaksFeedback()
     {
-        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(InputModes.Literal, InputModes.Voice);
+        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
+            InputModes.Literal, InputModes.Voice, VoiceFeedback);
         var telemetry = fixture.Telemetry;
         var speechService = fixture.SpeechService;
-        speechService
-            .Setup(service => service.SpeakSafeAsync("Normale Spracheingabe aktiv.", "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeLiteralOff);
         Assert.True(await context.Interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Literal));
@@ -153,16 +140,10 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     [Fact]
     public async Task HandleAsync_WhenSpellingCommandOnSensitiveField_SetsSpellingModeWithoutAQuestion()
     {
-        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(InputModes.Voice, InputModes.Spelling);
+        var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
+            InputModes.Voice, InputModes.Spelling, SpellingFeedback);
         var telemetry = fixture.Telemetry;
         var speechService = fixture.SpeechService;
-        speechService
-            .Setup(service => service.SpeakSafeAsync(
-                "Buchstabiermodus aktiv. Nutzen Sie am besten die Buchstabiertafel, zum Beispiel Anton, Berta, Dora. Sagen Sie zurück, um das letzte Zeichen zu löschen, wiederholen, um das Erfasste zu hören, oder fertig, wenn der Wert vollständig ist.",
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
 
         var context = fixture.CreateContext(
             GlobalCommandIds.InputModeSpelling,

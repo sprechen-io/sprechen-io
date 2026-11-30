@@ -22,7 +22,8 @@ internal sealed class FormVoiceCommandInputModeHandlerFixture
 
     internal FormVoiceCommandInputModeHandler Handler { get; }
 
-    internal static FormVoiceCommandInputModeHandlerFixture ForModeChange(string fromMode, string toMode)
+    internal static FormVoiceCommandInputModeHandlerFixture ForModeChange(
+        string fromMode, string toMode, string expectedFeedback)
     {
         var fixture = new FormVoiceCommandInputModeHandlerFixture();
         fixture.Telemetry
@@ -32,6 +33,7 @@ internal sealed class FormVoiceCommandInputModeHandlerFixture
                 fromMode,
                 toMode,
                 TelemetryInputModeTriggers.ExplicitCommand));
+        fixture.SpeechService.ExpectFeedback("de", expectedFeedback);
         return fixture;
     }
 
