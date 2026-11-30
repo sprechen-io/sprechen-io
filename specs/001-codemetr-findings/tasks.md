@@ -771,9 +771,28 @@ All 2,162 Speech Runtime, 4,909 Dialogs and 155 Behavior tests passed. All
 4,909 Dialogs tests passed again on the exact regex-bound correction. One
 existing Behavior test remains skipped.
 
+### Forty-third follow-up batch
+
+The comparison base is `4449232d6acd13d1b6dac3978c3b9049b372916a`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-9ea9dafa53d9e2f5`, `CM-7cace95ccebe04c7`, `CM-c7296639eaa560d5`, `CM-b8109638b9b5c12a`, `CM-e8df1fcc5a1f3c63` | Playback tests are grouped by fault phase and mapper tests by mapping direction and response. The original 23 declarations, 24 theory rows and 78 assertions match. The cancellation and stream disposal observations remain. |
+| T010 | `CM-1052506987343c3a`, `CM-aeff12660e9604ca`, `CM-026e02f1cccd3ab7`, `CM-1d7ecfd9df53f701` | Field rejection, readback and ambiguity tests use focused field and turn setup. Coupling falls from 87 to 34, from 64 to 32, and from 48 to 21. All 16 declarations, 14 inline rows and nine mock verifications match. All 49 focused cases passed before and after. |
+| T010 | `CM-342d5b15af52f1c9`, `CM-231974322f54ad29`, `CM-94ac501eb31ed7f0`, `CM-57db0ccb4306fe3d`, `CM-14f2a6a1993b8500`, `CM-4818f8769b81d793`, `CM-b184b37b79db4850`, `CM-d9355e28454cf254` | Session entry cases group activation, cancellation, language offer and recovery behavior. All 80 declarations, 126 theory rows and 169 ordered assertions match. Each split family retains one serial collection. |
+| T010 | `CM-9a51cfa3614ffe8d`, `CM-9f468027dff73561`, `CM-8a8a217ce3b8b60a`, `CM-2d3d5d6dbd16968f` | Closing review owns capture, command and state scenarios. Navigation invariants reuse existing test models. All 16 declarations, five rows, 38 assertions and original mock expectations match. |
+| T010 | `DUP-FORM-DISCOVERY-FIELD-SETUP`, `DUP-DRAWER-CLOSE-SCENARIO` | Reuse localized field construction and the existing layout rendering helper. The two form models serialize identically. Seven drawer tests preserve their UI actions and assertions. The corresponding longest matches fall from 227 to 64 tokens and from 222 to 89. |
+
+The count falls from 119 to 98, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 43,593 of 231,625 (18.82%) to 43,248
+of 231,405 (18.69%). Clone groups fall from 3,476 to 3,447. The declaration
+comparison confirms 147 original declarations, parameters and attributes.
+All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
+passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 114 original findings open. Continue playback faults and mapping,
-  field rejection and readback, ambiguity and session entry scenarios.
+- T010 has 93 original findings open. Continue wake arbitration and
+  stitching, selection routing, and speech client registration and recognition.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

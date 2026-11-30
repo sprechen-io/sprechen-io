@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -9,7 +8,10 @@ internal static class FormDiscoveryTestFixture
 {
     internal static FormContract CreateDiscoveryContract()
     {
-        var stringValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement;
+        var stringFields = new GermanStringFieldFactory();
+        var firstName = stringFields.Create(FieldId.From("firstNameField"), VariableId.From("firstName"), "Vorname");
+        var street = stringFields.Create(FieldId.From("streetField"), VariableId.From("street"), "Straße");
+        var houseNumber = stringFields.Create(FieldId.From("houseNumberField"), VariableId.From("houseNumber"), "Hausnummer");
 
         return new FormContract
         {
@@ -21,51 +23,8 @@ internal static class FormDiscoveryTestFixture
             DefaultLanguage = "de",
             StrictLocalization = true,
             EntryFieldGroupId = FieldGroupId.From("personal"),
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("firstName"),
-                    Name = "firstName",
-                    ValueType = stringValueType
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("street"),
-                    Name = "street",
-                    ValueType = stringValueType
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("houseNumber"),
-                    Name = "houseNumber",
-                    ValueType = stringValueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("firstNameField"),
-                    VariableId = VariableId.From("firstName"),
-                    Label = new LocalizedText { ["de"] = "Vorname" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("streetField"),
-                    VariableId = VariableId.From("street"),
-                    Label = new LocalizedText { ["de"] = "Straße" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("houseNumberField"),
-                    VariableId = VariableId.From("houseNumber"),
-                    Label = new LocalizedText { ["de"] = "Hausnummer" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
+            Variables = [firstName.Variable, street.Variable, houseNumber.Variable],
+            Fields = [firstName.Field, street.Field, houseNumber.Field],
             FieldGroups =
             [
                 new FieldGroupDefinition

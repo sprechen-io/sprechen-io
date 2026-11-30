@@ -35,17 +35,7 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenNavigationOpensAndUrlChanges_ClosesDrawer()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<IBootStatusBrowserBridge>());
-
-        var cut = Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
+        var cut = RenderLayout();
 
         cut.Find("button.nav-open-button").Click();
 
@@ -69,17 +59,7 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenUrlChangesWithDrawerClosed_KeepsDrawerClosed()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<IBootStatusBrowserBridge>());
-
-        var cut = Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
+        var cut = RenderLayout();
 
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("/language-tester");
@@ -94,17 +74,7 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenDrawerOpenAndCloseButtonClicked_ClosesDrawer()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<IBootStatusBrowserBridge>());
-
-        var cut = Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
+        var cut = RenderLayout();
 
         cut.Find("button.nav-open-button").Click();
 
@@ -172,17 +142,7 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenDrawerOpenAndBackdropClicked_ClosesDrawer()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<IBootStatusBrowserBridge>());
-
-        var cut = Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
+        var cut = RenderLayout();
 
         cut.Find("button.nav-open-button").Click();
 

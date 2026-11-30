@@ -1,5 +1,6 @@
 using Google.Protobuf;
 using Grpc.Core;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Moq.Language.Flow;
@@ -46,7 +47,9 @@ internal sealed class TextToSpeechPlayerTestSetup
     public TextToSpeechPlayer CreatePlayer(
         IBargeInCoordinator bargeIn,
         PolitenessLevel? politeness = null,
-        TimeSpan? drainTimeout = null)
+        TimeSpan? drainTimeout = null,
+        TextToSpeechPlaybackCancellationState? playbackCancellation = null,
+        ILogger<TextToSpeechPlaybackRunner>? logger = null)
     {
         var languagePreferences = new Mock<IUserLanguagePreferences>(MockBehavior.Strict);
         languagePreferences.SetupGet(p => p.SelectedPolitenessLevel).Returns(politeness);
@@ -56,14 +59,14 @@ internal sealed class TextToSpeechPlayerTestSetup
         var earconFeedback = new TextToSpeechEarconFeedback(
             EarconPlayer.Object, NullLogger<TextToSpeechEarconFeedback>.Instance, EarconId.ValidationAsrFail);
         var lifetime = new TextToSpeechPlaybackLifetime(
-            bargeIn, new TextToSpeechPlaybackState(), new TextToSpeechPlaybackCancellationState());
+            bargeIn, new TextToSpeechPlaybackState(), playbackCancellation ?? new TextToSpeechPlaybackCancellationState());
         var firstAudioTimeout = TimeSpan.FromSeconds(15);
         var runner = drainTimeout is { } timeout
-            ? new TextToSpeechPlaybackRunner(streamClient, pcmStreamPlayer, earconFeedback, lifetime, firstAudioTimeout)
+            ? new TextToSpeechPlaybackRunner(streamClient, pcmStreamPlayer, earconFeedback, lifetime, firstAudioTimeout, logger: logger)
             {
                 DrainTimeout = timeout
             }
-            : new TextToSpeechPlaybackRunner(streamClient, pcmStreamPlayer, earconFeedback, lifetime, firstAudioTimeout);
+            : new TextToSpeechPlaybackRunner(streamClient, pcmStreamPlayer, earconFeedback, lifetime, firstAudioTimeout, logger: logger);
 
         return new TextToSpeechPlayer(runner, TestMicGateInfrastructure.NoOpObserver());
     }
