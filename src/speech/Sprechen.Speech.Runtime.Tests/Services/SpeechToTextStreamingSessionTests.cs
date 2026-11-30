@@ -31,8 +31,7 @@ public sealed class SpeechToTextStreamingSessionTests
         await using var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(),
             cancellationToken: CancellationToken.None);
         var eventsTask = ReadEventsAsync(session);
@@ -80,8 +79,7 @@ public sealed class SpeechToTextStreamingSessionTests
         await using var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(browserDebugConsole),
             cancellationToken: CancellationToken.None);
         chunkSource.Complete();
@@ -119,8 +117,7 @@ public sealed class SpeechToTextStreamingSessionTests
         await using var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(),
             cancellationToken: CancellationToken.None);
         chunkSource.PushChunk(new byte[] { 1, 2 });
@@ -150,8 +147,7 @@ public sealed class SpeechToTextStreamingSessionTests
         await using var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(),
             stopGrace: TimeSpan.FromMilliseconds(200),
             cancellationToken: CancellationToken.None);
@@ -184,8 +180,7 @@ public sealed class SpeechToTextStreamingSessionTests
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(),
             stopGrace: TimeSpan.FromMilliseconds(graceMilliseconds),
             cancellationToken: CancellationToken.None));
@@ -217,8 +212,7 @@ public sealed class SpeechToTextStreamingSessionTests
         await using var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(),
             cancellationToken: CancellationToken.None);
 
@@ -258,8 +252,7 @@ public sealed class SpeechToTextStreamingSessionTests
         var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(),
             cancellationToken: CancellationToken.None);
 
@@ -294,8 +287,7 @@ public sealed class SpeechToTextStreamingSessionTests
         await using var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            new SpeechToTextStreamingSession.RequestMetadata("de", "corr-123"),
             trace: CreateTrace(browserDebugConsole),
             cancellationToken: CancellationToken.None);
         chunkSource.PushChunk(new byte[] { 1, 2 });

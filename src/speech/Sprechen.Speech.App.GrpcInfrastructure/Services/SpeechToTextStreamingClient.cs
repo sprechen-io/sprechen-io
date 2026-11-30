@@ -44,8 +44,7 @@ internal sealed class SpeechToTextStreamingClient(
             return new SpeechToTextStreamingSession(
                 audioSource,
                 call,
-                languageCode,
-                correlationId,
+                new SpeechToTextStreamingSession.RequestMetadata(languageCode, correlationId),
                 _trace,
                 cancellationToken);
         }

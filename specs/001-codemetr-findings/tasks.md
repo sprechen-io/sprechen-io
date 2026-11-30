@@ -367,16 +367,34 @@ parse errors. Duplicated lines fall from 52,420 of 234,878 (22.32%) to 52,002
 of 234,878 (22.14%). Clone groups fall from 4,051 to 4,042. The declaration
 comparison confirms 165 existing test declarations, parameters and attributes.
 
+### Twenty-second follow-up batch
+
+The comparison base is `8e6e4bbe0a2f2add36027df662dd16ccfb5abe69`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `DUP-FIELD-INTERACTION-ENTRY-GUIDANCE` | Shared group guidance, capture and submission setup preserves the original strict mocks and all 46 test declarations and 65 case rows. The date, time, multiselect, spelling and choice guidance fixtures remain in one serial collection. The original class drops from 2,960 to 1,344 lines, from 142 to 81 for coupling, and from 46 to 16 public methods. Its four inherited findings remain open. |
+| T010 | `CM-23d7696c85afa1ec`, `CM-529ffe5270030b1d` | The streaming session keeps shared stop and disposal tasks. Its resource owner manages the audio source, duplex call and loops, and linked cancellation. Request metadata groups language and correlation. Constructor arguments drop from 7 to 6 and fields from 11 to 5. All 2,162 Speech Runtime tests passed. |
+| T010 | `CM-7dfb8c2418991b09`, `CM-e6db639b536b312d` | Session entry handles language choice, study binding and onboarding. The assistant service continues to own the host, input and known state. Coupling drops from 51 to 33 and fields from 9 to 6. All 4,908 Dialogs tests passed. Behavior passed 155 cases with one existing skip. |
+| T011 | `CM-2d6ecb1f4f6ca3f2`, `CM-d5803b792843edfe` | The envelope reader owns bounded ingestion and admission validation. The partition writer owns strict JSONL validation and archive entry data. Acceptance constructor arguments drop from 7 to 6 and archive builder coupling from 42 to 34. All 342 Forms and 24 JSONL Store tests passed. |
+
+The count falls from 387 to 381, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 52,002 of 234,878 (22.14%) to 51,298
+of 234,459 (21.88%). Clone groups fall from 4,042 to 4,020. The declaration
+comparison confirms 54 existing test declarations, parameters and attributes.
+
 ### Open batches
 
-- T010 has 355 original findings open. Verify split field interaction guidance
-  and teach-back fixtures and continue the residual dialog and transcript
-  fixture findings. Verify streaming-session lifetime
-  (`CM-23d7696c85afa1ec`, `CM-529ffe5270030b1d`),
-  assistant session entry (`CM-7dfb8c2418991b09`, `CM-e6db639b536b312d`),
-  and event telemetry fixtures (`CM-7819282d6720e1f5`, `CM-ac7b8568bc8417ce`,
-  `CM-274b8d829a2f922e`, `CM-9d6530e9065644df`).
-- T011 has 32 original findings open. Verify telemetry ingress and archive
-  ownership (`CM-2d6ecb1f4f6ca3f2`, `CM-d5803b792843edfe`) with the original
-  size, trust and cleanup checks. Keep public signature findings open pending
-  compatible resolution or explicit maintainer disposition.
+- T010 has 351 original findings open. Verify remaining transcript
+  fixtures (`CM-be0e09f09f69112e`, `CM-cd79f683c91ff38b`, `CM-16142d823104d29c`,
+  `CM-571397868e493620`), event telemetry fixtures
+  (`CM-7819282d6720e1f5`, `CM-ac7b8568bc8417ce`, `CM-274b8d829a2f922e`,
+  `CM-9d6530e9065644df`), discovery model duplication, and runtime validation
+  fixtures (`CM-e09b5b2affbbc84f`, `CM-8ca7728db4364440`, `CM-732c40c4e8b22236`,
+  `CM-0bb8e468ddc9c6e6`). Continue the residual field interaction and
+  full dialog fixture findings.
+- T011 has 30 original findings open. Verify Forms index and navigation
+  fixtures (`CM-692ae4fc2c41c9cf`, `CM-54db92d3f08d6954`,
+  `CM-2e2483898b0a730d`, `CM-6d63e342442d6af8`) with full Forms tests.
+  Keep public signature findings open pending compatible resolution or
+  explicit maintainer disposition.

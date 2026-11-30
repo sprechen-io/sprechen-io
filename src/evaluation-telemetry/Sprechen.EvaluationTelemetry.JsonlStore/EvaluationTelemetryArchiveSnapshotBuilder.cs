@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Sprechen.EvaluationTelemetry.Ingestion;
 
@@ -12,17 +11,12 @@ namespace Sprechen.EvaluationTelemetry.JsonlStore;
 /// </summary>
 internal sealed class EvaluationTelemetryArchiveSnapshotBuilder
 {
-    private static readonly UTF8Encoding Utf8NoBomStrict = new(
-        encoderShouldEmitUTF8Identifier: false,
-        throwOnInvalidBytes: true);
-    private static readonly byte[] LineFeedBytes = [(byte)'\n'];
-
-    private readonly IEvaluationTelemetryLedgerRecordValidator _ledgerRecordValidator;
+    private readonly EvaluationTelemetryArchivePartitionWriter _partitionWriter;
 
     public EvaluationTelemetryArchiveSnapshotBuilder(
         IEvaluationTelemetryLedgerRecordValidator ledgerRecordValidator)
     {
-        _ledgerRecordValidator = ledgerRecordValidator;
+        _partitionWriter = new EvaluationTelemetryArchivePartitionWriter(ledgerRecordValidator);
     }
 
     internal async Task<EvaluationTelemetryArchiveSnapshot> BuildAsync(
@@ -66,7 +60,7 @@ internal sealed class EvaluationTelemetryArchiveSnapshotBuilder
                     var entry = archive.CreateEntry(archivePathForLedger, CompressionLevel.Optimal);
                     entry.LastWriteTime = generatedAtUtc;
                     await using var entryStream = entry.Open();
-                    var partition = await CopyValidatedLedgerAsync(
+                    var partition = await _partitionWriter.CopyAsync(
                             ledgerPath,
                             archivePathForLedger,
                             entryStream,
@@ -117,110 +111,5 @@ internal sealed class EvaluationTelemetryArchiveSnapshotBuilder
                 }
             }
         }
-    }
-
-    private async Task<EvaluationTelemetryArchivePartition> CopyValidatedLedgerAsync(
-        string ledgerPath,
-        string archivePath,
-        Stream destination,
-        HashSet<string> observedEventIds,
-        CancellationToken cancellationToken)
-    {
-        await using var source = new FileStream(
-            ledgerPath,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read,
-            bufferSize: 8192,
-            FileOptions.Asynchronous | FileOptions.SequentialScan);
-        if (source.Length == 0)
-        {
-            throw new InvalidDataException($"The JSONL ledger '{ledgerPath}' is empty.");
-        }
-
-        var readBuffer = new byte[8192];
-        var lineBuffer = new byte[EvaluationTelemetryIngestionLimits.MaximumEnvelopeBytes];
-        var lineLength = 0;
-        var eventCount = 0;
-        long byteLength = 0;
-        using var partitionHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-
-        while (await source.ReadAsync(readBuffer, cancellationToken).ConfigureAwait(false) is var bytesRead
-            && bytesRead > 0)
-        {
-            for (var index = 0; index < bytesRead; index++)
-            {
-                var value = readBuffer[index];
-                if (value == (byte)'\r')
-                {
-                    throw new InvalidDataException($"The JSONL ledger '{ledgerPath}' contains a CR byte.");
-                }
-
-                if (value != (byte)'\n')
-                {
-                    if (lineLength == lineBuffer.Length)
-                    {
-                        throw new InvalidDataException(
-                            $"The JSONL ledger '{ledgerPath}' contains an envelope beyond the bounded ingestion size.");
-                    }
-
-                    lineBuffer[lineLength++] = value;
-                    continue;
-                }
-
-                if (lineLength == 0)
-                {
-                    throw new InvalidDataException($"The JSONL ledger '{ledgerPath}' contains an empty line.");
-                }
-
-                string line;
-                try
-                {
-                    line = Utf8NoBomStrict.GetString(lineBuffer, 0, lineLength);
-                }
-                catch (DecoderFallbackException ex)
-                {
-                    throw new InvalidDataException($"The JSONL ledger '{ledgerPath}' is not valid UTF-8.", ex);
-                }
-
-                var reading = _ledgerRecordValidator.ReadCanonicalLine(line);
-                if (reading.Record is not { } record)
-                {
-                    throw new InvalidDataException(
-                        $"The JSONL ledger '{ledgerPath}' refuses line {eventCount + 1}: {reading.Refusal}");
-                }
-
-                if (!observedEventIds.Add(record.EventId))
-                {
-                    throw new InvalidDataException(
-                        $"The evaluation telemetry ledgers contain duplicate event identifier '{record.EventId}'.");
-                }
-
-                await destination.WriteAsync(lineBuffer.AsMemory(0, lineLength), cancellationToken)
-                    .ConfigureAwait(false);
-                await destination.WriteAsync(LineFeedBytes, cancellationToken).ConfigureAwait(false);
-                partitionHash.AppendData(lineBuffer, 0, lineLength);
-                partitionHash.AppendData(LineFeedBytes);
-                byteLength += lineLength + 1;
-                eventCount++;
-                lineLength = 0;
-            }
-        }
-
-        if (lineLength != 0)
-        {
-            throw new InvalidDataException($"The JSONL ledger '{ledgerPath}' is not newline-terminated.");
-        }
-
-        if (eventCount == 0)
-        {
-            throw new InvalidDataException($"The JSONL ledger '{ledgerPath}' is empty.");
-        }
-
-        return new EvaluationTelemetryArchivePartition(
-            archivePath,
-            Convert.ToHexStringLower(partitionHash.GetHashAndReset()),
-            byteLength,
-            eventCount);
     }
 }
