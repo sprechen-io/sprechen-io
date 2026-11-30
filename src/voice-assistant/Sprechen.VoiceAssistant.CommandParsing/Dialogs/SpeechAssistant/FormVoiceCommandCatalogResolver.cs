@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.RuntimeArtifacts;
 using Sprechen.Mda.Contracts.V1.VoiceCommands;
 
 namespace Sprechen.VoiceAssistant.CommandParsing.Dialogs.SpeechAssistant;
@@ -166,24 +164,10 @@ public static class FormVoiceCommandCatalogResolver
         var catalogs = new Dictionary<string, VoiceCommandCatalog>(StringComparer.Ordinal);
         foreach (var item in CatalogPathsByModelId)
         {
-            catalogs[item.Key] = LoadCatalog(item.Value, item.Key);
+            catalogs[item.Key] = EmbeddedVoiceCommandCatalog.Load(item.Value, item.Key);
         }
 
         return catalogs;
-    }
-
-    private static VoiceCommandCatalog LoadCatalog(string relativePath, string expectedModelId)
-    {
-        var json = MdaEmbeddedRuntimeArtifacts.ReadAllBytes(relativePath);
-        var catalog = JsonSerializer.Deserialize<VoiceCommandCatalog>(json)
-            ?? throw new InvalidOperationException($"Embedded command catalog '{relativePath}' could not be deserialized.");
-        if (!string.Equals(catalog.CommandModelId, expectedModelId, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException(
-                $"Embedded command catalog model mismatch for '{relativePath}'. Expected '{expectedModelId}', got '{catalog.CommandModelId}'.");
-        }
-
-        return catalog;
     }
 }
 
