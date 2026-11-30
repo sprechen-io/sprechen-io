@@ -37,8 +37,14 @@ internal static class FormVoiceCommandDialogSessionFixture
     }
 
     internal static async Task EnqueueUtterancesAsync(QueuedSpeechInputClient client, params string[] transcripts)
+        => await EnqueueUtterancesAsync(client, transcripts.Length, transcripts);
+
+    internal static async Task EnqueueUtterancesAsync(
+        QueuedSpeechInputClient client,
+        int recordingCount,
+        params string[] transcripts)
     {
-        await EnqueueUtterancesAsync(client, transcripts.Length);
+        await EnqueueUtterancesAsync(client, recordingCount);
 
         foreach (var transcript in transcripts)
         {

@@ -1,6 +1,5 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormStatusPromptTestData;
@@ -140,7 +139,7 @@ public sealed class FormStatusPromptBuilderTests
         var app = CreateApplicationWithForms(("main", "Hauptformular"));
         var form = app.Forms[0];
         var status = CreateStatus();
-        var contract = CreateContractWithPrompts(
+        var contract = FormPromptTestContract.CreatePromptContract(
             (FormDialogPromptIds.StatusSummary, "MODEL {{formName}} | {{currentField}} | {{progressText}}"));
 
         var result = FormStatusPromptBuilder.BuildStatusPrompt(
@@ -315,7 +314,7 @@ public sealed class FormStatusListPromptTests
     public void BuildFieldListPrompt_WithModelTemplate_UsesContractPrompt()
     {
         var discovery = CreateDiscoverySnapshot();
-        var contract = CreateContractWithPrompts(
+        var contract = FormPromptTestContract.CreatePromptContract(
             (FormDialogPromptIds.DiscoveryFieldListSummary, "MODEL {{fieldGroupTitle}} | {{count}} | {{items}}"),
             (FormDialogPromptIds.DiscoveryFieldListItem, "ITEM {{number}} {{fieldLabel}}"));
 
@@ -332,7 +331,7 @@ public sealed class FormStatusListPromptTests
     public void BuildFormListPrompt_WithModelTemplates_UsesContractPrompts()
     {
         var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
-        var contract = CreateContractWithPrompts(
+        var contract = FormPromptTestContract.CreatePromptContract(
             (FormDialogPromptIds.FormListItem, "Modell Nummer {{number}}: {{formName}}"),
             (FormDialogPromptIds.FormListSummary, "Modell hat {{count}} Formulare. {{items}}."));
 
@@ -413,31 +412,5 @@ internal static class FormStatusPromptTestData
             CurrentFieldGroupTitle: "Persönliche Daten",
             OpenRequiredFieldCount: 3,
             ValidationErrorCount: 1);
-    }
-
-    internal static FormContract CreateContractWithPrompts(params (string PromptId, string DeText)[] prompts)
-    {
-        return new FormContract
-        {
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts = prompts.Select(prompt => new VoicePrompt
-                        {
-                            PromptId = prompt.PromptId,
-                            Text = new LocalizedText
-                            {
-                                ["de"] = prompt.DeText
-                            }
-                        }).ToList()
-                    }
-                }
-            }
-        };
     }
 }

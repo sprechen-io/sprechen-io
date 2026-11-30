@@ -12,6 +12,49 @@ internal static class CaptureTerminalTestSetup
     internal static readonly TimeSpan PatientLivenessWindow = TimeSpan.FromSeconds(30);
     internal static readonly TimeSpan TerminalWait = TimeSpan.FromSeconds(5);
 
+    internal static PcmSpeechCaptureSegmenter CreateSlotSegmenter()
+        => new(
+            SpeechAudioMimeType.Pcm,
+            silenceDebounceMs: 20,
+            ActiveCaptureCoordinatorTestSetup.CreateFastSegmenterOptions());
+
+    internal static ActiveCaptureSlot ArmListeningSlot(ActiveCaptureSlotStore store, long attemptId = 0)
+        => store.Arm(
+            CreateSlotSegmenter(),
+            SpeechCaptureModeBehavior.For(SpeechCaptureMode.Listening),
+            attemptId: attemptId);
+
+    internal static void FailThenAbort(
+        Action<Exception> fail,
+        Action<CaptureCancellationKind, CancellationToken> cancel,
+        Exception failure)
+    {
+        fail(failure);
+        cancel(CaptureCancellationKind.Abort, CancellationToken.None);
+    }
+
+    internal static void CancelThenFail(
+        Action<CaptureCancellationKind, CancellationToken> cancel,
+        Action<Exception> fail,
+        CaptureCancellationKind kind,
+        CancellationToken cancellationToken)
+    {
+        cancel(kind, cancellationToken);
+        fail(new InvalidOperationException("late failure"));
+    }
+
+    internal static Task WaitForSlotTerminalAsync(CaptureSlot slot)
+        => slot.CaptureTask.WaitAsync(TerminalWait);
+
+    internal static async Task AssertSlotFailedWithAsync(CaptureSlot slot, InvalidOperationException failure)
+    {
+        var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => WaitForSlotTerminalAsync(slot));
+        Assert.Same(failure, actual);
+    }
+
+    internal static Task AssertSlotCanceledAsync(CaptureSlot slot)
+        => Assert.ThrowsAsync<TaskCanceledException>(() => WaitForSlotTerminalAsync(slot));
+
     internal static async Task<string> ObserveTerminalAsync(Task<CapturedSpeechAudio> capture)
     {
         try

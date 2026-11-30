@@ -1,11 +1,7 @@
-using System.Text.Json;
-using Sprechen.Mda.Contracts.V1;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSingleFieldConstraintFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -18,21 +14,8 @@ public sealed class FormVoiceCommandDialogValidationOutcomeTests
     {
         var contract = CreateGuestCountRangeContract("parserNegativeForm");
 
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateCatalogForContract(contract));
-        var mdaFormContracts = new MapMdaFormContractDataClient([contract]);
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            new StructuredCapturingLogger<EvaluationTelemetry>()));
-
-        await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.Queue.EnqueueTranscript("keine Zahl");
-        speechClient.Queue.EnqueueTranscript("5");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, _) = await ArrangeContractDialogAsync(
+            contract, 7, "keine Zahl", "5", "übernehmen", "absenden");
 
         var result = await RunDialogWithTimeoutAsync(
             dialog,
@@ -59,20 +42,8 @@ public sealed class FormVoiceCommandDialogValidationOutcomeTests
     {
         var contract = CreateGuestCountRangeContract("rangeControlForm");
 
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateCatalogForContract(contract));
-        var mdaFormContracts = new MapMdaFormContractDataClient([contract]);
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            new StructuredCapturingLogger<EvaluationTelemetry>()));
-
-        await EnqueueUtterancesAsync(speechClient, 5);
-        speechClient.Queue.EnqueueTranscript("5");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, _, telemetry, _) = await ArrangeContractDialogAsync(
+            contract, 5, "5", "übernehmen", "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", contract.ApplicationId, formId: contract.FormId);
 
@@ -83,24 +54,4 @@ public sealed class FormVoiceCommandDialogValidationOutcomeTests
             call => call.Method == nameof(RecordingEvaluationTelemetry.TrackConstraintViolation)
                 && call.StringArguments.Contains("form.range.invalid"));
     }
-
-    private static FormContract CreateGuestCountRangeContract(string formId)
-        => CreateSingleConstraintIntegerContract(
-            formId,
-            "guests",
-            "Personenzahl",
-            new ConstraintDefinition
-            {
-                ConstraintId = "guestsRange",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("guests") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.range.invalid",
-                Message = new LocalizedText { ["de"] = "Die Personenzahl muss zwischen 1 und 10 liegen." },
-                Kind = ConstraintKind.Range,
-                AdditionalProperties = new Dictionary<string, JsonElement>
-                {
-                    [ConstraintPropertyNames.Min] = JsonDocument.Parse("1").RootElement,
-                    [ConstraintPropertyNames.Max] = JsonDocument.Parse("10").RootElement
-                }
-            });
 }

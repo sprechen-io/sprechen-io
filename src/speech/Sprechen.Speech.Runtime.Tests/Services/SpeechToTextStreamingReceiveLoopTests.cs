@@ -10,13 +10,9 @@ public sealed class SpeechToTextStreamingReceiveLoopTests
     [Fact]
     public async Task RunAsync_WhenFailedEventArrives_CompletesChannelWithTerminalFailure()
     {
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         var events = new SpeechToTextStreamingEventChannel();
-        var loop = new SpeechToTextStreamingReceiveLoop(
-            events,
-            CreateTrace(browserDebugConsole),
-            CancellationToken.None);
+        var loop = CreateReceiveLoop(events, browserDebugConsole);
         var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
         {
             CreateFailedEvent("provider.failure", "boom")
@@ -39,13 +35,9 @@ public sealed class SpeechToTextStreamingReceiveLoopTests
     [Fact]
     public async Task RunAsync_WhenRpcFailureOccurs_CompletesChannelWithMappedSpeechError()
     {
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         var events = new SpeechToTextStreamingEventChannel();
-        var loop = new SpeechToTextStreamingReceiveLoop(
-            events,
-            CreateTrace(browserDebugConsole),
-            CancellationToken.None);
+        var loop = CreateReceiveLoop(events, browserDebugConsole);
         var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(
             Array.Empty<GrpcSpeechConversationEvent>(),
             new RpcException(new Status(StatusCode.Unavailable, "offline")));
@@ -94,12 +86,14 @@ public sealed class SpeechToTextStreamingReceiveLoopTests
         }
     }
 
-    private static SpeechToTextStreamingSessionTrace CreateTrace(InMemoryBrowserDebugConsole browserDebugConsole)
+    private static SpeechToTextStreamingReceiveLoop CreateReceiveLoop(
+        SpeechToTextStreamingEventChannel events,
+        InMemoryBrowserDebugConsole browserDebugConsole)
     {
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
-
-        return new SpeechToTextStreamingSessionTrace(trace, "corr-123", "de");
+        var trace = SpeechStreamingTestFixture.CreateTrace(browserDebugConsole);
+        return new SpeechToTextStreamingReceiveLoop(
+            events,
+            new SpeechToTextStreamingSessionTrace(trace, "corr-123", "de"),
+            CancellationToken.None);
     }
 }

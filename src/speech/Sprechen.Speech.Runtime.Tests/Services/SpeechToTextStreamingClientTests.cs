@@ -4,9 +4,9 @@ using Sprechen.Proto;
 using Moq;
 using Sprechen.Proto.Transport;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using Sprechen.Speech.Tests.TestDoubles;
 using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
+using static Sprechen.Speech.Runtime.Tests.Services.SpeechStreamingTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -15,7 +15,7 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
     [Fact]
     public async Task StartAsync_WhenInvoked_CreatesLocalChunkSourceAndReturnsSession()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var chunkSourceFactory = new FixedSpeechCaptureLocalSessionChunkSourceFactory(chunkSource);
         Metadata? capturedHeaders = null;
 
@@ -29,13 +29,7 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
         {
             CreateTranscriptFinalized("ok")
         });
-        var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var call = CreateSpeechCall(requestWriter, responseReader, () => Status.DefaultSuccess);
 
         var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
         grpcClient
@@ -46,11 +40,8 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
             .Callback<Metadata?, DateTime?, CancellationToken>((headers, _, _) => capturedHeaders = headers)
             .Returns(call);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
+        var trace = CreateTrace(browserDebugConsole);
 
         var client = new SpeechToTextStreamingClient(chunkSourceFactory, bargeIn.Object, grpcClient.Object, trace);
 
@@ -77,7 +68,7 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
     [Fact]
     public async Task StartAsync_WhenRemoteOpenFails_DisposesChunkSource()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var chunkSourceFactory = new FixedSpeechCaptureLocalSessionChunkSourceFactory(chunkSource);
 
         var bargeIn = new Mock<IUserSpeechBargeInHandler>();
@@ -93,11 +84,8 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
                 It.IsAny<CancellationToken>()))
             .Throws(new InvalidOperationException("boom"));
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
+        var trace = CreateTrace(browserDebugConsole);
 
         var client = new SpeechToTextStreamingClient(chunkSourceFactory, bargeIn.Object, grpcClient.Object, trace);
 
@@ -109,17 +97,4 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
             entry => entry.Contains("speech-conversation: cid=", StringComparison.Ordinal)
                 && entry.Contains("speech-to-conversation-stream open failed", StringComparison.Ordinal));
     }
-
-    private static SpeechConversationEventMessage CreateTranscriptFinalized(string text)
-    {
-        return new SpeechConversationEventMessage
-        {
-            TranscriptFinalized = new SpeechConversationTranscriptFinalized
-            {
-                Text = text
-            }
-        };
-    }
 }
-
-

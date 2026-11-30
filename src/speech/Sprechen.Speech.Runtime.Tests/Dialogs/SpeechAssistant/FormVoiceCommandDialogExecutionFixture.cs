@@ -10,8 +10,16 @@ internal static class FormVoiceCommandDialogExecutionFixture
         FormContract contract,
         RecordingTextToSpeechPlayer tts,
         Func<string, string> timeoutMessage)
+        => await RunDialogWithTimeoutAsync(dialog, contract.ApplicationId, contract.FormId, tts, timeoutMessage);
+
+    internal static async Task<VoiceCommandDialogResult> RunDialogWithTimeoutAsync(
+        FormVoiceCommandDialog dialog,
+        string applicationId,
+        string? formId,
+        RecordingTextToSpeechPlayer tts,
+        Func<string, string> timeoutMessage)
     {
-        var executionTask = ExecuteEmptySessionAsync(dialog, "de", contract.ApplicationId, formId: contract.FormId);
+        var executionTask = ExecuteEmptySessionAsync(dialog, "de", applicationId, formId);
 
         var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
         if (!ReferenceEquals(executionTask, completedTask))
