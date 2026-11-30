@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
@@ -15,6 +16,9 @@ internal interface IDirectPackageMicrophoneRuntime
 /// </summary>
 internal static class MicrophoneTestRecorder
 {
+    public static MicrophoneRecorder CreateWithPausedBrowserClock(IJSRuntime jsRuntime)
+        => Create(jsRuntime, timeProvider: new FakeTimeProvider());
+
     public static MicrophoneRecorder Create(
         IJSRuntime jsRuntime,
         ILogger<MicrophoneRecorder>? logger = null,
