@@ -261,7 +261,7 @@ of 235,546 (23.04%). Clone groups fall from 4,239 to 4,230.
 
 ### Sixteenth follow-up batch
 
-The comparison base is `f014673dcd0dc8e68008f41ca5550a34fd06144a`.
+The comparison base is `ebc503e84fffcb5880c701c657cb5a35d247b6dc`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
@@ -270,8 +270,8 @@ The comparison base is `f014673dcd0dc8e68008f41ca5550a34fd06144a`.
 | T011 | `CM-1cc6491b7371f124`, `CM-5292666c65aa172f`, `CM-47cd3116aaf75231` | Catalog validation fixtures follow forms, catalog shape, selection options, and voice settings. Shared catalog builders and assertions retain the original invalid inputs and diagnostics. All 634 MDA Contracts tests passed. |
 
 The count falls from 460 to 454, with zero new or worsened findings and zero
-parse errors. Duplicated lines fall from 54,269 of 235,530 (23.04%) to 53,939
-of 235,411 (22.91%). Clone groups fall from 4,230 to 4,199. A syntax comparison
+parse errors. Duplicated lines fall from 54,269 of 235,546 (23.04%) to 53,939
+of 235,427 (22.91%). Clone groups fall from 4,230 to 4,199. A syntax comparison
 confirmed all 110 test declarations, arguments and attributes.
 
 ### Open batches
