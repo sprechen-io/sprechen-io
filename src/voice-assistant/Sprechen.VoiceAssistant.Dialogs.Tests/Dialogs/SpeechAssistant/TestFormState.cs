@@ -2,58 +2,68 @@ using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
-internal sealed class TestFormState :
-    IFormActionVisibilityState,
-    IFormActionFieldAccessState,
-    IFormActionVariableValueState,
-    IFormActionNavigationState,
-    IFormRuleRollback
+internal sealed class TestFormState
+{
+    public IFormActionVisibilityState Visibility { get; } = new FormActionTestVisibilityState();
+
+    public IFormActionFieldAccessState FieldAccess { get; } = new FormActionTestFieldAccessState();
+
+    public FormActionTestVariableState Variables { get; } = new();
+
+    public RecordingFormActionNavigationState Navigation { get; } = new();
+}
+
+internal sealed class FormActionTestVisibilityState : IFormActionVisibilityState
 {
     private readonly Dictionary<string, bool> _fieldVisible = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, bool> _sectionVisible = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, bool> _fieldEnabled = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, bool> _fieldReadOnly = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _variableValues = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _fieldGroupVisible = new(StringComparer.Ordinal);
 
-    public string? LastNavigatedFieldGroupId { get; private set; }
+    public bool IsFieldVisible(FieldId fieldId) => _fieldVisible.GetValueOrDefault(fieldId, true);
 
-    public string? LastFocusedFieldId { get; private set; }
-
-    public bool IsFieldVisible(string fieldId) => _fieldVisible.GetValueOrDefault(fieldId, true);
-
-    public bool SetFieldVisible(string fieldId, bool visible)
+    public bool SetFieldVisible(FieldId fieldId, bool visible)
     {
         var previous = _fieldVisible.GetValueOrDefault(fieldId, true);
         _fieldVisible[fieldId] = visible;
         return previous != visible;
     }
 
-    public bool IsFieldGroupVisible(string fieldGroupId) => _sectionVisible.GetValueOrDefault(fieldGroupId, true);
+    public bool IsFieldGroupVisible(FieldGroupId fieldGroupId) => _fieldGroupVisible.GetValueOrDefault(fieldGroupId, true);
 
-    public bool SetFieldGroupVisible(string fieldGroupId, bool visible)
+    public bool SetFieldGroupVisible(FieldGroupId fieldGroupId, bool visible)
     {
-        var previous = _sectionVisible.GetValueOrDefault(fieldGroupId, true);
-        _sectionVisible[fieldGroupId] = visible;
+        var previous = _fieldGroupVisible.GetValueOrDefault(fieldGroupId, true);
+        _fieldGroupVisible[fieldGroupId] = visible;
         return previous != visible;
     }
+}
 
-    public bool IsFieldEnabled(string fieldId) => _fieldEnabled.GetValueOrDefault(fieldId, true);
+internal sealed class FormActionTestFieldAccessState : IFormActionFieldAccessState
+{
+    private readonly Dictionary<string, bool> _fieldEnabled = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _fieldReadOnly = new(StringComparer.Ordinal);
 
-    public bool SetFieldEnabled(string fieldId, bool enabled)
+    public bool IsFieldEnabled(FieldId fieldId) => _fieldEnabled.GetValueOrDefault(fieldId, true);
+
+    public bool SetFieldEnabled(FieldId fieldId, bool enabled)
     {
         var previous = _fieldEnabled.GetValueOrDefault(fieldId, true);
         _fieldEnabled[fieldId] = enabled;
         return previous != enabled;
     }
 
-    public bool IsFieldReadOnly(string fieldId) => _fieldReadOnly.GetValueOrDefault(fieldId, false);
+    public bool IsFieldReadOnly(FieldId fieldId) => _fieldReadOnly.GetValueOrDefault(fieldId, false);
 
-    public bool SetFieldReadOnly(string fieldId, bool readOnly)
+    public bool SetFieldReadOnly(FieldId fieldId, bool readOnly)
     {
         var previous = _fieldReadOnly.GetValueOrDefault(fieldId, false);
         _fieldReadOnly[fieldId] = readOnly;
         return previous != readOnly;
     }
+}
+
+internal sealed class FormActionTestVariableState : IFormActionVariableValueState, IFormRuleRollback
+{
+    private readonly Dictionary<string, string> _variableValues = new(StringComparer.Ordinal);
 
     public string? GetVariableValue(string variableId) => _variableValues.GetValueOrDefault(variableId);
 
@@ -73,7 +83,7 @@ internal sealed class TestFormState :
     void IFormRuleRollback.RestoreSnapshot(FormDialogStateSnapshot snapshot)
         => ReplaceVariableValues(snapshot.ValuesByVariableId);
 
-    public void ReplaceVariableValues(IReadOnlyDictionary<string, string> valuesByVariableId)
+    private void ReplaceVariableValues(IReadOnlyDictionary<string, string> valuesByVariableId)
     {
         ArgumentNullException.ThrowIfNull(valuesByVariableId);
 
@@ -84,50 +94,33 @@ internal sealed class TestFormState :
         }
     }
 
-    public bool SetVariableValue(string variableId, string value)
+    string? IFormActionVariableValueState.GetVariableValue(VariableId variableId) => GetVariableValue(variableId);
+
+    public bool SetVariableValue(VariableId variableId, string value)
     {
         var previousExists = _variableValues.TryGetValue(variableId, out var previous);
         _variableValues[variableId] = value;
         return !previousExists || !string.Equals(previous, value, StringComparison.Ordinal);
     }
 
-    public bool ClearVariableValue(string variableId) => _variableValues.Remove(variableId);
+    public bool ClearVariableValue(VariableId variableId) => _variableValues.Remove(variableId);
+}
 
-    public bool TryNavigateToFieldGroup(string fieldGroupId)
+internal sealed class RecordingFormActionNavigationState : IFormActionNavigationState
+{
+    public string? LastNavigatedFieldGroupId { get; private set; }
+
+    public string? LastFocusedFieldId { get; private set; }
+
+    public bool TryNavigateToFieldGroup(FieldGroupId fieldGroupId)
     {
         LastNavigatedFieldGroupId = fieldGroupId;
         return true;
     }
 
-    public bool TrySetFocus(string fieldId)
+    public bool TrySetFocus(FieldId fieldId)
     {
         LastFocusedFieldId = fieldId;
         return true;
     }
-
-    bool IFormActionVisibilityState.IsFieldVisible(FieldId fieldId) => IsFieldVisible(fieldId);
-
-    bool IFormActionVisibilityState.SetFieldVisible(FieldId fieldId, bool visible) => SetFieldVisible(fieldId, visible);
-
-    bool IFormActionVisibilityState.IsFieldGroupVisible(FieldGroupId fieldGroupId) => IsFieldGroupVisible(fieldGroupId);
-
-    bool IFormActionVisibilityState.SetFieldGroupVisible(FieldGroupId fieldGroupId, bool visible) => SetFieldGroupVisible(fieldGroupId, visible);
-
-    bool IFormActionFieldAccessState.IsFieldEnabled(FieldId fieldId) => IsFieldEnabled(fieldId);
-
-    bool IFormActionFieldAccessState.SetFieldEnabled(FieldId fieldId, bool enabled) => SetFieldEnabled(fieldId, enabled);
-
-    bool IFormActionFieldAccessState.IsFieldReadOnly(FieldId fieldId) => IsFieldReadOnly(fieldId);
-
-    bool IFormActionFieldAccessState.SetFieldReadOnly(FieldId fieldId, bool readOnly) => SetFieldReadOnly(fieldId, readOnly);
-
-    string? IFormActionVariableValueState.GetVariableValue(VariableId variableId) => GetVariableValue(variableId);
-
-    bool IFormActionVariableValueState.SetVariableValue(VariableId variableId, string value) => SetVariableValue(variableId, value);
-
-    bool IFormActionVariableValueState.ClearVariableValue(VariableId variableId) => ClearVariableValue(variableId);
-
-    bool IFormActionNavigationState.TryNavigateToFieldGroup(FieldGroupId fieldGroupId) => TryNavigateToFieldGroup(fieldGroupId);
-
-    bool IFormActionNavigationState.TrySetFocus(FieldId fieldId) => TrySetFocus(fieldId);
 }

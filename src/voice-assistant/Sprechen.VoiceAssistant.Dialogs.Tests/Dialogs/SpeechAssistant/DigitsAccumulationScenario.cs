@@ -1,7 +1,4 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -52,34 +49,7 @@ internal static class DigitsAccumulationScenario
                     ? FormTranscriptParseOutcome.Succeeded(mapped)
                     : FormTranscriptParseOutcome.Failed(FormTranscriptParseFailure.NotRecognized));
 
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        speech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
-                (_, _, _, onStartListening, _, _, _, _) =>
-                {
-                    onStartListening();
-                    var (transcript, confidence) = captures.Dequeue();
-                    return transcript is null
-                        ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())
-                        : Task.FromResult(new SpeechCaptureResult(transcript, confidence));
-                });
-        speech.ForwardSingleAttemptCaptureToValueCapture();
+        var speech = CharacterWorkflowTestSpeech.Create(captures);
 
         var service = AccumulationWorkflowServiceTestFactory.CreateDigits(formTelemetry.Object, speech.Object, parser.Object);
 

@@ -23,13 +23,8 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             CreateApplication("other-delta", "Delta Team"),
             CreateApplication("team-echo", "Echo Team"),
             CreateApplication("team-foxtrot", "Foxtrot Team"));
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateCatalogDialog(catalog);
-
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 4);
-        speechInputClient.Queue.EnqueueTranscript("Team", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("alle Anwendungen", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("fuenf", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("ja", confidencePercent: 95);
+        var (dialog, textToSpeechPlayer) = await PrepareCatalogDialogAsync(
+            fixture, catalog, 4, ("Team", 95), ("alle Anwendungen", 95), ("fuenf", 95), ("ja", 95));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync("de", "ambiguity-four", cts.Token);
@@ -74,12 +69,8 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             CreateApplication("duplicate-alpha", "Gemeinsam"),
             CreateApplication("duplicate-beta", "Gemeinsam"),
             CreateApplication("duplicate-gamma", "Gemeinsam"));
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateCatalogDialog(catalog);
-
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.Queue.EnqueueTranscript("Gemeinsam", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("drei", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("ja", confidencePercent: 95);
+        var (dialog, textToSpeechPlayer) = await PrepareCatalogDialogAsync(
+            fixture, catalog, 3, ("Gemeinsam", 95), ("drei", 95), ("ja", 95));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync("de", "ambiguity-duplicate", cts.Token);
@@ -116,12 +107,8 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             CreateApplication("reise-beta", "Reise Beta"),
             CreateApplication("reise-gamma", "Reise Gamma"),
             CreateApplication("werkzeuge", "Werkzeuge"));
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateCatalogDialog(catalog);
-
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.Queue.EnqueueTranscript("beschreibe Reise", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("zwei", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("vier", confidencePercent: 95);
+        var (dialog, textToSpeechPlayer) = await PrepareCatalogDialogAsync(
+            fixture, catalog, 3, ("beschreibe Reise", 95), ("zwei", 95), ("vier", 95));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync("de", "ambiguity-describe", cts.Token);
@@ -149,8 +136,12 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             text => text.Contains("Ist das richtig", StringComparison.Ordinal));
     }
 
-    private static (FormsCatalogDialog Dialog, QueuedSpeechInputClient SpeechInputClient, RecordingTextToSpeechPlayer TextToSpeechPlayer)
-        CreateCatalogDialog(FormsCatalog catalog)
+    private static async Task<(FormsCatalogDialog Dialog, RecordingTextToSpeechPlayer TextToSpeechPlayer)>
+        PrepareCatalogDialogAsync(
+            SpeechAssistantEndToEndFixture fixture,
+            FormsCatalog catalog,
+            int recordingCount,
+            params (string Text, int? ConfidencePercent)[] transcripts)
     {
         var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
         var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
@@ -164,6 +155,7 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             CatalogIntentParserFixtures.CreateParser(),
             CreateGermanUserLanguageState());
 
-        return (dialog, speechInputClient, textToSpeechPlayer);
+        await fixture.EnqueueUtterancesAsync(speechInputClient, recordingCount, transcripts);
+        return (dialog, textToSpeechPlayer);
     }
 }

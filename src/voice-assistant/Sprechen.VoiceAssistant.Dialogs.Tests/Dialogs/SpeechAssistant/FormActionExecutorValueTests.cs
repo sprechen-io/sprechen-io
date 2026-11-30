@@ -17,7 +17,7 @@ public sealed class FormActionExecutorValueTests
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.Equal("Hello", state.GetVariableValue("greeting"));
+        Assert.Equal("Hello", state.Variables.GetVariableValue("greeting"));
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public sealed class FormActionExecutorValueTests
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.Equal("42", state.GetVariableValue("count"));
+        Assert.Equal("42", state.Variables.GetVariableValue("count"));
     }
 
     [Fact]
@@ -43,14 +43,14 @@ public sealed class FormActionExecutorValueTests
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.Equal("true", state.GetVariableValue("agreed"));
+        Assert.Equal("true", state.Variables.GetVariableValue("agreed"));
     }
 
     [Fact]
     public void ApplyAction_SetValue_SameValue_ReturnsFalse()
     {
         var state = CreateState();
-        state.SetVariableValue("greeting", "Hello");
+        state.Variables.SetVariableValue(VariableId.From("greeting"), "Hello");
         var executor = CreateExecutor(state);
         var action = CreateSetValueAction("greeting", "\"Hello\"");
 
@@ -63,14 +63,14 @@ public sealed class FormActionExecutorValueTests
     public void ApplyAction_ClearValue_RemovesVariable()
     {
         var state = CreateState();
-        state.SetVariableValue("temp", "value");
+        state.Variables.SetVariableValue(VariableId.From("temp"), "value");
         var executor = CreateExecutor(state);
         var action = CreateClearValueAction("temp");
 
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.Null(state.GetVariableValue("temp"));
+        Assert.Null(state.Variables.GetVariableValue("temp"));
     }
 
     [Fact]
@@ -89,14 +89,14 @@ public sealed class FormActionExecutorValueTests
     public void ApplyAction_CopyValue_CopiesSourceToTarget()
     {
         var state = CreateState();
-        state.SetVariableValue("source", "original");
+        state.Variables.SetVariableValue(VariableId.From("source"), "original");
         var executor = CreateExecutor(state);
         var action = CreateCopyValueAction("source", "target");
 
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.Equal("original", state.GetVariableValue("target"));
+        Assert.Equal("original", state.Variables.GetVariableValue("target"));
     }
 
     [Fact]
@@ -115,8 +115,8 @@ public sealed class FormActionExecutorValueTests
     public void ApplyAction_CopyValue_SameValue_ReturnsFalse()
     {
         var state = CreateState();
-        state.SetVariableValue("source", "value");
-        state.SetVariableValue("target", "value");
+        state.Variables.SetVariableValue(VariableId.From("source"), "value");
+        state.Variables.SetVariableValue(VariableId.From("target"), "value");
         var executor = CreateExecutor(state);
         var action = CreateCopyValueAction("source", "target");
 

@@ -209,30 +209,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenSensitiveReadbackDeclined_MasksValueAndNeverLeaksToTelemetryOrLogs()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateReadbackOptInContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript(SensitiveSentinel);
-        speechClient.Queue.EnqueueTranscript("nein");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
-
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var (result, tts, telemetry, telemetryLogger) = await ExecuteSensitiveReadbackAsync("nein");
 
         Assert.True(result.WasSubmitted);
         var storedValue = result.ValuesByVariableId["secret"];
@@ -247,20 +224,32 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenSensitiveReadbackOptedIn_SpeaksValueButNeverLeaksToTelemetryOrLogs()
     {
+        var (result, tts, telemetry, telemetryLogger) = await ExecuteSensitiveReadbackAsync("ja");
+
+        Assert.True(result.WasSubmitted);
+        var storedValue = result.ValuesByVariableId["secret"];
+        Assert.False(string.IsNullOrWhiteSpace(storedValue));
+
+        Assert.Contains(tts.Calls, call => ContainsSensitive(call.Text, storedValue));
+
+        AssertSensitiveAbsentFromForbiddenSinks(telemetry, telemetryLogger, storedValue);
+    }
+
+    private static async Task<(
+        VoiceCommandDialogResult Result,
+        RecordingTextToSpeechPlayer Tts,
+        RecordingEvaluationTelemetry Telemetry,
+        StructuredCapturingLogger<EvaluationTelemetry> TelemetryLogger)> ExecuteSensitiveReadbackAsync(string readbackAnswer)
+    {
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new QueuedSpeechInputClient();
         var tts = new RecordingTextToSpeechPlayer();
         var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
         var mdaFormContracts = new FixedMdaFormContractDataClient(CreateReadbackOptInContract());
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(telemetryLogger));
 
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript(SensitiveSentinel);
-        speechClient.Queue.EnqueueTranscript("ja");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
+        await EnqueueUtterancesAsync(speechClient, SensitiveSentinel, readbackAnswer, "übernehmen", "absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -272,14 +261,9 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
             CancellationToken.None);
 
-        Assert.True(result.WasSubmitted);
-        var storedValue = result.ValuesByVariableId["secret"];
-        Assert.False(string.IsNullOrWhiteSpace(storedValue));
-
-        Assert.Contains(tts.Calls, call => ContainsSensitive(call.Text, storedValue));
-
-        AssertSensitiveAbsentFromForbiddenSinks(telemetry, telemetryLogger, storedValue);
+        return (result, tts, telemetry, telemetryLogger);
     }
+
     private static bool ContainsSensitive(string text, string storedValue)
         => text.Contains(SensitiveSentinel, StringComparison.OrdinalIgnoreCase)
             || text.Contains(storedValue, StringComparison.Ordinal);

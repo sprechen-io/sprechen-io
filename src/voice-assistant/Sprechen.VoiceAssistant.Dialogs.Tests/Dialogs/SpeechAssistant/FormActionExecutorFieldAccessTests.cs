@@ -11,14 +11,14 @@ public sealed class FormActionExecutorFieldAccessTests
     public void ApplyAction_SetEnabled_True_EnablesField()
     {
         var state = CreateState();
-        state.SetFieldEnabled("email", false);
+        state.FieldAccess.SetFieldEnabled(FieldId.From("email"), false);
         var executor = CreateExecutor(state);
         var action = CreateSetEnabledAction("email", true);
 
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.True(state.IsFieldEnabled("email"));
+        Assert.True(state.FieldAccess.IsFieldEnabled(FieldId.From("email")));
     }
 
     [Fact]
@@ -31,14 +31,14 @@ public sealed class FormActionExecutorFieldAccessTests
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.False(state.IsFieldEnabled("email"));
+        Assert.False(state.FieldAccess.IsFieldEnabled(FieldId.From("email")));
     }
 
     [Fact]
     public void ApplyAction_SetEnabled_SameValue_ReturnsFalse()
     {
         var state = CreateState();
-        state.SetFieldEnabled("email", true);
+        state.FieldAccess.SetFieldEnabled(FieldId.From("email"), true);
         var executor = CreateExecutor(state);
         var action = CreateSetEnabledAction("email", true);
 
@@ -57,21 +57,21 @@ public sealed class FormActionExecutorFieldAccessTests
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.True(state.IsFieldReadOnly("computed"));
+        Assert.True(state.FieldAccess.IsFieldReadOnly(FieldId.From("computed")));
     }
 
     [Fact]
     public void ApplyAction_SetReadOnly_False_SetsFieldEditable()
     {
         var state = CreateState();
-        state.SetFieldReadOnly("computed", true);
+        state.FieldAccess.SetFieldReadOnly(FieldId.From("computed"), true);
         var executor = CreateExecutor(state);
         var action = CreateSetReadOnlyAction("computed", false);
 
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.False(state.IsFieldReadOnly("computed"));
+        Assert.False(state.FieldAccess.IsFieldReadOnly(FieldId.From("computed")));
     }
 
     private static JsonElement CreateSetEnabledAction(string fieldId, bool enabled)

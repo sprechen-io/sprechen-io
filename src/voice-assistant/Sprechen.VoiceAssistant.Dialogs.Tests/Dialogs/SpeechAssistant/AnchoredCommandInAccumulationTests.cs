@@ -9,12 +9,9 @@ using Sprechen.Mda.Contracts.V1.Identifiers;
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Prüft Befehle mit vorangestelltem Aktivierungswort beim Buchstabieren, bei Ziffern und
-/// bei Mehrfachauswahl. Hilfe erhält die bisherige Eingabe, ein Feldwechsel beendet sie.
-/// Ein Befehlswort ohne Aktivierungswort geht an den Parser. Das alleinige Aktivierungswort
-/// löst einen Hinweis aus; ein unbekannter Befehl wird abgelehnt. Parser und Sprachdienst
-/// sind simuliert, geprüft werden Rückgaben, Aufrufe und Ausgabetexte.
+/// Prüft Befehle während des Buchstabierens mit simuliertem Parser und Sprachdienst.
 /// </summary>
+[Collection(nameof(AnchoredCommandInAccumulationTests))]
 public sealed class AnchoredCommandInAccumulationTests
 {
     [Fact]
@@ -119,7 +116,11 @@ public sealed class AnchoredCommandInAccumulationTests
         Assert.False(result.HasCapturedTranscript);
         Assert.Same(dialogResult, result.DialogResult);
     }
+}
 
+[Collection(nameof(AnchoredCommandInAccumulationTests))]
+public sealed class AnchoredCommandInDigitsAccumulationTests
+{
     [Fact]
     public async Task Digits_AnchoredHelp_RunsTheHelpHandler_KeepsTheBuffer()
     {
@@ -144,7 +145,11 @@ public sealed class AnchoredCommandInAccumulationTests
         Assert.True(result.ExitedOnFocusOrModeChange);
         Assert.Equal(4, fixture.RemainingCaptures);
     }
+}
 
+[Collection(nameof(AnchoredCommandInAccumulationTests))]
+public sealed class AnchoredCommandInSetAccumulationTests
+{
     [Fact]
     public async Task Set_AnchoredHelp_RunsTheHelpHandler_KeepsTheSelection()
     {
