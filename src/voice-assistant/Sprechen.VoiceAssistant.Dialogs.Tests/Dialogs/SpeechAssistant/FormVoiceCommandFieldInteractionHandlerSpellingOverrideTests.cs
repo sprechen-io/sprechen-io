@@ -156,20 +156,14 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSpellingOverrideTests
             .Select(spec => new FieldGroupMember { Kind = "field", FieldId = FieldId.From(spec.FieldId) })
             .ToList();
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables = variables,
-            Fields = fieldDefinitions,
-            FieldGroups =
+        return GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("current"),
+            displayName: new LocalizedText { ["de"] = "Teil 1" },
+            defaultLanguage: "de",
+            variables: variables,
+            fields: fieldDefinitions,
+            fieldGroups:
             [
                 new FieldGroupDefinition
                 {
@@ -177,7 +171,6 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSpellingOverrideTests
                     Title = new LocalizedText { ["de"] = "Main" },
                     Members = members
                 }
-            ]
-        };
+            ]);
     }
 }

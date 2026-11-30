@@ -27,21 +27,14 @@ internal static class FormDialogRuntimeTestFixture
         var name = stringFields.Create(FieldId.From("nameField"), VariableId.From("name"), "Name");
         var city = stringFields.Create(FieldId.From("cityField"), VariableId.From("city"), "Stadt");
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables = [name.Variable, city.Variable],
-            Fields = [name.Field, city.Field],
-            FieldGroups =
+        return GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            variables: [name.Variable, city.Variable],
+            fields: [name.Field, city.Field],
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Hauptbereich", "nameField", "cityField")
-            ]
-        };
+            ]);
     }
 }

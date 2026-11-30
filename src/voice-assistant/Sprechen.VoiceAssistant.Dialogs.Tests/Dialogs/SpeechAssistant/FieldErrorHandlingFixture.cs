@@ -96,19 +96,12 @@ internal sealed class FieldErrorHandlingFixture
 
     private static FormVoiceCommandContext CreateCaptureFailureContext()
     {
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables = [],
-            Fields = [],
-            FieldGroups = []
-        };
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            variables: [],
+            fields: [],
+            fieldGroups: []);
 
         return NameFieldFormTestFixture.CreateContext(
             contract,

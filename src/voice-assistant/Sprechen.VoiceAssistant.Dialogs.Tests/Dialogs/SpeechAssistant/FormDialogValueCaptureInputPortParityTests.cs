@@ -72,17 +72,11 @@ public sealed class FormDialogValueCaptureInputPortParityTests
         PrivacyClass? privacyClass = null,
         SensitiveDataPolicy? sensitiveDataPolicy = null)
     {
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            defaultLanguage: "de",
+            variables:
             [
                 new VariableDefinition
                 {
@@ -93,15 +87,14 @@ public sealed class FormDialogValueCaptureInputPortParityTests
                     ValueType = JsonDocument.Parse(valueTypeJson).RootElement
                 }
             ],
-            Fields =
+            fields:
             [
                 GermanFormTestBuilder.CreateField("field", "variable", "Feld", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Main", "field")
-            ]
-        };
+            ]);
         return new FormInterpreterRuntimeOwner(
             contract,
             requestedIsoCode: "de",

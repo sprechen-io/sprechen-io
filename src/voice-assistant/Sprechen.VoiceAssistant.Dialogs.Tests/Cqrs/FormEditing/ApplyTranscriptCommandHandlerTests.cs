@@ -74,29 +74,22 @@ public sealed class ApplyTranscriptCommandHandlerTests
             "{\"code\":\"sms\",\"displayName\":{\"de\":\"SMS\"}}]" +
             minSelectedJson + "}").RootElement;
 
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            variables:
             [
                 GermanFormTestBuilder.CreateVariable(VariableId.From("channels"), "channels", setValueType)
             ],
-            Fields =
+            fields:
             [
                 GermanFormTestBuilder.CreateField(
                     "channelsField", "channels", "Kontaktkanäle", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Hauptbereich", "channelsField")
-            ]
-        };
+            ]);
 
         return new FormInterpreterRuntimeOwner(
             contract,

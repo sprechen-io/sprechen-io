@@ -59,20 +59,14 @@ internal static class ReadOnlyFieldReadbackForm
             members.Add(new FieldGroupMember { Kind = "field", FieldId = FieldId.From("sensitiveField") });
         }
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables = variables,
-            Fields = fields,
-            FieldGroups =
+        return GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            displayName: new LocalizedText { ["de"] = "Formular" },
+            defaultLanguage: "de",
+            variables: variables,
+            fields: fields,
+            fieldGroups:
             [
                 new FieldGroupDefinition
                 {
@@ -80,7 +74,6 @@ internal static class ReadOnlyFieldReadbackForm
                     Title = new LocalizedText { ["de"] = "Hauptteil" },
                     Members = members
                 }
-            ]
-        };
+            ]);
     }
 }

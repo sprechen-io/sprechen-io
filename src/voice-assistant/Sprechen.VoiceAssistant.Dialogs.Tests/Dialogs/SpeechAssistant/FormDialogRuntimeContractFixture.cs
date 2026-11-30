@@ -28,26 +28,20 @@ internal static class FormDialogRuntimeContractFixture
     {
         var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("required"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "test",
+            formId: FormId.From("required"),
+            variables:
             [
                 GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType)
             ],
-            Fields = [GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable)],
-            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "nameField")],
-            Constraints =
-            [
-                CreateRequiredConstraint("nameRequired", "nameField", "Dieses Feld ist erforderlich.")
-            ]
-        };
+            fields: [GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable)],
+            fieldGroups: [GermanFormTestBuilder.CreateGroup("main", "Main", "nameField")]);
+        contract.Constraints =
+        [
+            CreateRequiredConstraint("nameRequired", "nameField", "Dieses Feld ist erforderlich.")
+        ];
+        return contract;
     }
 
     internal static ConstraintDefinition CreateRequiredConstraint(string constraintId, string fieldId, string message) =>

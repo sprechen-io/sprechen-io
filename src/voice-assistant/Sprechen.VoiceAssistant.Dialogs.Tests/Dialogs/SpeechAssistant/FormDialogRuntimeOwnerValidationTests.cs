@@ -153,50 +153,44 @@ public sealed class FormDialogRuntimeOwnerValidationTests
         var comparison = JsonDocument.Parse(
             "{\"leftVariableId\":\"endDate\",\"rightVariableId\":\"startDate\",\"operator\":\"gte\"}").RootElement;
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("date-order"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "test",
+            formId: FormId.From("date-order"),
+            variables:
             [
                 GermanFormTestBuilder.CreateVariable(VariableId.From("startDate"), "startDate", dateValueType),
                 GermanFormTestBuilder.CreateVariable(VariableId.From("endDate"), "endDate", dateValueType)
             ],
-            Fields =
+            fields:
             [
                 GermanFormTestBuilder.CreateField(
                     "startDateField", "startDate", "Startdatum", FieldEditability.UserEditable),
                 GermanFormTestBuilder.CreateField("endDateField", "endDate", "Enddatum", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Zeitraum", "startDateField", "endDateField")
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
+            ]);
+        contract.Constraints =
+        [
+            new ConstraintDefinition
+            {
+                ConstraintId = "endAfterStart",
+                Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("endDateField") },
+                Severity = ConstraintSeverity.Error,
+                Code = "form.dateOrder",
+                Message = new LocalizedText { ["de"] = "Das Enddatum muss nach dem Startdatum liegen." },
+                Remediation = new LocalizedText { ["de"] = "Bitte ein Enddatum am oder nach dem Startdatum angeben." },
+                Kind = ConstraintKind.CompareVariables,
+                AdditionalProperties = new Dictionary<string, JsonElement>
                 {
-                    ConstraintId = "endAfterStart",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("endDateField") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.dateOrder",
-                    Message = new LocalizedText { ["de"] = "Das Enddatum muss nach dem Startdatum liegen." },
-                    Remediation = new LocalizedText { ["de"] = "Bitte ein Enddatum am oder nach dem Startdatum angeben." },
-                    Kind = ConstraintKind.CompareVariables,
-                    AdditionalProperties = new Dictionary<string, JsonElement>
-                    {
-                        ["leftVariableId"] = comparison.GetProperty("leftVariableId"),
-                        ["rightVariableId"] = comparison.GetProperty("rightVariableId"),
-                        ["operator"] = comparison.GetProperty("operator")
-                    }
+                    ["leftVariableId"] = comparison.GetProperty("leftVariableId"),
+                    ["rightVariableId"] = comparison.GetProperty("rightVariableId"),
+                    ["operator"] = comparison.GetProperty("operator")
                 }
-            ]
-        };
+            }
+        ];
+        return contract;
     }
 
     private static FormContract CreateFormTargetedCrossFieldContract()
@@ -273,37 +267,31 @@ public sealed class FormDialogRuntimeOwnerValidationTests
         var stringFields = new GermanStringFieldFactory();
         var postalCode = stringFields.Create(FieldId.From("postalCodeField"), VariableId.From("postalCode"), "PLZ");
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("pattern-only"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables = [postalCode.Variable],
-            Fields = [postalCode.Field],
-            FieldGroups =
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "test",
+            formId: FormId.From("pattern-only"),
+            variables: [postalCode.Variable],
+            fields: [postalCode.Field],
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Main", "postalCodeField")
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
+            ]);
+        contract.Constraints =
+        [
+            new ConstraintDefinition
+            {
+                ConstraintId = "postalCodePattern",
+                Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("postalCodeField") },
+                Severity = ConstraintSeverity.Error,
+                Code = "form.pattern.invalid",
+                Message = new LocalizedText { ["de"] = "PLZ ungültig." },
+                Kind = ConstraintKind.Pattern,
+                AdditionalProperties = new Dictionary<string, JsonElement>
                 {
-                    ConstraintId = "postalCodePattern",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("postalCodeField") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.pattern.invalid",
-                    Message = new LocalizedText { ["de"] = "PLZ ungültig." },
-                    Kind = ConstraintKind.Pattern,
-                    AdditionalProperties = new Dictionary<string, JsonElement>
-                    {
-                        ["pattern"] = JsonDocument.Parse("\"^[0-9]{5}$\"").RootElement
-                    }
+                    ["pattern"] = JsonDocument.Parse("\"^[0-9]{5}$\"").RootElement
                 }
-            ]
-        };
+            }
+        ];
+        return contract;
     }
 }

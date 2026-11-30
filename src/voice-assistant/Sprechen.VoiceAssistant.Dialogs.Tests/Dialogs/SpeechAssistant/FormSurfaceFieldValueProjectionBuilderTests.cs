@@ -39,18 +39,12 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
     }
 
     private static FormContract CreateContract()
-        => new()
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Form" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
+        => GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            displayName: new LocalizedText { ["de"] = "Form" },
+            defaultLanguage: "de",
+            variables:
             [
                 Variable("publicName", PrivacyClass.Public),
                 Variable("personalMail", PrivacyClass.Personal),
@@ -58,7 +52,7 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
                 Variable("emptyPersonal", PrivacyClass.Personal),
                 Variable("secretPin", PrivacyClass.Secret)
             ],
-            Fields =
+            fields:
             [
                 Field("publicName"),
                 Field("personalMail"),
@@ -66,12 +60,11 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
                 Field("emptyPersonal"),
                 Field("secretPin")
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup(
                     "main", "Main", "publicName", "personalMail", "sensitiveIban", "emptyPersonal", "secretPin")
-            ]
-        };
+            ]);
 
     private static VariableDefinition Variable(string id, PrivacyClass privacyClass)
         => new()

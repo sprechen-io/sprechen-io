@@ -36,18 +36,12 @@ public sealed class FormDialogDefinitionStateFactoryPolicyTests
     }
 
     private static FormContract CreateContract(PrivacyClass privacyClass)
-        => new()
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Form" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
+        => GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            displayName: new LocalizedText { ["de"] = "Form" },
+            defaultLanguage: "de",
+            variables:
             [
                 new VariableDefinition
                 {
@@ -57,13 +51,12 @@ public sealed class FormDialogDefinitionStateFactoryPolicyTests
                     ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
                 }
             ],
-            Fields =
+            fields:
             [
                 GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Main", "name")
-            ]
-        };
+            ]);
 }
