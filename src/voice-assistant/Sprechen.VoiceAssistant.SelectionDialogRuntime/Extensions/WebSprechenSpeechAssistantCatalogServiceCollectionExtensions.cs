@@ -15,7 +15,8 @@ public static class WebSprechenSpeechAssistantCatalogServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddSingleton<IFormsCatalogIntentMatcher, FormsCatalogIntentMatcher>();
+        services.AddSingleton<IFormsCatalogPhraseMatcher, FormsCatalogPhraseMatcher>();
+        services.AddSingleton<IFormsCatalogValueMatcher, FormsCatalogValueMatcher>();
         services.AddScoped(sp => new SelectionDialogSpeechTurnRunner(
             sp.GetRequiredService<ISpeechCaptureRecordingIndicator>(),
             sp.GetRequiredService<ISpeechCaptureClient>(),

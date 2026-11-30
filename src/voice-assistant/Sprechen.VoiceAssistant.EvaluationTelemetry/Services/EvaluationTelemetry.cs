@@ -69,7 +69,7 @@ internal sealed class EvaluationTelemetry(
         string errorCode,
         string severity,
         string trigger)
-        => _formTelemetry.TrackConstraintViolation(session, fieldId, errorCode, severity, trigger);
+        => ((IEvaluationFieldTelemetry)_formTelemetry).TrackConstraintViolation(session, fieldId, errorCode, severity, trigger);
 
     void IEvaluationFieldTelemetry.TrackConstraintViolation(
         EvaluationSession session,

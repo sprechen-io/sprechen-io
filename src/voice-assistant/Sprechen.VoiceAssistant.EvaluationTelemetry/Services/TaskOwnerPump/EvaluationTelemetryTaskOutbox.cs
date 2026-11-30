@@ -10,7 +10,12 @@ namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 internal sealed partial class EvaluationTelemetryTaskOutbox
 {
     private void StartTaskOwner(EvaluationTelemetryTaskOwner owner)
-        => _ = RunTaskOwnerAsync(owner);
+    {
+        if (owner.TryStartPump())
+        {
+            _ = RunTaskOwnerAsync(owner);
+        }
+    }
 
     private async Task RunTaskOwnerAsync(EvaluationTelemetryTaskOwner owner)
     {
@@ -113,7 +118,12 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 
         _state.UnregisterTaskOwner(owner);
 
-        if (completionFailure is not null)
+        if (owner.CheckpointCleared)
+        {
+            // A release exception cannot undo the durable commit.
+            owner.LocalCommit.TrySetResult();
+        }
+        else if (completionFailure is not null)
         {
             owner.TerminalAcceptance.TrySetException(completionFailure);
             owner.LocalCommit.TrySetException(completionFailure);
@@ -125,7 +135,6 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         try
         {
             _state.ClearCommittedCheckpoint(owner);
-            owner.LocalCommit.TrySetResult();
             return true;
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException)

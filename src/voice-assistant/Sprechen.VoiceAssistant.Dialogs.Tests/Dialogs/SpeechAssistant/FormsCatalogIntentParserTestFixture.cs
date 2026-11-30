@@ -7,8 +7,5 @@ internal static class FormsCatalogIntentParserTestFixture
     internal static readonly FormsCatalog Catalog = FormsCatalogIntentTestCatalog.Create();
 
     internal static IFormsCatalogIntentParser CreateParser()
-        => new FormsCatalogIntentParser(
-            new FormsCatalogIntentMatcher(),
-            CatalogIntentParserFixtures.LanguageTargets,
-            CatalogIntentParserFixtures.LanguageCatalog);
+        => CatalogIntentParserFixtures.CreateParser();
 }

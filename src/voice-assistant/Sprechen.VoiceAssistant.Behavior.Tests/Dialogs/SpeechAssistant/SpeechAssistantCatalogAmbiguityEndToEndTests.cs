@@ -161,7 +161,7 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             speechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             CreateGermanUserLanguageState());
 
         return (dialog, speechInputClient, textToSpeechPlayer);

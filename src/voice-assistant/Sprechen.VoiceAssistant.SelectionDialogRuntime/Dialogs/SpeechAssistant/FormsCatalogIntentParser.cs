@@ -19,26 +19,33 @@ internal sealed class FormsCatalogIntentParser : IFormsCatalogIntentParser
     private readonly FormsCatalogSelectionIntentClassifier _selectionIntents;
 
     public FormsCatalogIntentParser(
-        IFormsCatalogIntentMatcher matcher,
+        IFormsCatalogPhraseMatcher phraseMatcher,
+        IFormsCatalogValueMatcher valueMatcher,
         LanguageChangeTargetResolver languageTargets,
         ILanguageCatalog languageCatalog)
     {
-        ArgumentNullException.ThrowIfNull(matcher);
+        ArgumentNullException.ThrowIfNull(phraseMatcher);
+        ArgumentNullException.ThrowIfNull(valueMatcher);
         ArgumentNullException.ThrowIfNull(languageTargets);
         ArgumentNullException.ThrowIfNull(languageCatalog);
         var supportedIsoCodes = languageCatalog.SupportedLanguages
             .Select(static language => language.Value)
             .ToArray();
-        _confirmationIntents = new FormsCatalogConfirmationIntentClassifier(matcher);
+        _confirmationIntents = new FormsCatalogConfirmationIntentClassifier(phraseMatcher);
         _competingAffirmativeEvidence = new FormsCatalogCompetingAffirmativeEvidenceClassifier(
-            matcher,
+            phraseMatcher,
+            valueMatcher,
             languageTargets,
             supportedIsoCodes);
-        _languageIntents = new FormsCatalogLanguageIntentClassifier(matcher, languageTargets, supportedIsoCodes);
-        _navigationIntents = new FormsCatalogNavigationIntentClassifier(matcher);
-        _queryIntents = new FormsCatalogQueryIntentClassifier(matcher);
-        _openCandidateIntents = new FormsCatalogOpenCandidateIntentClassifier(matcher);
-        _selectionIntents = new FormsCatalogSelectionIntentClassifier(matcher);
+        _languageIntents = new FormsCatalogLanguageIntentClassifier(
+            phraseMatcher,
+            valueMatcher,
+            languageTargets,
+            supportedIsoCodes);
+        _navigationIntents = new FormsCatalogNavigationIntentClassifier(phraseMatcher);
+        _queryIntents = new FormsCatalogQueryIntentClassifier(valueMatcher);
+        _openCandidateIntents = new FormsCatalogOpenCandidateIntentClassifier(valueMatcher);
+        _selectionIntents = new FormsCatalogSelectionIntentClassifier(valueMatcher);
     }
 
     public FormsCatalogIntentResult Parse(

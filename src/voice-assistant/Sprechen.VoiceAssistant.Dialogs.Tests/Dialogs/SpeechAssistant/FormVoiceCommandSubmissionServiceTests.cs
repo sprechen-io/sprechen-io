@@ -5,9 +5,11 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSubmissionTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(FormVoiceCommandSubmissionServiceTests))]
 public sealed class FormVoiceCommandSubmissionServiceTests
 {
     [Fact]
@@ -64,7 +66,11 @@ public sealed class FormVoiceCommandSubmissionServiceTests
         Assert.Equal(FormSubmissionResult.BlockedAwaitingCorrection, result);
         Assert.DoesNotContain("Das Formular wurde abgesendet.", spokenTexts);
     }
+}
 
+[Collection(nameof(FormVoiceCommandSubmissionServiceTests))]
+public sealed class FormVoiceCommandBlockedSubmissionTests
+{
     [Fact]
     public async Task TrySubmitAsync_ViolationWithNoFocusableErrorField_ReturnsBlockedUnresolvable()
     {
@@ -191,8 +197,11 @@ public sealed class FormVoiceCommandSubmissionServiceTests
         Assert.NotEqual(FormSubmissionResult.Submitted, result);
         Assert.Equal(FormSubmissionResult.BlockedAwaitingCorrection, result);
     }
+}
 
-    private static Task<FormSubmissionResult> Invoke(
+internal static class FormVoiceCommandSubmissionTestFixture
+{
+    internal static Task<FormSubmissionResult> Invoke(
         IFormVoiceCommandSubmissionService sut,
         Mock<IFormDialogRuntime> interpreter)
     {
@@ -208,7 +217,7 @@ public sealed class FormVoiceCommandSubmissionServiceTests
             CancellationToken.None);
     }
 
-    private static Mock<IFormDialogRuntime> CreateInterpreter(
+    internal static Mock<IFormDialogRuntime> CreateInterpreter(
         ImmutableArray<FormConstraintViolation> violations,
         FormConstraintViolation? focusableError,
         ImmutableArray<string>? submitAttemptPromptIds = null)
@@ -248,7 +257,7 @@ public sealed class FormVoiceCommandSubmissionServiceTests
                 ValueTypeKind: ValueTypeKinds.String,
                 SpeakValueInConfirmation: false));
 
-    private static IFormVoiceCommandSubmissionService CreateService(
+    internal static IFormVoiceCommandSubmissionService CreateService(
         List<string>? spokenTexts = null,
         Mock<IEvaluationFormTelemetry>? telemetry = null)
     {
@@ -268,7 +277,7 @@ public sealed class FormVoiceCommandSubmissionServiceTests
             speechService.Object);
     }
 
-    private static FormConstraintViolation CreateViolation(
+    internal static FormConstraintViolation CreateViolation(
         string scope = "field",
         string? fieldGroupId = "group",
         string fieldId = "field",

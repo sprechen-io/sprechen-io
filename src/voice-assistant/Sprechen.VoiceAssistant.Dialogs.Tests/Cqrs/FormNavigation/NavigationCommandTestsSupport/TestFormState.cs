@@ -1,7 +1,7 @@
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNavigation;
 
-namespace Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.FormNavigation.NavigateNextCommandHandlerTestsSupport;
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.FormNavigation.NavigationCommandTestsSupport;
 
 internal sealed class TestFormState : INavigableFormState
 {

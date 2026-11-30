@@ -141,7 +141,7 @@ public sealed class SpeechAssistantEndToEndTests
             speechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             userLanguageState);
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(

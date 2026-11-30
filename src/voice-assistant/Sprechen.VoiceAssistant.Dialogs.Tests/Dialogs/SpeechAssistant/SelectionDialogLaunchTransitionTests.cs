@@ -63,7 +63,7 @@ public sealed class SelectionDialogLaunchTransitionTests
         var session = new FormSelectionDialogSessionFactory(new UserLanguageState())
             .Create(catalog, "sample.catalog", "de", []);
         var route = new FormSelectionListeningInputRoute(
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog));
+            CatalogIntentParserFixtures.CreateParser());
         var matcher = new FormSelectionMatcher().CandidateMatcher;
         var snapshot = matcher.CreateSnapshot(session.Forms, SelectionRevision.Initial);
         var candidates = SelectionRuntimeOwnerClosureFixture.CreateTurnSnapshot(snapshot);

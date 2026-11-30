@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
 using Xunit;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormNavigatorTestState;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(FormNavigatorTests))]
 public sealed class FormNavigatorTests
 {
-    #region TryMoveFocusNext Tests
-
     [Fact]
     public void TryMoveFocusNext_FromFirstField_MovesToSecond()
     {
@@ -58,10 +58,6 @@ public sealed class FormNavigatorTests
         Assert.False(result);
     }
 
-    #endregion
-
-    #region TryMoveFocusBack Tests
-
     [Fact]
     public void TryMoveFocusBack_FromSecondField_MovesToFirst()
     {
@@ -102,10 +98,46 @@ public sealed class FormNavigatorTests
         Assert.Equal("field1", state.CurrentFocusedFieldId);
     }
 
-    #endregion
+    [Fact]
+    public void EnsureFocusIsValid_FocusOnHiddenField_MovesToNextAvailable()
+    {
+        var state = CreateStateWithFields("field1", "field2", "field3");
+        state.SetCurrentFocus("field2");
+        state.SetFieldAvailable("field2", false);
+        var navigator = new FormNavigator(state);
 
-    #region TrySetFocus Tests
+        navigator.EnsureFocusIsValid();
 
+        Assert.Equal("field3", state.CurrentFocusedFieldId);
+    }
+
+    [Fact]
+    public void EnsureFocusIsValid_FocusOnValidField_NoChange()
+    {
+        var state = CreateStateWithFields("field1", "field2");
+        state.SetCurrentFocus("field1");
+        var navigator = new FormNavigator(state);
+
+        navigator.EnsureFocusIsValid();
+
+        Assert.Equal("field1", state.CurrentFocusedFieldId);
+    }
+
+    [Fact]
+    public void EnsureFocusIsValid_NoFocus_SetsToFirstAvailable()
+    {
+        var state = CreateStateWithFields("field1", "field2");
+        var navigator = new FormNavigator(state);
+
+        navigator.EnsureFocusIsValid();
+
+        Assert.Equal("field1", state.CurrentFocusedFieldId);
+    }
+}
+
+[Collection(nameof(FormNavigatorTests))]
+public sealed class FormNavigatorNamedTargetTests
+{
     [Fact]
     public void TrySetFocus_ValidField_SetsFocus()
     {
@@ -155,10 +187,6 @@ public sealed class FormNavigatorTests
         Assert.False(result);
     }
 
-    #endregion
-
-    #region TryNavigateToFieldGroup Tests
-
     [Fact]
     public void TryNavigateToFieldGroup_ValidFieldGroup_FocusesFirstFieldInFieldGroup()
     {
@@ -200,59 +228,6 @@ public sealed class FormNavigatorTests
         Assert.False(result);
     }
 
-    #endregion
-
-    #region EnsureFocusIsValid Tests
-
-    [Fact]
-    public void EnsureFocusIsValid_FocusOnHiddenField_MovesToNextAvailable()
-    {
-        var state = CreateStateWithFields("field1", "field2", "field3");
-        state.SetCurrentFocus("field2");
-        state.SetFieldAvailable("field2", false);
-        var navigator = new FormNavigator(state);
-
-        navigator.EnsureFocusIsValid();
-
-        Assert.Equal("field3", state.CurrentFocusedFieldId);
-    }
-
-    [Fact]
-    public void EnsureFocusIsValid_FocusOnValidField_NoChange()
-    {
-        var state = CreateStateWithFields("field1", "field2");
-        state.SetCurrentFocus("field1");
-        var navigator = new FormNavigator(state);
-
-        navigator.EnsureFocusIsValid();
-
-        Assert.Equal("field1", state.CurrentFocusedFieldId);
-    }
-
-    [Fact]
-    public void EnsureFocusIsValid_NoFocus_SetsToFirstAvailable()
-    {
-        var state = CreateStateWithFields("field1", "field2");
-        var navigator = new FormNavigator(state);
-
-        navigator.EnsureFocusIsValid();
-
-        Assert.Equal("field1", state.CurrentFocusedFieldId);
-    }
-
-    #endregion
-
-    #region Helper Classes and Methods
-
-    private static TestNavigatorState CreateStateWithFields(params string[] fieldIds)
-    {
-        return new TestNavigatorState(
-            fieldIds.ToImmutableArray(),
-            fieldIds.Select((f, i) => (f, i)).ToImmutableDictionary(x => x.f, x => x.i, StringComparer.Ordinal),
-            fieldIds.ToImmutableDictionary(f => f, f => "section1", StringComparer.Ordinal),
-            ImmutableDictionary<string, string?>.Empty.Add("section1", null));
-    }
-
     private static TestNavigatorState CreateStateWithFieldGroups(params (string fieldGroupId, string[] fieldIds)[] fieldGroups)
     {
         var allFields = fieldGroups.SelectMany(fieldGroup => fieldGroup.fieldIds).ToImmutableArray();
@@ -266,8 +241,16 @@ public sealed class FormNavigatorTests
 
         return new TestNavigatorState(allFields, fieldIndexById, fieldToFieldGroupId, parentByFieldGroupId);
     }
-
-    #endregion
 }
 
-
+internal static class FormNavigatorTestState
+{
+    internal static TestNavigatorState CreateStateWithFields(params string[] fieldIds)
+    {
+        return new TestNavigatorState(
+            fieldIds.ToImmutableArray(),
+            fieldIds.Select((f, i) => (f, i)).ToImmutableDictionary(x => x.f, x => x.i, StringComparer.Ordinal),
+            fieldIds.ToImmutableDictionary(f => f, f => "section1", StringComparer.Ordinal),
+            ImmutableDictionary<string, string?>.Empty.Add("section1", null));
+    }
+}

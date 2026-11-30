@@ -9,10 +9,7 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 public sealed class FormsCatalogLanguageNegotiationTests
 {
-    private static readonly FormsCatalogIntentParser Parser = new(
-        new FormsCatalogIntentMatcher(),
-        CatalogIntentParserFixtures.LanguageTargets,
-        CatalogIntentParserFixtures.LanguageCatalog);
+    private static readonly FormsCatalogIntentParser Parser = CatalogIntentParserFixtures.CreateParser();
 
     private static FormsCatalogIntentResult Parse(string transcript)
         => Parser.Parse(

@@ -7,7 +7,7 @@ namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 /// Bei gebundener Teilnehmendenkennung werden diese zusätzlichen Signale nicht versendet. Sie sind keine primären Interaktionsschritte. Der flüchtige Versuchszustand wird auch ohne Versand weitergeführt.
 /// </summary>
 internal sealed class EvaluationConversationalPacingTelemetry(
-    EvaluationTelemetrySessionStateStore sessionStateStore,
+    EvaluationTelemetryListeningAttempts listeningAttempts,
     EvaluationTelemetryEnvelopeEmitter envelopeEmitter,
     EvaluationConversationalPacingTelemetryPayloads payloads,
     IStudyTelemetryContext studyTelemetryContext)
@@ -20,8 +20,8 @@ internal sealed class EvaluationConversationalPacingTelemetry(
         envelopeEmitter ?? throw new ArgumentNullException(nameof(envelopeEmitter));
     private readonly EvaluationConversationalPacingTelemetryPayloads _payloads =
         payloads ?? throw new ArgumentNullException(nameof(payloads));
-    private readonly EvaluationTelemetrySessionStateStore _sessionStateStore =
-        sessionStateStore ?? throw new ArgumentNullException(nameof(sessionStateStore));
+    private readonly EvaluationTelemetryListeningAttempts _listeningAttempts =
+        listeningAttempts ?? throw new ArgumentNullException(nameof(listeningAttempts));
     private readonly IStudyTelemetryContext _studyTelemetryContext =
         studyTelemetryContext ?? throw new ArgumentNullException(nameof(studyTelemetryContext));
 
@@ -35,7 +35,7 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             return;
         }
 
-        var attemptNumber = _sessionStateStore.RecordListeningStarted(session.SessionId);
+        var attemptNumber = _listeningAttempts.RecordListeningStarted(session.SessionId);
         if (attemptNumber <= 1)
         {
             return;
@@ -45,7 +45,7 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             session,
             _payloads.Create(
                 TelemetryConversationalPacingSignalTypes.CaptureRetry,
-                attemptNumber: attemptNumber));
+                new EvaluationConversationalPacingSignalData { AttemptNumber = attemptNumber }));
     }
 
     public void TrackFieldAttempt(
@@ -67,15 +67,18 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             session,
             _payloads.Create(
                 TelemetryConversationalPacingSignalTypes.FieldAttempt,
-                fieldId: fieldId,
-                inputMode: inputMode,
-                success: success,
-                attemptNumber: attemptNumber,
-                sttConfidencePercent: sttConfidencePercent));
+                new EvaluationConversationalPacingSignalData
+                {
+                    FieldId = fieldId,
+                    InputMode = inputMode,
+                    Success = success,
+                    AttemptNumber = attemptNumber,
+                    SttConfidencePercent = sttConfidencePercent,
+                }));
 
         if (success)
         {
-            _sessionStateStore.ResetListeningAttempts(session.SessionId);
+            _listeningAttempts.ResetListeningAttempts(session.SessionId);
         }
     }
 
@@ -93,8 +96,11 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             session,
             _payloads.Create(
                 TelemetryConversationalPacingSignalTypes.NoInput,
-                fieldId: fieldId,
-                attemptNumber: attemptNumber));
+                new EvaluationConversationalPacingSignalData
+                {
+                    FieldId = fieldId,
+                    AttemptNumber = attemptNumber,
+                }));
     }
 
     public void TrackRepairAttempt(EvaluationSession session, string fieldId, string repairMode)
@@ -110,8 +116,11 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             session,
             _payloads.Create(
                 TelemetryConversationalPacingSignalTypes.RepairAttempt,
-                fieldId: fieldId,
-                repairMode: repairMode));
+                new EvaluationConversationalPacingSignalData
+                {
+                    FieldId = fieldId,
+                    RepairMode = repairMode,
+                }));
     }
 
     public void TrackGlobalCommand(EvaluationSession session, string commandId)
@@ -132,7 +141,7 @@ internal sealed class EvaluationConversationalPacingTelemetry(
 
         if (signalType is null)
         {
-            _sessionStateStore.ResetListeningAttempts(session.SessionId);
+            _listeningAttempts.ResetListeningAttempts(session.SessionId);
             return;
         }
 
@@ -141,8 +150,11 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             session,
             _payloads.Create(
                 signalType,
-                commandId: commandId,
-                attemptNumber: attemptNumber));
+                new EvaluationConversationalPacingSignalData
+                {
+                    CommandId = commandId,
+                    AttemptNumber = attemptNumber,
+                }));
     }
 
     public void TrackCommandRecognitionFailure(EvaluationSession session, string failureReason, string? commandId)
@@ -159,9 +171,12 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             session,
             _payloads.Create(
                 TelemetryConversationalPacingSignalTypes.CommandRecognitionFailure,
-                commandId: commandId,
-                failureReason: failureReason,
-                attemptNumber: attemptNumber));
+                new EvaluationConversationalPacingSignalData
+                {
+                    CommandId = commandId,
+                    FailureReason = failureReason,
+                    AttemptNumber = attemptNumber,
+                }));
     }
 
     public void TrackBargeIn(EvaluationSession session, string fieldId, string? interruptedPromptId)
@@ -178,14 +193,17 @@ internal sealed class EvaluationConversationalPacingTelemetry(
             session,
             _payloads.Create(
                 TelemetryConversationalPacingSignalTypes.BargeIn,
-                fieldId: fieldId,
-                interruptedPromptId: interruptedPromptId,
-                attemptNumber: attemptNumber));
+                new EvaluationConversationalPacingSignalData
+                {
+                    FieldId = fieldId,
+                    InterruptedPromptId = interruptedPromptId,
+                    AttemptNumber = attemptNumber,
+                }));
     }
 
     private int? ConsumeListeningAttempt(EvaluationSession session)
     {
-        if (_sessionStateStore.TryConsumeListeningAttempt(
+        if (_listeningAttempts.TryConsumeListeningAttempt(
                 session.SessionId,
                 out var attemptNumber))
         {

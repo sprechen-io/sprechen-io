@@ -4,9 +4,11 @@ using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormSetValueConstraintTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(FormSetValueConstraintEvaluatorTests))]
 public sealed class FormSetValueConstraintEvaluatorTests
 {
     [Fact]
@@ -40,7 +42,11 @@ public sealed class FormSetValueConstraintEvaluatorTests
 
         Assert.False(result);
     }
+}
 
+[Collection(nameof(FormSetValueConstraintEvaluatorTests))]
+public sealed class FormTextSetValueConstraintEvaluatorTests
+{
     [Theory]
     // Das Muster unterscheidet Groß- und Kleinschreibung, damit vorgegebene Namen
     // oder Codes exakt geprüft werden können. Nur „Marta“ erfüllt dieses Muster.
@@ -98,7 +104,11 @@ public sealed class FormSetValueConstraintEvaluatorTests
 
         Assert.False(result);
     }
+}
 
+[Collection(nameof(FormSetValueConstraintEvaluatorTests))]
+public sealed class FormNumericSetValueConstraintEvaluatorTests
+{
     [Fact]
     public void NumericOwner_WhenRangeMatchesIntegerValue_ReturnsTrue()
     {
@@ -200,7 +210,11 @@ public sealed class FormSetValueConstraintEvaluatorTests
         Assert.Throws<FormConstraintAuthoringException>(
             () => evaluator.IsSatisfied(kind, constraint, FormValue.FromInteger(12)));
     }
+}
 
+[Collection(nameof(FormSetValueConstraintEvaluatorTests))]
+public sealed class FormDateSetValueConstraintEvaluatorTests
+{
     [Fact]
     public void DateOwner_WhenDateMaxRejectsDateValue_ReturnsFalse()
     {
@@ -299,7 +313,11 @@ public sealed class FormSetValueConstraintEvaluatorTests
         Assert.Throws<FormConstraintAuthoringException>(
             () => evaluator.IsSatisfied(kind, constraint, FormValue.FromString("2026-02-09")));
     }
+}
 
+[Collection(nameof(FormSetValueConstraintEvaluatorTests))]
+public sealed class FormScalarEqualitySetValueConstraintEvaluatorTests
+{
     [Fact]
     public void EqualityOwner_WhenNotEqualsMatchesExpectedValue_ReturnsFalse()
     {
@@ -313,8 +331,11 @@ public sealed class FormSetValueConstraintEvaluatorTests
 
         Assert.False(result);
     }
+}
 
-    private static ConstraintDefinition CreateConstraint(string kind, string propertyName, JsonElement propertyValue)
+internal static class FormSetValueConstraintTestFixture
+{
+    internal static ConstraintDefinition CreateConstraint(string kind, string propertyName, JsonElement propertyValue)
         => CreateConstraint(
             kind,
             new Dictionary<string, JsonElement>(StringComparer.Ordinal)
@@ -322,7 +343,7 @@ public sealed class FormSetValueConstraintEvaluatorTests
                 [propertyName] = propertyValue
             });
 
-    private static ConstraintDefinition CreateConstraint(string kind, Dictionary<string, JsonElement> additionalProperties)
+    internal static ConstraintDefinition CreateConstraint(string kind, Dictionary<string, JsonElement> additionalProperties)
     {
         return new ConstraintDefinition
         {

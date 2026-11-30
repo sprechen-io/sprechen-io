@@ -48,6 +48,18 @@ internal static class CatalogPromptModelFixture
         return CatalogPromptContext.CreateForCatalog(catalog);
     }
 
+    internal static CatalogVoicePrompt PlainPrompt(string promptId)
+        => CreatePrompt(promptId, "id=" + promptId);
+
+    internal static CatalogVoicePrompt NamedPrompt(string promptId)
+        => CreatePrompt(promptId, "id=" + promptId + " name={{name}}");
+
+    internal static CatalogVoicePrompt NumberedPrompt(string promptId)
+        => CreatePrompt(promptId, "id=" + promptId + " name={{name}} number={{number}}");
+
+    internal static CatalogVoicePrompt CreatePrompt(string promptId, string englishText)
+        => CreatePrompt(promptId, ("en", englishText));
+
     internal static CatalogVoicePrompt CreatePrompt(string promptId, params (string LanguageCode, string Text)[] texts)
     {
         var localizedText = new LocalizedText();

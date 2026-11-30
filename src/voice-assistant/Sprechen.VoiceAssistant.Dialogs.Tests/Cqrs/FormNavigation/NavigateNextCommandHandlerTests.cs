@@ -1,6 +1,6 @@
 using Sprechen.Common.Cqrs;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNavigation;
-using Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.FormNavigation.NavigateNextCommandHandlerTestsSupport;
+using Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.FormNavigation.NavigationCommandTestsSupport;
 using Xunit;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNavigation.Events;
 

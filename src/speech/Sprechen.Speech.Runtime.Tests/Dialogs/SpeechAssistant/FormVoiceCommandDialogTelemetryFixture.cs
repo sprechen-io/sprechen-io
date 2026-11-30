@@ -11,7 +11,8 @@ internal static class FormVoiceCommandDialogTelemetryFixture
         ArgumentNullException.ThrowIfNull(logger);
 
         var context = new StudyTelemetryContext();
-        var sessionStateStore = new EvaluationTelemetrySessionStateStore();
+        var listeningAttempts = new EvaluationTelemetryListeningAttempts();
+        var sessionStateStore = new EvaluationTelemetrySessionStateStore(listeningAttempts);
         var payloads = new EvaluationSessionTelemetryPayloads();
         var validator = new EvaluationTelemetryCheckpointValidator(
             payloads,
@@ -39,7 +40,7 @@ internal static class FormVoiceCommandDialogTelemetryFixture
         var commandPayloads = new EvaluationCommandTelemetryPayloads();
         var pacingPayloads = new EvaluationConversationalPacingTelemetryPayloads();
         var pacingTelemetry = new EvaluationConversationalPacingTelemetry(
-            sessionStateStore,
+            listeningAttempts,
             envelopeEmitter,
             pacingPayloads,
             context);

@@ -253,7 +253,7 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
     }
 
     private static FormsCatalogInitialTranscriptResolver CreateResolver()
-        => new(new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog), new ApplicationMatcher());
+        => new(CatalogIntentParserFixtures.CreateParser(), new ApplicationMatcher());
 
     private static FormsCatalogIntentResult CreateIntentResult(FormsCatalogIntent intent)
         => intent switch

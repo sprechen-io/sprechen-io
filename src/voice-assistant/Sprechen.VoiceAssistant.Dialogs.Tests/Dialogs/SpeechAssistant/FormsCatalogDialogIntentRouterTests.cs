@@ -16,7 +16,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
         var applications = CreateApplications();
         var router = CreateRouter();
         var context = CreateTurnContextWithModeledHelpPrompt(applications, politenessLevel);
-        var intentParser = new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog);
+        var intentParser = CatalogIntentParserFixtures.CreateParser();
 
         var helpIntent = intentParser.Parse(
             context.Catalog,
@@ -86,7 +86,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
         var applications = CreateApplications();
         string? observedLanguageTarget = null;
         var router = new FormsCatalogDialogIntentRouter(
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             (context, rawLanguageTarget, _) =>
             {
                 observedLanguageTarget = rawLanguageTarget;
@@ -115,7 +115,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
         var languageChangeCallCount = 0;
         string? observedLanguageTarget = "not-called";
         var router = new FormsCatalogDialogIntentRouter(
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             (context, rawLanguageTarget, _) =>
             {
                 languageChangeCallCount++;
@@ -160,7 +160,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
 
     private static FormsCatalogDialogIntentRouter CreateRouter()
         => new(
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             (context, _, _) => Task.FromResult(new FormsCatalogIntentHandlingResult(
                 SelectionDialogPhase.Listening,
                 SelectionDialogCandidateTransition<ApplicationInfo>.Preserve(),

@@ -1,5 +1,6 @@
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1;
+using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -134,77 +135,19 @@ public sealed class FormSelectionRuntimePromptProvidersFactoryTests
     }
 
     private static CatalogPromptContext CreatePromptContext()
-    {
-        var catalog = new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            SelectionDialog = new ApplicationSelectionDialog
-            {
-                SchemaVersion = "1",
-                ModelVersion = "1",
-                SelectionDialogId = "default.selectionDialog",
-                SupportedLanguages = ["de", "en", "fr", "es", "it"],
-                DefaultLanguage = "de",
-                StrictLocalization = true,
-                Prompts =
-                [
-                    NamedPrompt(CatalogDialogPromptIds.FormConfirmation),
-                    NamedPrompt(CatalogDialogPromptIds.FormLowConfidenceConfirm),
-                    NumberedPrompt(CatalogDialogPromptIds.FormExplicitAuthorization),
-                    NumberedPrompt(CatalogDialogPromptIds.FormVerificationUnavailable),
-                    NumberedPrompt(CatalogDialogPromptIds.FormInitialConfirmationHelp),
-                    NumberedPrompt(CatalogDialogPromptIds.FormExplicitAuthorizationHelp),
-                    NumberedPrompt(CatalogDialogPromptIds.FormConfidenceFaultRetryHelp),
-                    NamedPrompt(CatalogDialogPromptIds.FormNotOpenedReselect),
-                    NamedPrompt(CatalogDialogPromptIds.FormVerificationFailedTerminal),
-                    NamedPrompt(CatalogDialogPromptIds.FormRepairExhaustedTerminal),
-                    PlainPrompt(CatalogDialogPromptIds.FormCancelled),
-                    PlainPrompt(CatalogDialogPromptIds.FormConfirmationRepeat),
-                    CreatePrompt(CatalogDialogPromptIds.FormListIntro, "id=" + CatalogDialogPromptIds.FormListIntro + " count={{count}}"),
-                    CreatePrompt(CatalogDialogPromptIds.FormListItem, "id=" + CatalogDialogPromptIds.FormListItem + " number={{number}} name={{name}}")
-                ]
-            },
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "sample.app",
-                    DisplayName = new LocalizedText { ["en"] = "Sample" },
-                    Description = new LocalizedText { ["en"] = "Sample app" },
-                    SupportedLanguages = ["de", "en", "fr", "es", "it"],
-                    DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("form-1"),
-                            DisplayName = new LocalizedText { ["en"] = "Form 1" },
-                            Description = new LocalizedText { ["en"] = "Description" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                }
-            ]
-        };
-
-        return CatalogPromptContext.CreateForCatalog(catalog);
-    }
-
-    private static CatalogVoicePrompt PlainPrompt(string promptId)
-        => CreatePrompt(promptId, "id=" + promptId);
-
-    private static CatalogVoicePrompt NamedPrompt(string promptId)
-        => CreatePrompt(promptId, "id=" + promptId + " name={{name}}");
-
-    private static CatalogVoicePrompt NumberedPrompt(string promptId)
-        => CreatePrompt(promptId, "id=" + promptId + " name={{name}} number={{number}}");
-
-    private static CatalogVoicePrompt CreatePrompt(string promptId, string englishText)
-        => new()
-        {
-            PromptId = promptId,
-            Text = new LocalizedText { ["en"] = englishText }
-        };
+        => CatalogPromptModelFixture.CreatePromptContext(
+            NamedPrompt(CatalogDialogPromptIds.FormConfirmation),
+            NamedPrompt(CatalogDialogPromptIds.FormLowConfidenceConfirm),
+            NumberedPrompt(CatalogDialogPromptIds.FormExplicitAuthorization),
+            NumberedPrompt(CatalogDialogPromptIds.FormVerificationUnavailable),
+            NumberedPrompt(CatalogDialogPromptIds.FormInitialConfirmationHelp),
+            NumberedPrompt(CatalogDialogPromptIds.FormExplicitAuthorizationHelp),
+            NumberedPrompt(CatalogDialogPromptIds.FormConfidenceFaultRetryHelp),
+            NamedPrompt(CatalogDialogPromptIds.FormNotOpenedReselect),
+            NamedPrompt(CatalogDialogPromptIds.FormVerificationFailedTerminal),
+            NamedPrompt(CatalogDialogPromptIds.FormRepairExhaustedTerminal),
+            PlainPrompt(CatalogDialogPromptIds.FormCancelled),
+            PlainPrompt(CatalogDialogPromptIds.FormConfirmationRepeat),
+            CreatePrompt(CatalogDialogPromptIds.FormListIntro, "id=" + CatalogDialogPromptIds.FormListIntro + " count={{count}}"),
+            CreatePrompt(CatalogDialogPromptIds.FormListItem, "id=" + CatalogDialogPromptIds.FormListItem + " number={{number}} name={{name}}"));
 }
