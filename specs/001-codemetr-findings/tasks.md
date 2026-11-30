@@ -369,7 +369,7 @@ comparison confirms 165 existing test declarations, parameters and attributes.
 
 ### Twenty-second follow-up batch
 
-The comparison base is `650ba1e74dabfa02a4cca76fcc64437c7c2bdde2`.
+The comparison base is `8e6e4bbe0a2f2add36027df662dd16ccfb5abe69`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
@@ -379,8 +379,8 @@ The comparison base is `650ba1e74dabfa02a4cca76fcc64437c7c2bdde2`.
 | T011 | `CM-2d6ecb1f4f6ca3f2`, `CM-d5803b792843edfe` | The envelope reader owns bounded ingestion and admission validation. The partition writer owns strict JSONL validation and archive entry data. Acceptance constructor arguments drop from 7 to 6 and archive builder coupling from 42 to 34. All 342 Forms and 24 JSONL Store tests passed. |
 
 The count falls from 387 to 381, with zero new or worsened findings and zero
-parse errors. Duplicated lines fall from 51,996 of 234,870 (22.14%) to 51,292
-of 234,451 (21.88%). Clone groups fall from 4,042 to 4,020. The declaration
+parse errors. Duplicated lines fall from 52,002 of 234,878 (22.14%) to 51,298
+of 234,459 (21.88%). Clone groups fall from 4,042 to 4,020. The declaration
 comparison confirms 54 existing test declarations, parameters and attributes.
 
 ### Open batches
