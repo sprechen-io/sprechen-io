@@ -13,18 +13,19 @@ internal static class FormFieldAccumulationTestFactory
         => new(
             CreateDriver(),
             AnchoredCommandFlowTestFactory.Create(commandExecutionService),
-            new SpellingWorkflowCommandResolver(
-                new SpellingWorkflowLocalCommandMapper(),
-                new SpellingWorkflowGlobalCommandMapper()),
-            parser,
-            speechService,
-            new SpellingWorkflowCommandActionFlow(
-                formTelemetry,
+            new SpellingAccumulationStrategyFactory(
+                new SpellingWorkflowCommandResolver(
+                    new SpellingWorkflowLocalCommandMapper(),
+                    new SpellingWorkflowGlobalCommandMapper()),
+                parser,
                 speechService,
-                new SpellingWorkflowNoValuePrompt(speechService)),
-            new SpellingWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(formTelemetry, speechService)),
-            renderer);
+                new SpellingWorkflowCommandActionFlow(
+                    formTelemetry,
+                    speechService,
+                    new SpellingWorkflowNoValuePrompt(speechService)),
+                new SpellingWorkflowInputRejectionFlow(
+                    new WorkflowUnrecognizedInputAnnouncer(formTelemetry, speechService)),
+                renderer));
 
     public static PhoneticSpellOutRenderer CreateRenderer()
         => new(EmbeddedFormTranscriptLexiconProvider.Instance);

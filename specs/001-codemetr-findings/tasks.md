@@ -232,18 +232,28 @@ The count falls from 482 to 471, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 54,881 of 235,918 (23.26%) to 54,398
 of 235,624 (23.09%). Clone groups fall from 4,260 to 4,240.
 
+### Fourteenth follow-up batch
+
+The comparison base is `393e99f36820481d3c95134fd5e2e5b7649f8e2c`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-249c9522ec430923`, `CM-9dc4131c3f22712d`, `CM-d19cd366e161b4cc`, `CM-e3f759db44cd265e` | The spelling workflow takes the existing field-turn context. Its scoped strategy factory creates a fresh buffer and privacy-aware readback per attempt. Constructor arguments and fields fall from 9 to 4, and capture parameters from 11 to 4. All 2,162 Speech Runtime and 4,908 Dialogs tests passed. |
+| T011 | `DUP-CHROME-COPY-TEXT` | Forms and Voice App compile one shared source file into their existing assemblies. The type stays internal and the five language values, case-sensitive selection and German fallback are preserved. Both former declarations had 12 duplicated code lines. The unfiltered scan reports zero duplicate type warnings. All 342 Forms and 347 Voice App tests passed. |
+
+The count falls from 471 to 467, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 54,398 of 235,624 (23.09%) to 54,350
+of 235,610 (23.07%). Clone groups fall from 4,240 to 4,239.
+
 ### Open batches
 
-- T010 has 406 original findings open. Verify the scoped spelling workflow
-  (`CM-249c9522ec430923`, `CM-9dc4131c3f22712d`, `CM-d19cd366e161b4cc`,
-  `CM-e3f759db44cd265e`) with the original spelling privacy scenarios.
-  Continue the selection routes
-  (`CM-d1cf1c7f5535dffc`, `CM-31069d09ad3bef45`, `CM-3afda1963da8e86d`)
-  and use the dialog fixture dependency map for the next bounded split.
-- T011 has 65 original findings open. Verify shared Chrome text source and
-  the same internal type in Forms and Voice App. Check that the duplicate
-  declaration warnings disappear from unfiltered Codemetr. Review the Forms
-  HTTP test handler (`CM-966c92b8b96b5a7d`, `CM-2035cb5fa35107de`,
-  `CM-9cda970ca731890c`, `CM-fdda8c516ad873f8`) with the Forms suite.
-  Keep public streaming, capture and form-surface signatures in the
-  inventory pending measured resolution or an explicit maintainer decision.
+- T010 has 402 original findings open. Continue the selection routes
+  (`CM-d1cf1c7f5535dffc`, `CM-31069d09ad3bef45`, `CM-3afda1963da8e86d`).
+  Use the dialog fixture dependency map for a bounded split of
+  `FormVoiceCommandDialogTests`. Preserve complete xUnit coverage and the
+  original ordering of form, privacy and telemetry assertions.
+- T011 has 65 original findings open. Continue the Forms HTTP test handler
+  (`CM-966c92b8b96b5a7d`, `CM-2035cb5fa35107de`, `CM-9cda970ca731890c`,
+  `CM-fdda8c516ad873f8`) with the full Forms suite. Keep the original public
+  streaming, capture and form-surface signatures callable while evaluating
+  compatible resolutions for the remaining signature findings.

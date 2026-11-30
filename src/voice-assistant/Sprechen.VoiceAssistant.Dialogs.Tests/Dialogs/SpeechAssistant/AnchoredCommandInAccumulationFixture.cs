@@ -154,27 +154,25 @@ internal sealed class AnchoredCommandInAccumulationFixture
         var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
         privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>())).ReturnsAsync(true);
 
-        var service = new FormVoiceCommandSpellingWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            CreateAnchoredFlow(),
-            new SpellingWorkflowCommandResolver(new SpellingWorkflowLocalCommandMapper(), new SpellingWorkflowGlobalCommandMapper()),
-            Parser.Object,
+        var service = SpellingWorkflowServiceTestFactory.Create(
+            evaluationTelemetry,
             _speech.Object,
-            new SpellingWorkflowCommandActionFlow(evaluationTelemetry, _speech.Object, new SpellingWorkflowNoValuePrompt(_speech.Object)),
-            new SpellingWorkflowInputRejectionFlow(new WorkflowUnrecognizedInputAnnouncer(evaluationTelemetry, _speech.Object)),
-            renderer.Object);
+            Parser.Object,
+            renderer.Object,
+            CreateAnchoredFlow());
 
         var (session, stateTracker, autoHelp) = CreateTurnParts();
         _focusedField = CreateField(InputMode.Spelling);
         return await service.CaptureSpellingTranscriptAsync(
-            SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
-            _interpreter.Object,
-            _focusedField,
-            session,
-            stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            privacy.Object,
+            new FormVoiceCommandFieldTurnContext(
+                SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
+                _interpreter.Object,
+                _focusedField,
+                session,
+                stateTracker,
+                autoHelp,
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                privacy.Object),
             initialTranscript,
             90,
             CancellationToken.None);

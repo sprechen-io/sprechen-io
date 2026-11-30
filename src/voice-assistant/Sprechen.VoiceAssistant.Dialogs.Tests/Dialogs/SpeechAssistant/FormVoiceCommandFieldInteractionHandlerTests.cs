@@ -2932,20 +2932,10 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
         IEvaluationTelemetry telemetry,
         IFormVoiceCommandSpeechService speechService,
         IFormTranscriptParser parser)
-        => new(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            new SpellingWorkflowCommandResolver(
-                new SpellingWorkflowLocalCommandMapper(),
-                new SpellingWorkflowGlobalCommandMapper()),
-            parser,
+        => SpellingWorkflowServiceTestFactory.Create(
+            telemetry,
             speechService,
-            new SpellingWorkflowCommandActionFlow(
-                telemetry,
-                speechService,
-                new SpellingWorkflowNoValuePrompt(speechService)),
-            new SpellingWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
+            parser,
             new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
 
     private static FormVoiceCommandContext CreateContext(

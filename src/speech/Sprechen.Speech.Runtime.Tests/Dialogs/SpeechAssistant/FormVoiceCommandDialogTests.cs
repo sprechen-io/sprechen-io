@@ -1691,21 +1691,11 @@ public sealed class FormVoiceCommandDialogTests
         IEvaluationTelemetry telemetry,
         IFormVoiceCommandSpeechService speechService,
         IFormTranscriptParser parser)
-        => new(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            new SpellingWorkflowCommandResolver(
-                new SpellingWorkflowLocalCommandMapper(),
-                new SpellingWorkflowGlobalCommandMapper()),
-            parser,
+        => FormFieldAccumulationTestFactory.CreateSpellingWorkflow(
             speechService,
-            new SpellingWorkflowCommandActionFlow(
-                telemetry,
-                speechService,
-                new SpellingWorkflowNoValuePrompt(speechService)),
-            new SpellingWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-            new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
+            telemetry,
+            parser,
+            FormFieldAccumulationTestFactory.CreateRenderer());
 
     internal static async Task EnqueueUtterancesAsync(QueuedSpeechInputClient client, int count)
     {

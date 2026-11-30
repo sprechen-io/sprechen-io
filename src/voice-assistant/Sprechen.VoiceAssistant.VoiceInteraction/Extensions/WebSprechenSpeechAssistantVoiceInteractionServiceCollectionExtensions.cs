@@ -63,10 +63,7 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
         services.AddScoped<DigitsWorkflowCommandActionFlow>();
         services.AddScoped<DigitsWorkflowInputRejectionFlow>();
         services.AddScoped<FormVoiceCommandDigitsWorkflowService>();
-        services.AddScoped<SpellingWorkflowNoValuePrompt>();
-        services.AddScoped<SpellingWorkflowCommandActionFlow>();
-        services.AddScoped<SpellingWorkflowInputRejectionFlow>();
-        services.AddScoped<FormVoiceCommandSpellingWorkflowService>();
+        FormVoiceCommandSpellingWorkflowRegistration.AddScopedServices(services);
         services.AddScoped<CharacterAccumulationAnchoredCommandFlow>();
         services.AddScoped<SetWorkflowCommandActionFlow>();
         services.AddScoped<SetWorkflowInputRejectionFlow>();
@@ -124,6 +121,18 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
         services.AddScoped<IFormSilentInputTransaction, FormVoiceCommandSilentInputTransaction>();
 
         return services;
+    }
+}
+
+internal static class FormVoiceCommandSpellingWorkflowRegistration
+{
+    internal static void AddScopedServices(IServiceCollection services)
+    {
+        services.AddScoped<SpellingWorkflowNoValuePrompt>();
+        services.AddScoped<SpellingWorkflowCommandActionFlow>();
+        services.AddScoped<SpellingWorkflowInputRejectionFlow>();
+        services.AddScoped<SpellingAccumulationStrategyFactory>();
+        services.AddScoped<FormVoiceCommandSpellingWorkflowService>();
     }
 }
 

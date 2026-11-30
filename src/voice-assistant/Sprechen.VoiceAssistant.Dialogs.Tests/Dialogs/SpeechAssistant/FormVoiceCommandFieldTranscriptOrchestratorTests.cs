@@ -1215,20 +1215,10 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
     private static FormVoiceCommandSpellingWorkflowService CreateSpellingWorkflowService(
         IEvaluationTelemetry telemetry,
         IFormVoiceCommandSpeechService speechService)
-        => new(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            new SpellingWorkflowCommandResolver(
-                new SpellingWorkflowLocalCommandMapper(),
-                new SpellingWorkflowGlobalCommandMapper()),
-            new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
+        => SpellingWorkflowServiceTestFactory.Create(
+            telemetry,
             speechService,
-            new SpellingWorkflowCommandActionFlow(
-                telemetry,
-                speechService,
-                new SpellingWorkflowNoValuePrompt(speechService)),
-            new SpellingWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
+            new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
             new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
 
     private static FormVoiceCommandDigitsWorkflowService CreateDigitsWorkflowService(
