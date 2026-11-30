@@ -78,6 +78,8 @@ public sealed class EvaluationTelemetryTaskOutboxCheckpointValidationTests
                     case "wrong_type":
                         data[TelemetryPayloadProperties.FieldId] = 42;
                         break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(corruption), corruption, "Unknown test corruption.");
                 }
             });
         }

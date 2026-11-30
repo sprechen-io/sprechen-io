@@ -148,6 +148,8 @@ public sealed class EvaluationTelemetryTaskOutboxEventBatchTests
             case "unknown":
                 eventIds[1] = new string('0', 32);
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(corruption), corruption, "Unknown test corruption.");
         }
 
         store.Write(key, checkpoint.ToJsonString());
