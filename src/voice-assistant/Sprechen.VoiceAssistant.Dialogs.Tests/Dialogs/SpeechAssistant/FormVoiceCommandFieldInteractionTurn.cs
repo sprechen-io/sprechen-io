@@ -46,6 +46,12 @@ internal sealed class FormVoiceCommandFieldInteractionTurn
             requestedIsoCode: "de",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
 
+    internal async Task AssertSubmittedNameAsync(FormVoiceCommandFieldHandlingResult result, string expectedName)
+    {
+        Assert.Equal(EvaluationOutcome.Submitted, result.DialogResult?.Outcome);
+        Assert.Equal(expectedName, (await Interpreter.GetValuesSnapshotAsync())["name"]);
+    }
+
     internal async Task<FormVoiceCommandFieldHandlingResult> RunAsync(
         FormVoiceCommandFieldInteractionHandler handler)
         => await RunAsync(handler, await Interpreter.GetFocusedFieldAsync());

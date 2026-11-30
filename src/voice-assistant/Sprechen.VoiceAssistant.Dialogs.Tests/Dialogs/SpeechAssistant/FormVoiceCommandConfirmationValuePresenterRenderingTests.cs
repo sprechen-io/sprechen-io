@@ -1,4 +1,3 @@
-using Moq;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmationValuePresenterData;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmationValuePresenterFixture;
 
@@ -22,21 +21,11 @@ public sealed class FormVoiceCommandConfirmationValuePresenterRenderingTests
     {
         // Buchstabierte Werte mit den modellierten Buchstabierwörtern der
         // Sitzungssprache aufbereiten. Die tatsächliche Aussprache wird hier nicht geprüft.
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateField(InputMode.Spelling, speakValueInConfirmation: true),
             capturedValue: "blau",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "fallback",
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
 
         Assert.Contains(firstWord, result.Value);
         Assert.Contains(secondWord, result.Value);
@@ -49,20 +38,10 @@ public sealed class FormVoiceCommandConfirmationValuePresenterRenderingTests
     [Fact]
     public async Task BuildAsync_WhenNotSpellingMode_RendererDoesNotSpellOutWholeWordValue()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateField(InputMode.Voice, speakValueInConfirmation: true),
             capturedValue: "Markus",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            });
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
+            fallback: "fallback");
 
         Assert.Equal("Markus", result.Value);
         Assert.DoesNotContain("wie", result.Value);
@@ -83,21 +62,11 @@ public sealed class FormVoiceCommandConfirmationValuePresenterRenderingTests
     {
         // Eine gespeicherte Folge von Großbuchstaben auch außerhalb des
         // Buchstabiermodus mit den modellierten Buchstabierwörtern aufbereiten.
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateField(InputMode.Voice, speakValueInConfirmation: true),
             capturedValue: "ABC",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "fallback",
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
 
         Assert.Contains(firstWord, result.Value);
         Assert.Contains(secondWord, result.Value);
@@ -111,20 +80,10 @@ public sealed class FormVoiceCommandConfirmationValuePresenterRenderingTests
     {
         // Ein gemischt geschriebenes Wort soll von der Erkennung reiner
         // Großbuchstabenfolgen nicht betroffen sein.
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateField(InputMode.Voice, speakValueInConfirmation: true),
             capturedValue: "Berlin",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            });
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
+            fallback: "fallback");
 
         Assert.Equal("Berlin", result.Value);
         Assert.DoesNotContain("wie", result.Value);
@@ -134,21 +93,11 @@ public sealed class FormVoiceCommandConfirmationValuePresenterRenderingTests
     [Fact]
     public async Task BuildAsync_WhenSpellingModeValueHasUncoveredCharacters_FallsBackWithoutCrashing()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateField(InputMode.Spelling, speakValueInConfirmation: true),
             capturedValue: "a1",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "fallback",
             isoCode: "de");
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
 
         Assert.Equal("A wie Anton. 1 wie eins", result.Value);
         Assert.True(result.IncludesValue);

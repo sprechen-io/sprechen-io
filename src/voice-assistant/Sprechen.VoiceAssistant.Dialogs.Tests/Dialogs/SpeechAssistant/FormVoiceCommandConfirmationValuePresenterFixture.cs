@@ -10,6 +10,34 @@ internal static class FormVoiceCommandConfirmationValuePresenterFixture
     internal static FormVoiceCommandConfirmationValuePresenter CreatePresenter(IFormVoiceCommandSpeechService speechService)
         => new(speechService, new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
 
+    internal static Task<FormVoiceCommandConfirmationPrompt> BuildWithSpellOutAllowedAsync(
+        FormFieldSnapshot field,
+        string capturedValue,
+        string fallback,
+        string isoCode = "de")
+    {
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
+        var presenter = CreatePresenter(speechService.Object);
+        var turnContext = CreateTurnContext(field, capturedValue, AllowSpellOut, isoCode);
+        return presenter.BuildAsync(
+            turnContext,
+            new FormVoiceCommandConfirmationRequest(fallback),
+            CancellationToken.None);
+    }
+
+    internal static void AllowSpellOut(Mock<IFormDialogPrivacyReadbackPolicy> privacy)
+        => privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
+
+    internal static void SetupReadbackConsent(Mock<IFormVoiceCommandSpeechService> speechService, bool accepted)
+        => speechService
+            .Setup(service => service.ConfirmYesNoAsync(
+                It.IsAny<FormVoiceCommandCaptureSettings>(),
+                It.IsAny<string>(),
+                "de",
+                It.IsAny<SpeechCaptureTelemetryContext?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accepted);
+
     internal static FormVoiceCommandFieldTurnContext CreateTurnContext(
         FormFieldSnapshot field,
         string capturedValue,

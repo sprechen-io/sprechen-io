@@ -7,6 +7,27 @@ internal static class FormVoiceCommandFieldInteractionTestTelemetry
     internal static EvaluationSession CreateTestSession()
         => new("test-session", EvaluationChannel.Voice, "test-app", "form-1");
 
+    internal static void SetupCapturedNameTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession session,
+        string inputMode)
+    {
+        SetupFieldEntryTelemetry(telemetry, session);
+        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", inputMode, true, It.IsAny<int?>()));
+    }
+
+    internal static void SetupNoCommandResolutionTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession session)
+        => telemetry.Setup(t => t.TrackAmbiguityResolved(
+            session,
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            CommandSignalClass.NoCommand,
+            It.IsAny<string>(),
+            "name",
+            It.IsAny<string?>()));
+
     internal static void SetupFieldEntryTelemetry(
         Mock<IEvaluationTelemetry> telemetry,
         EvaluationSession session,

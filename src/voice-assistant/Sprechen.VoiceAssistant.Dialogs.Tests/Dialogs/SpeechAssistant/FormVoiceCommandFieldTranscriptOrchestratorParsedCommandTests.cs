@@ -14,22 +14,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTest
     public async Task OrchestrateAsync_WhenCommandPrefixAndKnownCommand_ReturnsCommandResult()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsCapture((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("kommando weiter", null));
-            });
+        var speechService = CreateSpeechServiceWithFieldTranscript("kommando weiter");
 
         var expectedDialogResult = VoiceCommandDialogResult.BackToFormSelection(
             "app",

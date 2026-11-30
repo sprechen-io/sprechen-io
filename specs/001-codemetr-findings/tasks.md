@@ -968,6 +968,23 @@ and zero parse errors. All 270 affected declarations and 8,231 discovered
 case names match. All 2,162 Speech Runtime, 4,912 Dialogs, 636 MDA Contracts,
 347 Voice App, 147 Service and 93 Web HostSupport tests pass.
 
+### Fifty-fourth follow-up batch
+
+The comparison base is `d130cabb19a6f058319720b663d246ea39263f92`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-DIALOG-CONFIRMATION-AND-FIELD-CAPTURE` | Existing presenter and field fixtures own shared readback setup, successful name capture and strict German capture arrangements. The source comparison matched 285 assertion and verification expressions, capture order, prompt policies and privacy choices. |
+| T012 | `DUP-DIALOG-TELEMETRY-CAPTURE-AND-RECEIPTS` | The existing telemetry fixture creates fresh per-case capture and checks the caller's indexed receipt before payload access. Replay matched 29 declarations, original values and ordered assertions. |
+| T012 | `DUP-SPEECH-CAPTURE-SURFACE-LIFECYCLE-SETUP` | The shared capture surface fixture keeps controllers and subscriptions under each test's existing lifetime. All 15 declarations retain their callbacks, waits, warmup outcomes and failure checks. |
+| T012 | `DUP-SCHEMA-KEYWORD-VALIDATION-SETUP` | Four schema fixtures use one compilation and validation setup with the original schemas, documents, strictness and issue assertions. The fingerprint matched 21 methods and all schema cases pass. |
+
+Duplicated lines fall from 35,973 of 228,214 (15.76%) to 34,712 of 227,636
+(15.25%). Clone groups fall from 2,795 to 2,666. The scan reports zero new or
+worsened findings and zero parse errors. All 110 affected declarations and
+7,206 discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs and
+160 Schema Engine tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

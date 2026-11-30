@@ -4,6 +4,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -186,37 +187,9 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
                 It.IsAny<VoiceDialogSettings>(),
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsCapture((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                // Der Befehl mit Aktivierungswort liegt mit 70 Prozent Konfidenz im Bereich für eine Bestätigungsfrage.
-                return Task.FromResult(new SpeechCaptureResult("befehl weiter", 70));
-            });
-        speechService
-            .Setup(s => s.CaptureConfirmationTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, SpeechKeyterms?, CancellationToken>((prompt, _, _, onStartListening, _, _, _) =>
-            {
-                confirmationPrompts.Add(prompt);
-                onStartListening();
-                return Task.FromResult(new SpeechCaptureResult(answer, 90));
-            });
+        // Der Befehl mit Aktivierungswort liegt mit 70 Prozent Konfidenz im Bereich für eine Bestätigungsfrage.
+        SetupValueCapture(speechService, "befehl weiter", confidence: 70);
+        SetupCommandCapture(speechService, answer, confidence: 90, observePrompt: confirmationPrompts.Add);
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         setupRouter(router);

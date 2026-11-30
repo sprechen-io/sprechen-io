@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -10,21 +11,7 @@ internal static class FormVoiceCommandFieldConfirmationCaptureFixture
     {
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.ForwardConfirmationCaptureToValueCapture();
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsCapture((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("ja", null));
-            });
+        SetupValueCapture(speechService, "ja");
         // Der Mock erlaubt auch die kurze Bestätigung nach der Wertübernahme.
         speechService
             .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
@@ -36,17 +23,7 @@ internal static class FormVoiceCommandFieldConfirmationCaptureFixture
     {
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.ForwardConfirmationCaptureToValueCapture();
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new NoSpeechDetectedException());
+        SetupGermanValueCapture(speechService).ThrowsAsync(new NoSpeechDetectedException());
         speechService
             .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);

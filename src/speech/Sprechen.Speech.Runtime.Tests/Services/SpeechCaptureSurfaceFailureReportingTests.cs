@@ -1,7 +1,6 @@
 using Sprechen.Proto;
 using Microsoft.Extensions.Logging;
 using Moq;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -10,35 +9,22 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
     [Fact]
     public async Task HandlePressAsync_WhenAssistantStartFails_PublishesFailureAndActivationFailed()
     {
-        var assistant = new Mock<ISpeechAssistantService>(MockBehavior.Strict);
-        var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
-        var feedback = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var logger = new RecordingLogger<SpeechCaptureSurfaceController>();
+        var surface = new SpeechCaptureSurfaceTestSetup();
         var activationStates = new List<SpeechAssistantActivationState>();
         SpeechCaptureFailed? publishedFailure = null;
 
-        using var activationSubscription = messageBus.Subscribe<SpeechAssistantActivationStateChanged>(message =>
-        {
-            activationStates.Add(message.State);
-            return ValueTask.CompletedTask;
-        });
-        using var failureSubscription = messageBus.Subscribe<SpeechCaptureFailed>(message =>
-        {
-            publishedFailure = message;
-            return ValueTask.CompletedTask;
-        });
+        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
+        using var failureSubscription = surface.SubscribeToFailures(failure => publishedFailure = failure);
 
-        assistant
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(() => new ValueTask<SpeechAssistantStartOutcome>(Task.FromException<SpeechAssistantStartOutcome>(new InvalidOperationException("boom"))));
+        surface.SetUpStartFailure(() => new InvalidOperationException("boom"));
 
         var microphoneRecorder = new ControlledMicrophoneRecorder();
-        using var controller = new SpeechCaptureSurfaceController(assistant.Object, feedback, microphoneRecorder, new RecordingEarconPlayer(), new RecordingPcmAudioPlayer(), logger);
+        using var controller = surface.CreateController(microphoneRecorder: microphoneRecorder);
 
         await controller.HandlePressAsync(CancellationToken.None);
 
-        assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Once);
-        assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Never);
+        surface.Assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Once);
+        surface.Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Never);
         Assert.Equal(1, microphoneRecorder.ReleaseCallCount);
         Assert.Equal(
             [SpeechAssistantActivationState.Starting, SpeechAssistantActivationState.Failed],
@@ -48,7 +34,7 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
         Assert.Contains("boom", publishedFailure.Message, StringComparison.Ordinal);
         Assert.Contains(nameof(InvalidOperationException), publishedFailure.Message, StringComparison.Ordinal);
         Assert.Contains(
-            logger.Entries,
+            surface.Logger.Entries,
             entry => entry.Level == LogLevel.Error &&
                      entry.Message.Contains("Failed to initialize the speech assistant after a speech surface press.", StringComparison.Ordinal));
     }
@@ -56,28 +42,21 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
     [Fact]
     public async Task HandlePressAsync_WhenAssistantStartFails_ReleasesMicrophoneBeforeAnnouncingFailed()
     {
-        var assistant = new Mock<ISpeechAssistantService>(MockBehavior.Strict);
-        var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
-        var feedback = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var logger = new RecordingLogger<SpeechCaptureSurfaceController>();
+        var surface = new SpeechCaptureSurfaceTestSetup();
         var safetyOrdering = new List<string>();
 
-        using var activationSubscription = messageBus.Subscribe<SpeechAssistantActivationStateChanged>(message =>
+        using var activationSubscription = surface.SubscribeToActivationStates(state =>
         {
-            if (message.State == SpeechAssistantActivationState.Failed)
+            if (state == SpeechAssistantActivationState.Failed)
             {
                 safetyOrdering.Add("announced-failed");
             }
-
-            return ValueTask.CompletedTask;
         });
 
-        assistant
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(() => new ValueTask<SpeechAssistantStartOutcome>(Task.FromException<SpeechAssistantStartOutcome>(new InvalidOperationException("boom"))));
+        surface.SetUpStartFailure(() => new InvalidOperationException("boom"));
 
         var microphoneRecorder = new ControlledMicrophoneRecorder(onReleaseInvoked: () => safetyOrdering.Add("released"));
-        using var controller = new SpeechCaptureSurfaceController(assistant.Object, feedback, microphoneRecorder, new RecordingEarconPlayer(), new RecordingPcmAudioPlayer(), logger);
+        using var controller = surface.CreateController(microphoneRecorder: microphoneRecorder);
 
         await controller.HandlePressAsync(CancellationToken.None);
 
@@ -87,24 +66,14 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
     [Fact]
     public async Task HandlePressAsync_WhenStartFailsWithPermissionDenied_ReportsMicrophonePermissionDeniedCode()
     {
-        var assistant = new Mock<ISpeechAssistantService>(MockBehavior.Strict);
-        var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
-        var feedback = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var logger = new RecordingLogger<SpeechCaptureSurfaceController>();
+        var surface = new SpeechCaptureSurfaceTestSetup();
         SpeechCaptureFailed? publishedFailure = null;
 
-        using var failureSubscription = messageBus.Subscribe<SpeechCaptureFailed>(message =>
-        {
-            publishedFailure = message;
-            return ValueTask.CompletedTask;
-        });
+        using var failureSubscription = surface.SubscribeToFailures(failure => publishedFailure = failure);
 
-        assistant
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(() => new ValueTask<SpeechAssistantStartOutcome>(Task.FromException<SpeechAssistantStartOutcome>(
-                new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.PermissionDenied))));
+        surface.SetUpStartFailure(() => new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.PermissionDenied));
 
-        using var controller = new SpeechCaptureSurfaceController(assistant.Object, feedback, new ControlledMicrophoneRecorder(), new RecordingEarconPlayer(), new RecordingPcmAudioPlayer(), logger);
+        using var controller = surface.CreateController();
 
         await controller.HandlePressAsync(CancellationToken.None);
 
@@ -115,24 +84,14 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
     [Fact]
     public async Task HandlePressAsync_WhenStartFailsWithDeviceMissing_ReportsMicrophoneUnavailableCode()
     {
-        var assistant = new Mock<ISpeechAssistantService>(MockBehavior.Strict);
-        var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
-        var feedback = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var logger = new RecordingLogger<SpeechCaptureSurfaceController>();
+        var surface = new SpeechCaptureSurfaceTestSetup();
         SpeechCaptureFailed? publishedFailure = null;
 
-        using var failureSubscription = messageBus.Subscribe<SpeechCaptureFailed>(message =>
-        {
-            publishedFailure = message;
-            return ValueTask.CompletedTask;
-        });
+        using var failureSubscription = surface.SubscribeToFailures(failure => publishedFailure = failure);
 
-        assistant
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(() => new ValueTask<SpeechAssistantStartOutcome>(Task.FromException<SpeechAssistantStartOutcome>(
-                new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.DeviceNotFound))));
+        surface.SetUpStartFailure(() => new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.DeviceNotFound));
 
-        using var controller = new SpeechCaptureSurfaceController(assistant.Object, feedback, new ControlledMicrophoneRecorder(), new RecordingEarconPlayer(), new RecordingPcmAudioPlayer(), logger);
+        using var controller = surface.CreateController();
 
         await controller.HandlePressAsync(CancellationToken.None);
 
@@ -145,29 +104,14 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
     [InlineData("NotFoundError: Requested device not found")]
     public async Task HandlePressAsync_WhenUntypedDiagnosticMentionsMicrophoneFailure_DoesNotGuessCode(string message)
     {
-        var assistant = new Mock<ISpeechAssistantService>(MockBehavior.Strict);
-        var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
-        var feedback = new ClientMessageBusSpeechInteractionSignals(messageBus);
+        var surface = new SpeechCaptureSurfaceTestSetup();
         SpeechCaptureFailed? publishedFailure = null;
 
-        using var failureSubscription = messageBus.Subscribe<SpeechCaptureFailed>(failure =>
-        {
-            publishedFailure = failure;
-            return ValueTask.CompletedTask;
-        });
+        using var failureSubscription = surface.SubscribeToFailures(failure => publishedFailure = failure);
 
-        assistant
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(() => new ValueTask<SpeechAssistantStartOutcome>(Task.FromException<SpeechAssistantStartOutcome>(
-                new InvalidOperationException(message))));
+        surface.SetUpStartFailure(() => new InvalidOperationException(message));
 
-        using var controller = new SpeechCaptureSurfaceController(
-            assistant.Object,
-            feedback,
-            new ControlledMicrophoneRecorder(),
-            new RecordingEarconPlayer(),
-            new RecordingPcmAudioPlayer(),
-            new RecordingLogger<SpeechCaptureSurfaceController>());
+        using var controller = surface.CreateController();
 
         await controller.HandlePressAsync(CancellationToken.None);
 

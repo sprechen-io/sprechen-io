@@ -15,8 +15,9 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
 
     internal static void SetupValueCapture(
         Mock<IFormVoiceCommandSpeechService> speechService,
-        string transcript)
-        => SetupValueCapture(speechService, () => transcript);
+        string transcript,
+        int? confidence = null)
+        => CompleteValueCapture(SetupGermanValueCapture(speechService), () => transcript, confidence);
 
     internal static void SetupValueCapture(
         Mock<IFormVoiceCommandSpeechService> speechService,
@@ -24,25 +25,34 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
         Expression<Func<string, bool>> promptMatches)
         => SetupValueCapture(speechService, () => transcripts.Count > 0 ? transcripts.Dequeue() : "absenden", promptMatches);
 
+    internal static ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> SetupGermanValueCapture(
+        Mock<IFormVoiceCommandSpeechService> speechService)
+        => speechService.Setup(ValueCapture(promptMatches: null));
+
+    internal static ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> SetupGermanCommandCapture(
+        Mock<IFormVoiceCommandSpeechService> speechService)
+        => speechService.Setup(s => s.CaptureConfirmationTranscriptAsync(
+            It.IsAny<string>(),
+            "de",
+            It.IsAny<FormVoiceCommandCaptureSettings>(),
+            It.IsAny<Action>(),
+            It.IsAny<SpeechCaptureTelemetryContext?>(),
+            It.IsAny<SpeechKeyterms?>(),
+            It.IsAny<CancellationToken>()));
+
     internal static void SetupCommandCapture(
         Mock<IFormVoiceCommandSpeechService> speechService,
-        string transcript)
-    {
-        speechService
-            .Setup(s => s.CaptureConfirmationTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult(transcript, null));
-            });
-    }
+        string transcript,
+        int? confidence = null,
+        Action<string>? observePrompt = null)
+        => SetupGermanCommandCapture(speechService)
+            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, SpeechKeyterms?, CancellationToken>(
+                (prompt, _, _, onStartListening, _, _, _) =>
+                {
+                    observePrompt?.Invoke(prompt);
+                    onStartListening();
+                    return Task.FromResult(new SpeechCaptureResult(transcript, confidence));
+                });
 
     internal static void SetupOrderedEntrySpeech(
         Mock<IFormVoiceCommandSpeechService> speechService,
@@ -93,13 +103,14 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
 
     private static void CompleteValueCapture(
         ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> capture,
-        Func<string?> getTranscript)
+        Func<string?> getTranscript,
+        int? confidence = null)
     {
         capture.ReturnsCapture(
             (_, _, _, onStartListening, _, _, _, _) =>
             {
                 onStartListening();
-                return Task.FromResult(new SpeechCaptureResult(getTranscript(), null));
+                return Task.FromResult(new SpeechCaptureResult(getTranscript(), confidence));
             });
     }
 }

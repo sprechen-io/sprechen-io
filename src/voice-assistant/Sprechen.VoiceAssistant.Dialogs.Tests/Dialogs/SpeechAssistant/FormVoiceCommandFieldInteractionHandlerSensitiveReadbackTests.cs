@@ -1,9 +1,6 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Speech.TestDoubles;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionHandlerFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
@@ -21,16 +18,8 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
         var session = CreateTestSession();
         telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Voice, true, It.IsAny<int?>()));
-        telemetry.Setup(t => t.TrackAmbiguityResolved(
-            session,
-            It.IsAny<string>(),
-            It.IsAny<string>(),
-            CommandSignalClass.NoCommand,
-            It.IsAny<string>(),
-            "name",
-            It.IsAny<string?>()));
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
+        SetupNoCommandResolutionTelemetry(telemetry, session);
 
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.ForwardConfirmationCaptureToValueCapture();
@@ -55,25 +44,15 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        var submissionService = CreateBlockedSubmissionService(session);
-
-        var router = CreateSubmitRouter();
-
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
 
         var contract = CreateMinimalContract(privacyClass: PrivacyClass.Sensitive);
         var context = CreateContext(contract);
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
-        var interpreter = turn.Interpreter;
 
         var result = await turn.RunAsync(handler);
 
-        Assert.Equal(EvaluationOutcome.Submitted, result.DialogResult?.Outcome);
-        Assert.Equal("Geheimwert", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        await turn.AssertSubmittedNameAsync(result, "Geheimwert");
     }
 
     [Fact]
@@ -83,16 +62,8 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
         var session = CreateTestSession();
         telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Voice, true, It.IsAny<int?>()));
-        telemetry.Setup(t => t.TrackAmbiguityResolved(
-            session,
-            It.IsAny<string>(),
-            It.IsAny<string>(),
-            CommandSignalClass.NoCommand,
-            It.IsAny<string>(),
-            "name",
-            It.IsAny<string?>()));
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
+        SetupNoCommandResolutionTelemetry(telemetry, session);
 
         var transcripts = new Queue<string?>([
             "Geheimwert",
@@ -114,23 +85,14 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var submissionService = CreateBlockedSubmissionService(session);
-
-        var router = CreateSubmitRouter();
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
 
         var contract = CreateMinimalContract(privacyClass: PrivacyClass.Sensitive);
         var context = CreateContext(contract);
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
-        var interpreter = turn.Interpreter;
 
         var result = await turn.RunAsync(handler);
 
-        Assert.Equal(EvaluationOutcome.Submitted, result.DialogResult?.Outcome);
-        Assert.Equal("Geheimwert", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        await turn.AssertSubmittedNameAsync(result, "Geheimwert");
     }
 }

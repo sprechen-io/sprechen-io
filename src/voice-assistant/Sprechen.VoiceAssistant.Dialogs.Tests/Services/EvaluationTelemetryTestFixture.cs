@@ -8,6 +8,25 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
 
 internal static class EvaluationTelemetryTestFixture
 {
+    internal static (IEvaluationTelemetry Telemetry, CapturingLogger<EvaluationTelemetryImpl> Logger) CreateCapture(
+        IStudyTelemetryContext? studyTelemetryContext = null)
+    {
+        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
+        var telemetry = CreateTelemetry(logger, studyTelemetryContext);
+        return (telemetry, logger);
+    }
+
+    internal static async Task<(IEvaluationTelemetry Telemetry, EvaluationSession Session, CapturingLogger<EvaluationTelemetryImpl> Logger)>
+        StartCapturedSessionAsync(
+            EvaluationChannel channel,
+            string formId = "form-1",
+            IStudyTelemetryContext? studyTelemetryContext = null)
+    {
+        var (telemetry, logger) = CreateCapture(studyTelemetryContext);
+        var session = await telemetry.StartSessionAsync("test-app", formId, "de", channel, CancellationToken.None);
+        return (telemetry, session, logger);
+    }
+
     internal static IEvaluationTelemetry CreateTelemetry(
         ILogger<EvaluationTelemetryImpl> logger,
         IStudyTelemetryContext? studyTelemetryContext = null,
@@ -52,6 +71,15 @@ internal static class EvaluationTelemetryTestFixture
                 commandPayloads,
                 pacingTelemetry));
     }
+
+    internal static string AssertEventData(CapturingLogEntry entry, string eventName)
+    {
+        Assert.Equal(eventName, entry.Values["event"]);
+        return Assert.IsType<string>(entry.Values["data"]);
+    }
+
+    internal static JsonDocument ParseEventData(CapturingLogEntry entry, string eventName)
+        => JsonDocument.Parse(AssertEventData(entry, eventName));
 
     internal static void AssertJsonObjectPropertyNames(JsonElement element, params string[] expectedPropertyNames)
     {

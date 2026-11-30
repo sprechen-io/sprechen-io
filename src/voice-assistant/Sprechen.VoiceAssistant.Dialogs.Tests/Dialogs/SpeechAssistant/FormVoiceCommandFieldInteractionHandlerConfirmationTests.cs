@@ -23,15 +23,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
         SetupFieldEntryTelemetry(telemetry, session, "name");
         telemetry
             .Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Spelling, true, It.IsAny<int?>()));
-        telemetry
-            .Setup(t => t.TrackAmbiguityResolved(
-                session,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                CommandSignalClass.NoCommand,
-                It.IsAny<string>(),
-                "name",
-                It.IsAny<string?>()));
+        SetupNoCommandResolutionTelemetry(telemetry, session);
 
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.ForwardConfirmationCaptureToValueCapture();
@@ -54,15 +46,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var submissionService = CreateBlockedSubmissionService(session);
-
-        var router = CreateSubmitRouter();
-
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
 
         var contract = CreateMinimalContract([InputModes.Spelling]);
         var context = CreateGermanCommandContext(contract);
@@ -81,17 +65,9 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Voice, true, It.IsAny<int?>()));
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
         telemetry.Setup(t => t.TrackRepairAttempt(session, "name", "manual_correction"));
-        telemetry.Setup(t => t.TrackAmbiguityResolved(
-            session,
-            It.IsAny<string>(),
-            It.IsAny<string>(),
-            CommandSignalClass.NoCommand,
-            It.IsAny<string>(),
-            "name",
-            It.IsAny<string?>()));
+        SetupNoCommandResolutionTelemetry(telemetry, session);
 
         var transcripts = new Queue<string?>([
             "Max",
@@ -142,8 +118,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
         var session = CreateTestSession();
         telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Digits, true, It.IsAny<int?>()));
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Digits);
         telemetry.Setup(t => t.TrackRepairAttempt(session, "name", It.IsAny<string>()));
 
         var transcripts = new Queue<string?>([
@@ -161,23 +136,14 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
             .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var submissionService = CreateBlockedSubmissionService(session);
-
-        var router = CreateSubmitRouter();
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
 
         var contract = CreateMinimalContract([InputModes.Digits], formatHint: "phone");
         var context = CreateContext(contract);
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
-        var interpreter = turn.Interpreter;
 
         var result = await turn.RunAsync(handler);
 
-        Assert.Equal(EvaluationOutcome.Submitted, result.DialogResult?.Outcome);
-        Assert.Equal("124", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        await turn.AssertSubmittedNameAsync(result, "124");
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Moq;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmationValuePresenterData;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmationValuePresenterFixture;
 
@@ -11,20 +10,10 @@ public sealed class FormVoiceCommandConfirmationValuePresenterTests
     [Fact]
     public async Task BuildAsync_WhenSpellingReadbackIsAllowed_PresentsCanonicalSpelledValue()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateField(InputMode.Spelling, speakValueInConfirmation: true),
             capturedValue: "ab-1",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            });
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
+            fallback: "fallback");
 
         Assert.Equal("A wie Anton. B wie Berta. Bindestrich. 1 wie eins", result.Value);
         Assert.True(result.IncludesValue);
@@ -33,20 +22,10 @@ public sealed class FormVoiceCommandConfirmationValuePresenterTests
     [Fact]
     public async Task BuildAsync_WhenDigitsReadbackIsAllowed_PresentsValueDigitByDigit()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateField(InputMode.Digits, speakValueInConfirmation: true),
             capturedValue: "123456",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            });
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
+            fallback: "fallback");
 
         Assert.Equal("1 2 3 4 5 6", result.Value);
         Assert.True(result.IncludesValue);
@@ -64,25 +43,15 @@ public sealed class FormVoiceCommandConfirmationValuePresenterTests
     {
         // Gespeicherte Optionscodes anhand der bereitgestellten lokalisierten
         // Bezeichnungen in einen Ansagetext umsetzen.
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
         var options = ImmutableArray.Create(
             new FormChoiceOption("red", LocalizedColor("red", isoCode)),
             new FormChoiceOption("green", LocalizedColor("green", isoCode)),
             new FormChoiceOption("blue", LocalizedColor("blue", isoCode)));
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateTypedField(ValueTypeKinds.Enum, options, speakValueInConfirmation: true),
             capturedValue: "green",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "green",
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("green"),
-            CancellationToken.None);
 
         Assert.Equal(expectedLabel, result.Value);
         Assert.True(result.IncludesValue);
@@ -98,22 +67,12 @@ public sealed class FormVoiceCommandConfirmationValuePresenterTests
         string isoCode,
         string expectedLabels)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
         var options = ChannelOptions(isoCode);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateTypedField(ValueTypeKinds.Set, options, speakValueInConfirmation: true),
             capturedValue: "email|phone",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "email",
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("email"),
-            CancellationToken.None);
 
         Assert.Equal(expectedLabels, result.Value);
         Assert.DoesNotContain("|", result.Value, StringComparison.Ordinal);
@@ -131,24 +90,14 @@ public sealed class FormVoiceCommandConfirmationValuePresenterTests
         // Eine aus dem Optionskatalog aufgelöste Bezeichnung bleibt als solche
         // erhalten, auch wenn sie nur aus Großbuchstaben besteht. Der echte
         // Buchstabierformatter macht eine versehentliche Umwandlung im Test sichtbar.
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
         var options = ImmutableArray.Create(
             new FormChoiceOption("sms", "SMS"),
             new FormChoiceOption("email", "E-Mail"));
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateTypedField(ValueTypeKinds.Set, options, speakValueInConfirmation: true),
             capturedValue: "sms",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "sms",
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("sms"),
-            CancellationToken.None);
 
         Assert.Equal("SMS", result.Value);
         Assert.DoesNotContain("wie", result.Value, StringComparison.OrdinalIgnoreCase);
