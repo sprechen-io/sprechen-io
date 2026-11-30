@@ -28,17 +28,17 @@ internal sealed class TextToSpeechPrePcmEnqueueRetryPolicy
             return TextToSpeechRetryEligibility.Ineligible;
         }
 
-        if (failure.CallerCancelled || failure.PlaybackSupersessionCancelled || failure.BargeInCancelled)
+        if (failure.IntentionalCancellationRequested)
         {
             return TextToSpeechRetryEligibility.Ineligible;
         }
 
-        if (failure.StatusCode != StatusCode.Internal)
+        if (failure.TransportStatus.StatusCode != StatusCode.Internal)
         {
             return TextToSpeechRetryEligibility.Ineligible;
         }
 
-        var detail = failure.Detail;
+        var detail = failure.TransportStatus.Detail ?? string.Empty;
         if (detail.Contains("Error reading next message", StringComparison.Ordinal)
             && detail.Contains("HttpRequestException", StringComparison.Ordinal)
             && detail.Contains("TypeError: network error", StringComparison.Ordinal))

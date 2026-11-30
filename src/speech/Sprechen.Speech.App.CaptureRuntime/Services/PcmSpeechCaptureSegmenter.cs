@@ -7,8 +7,6 @@ namespace Sprechen.Speech.App.CaptureRuntime.Services;
 internal sealed class PcmSpeechCaptureSegmenter
 {
     private readonly PcmSpeechCaptureSegmenterOptions _options;
-    private readonly SpeechAudioMimeType _mimeType;
-    private readonly int _silenceDebounceMs;
     private readonly PcmAudioChunkAnalyzer _chunkAnalyzer;
     private readonly PcmSpeechCapturePeakLevel _peakLevel = new();
     private readonly PcmSpeechCaptureStartContextPolicy _startContextPolicy;
@@ -16,7 +14,6 @@ internal sealed class PcmSpeechCaptureSegmenter
     private readonly PcmSpeechCaptureProgressState _progressState;
     private readonly PcmSpeechCaptureCandidateState _candidateState;
     private readonly PcmSpeechCaptureConfirmedSpeechFlow _confirmedSpeechFlow;
-    private readonly PcmSpeechCaptureInitialSilenceTimeoutRule _initialSilenceTimeoutRule;
 
     public PcmSpeechCaptureSegmenter(
         SpeechAudioMimeType mimeType,
@@ -38,24 +35,23 @@ internal sealed class PcmSpeechCaptureSegmenter
             throw new ArgumentOutOfRangeException(nameof(silenceDebounceMs), silenceDebounceMs, "Silence debounce must be positive.");
         }
 
-        _mimeType = mimeType;
-        _silenceDebounceMs = silenceDebounceMs;
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _chunkAnalyzer = new PcmAudioChunkAnalyzer(_options);
         _startContextPolicy = new PcmSpeechCaptureStartContextPolicy(
             captureStartContext,
             _options,
             recentPlaybackOutputLatencyMs);
-        _bufferedAudioState = new PcmSpeechCaptureBufferedAudioState(_options.MaxPreRollChunks, _options.InitialChunkCapacity);
+        _bufferedAudioState = new PcmSpeechCaptureBufferedAudioState(
+            _options.MaxPreRollChunks,
+            _options.InitialChunkCapacity,
+            mimeType);
         _progressState = new PcmSpeechCaptureProgressState(_startContextPolicy.RecentPlaybackSpeechStartGuardMs);
         _candidateState = new PcmSpeechCaptureCandidateState(_startContextPolicy.UsesPlaybackLeakageStartGuard);
         _confirmedSpeechFlow = new PcmSpeechCaptureConfirmedSpeechFlow(
             _options,
             _bufferedAudioState,
             _progressState,
-            _mimeType,
-            _silenceDebounceMs);
-        _initialSilenceTimeoutRule = new PcmSpeechCaptureInitialSilenceTimeoutRule(_options, _progressState);
+            silenceDebounceMs);
     }
     internal PcmSpeechCapturePeakLevel PeakLevel => _peakLevel;
 
@@ -140,15 +136,7 @@ internal sealed class PcmSpeechCaptureSegmenter
     /// Audioblöcke wird <c>null</c> zurückgegeben. Dies ermöglicht den Abschluss
     /// mit <c>CaptureCancellationKind.Drain</c>.
     /// </summary>
-    public CapturedSpeechAudio? FlushPartial()
-    {
-        if (!_bufferedAudioState.HasInFlightChunks)
-        {
-            return null;
-        }
-
-        return _bufferedAudioState.BuildPartialCapturedUtterance(_mimeType);
-    }
+    public CapturedSpeechAudio? FlushPartial() => _bufferedAudioState.BuildPartialCapturedUtterance();
 
     private const int NominalReadFrameMs = 20;
 
@@ -178,7 +166,9 @@ internal sealed class PcmSpeechCaptureSegmenter
         bool trackCalibration = true)
     {
         EnqueuePreRoll(chunk, averageAmplitude, trackCalibration);
-        return _initialSilenceTimeoutRule.BuildUpdate();
+        return _progressState.HasReachedInitialSilenceTimeout(_options.MaxInitialSilence.TotalMilliseconds)
+            ? new PcmSpeechCaptureSegmenterUpdate(false, null, new NoSpeechDetectedException())
+            : default;
     }
 
     private PcmSpeechCaptureSegmenterUpdate BeginSpeechCandidate(

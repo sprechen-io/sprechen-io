@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -30,11 +32,17 @@ public sealed class TextToSpeechPlaybackStateTests
     [Fact]
     public void IsPlayingOrRecentlyCompleted_WhenPlaybackJustCompleted_ReturnsTrue()
     {
-        var state = new TextToSpeechPlaybackState();
+        var clock = new FakeTimeProvider();
+        var state = new TextToSpeechPlaybackState(clock);
+        var cooldown = TimeSpan.FromMilliseconds(50);
 
         state.NotifyPlaybackStarted();
         state.NotifyPlaybackCompleted();
 
-        Assert.True(state.IsPlayingOrRecentlyCompleted(TimeSpan.FromMilliseconds(50)));
+        clock.Advance(cooldown);
+        Assert.True(state.IsPlayingOrRecentlyCompleted(cooldown));
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        Assert.False(state.IsPlayingOrRecentlyCompleted(cooldown));
     }
 }

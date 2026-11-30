@@ -7,8 +7,19 @@ namespace Sprechen.Speech.App.CaptureRuntime.Services;
 internal sealed class TextToSpeechPlaybackState : ITextToSpeechPlaybackState
 {
     private readonly object _gate = new();
+    private readonly TimeProvider _timeProvider;
     private int _activeCount;
     private DateTimeOffset? _lastPlaybackCompletedUtc;
+
+    public TextToSpeechPlaybackState()
+        : this(TimeProvider.System)
+    {
+    }
+
+    internal TextToSpeechPlaybackState(TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+    }
 
     public event Action? PlaybackStateChanged;
 
@@ -38,7 +49,7 @@ internal sealed class TextToSpeechPlaybackState : ITextToSpeechPlaybackState
             }
 
             return _lastPlaybackCompletedUtc.HasValue
-                && DateTimeOffset.UtcNow - _lastPlaybackCompletedUtc.Value <= cooldown;
+                && _timeProvider.GetUtcNow() - _lastPlaybackCompletedUtc.Value <= cooldown;
         }
     }
 
@@ -61,7 +72,7 @@ internal sealed class TextToSpeechPlaybackState : ITextToSpeechPlaybackState
         {
             if (_activeCount == 0)
             {
-                _lastPlaybackCompletedUtc = DateTimeOffset.UtcNow;
+                _lastPlaybackCompletedUtc = _timeProvider.GetUtcNow();
                 handler = PlaybackStateChanged;
             }
             else
@@ -69,7 +80,7 @@ internal sealed class TextToSpeechPlaybackState : ITextToSpeechPlaybackState
                 _activeCount--;
                 if (_activeCount == 0)
                 {
-                    _lastPlaybackCompletedUtc = DateTimeOffset.UtcNow;
+                    _lastPlaybackCompletedUtc = _timeProvider.GetUtcNow();
                 }
 
                 handler = PlaybackStateChanged;

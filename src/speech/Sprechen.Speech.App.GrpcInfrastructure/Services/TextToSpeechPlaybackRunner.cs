@@ -165,12 +165,9 @@ internal sealed partial class TextToSpeechPlaybackRunner
                     LogPhysicalAttemptFailed(logicalPlaybackId, physicalAttempt, ex.StatusCode.ToString(), enqueueProgress.State.ToString());
                     var failure = new TextToSpeechAttemptFailure(
                         physicalAttempt,
-                        ex.StatusCode,
-                        ex.Status.Detail,
+                        ex.Status,
                         enqueueProgress.State,
-                        intentionalToken.IsCancellationRequested,
-                        false,
-                        false);
+                        intentionalToken.IsCancellationRequested);
                     if (RetryPolicy.Evaluate(failure) != TextToSpeechRetryEligibility.Eligible)
                     {
                         await _pcmStreamPlayer.ResetBestEffortAsync().ConfigureAwait(false);

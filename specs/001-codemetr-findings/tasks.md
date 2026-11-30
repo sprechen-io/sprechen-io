@@ -493,18 +493,36 @@ parse errors. Duplicated lines fall from 48,746 of 233,630 (20.86%) to 48,178
 of 233,399 (20.64%). Clone groups fall from 3,805 to 3,770. The declaration
 comparison confirms 125 existing test declarations, parameters and attributes.
 
+### Twenty-ninth follow-up batch
+
+The comparison base is `3177e5104b437f38da44790fbd1036db6b6c7715`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-39bc31c57b6e74a8`, `CM-06d37367a0404f0a`, `CM-89ea88ba3faed62b`, `CM-7ad2e9e8466c2d86` | Service scenarios share the matching setup and retain 11 declarations and all 16 cases in one serial collection. |
+| T010 | `CM-83a7086b81b6d708`, `CM-5fbad175cc6134fa`, `CM-35e9ed4db2edfcd0` | PCM segment fixtures follow speech onset, recovery and completion behavior. All 24 original declaration and test bodies match. |
+| T010 | `CM-dd93242c9e1f5607`, `CM-e433ea9cc94f0188`, `CM-387265e089985e3a`, `DUP-CATALOG-LANGUAGE-AND-FEEDBACK-SETUP` | Selection setup shares the catalog and queued input owner. Preserve ordered bilingual prompts and separate language-command and feedback assertions across eight cases. The original 330-token setup match is gone. |
+| T010 | `CM-2e302ee0beb98323`, `CM-8fc134f0547adcfc`, `CM-12893bd8114c6898`, `CM-96e754c63b77bbfe` | Group 14 transcript-branch cases under their behavior owners and keep 64 original assertions and verifications. |
+| T010 | `CM-409487fdbe88b97c`, `CM-2250660a25daa345`, `CM-4d1b2bf72588f2b9` | Separate audio observations from attempt identity and capture timing. Distinguish frame analysis, buffering and the capture shutdown fence while preserving timeouts and microphone reacquisition. In the focused scope all 371 cases passed. |
+| T010 | `CM-c1d75043048f577f`, `CM-abdcf50b3eed2ea2`, `CM-4b2c0cf705a87a2e`, `CM-57c5745ab8864145` | The gRPC factory consumes start metadata once. The language confirmation transport owns its duplex teardown and the session admits stop and disposal once. TTS retries consume the actual linked cancellation signal and wire status. All 97 focused cases passed. One retry-policy check covers the shared signal. Three runner cases still exercise caller cancellation, playback supersession and barge-in separately. |
+| T010 | `CM-4d22701ec104c99b`, `CM-702e664df62d67a2`, `CM-a2d405f6a379f0b1`, `DUP-ASSISTANT-WORKFLOW-SETUP` | Group eight workflow tests with common setup in one serial collection. The 32 assertions and verifications match. The longest setup match falls from 311 to 160 tokens. |
+| T010 | `TEST-TTS-PLAYBACK-COOLDOWN` | Check the 50 ms playback cooldown using the existing fake time provider. The state uses the system clock by default. The test asserts the inclusive boundary and expiration one tick later. |
+
+The count falls from 294 to 270, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 48,178 of 233,399 (20.64%) to 47,091
+of 232,965 (20.21%). Clone groups fall from 3,770 to 3,701. The declaration
+comparison confirms 89 unchanged test declarations. One stream test also
+checks caller wait cancellation and shared disposal. The retry policy covers
+its combined input, while the existing runner cases verify all three sources
+individually. The 2,161 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347
+Voice App tests pass. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 289 original findings open. The next batch addresses assistant
-  service and workflow fixtures, PCM segmentation and capture observation
-  state, field-transcript branch fixtures and gRPC stream lifecycle.
-- The 330-token catalog request and feedback match has an assigned common
-  setup extraction. The largest 384-token match is in the explicit localized
-  cardinal and ordinal number-word rows. Their ordered expectations exercise
-  distinct spoken inputs. Keep them visible in the scan and compare any
-  proposed shared data against the independent expectations.
-- T011 has five original findings open. Available source and metadata checks
-  show that the legacy public constructors and extension methods carry
-  consumer signatures, and the internal streaming entry points implement
-  public interfaces. Keep the entries open for a compatible change or a
-  source-backed maintainer disposition.
+- T010 has 265 original findings open. The next batch covers shared form
+  constraint values, additional-field proposal and read-only navigation
+  fixtures, catalog utterance data, optional browser calls and telemetry
+  projection data.
+- T011 has five original findings open. The compatibility findings remain
+  traceable to consumer-visible constructor and interface signatures. Keep
+  them open for a compatible change or a source-backed maintainer disposition.

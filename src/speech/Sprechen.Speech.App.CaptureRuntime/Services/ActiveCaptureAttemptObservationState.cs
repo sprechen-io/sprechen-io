@@ -8,11 +8,8 @@ namespace Sprechen.Speech.App.CaptureRuntime.Services;
 /// </summary>
 internal sealed class ActiveCaptureAttemptObservationState
 {
+    private readonly ActiveCaptureAudioObservation _audio = new();
     private long _armedTimestamp;
-    private int _peakAmplitude;
-    private int _estimatedFloor;
-    private int _appliedOnsetThreshold;
-    private int _observedFrames;
     private bool _startCursorHandedOff;
     private int _lookbackBytes;
     private SpeechCaptureMode _captureMode;
@@ -22,19 +19,7 @@ internal sealed class ActiveCaptureAttemptObservationState
 
     internal SpeechCaptureStartContext StartContext => _startContext;
 
-    /// <summary>Höchste beobachtete Mittelamplitude seit dem Aktivieren der Aufnahme.</summary>
-    internal int PeakAmplitude => _peakAmplitude;
-
-    /// <summary>Zuletzt geschätzter Hintergrundpegel für die Erkennung des Sprachbeginns.</summary>
-    internal int EstimatedFloor => _estimatedFloor;
-
-    /// <summary>Zuletzt verwendete Schwelle zur Erkennung des Sprachbeginns.</summary>
-    internal int AppliedOnsetThreshold => _appliedOnsetThreshold;
-
-    /// <summary>
-    /// Seit Aufnahmebeginn vom Segmentierer verarbeitete Frames.
-    /// </summary>
-    internal int ObservedFrames => _observedFrames;
+    internal ActiveCaptureAudioObservation Audio => _audio;
 
     /// <summary>
     /// Setzt die Kennzeichen des neuen Versuchs, ohne die Zeitmessung zu starten.
@@ -60,34 +45,7 @@ internal sealed class ActiveCaptureAttemptObservationState
     internal void MarkArmed()
     {
         _armedTimestamp = Stopwatch.GetTimestamp();
-        _peakAmplitude = 0;
-        _estimatedFloor = 0;
-        _appliedOnsetThreshold = 0;
-        _observedFrames = 0;
-    }
-
-    /// <summary>Übernimmt eine höhere beobachtete Mittelamplitude, bevor die Aufnahme freigegeben wird.</summary>
-    internal void ObservePeakAmplitude(int peakAmplitude)
-    {
-        if (peakAmplitude > _peakAmplitude)
-        {
-            _peakAmplitude = peakAmplitude;
-        }
-    }
-
-    /// <summary>Übernimmt den zuletzt geschätzten Hintergrundpegel und die verwendete Sprachbeginnschwelle.</summary>
-    internal void ObserveOnsetDecision(int estimatedFloor, int appliedOnsetThreshold)
-    {
-        _estimatedFloor = estimatedFloor;
-        _appliedOnsetThreshold = appliedOnsetThreshold;
-    }
-
-    internal void ObserveArrivedFrames(int observedFrames)
-    {
-        if (observedFrames > _observedFrames)
-        {
-            _observedFrames = observedFrames;
-        }
+        _audio.Reset();
     }
 
     /// <summary>Vermerkt die vor der Verarbeitung neuer Audiodaten nachgelesenen Ringpufferbytes.</summary>
@@ -97,13 +55,9 @@ internal sealed class ActiveCaptureAttemptObservationState
     }
 
     internal CaptureWindowObservation ToWindowObservation()
-        => new(_observedFrames, _startCursorHandedOff, _lookbackBytes);
+        => new(_audio.ObservedFrames, _startCursorHandedOff, _lookbackBytes);
 
     /// <summary>Dauer seit dem Aktivieren der Aufnahme in Millisekunden. Null, wenn sie nicht aktiviert wurde.</summary>
     internal double ResolveArmedToOutcomeMs()
         => _armedTimestamp == 0 ? 0 : Stopwatch.GetElapsedTime(_armedTimestamp).TotalMilliseconds;
-
-    /// <summary>Erkennt digitale Stille an vorhandenen Frames mit Höchstamplitude null.</summary>
-    internal string ResolveNoSpeechOutcome()
-        => _observedFrames > 0 && _peakAmplitude == 0 ? "digital_silence" : "no_speech";
 }

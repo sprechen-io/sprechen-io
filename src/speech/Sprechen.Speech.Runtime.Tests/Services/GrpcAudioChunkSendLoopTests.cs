@@ -1,3 +1,4 @@
+using Google.Protobuf;
 using Grpc.Core;
 using Sprechen.Proto;
 using Moq;
@@ -38,23 +39,26 @@ public sealed class GrpcAudioChunkSendLoopTests
             messages,
             first =>
             {
-                Assert.Equal(AudioMimeType.AudioPcm, first.MimeType);
-                Assert.Equal([1, 2], first.Data.ToByteArray());
-                Assert.Equal("de", first.LanguageCode);
-                Assert.Equal(Sprechen.Proto.RecognitionProfile.Spelling, first.RecognitionProfile);
-                Assert.Equal("Berlin", Assert.Single(first.Keyterms));
-                Assert.Equal(Sprechen.Proto.KeytermComposition.WithoutServerBase, first.KeytermComposition);
-                Assert.True(first.DiagnosticSession);
+                var expected = new AudioChunk
+                {
+                    Data = ByteString.CopyFrom([1, 2]),
+                    MimeType = AudioMimeType.AudioPcm,
+                    LanguageCode = "de",
+                    RecognitionProfile = Sprechen.Proto.RecognitionProfile.Spelling,
+                    Keyterms = { "Berlin" },
+                    KeytermComposition = Sprechen.Proto.KeytermComposition.WithoutServerBase,
+                    DiagnosticSession = true
+                };
+                Assert.Equal(expected.ToByteArray(), first.ToByteArray());
             },
             second =>
             {
-                Assert.Equal(AudioMimeType.AudioPcm, second.MimeType);
-                Assert.Equal([3], second.Data.ToByteArray());
-                Assert.Empty(second.LanguageCode);
-                Assert.Equal(Sprechen.Proto.RecognitionProfile.Unspecified, second.RecognitionProfile);
-                Assert.Empty(second.Keyterms);
-                Assert.Equal(Sprechen.Proto.KeytermComposition.Unspecified, second.KeytermComposition);
-                Assert.False(second.DiagnosticSession);
+                var expected = new AudioChunk
+                {
+                    Data = ByteString.CopyFrom([3]),
+                    MimeType = AudioMimeType.AudioPcm
+                };
+                Assert.Equal(expected.ToByteArray(), second.ToByteArray());
             });
         stream.Verify(item => item.CompleteAsync(), Times.Once);
     }

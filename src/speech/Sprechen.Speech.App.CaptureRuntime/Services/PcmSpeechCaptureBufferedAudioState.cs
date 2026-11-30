@@ -9,34 +9,28 @@ internal sealed class PcmSpeechCaptureBufferedAudioState
     private readonly Queue<byte[]> _preRoll;
     private readonly Queue<int> _preSpeechAmplitudes;
     private readonly List<byte[]> _chunks;
+    private readonly SpeechAudioMimeType _mimeType;
 
     private int _tailEndChunkIndex = -1;
 
-    public PcmSpeechCaptureBufferedAudioState(int maxPreRollChunks, int initialChunkCapacity)
+    public PcmSpeechCaptureBufferedAudioState(int maxPreRollChunks, int initialChunkCapacity, SpeechAudioMimeType mimeType)
     {
         _preRoll = new Queue<byte[]>(maxPreRollChunks);
         _preSpeechAmplitudes = new Queue<int>(maxPreRollChunks);
         _chunks = new List<byte[]>(initialChunkCapacity);
+        _mimeType = mimeType;
     }
 
     public int ChunkCount => _chunks.Count;
     public bool HasAdaptiveSpeechFloorSamples => _preSpeechAmplitudes.Count > 0;
-    public bool HasInFlightChunks => _chunks.Count > 0;
 
     /// <summary>
     /// Erstellt <see cref="CapturedSpeechAudio"/> aus allen bisher erfassten Audioblöcken,
     /// auch wenn die abschließende Stillepause noch nicht erreicht ist.
     /// <c>FlushPartial</c> verwendet dies für <c>CaptureCancellationKind.Drain</c>.
     /// </summary>
-    public CapturedSpeechAudio BuildPartialCapturedUtterance(SpeechAudioMimeType mimeType)
-    {
-        if (_chunks.Count == 0)
-        {
-            return new CapturedSpeechAudio(mimeType, Array.Empty<byte[]>());
-        }
-
-        return new CapturedSpeechAudio(mimeType, _chunks.ToArray());
-    }
+    public CapturedSpeechAudio? BuildPartialCapturedUtterance()
+        => _chunks.Count == 0 ? null : new CapturedSpeechAudio(_mimeType, _chunks.ToArray());
 
     public void EnqueuePreRoll(byte[] chunk, int averageAmplitude, bool trackCalibration, int maxPreRollChunks)
     {
@@ -116,11 +110,11 @@ internal sealed class PcmSpeechCaptureBufferedAudioState
             : _preSpeechAmplitudes.Max();
     }
 
-    public CapturedSpeechAudio BuildCapturedUtterance(SpeechAudioMimeType mimeType)
+    public CapturedSpeechAudio BuildCapturedUtterance()
     {
         if (_chunks.Count == 0)
         {
-            return new CapturedSpeechAudio(mimeType, Array.Empty<byte[]>());
+            return new CapturedSpeechAudio(_mimeType, Array.Empty<byte[]>());
         }
 
         var finalIndex = _tailEndChunkIndex >= 0 && _tailEndChunkIndex < _chunks.Count
@@ -129,7 +123,7 @@ internal sealed class PcmSpeechCaptureBufferedAudioState
 
         if (finalIndex < 0)
         {
-            return new CapturedSpeechAudio(mimeType, Array.Empty<byte[]>());
+            return new CapturedSpeechAudio(_mimeType, Array.Empty<byte[]>());
         }
 
         if (finalIndex < _chunks.Count - 1)
@@ -137,6 +131,6 @@ internal sealed class PcmSpeechCaptureBufferedAudioState
             _chunks.RemoveRange(finalIndex + 1, _chunks.Count - finalIndex - 1);
         }
 
-        return new CapturedSpeechAudio(mimeType, _chunks);
+        return new CapturedSpeechAudio(_mimeType, _chunks);
     }
 }
