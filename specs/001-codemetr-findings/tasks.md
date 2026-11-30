@@ -676,9 +676,28 @@ comparison confirms 20 original declarations, parameters and attributes.
 All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
 passed. One existing Behavior test remains skipped.
 
+### Thirty-eighth follow-up batch
+
+The comparison base is `d9d9428d863d3a0f0c8d04936b71d36b9e3121fd`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-364cfbcacf840c9d`, `CM-92adbd529aec6598`, `CM-386eedb91785ce60`, `CM-8540cd75d0be3c06`, `CM-98985e0706f3f20e`, `CM-be63ae90186f0d05`, `CM-9e27139f77cb4d69`, `CM-7177e7be68b5d85d` | State transitions, status feedback, input modes and constraint prompts have focused scenarios. The original 66 test bodies, 39 inline rows and two member data generators match. Each original fixture retains one serial collection. |
+| T010 | `CM-aacacca4de454939`, `CM-e9dd3a5c256fb7a5`, `CM-05fee438243218a9`, `CM-fb269761ac1a95d8`, `CM-671ec8bac729353a`, `CM-a3c2054288e26aa5`, `DUP-FIELD-HELP-SPEECH-SETUP` | Retry feedback, spoken lexicon validation and field help are grouped by behavior. All 60 original declarations, 34 inline rows and 256 assertions match. The two shared help matches fall from 224 to 148 tokens and from 216 to 140. |
+| T010 | `DUP-LOCALIZED-NUMBER-WORD-COLUMNS` | Map the five language columns once. All 22 independently constructed rows, their order, and their 110 word values match. The largest match in the file falls from 384 to 186 tokens. The 69 duplicated lines within the file remain. |
+| T010 | `DUP-CQRS-LOCALIZED-FIELD-MODELS` | Three test fixtures share German string field and variable construction. An exact comparison covers seven serialized contracts and 21 raw JSON elements. All ten test bodies match. The original 248- and 224-token matches are gone. |
+
+The count falls from 173 to 159, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 44,554 of 231,794 (19.22%) to 44,387
+of 231,769 (19.15%). Clone groups fall from 3,528 to 3,519. The declaration
+comparison confirms 136 original declarations, parameters and attributes.
+All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
+passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 168 original findings open. Continue form feedback, state, and
-  language repair fixtures and review the largest localized data matches.
+- T010 has 154 original findings open. Continue capture lifecycle and
+  telemetry cases, dialog state and streaming tester fixtures, and voice
+  interaction registration.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

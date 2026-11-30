@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -76,7 +75,9 @@ public sealed class FormDialogCqrsStateAdapterTests
 
     private static FormContract CreateContract()
     {
-        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
+        var stringFields = new GermanStringFieldFactory();
+        var first = stringFields.Create(FieldId.From("field1"), VariableId.From("value1"), "Erstes Feld");
+        var second = stringFields.Create(FieldId.From("field2"), VariableId.From("value2"), "Zweites Feld");
 
         return new FormContract
         {
@@ -87,38 +88,8 @@ public sealed class FormDialogCqrsStateAdapterTests
             SupportedLanguages = ["de"],
             EntryFieldGroupId = FieldGroupId.From("root"),
             StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("value1"),
-                    Name = "value1",
-                    ValueType = stringValueType
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("value2"),
-                    Name = "value2",
-                    ValueType = stringValueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("field1"),
-                    VariableId = VariableId.From("value1"),
-                    Label = new LocalizedText { ["de"] = "Erstes Feld" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("field2"),
-                    VariableId = VariableId.From("value2"),
-                    Label = new LocalizedText { ["de"] = "Zweites Feld" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
+            Variables = [first.Variable, second.Variable],
+            Fields = [first.Field, second.Field],
             FieldGroups =
             [
                 new FieldGroupDefinition

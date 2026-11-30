@@ -230,7 +230,9 @@ public sealed class FormDialogRuntimeOwnerValidationTests
 
     private static FormContract CreateTwoSectionRequiredContract()
     {
-        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
+        var stringFields = new GermanStringFieldFactory();
+        var firstName = stringFields.Create(FieldId.From("firstNameField"), VariableId.From("firstName"), "Vorname");
+        var city = stringFields.Create(FieldId.From("cityField"), VariableId.From("city"), "Stadt");
 
         return new FormContract
         {
@@ -241,38 +243,8 @@ public sealed class FormDialogRuntimeOwnerValidationTests
             SupportedLanguages = ["de"],
             EntryFieldGroupId = FieldGroupId.From("personal"),
             StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("firstName"),
-                    Name = "firstName",
-                    ValueType = stringValueType
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("city"),
-                    Name = "city",
-                    ValueType = stringValueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("firstNameField"),
-                    VariableId = VariableId.From("firstName"),
-                    Label = new LocalizedText { ["de"] = "Vorname" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("cityField"),
-                    VariableId = VariableId.From("city"),
-                    Label = new LocalizedText { ["de"] = "Stadt" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
+            Variables = [firstName.Variable, city.Variable],
+            Fields = [firstName.Field, city.Field],
             FieldGroups =
             [
                 new FieldGroupDefinition
@@ -323,7 +295,8 @@ public sealed class FormDialogRuntimeOwnerValidationTests
 
     private static FormContract CreatePatternOnlyContract()
     {
-        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
+        var stringFields = new GermanStringFieldFactory();
+        var postalCode = stringFields.Create(FieldId.From("postalCodeField"), VariableId.From("postalCode"), "PLZ");
 
         return new FormContract
         {
@@ -334,25 +307,8 @@ public sealed class FormDialogRuntimeOwnerValidationTests
             SupportedLanguages = ["de"],
             EntryFieldGroupId = FieldGroupId.From("main"),
             StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("postalCode"),
-                    Name = "postalCode",
-                    ValueType = stringValueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("postalCodeField"),
-                    VariableId = VariableId.From("postalCode"),
-                    Label = new LocalizedText { ["de"] = "PLZ" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
+            Variables = [postalCode.Variable],
+            Fields = [postalCode.Field],
             FieldGroups =
             [
                 new FieldGroupDefinition

@@ -140,30 +140,31 @@ public static class FormsCatalogIntentTestCatalog
 
     public static CatalogVoiceNumberWord[] CreateNumberWords()
     {
+        // Each row lists German, English, French, Spanish, and Italian in that order.
         return
         [
-            CreateNumberWord(1, ("de", "eins"), ("en", "one"), ("fr", "un"), ("es", "uno"), ("it", "uno")),
-            CreateNumberWord(1, ("de", "erste"), ("en", "first"), ("fr", "premier"), ("es", "primero"), ("it", "primo")),
-            CreateNumberWord(2, ("de", "zwei"), ("en", "two"), ("fr", "deux"), ("es", "dos"), ("it", "due")),
-            CreateNumberWord(2, ("de", "zweite"), ("en", "second"), ("fr", "deuxieme"), ("es", "segundo"), ("it", "secondo")),
-            CreateNumberWord(3, ("de", "drei"), ("en", "three"), ("fr", "trois"), ("es", "tres"), ("it", "tre")),
-            CreateNumberWord(3, ("de", "dritte"), ("en", "third"), ("fr", "troisieme"), ("es", "tercero"), ("it", "terzo")),
-            CreateNumberWord(4, ("de", "vier"), ("en", "four"), ("fr", "quatre"), ("es", "cuatro"), ("it", "quattro")),
-            CreateNumberWord(4, ("de", "vierte"), ("en", "fourth"), ("fr", "quatrieme"), ("es", "cuarto"), ("it", "quarto")),
-            CreateNumberWord(5, ("de", "funf"), ("en", "five"), ("fr", "cinq"), ("es", "cinco"), ("it", "cinque")),
-            CreateNumberWord(5, ("de", "fuenf"), ("en", "five"), ("fr", "cinq"), ("es", "cinco"), ("it", "cinque")),
-            CreateNumberWord(5, ("de", "funfte"), ("en", "fifth"), ("fr", "cinquieme"), ("es", "quinto"), ("it", "quinto")),
-            CreateNumberWord(5, ("de", "fuenfte"), ("en", "fifth"), ("fr", "cinquieme"), ("es", "quinto"), ("it", "quinto")),
-            CreateNumberWord(6, ("de", "sechs"), ("en", "six"), ("fr", "six"), ("es", "seis"), ("it", "sei")),
-            CreateNumberWord(6, ("de", "sechste"), ("en", "sixth"), ("fr", "sixieme"), ("es", "sexto"), ("it", "sesto")),
-            CreateNumberWord(7, ("de", "sieben"), ("en", "seven"), ("fr", "sept"), ("es", "siete"), ("it", "sette")),
-            CreateNumberWord(7, ("de", "siebte"), ("en", "seventh"), ("fr", "septieme"), ("es", "septimo"), ("it", "settimo")),
-            CreateNumberWord(8, ("de", "acht"), ("en", "eight"), ("fr", "huit"), ("es", "ocho"), ("it", "otto")),
-            CreateNumberWord(8, ("de", "achte"), ("en", "eighth"), ("fr", "huitieme"), ("es", "octavo"), ("it", "ottavo")),
-            CreateNumberWord(9, ("de", "neun"), ("en", "nine"), ("fr", "neuf"), ("es", "nueve"), ("it", "nove")),
-            CreateNumberWord(9, ("de", "neunte"), ("en", "ninth"), ("fr", "neuvieme"), ("es", "noveno"), ("it", "nono")),
-            CreateNumberWord(10, ("de", "zehn"), ("en", "ten"), ("fr", "dix"), ("es", "diez"), ("it", "dieci")),
-            CreateNumberWord(10, ("de", "zehnte"), ("en", "tenth"), ("fr", "dixieme"), ("es", "decimo"), ("it", "decimo"))
+            CreateNumberWord(1, ("eins", "one", "un", "uno", "uno")),
+            CreateNumberWord(1, ("erste", "first", "premier", "primero", "primo")),
+            CreateNumberWord(2, ("zwei", "two", "deux", "dos", "due")),
+            CreateNumberWord(2, ("zweite", "second", "deuxieme", "segundo", "secondo")),
+            CreateNumberWord(3, ("drei", "three", "trois", "tres", "tre")),
+            CreateNumberWord(3, ("dritte", "third", "troisieme", "tercero", "terzo")),
+            CreateNumberWord(4, ("vier", "four", "quatre", "cuatro", "quattro")),
+            CreateNumberWord(4, ("vierte", "fourth", "quatrieme", "cuarto", "quarto")),
+            CreateNumberWord(5, ("funf", "five", "cinq", "cinco", "cinque")),
+            CreateNumberWord(5, ("fuenf", "five", "cinq", "cinco", "cinque")),
+            CreateNumberWord(5, ("funfte", "fifth", "cinquieme", "quinto", "quinto")),
+            CreateNumberWord(5, ("fuenfte", "fifth", "cinquieme", "quinto", "quinto")),
+            CreateNumberWord(6, ("sechs", "six", "six", "seis", "sei")),
+            CreateNumberWord(6, ("sechste", "sixth", "sixieme", "sexto", "sesto")),
+            CreateNumberWord(7, ("sieben", "seven", "sept", "siete", "sette")),
+            CreateNumberWord(7, ("siebte", "seventh", "septieme", "septimo", "settimo")),
+            CreateNumberWord(8, ("acht", "eight", "huit", "ocho", "otto")),
+            CreateNumberWord(8, ("achte", "eighth", "huitieme", "octavo", "ottavo")),
+            CreateNumberWord(9, ("neun", "nine", "neuf", "nueve", "nove")),
+            CreateNumberWord(9, ("neunte", "ninth", "neuvieme", "noveno", "nono")),
+            CreateNumberWord(10, ("zehn", "ten", "dix", "diez", "dieci")),
+            CreateNumberWord(10, ("zehnte", "tenth", "dixieme", "decimo", "decimo"))
         ];
     }
 
@@ -177,12 +178,22 @@ public static class FormsCatalogIntentTestCatalog
         };
     }
 
-    private static CatalogVoiceNumberWord CreateNumberWord(int value, params (string Language, string Value)[] utterances)
+    private static CatalogVoiceNumberWord CreateNumberWord(
+        int value,
+        (string German, string English, string French, string Spanish, string Italian) utterances)
     {
         return new CatalogVoiceNumberWord
         {
             Value = value,
-            Utterances = [CreateText(utterances)]
+            Utterances =
+            [
+                CreateText(
+                    ("de", utterances.German),
+                    ("en", utterances.English),
+                    ("fr", utterances.French),
+                    ("es", utterances.Spanish),
+                    ("it", utterances.Italian))
+            ]
         };
     }
 

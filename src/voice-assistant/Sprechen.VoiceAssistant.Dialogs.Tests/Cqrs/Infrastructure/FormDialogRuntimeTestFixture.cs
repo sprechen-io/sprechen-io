@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
@@ -24,7 +23,9 @@ internal static class FormDialogRuntimeTestFixture
 
     public static FormContract CreateContract()
     {
-        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
+        var stringFields = new GermanStringFieldFactory();
+        var name = stringFields.Create(FieldId.From("nameField"), VariableId.From("name"), "Name");
+        var city = stringFields.Create(FieldId.From("cityField"), VariableId.From("city"), "Stadt");
 
         return new FormContract
         {
@@ -35,38 +36,8 @@ internal static class FormDialogRuntimeTestFixture
             SupportedLanguages = ["de"],
             EntryFieldGroupId = FieldGroupId.From("main"),
             StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = stringValueType
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("city"),
-                    Name = "city",
-                    ValueType = stringValueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("cityField"),
-                    VariableId = VariableId.From("city"),
-                    Label = new LocalizedText { ["de"] = "Stadt" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
+            Variables = [name.Variable, city.Variable],
+            Fields = [name.Field, city.Field],
             FieldGroups =
             [
                 new FieldGroupDefinition
