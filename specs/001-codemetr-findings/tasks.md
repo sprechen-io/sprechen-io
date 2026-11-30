@@ -445,7 +445,7 @@ The comparison base is `d5ad1f101851b3e2c1df8261e83e6ce480cea433`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
-| T010 | `CM-84bdde5ebafc9fdf`, `DUP-WAKE-SETUP-AND-STITCHING` | Wake tests share common enrollment and utterance cycle setup. The original timings, transcript order, and expected audio and activation outcomes are preserved. All 2,163 Speech Runtime tests passed. |
+| T010 | `CM-84bdde5ebafc9fdf`, `DUP-WAKE-SETUP-AND-STITCHING` | Wake tests share common enrollment and utterance cycle setup. The original timings, transcript order, and expected audio and activation outcomes are preserved. The stitching fixture has an accessible constructor within its file-local type. All 2,163 Speech Runtime tests passed after that correction. |
 | T010 | `CM-82dc2d247bb5188e`, `CM-8aeedc976142ddac`, `CM-f57c7e92bc0ea77a` | Transcript parser fixtures group numeric, spelling, locale, choice, and normalization behavior. All 80 declarations and 145 theory data rows matched. All 4,909 Dialogs tests passed. |
 | T010 | `DUP-SELECTION-PROMPT-RELISTEN` | The two selection builders use the existing catalog composer for the common re-listen composition with separate modeled IDs. All 111 focused cases passed before and after, and 32 snapshots matched. The 145-token clone shrank to 133 tokens. |
 | T011 | `CM-2cd8d4784d33c7a8`, `CM-8424aff767b8ec45`, `CM-f9a0d4d2e4dc5366`, `CM-04817611b766ec21` | Preflight fixtures group binding, privacy, input mode and validator behavior. All 44 declarations and 16 theory rows matched with the same contract data and diagnostic order. All 634 MDA Contracts tests passed. |

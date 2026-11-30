@@ -142,7 +142,7 @@ file sealed class WakeUtteranceStitchingFixture
     private readonly SpeechAssistantContext _context;
     private readonly Mock<IEventDispatcher<SpeechAssistantEvent>> _dispatcher;
 
-    private WakeUtteranceStitchingFixture(ScriptedSpeechInputClient speechClient, IWakeWordProvider wakeWordProvider)
+    public WakeUtteranceStitchingFixture(ScriptedSpeechInputClient speechClient, IWakeWordProvider wakeWordProvider)
     {
         SpeechClient = speechClient;
         Trace = new RecordingSpeechAssistantTrace();
