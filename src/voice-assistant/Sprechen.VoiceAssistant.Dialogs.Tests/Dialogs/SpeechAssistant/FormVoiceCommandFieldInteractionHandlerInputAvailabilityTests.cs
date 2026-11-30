@@ -3,7 +3,6 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using Sprechen.Speech.TestDoubles;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionHandlerFactory;
@@ -22,13 +21,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
         var session = CreateTestSession();
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         SetupCommandCapture(speechService, "befehl spracheingabe");
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(speechService);
 
         var router = new FormVoiceCommandGlobalCommandRouter(
             [new FormVoiceCommandInputModeHandler(telemetry.Object, speechService.Object)]);
@@ -61,30 +54,14 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Keyboard, false, It.IsAny<int?>()));
-        telemetry.Setup(t => t.TrackConstraintViolation(session, "name", "keyboard_mode_active", "warning", TelemetryErrorTriggers.UserInput));
-        telemetry.Setup(t => t.TrackRepairAttempt(session, "name", "keyboard_mode_active"));
+        SetupBlockedInputTelemetry(telemetry, session, InputModes.Keyboard, "keyboard_mode_active");
 
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService.ForwardConfirmationCaptureToValueCapture();
+        var speechService = CreateStrictSpeechWithConfirmationForwarding();
         SetupValueCapture(speechService, "Max");
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", null),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(
+            speechService, FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", null));
 
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var router = CreateSubmitRouter();
-
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateHandlerWithSubmitRouter(telemetry, speechService);
 
         var contract = CreateMinimalContract();
         var context = CreateContext(contract);
@@ -104,37 +81,16 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Voice, false, It.IsAny<int?>()));
-        telemetry.Setup(t => t.TrackConstraintViolation(session, "name", "voice_input_forbidden", "warning", TelemetryErrorTriggers.UserInput));
-        telemetry.Setup(t => t.TrackRepairAttempt(session, "name", "voice_input_forbidden"));
+        SetupBlockedInputTelemetry(telemetry, session, InputModes.Voice, "voice_input_forbidden");
 
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService.ForwardConfirmationCaptureToValueCapture();
+        var speechService = CreateStrictSpeechWithConfirmationForwarding();
         SetupValueCapture(speechService, "Max");
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt("de", "die Tastatur"),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", "die Tastatur"),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(
+            speechService, FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt("de", "die Tastatur"));
+        AllowGermanFeedback(
+            speechService, FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", "die Tastatur"));
 
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var router = CreateSubmitRouter();
-
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateHandlerWithSubmitRouter(telemetry, speechService);
 
         var contract = CreateMinimalContract(
             privacyClass: PrivacyClass.Secret,
@@ -150,5 +106,26 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
 
         Assert.Null(result.DialogResult);
         Assert.False((await interpreter.GetValuesSnapshotAsync()).ContainsKey("name"));
+    }
+
+    private static void SetupBlockedInputTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession session,
+        string inputMode,
+        string reason)
+    {
+        SetupFieldEntryTelemetry(telemetry, session);
+        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", inputMode, false, It.IsAny<int?>()));
+        telemetry.Setup(t => t.TrackConstraintViolation(session, "name", reason, "warning", TelemetryErrorTriggers.UserInput));
+        telemetry.Setup(t => t.TrackRepairAttempt(session, "name", reason));
+    }
+
+    private static FormVoiceCommandFieldInteractionHandler CreateHandlerWithSubmitRouter(
+        Mock<IEvaluationTelemetry> telemetry,
+        Mock<IFormVoiceCommandSpeechService> speechService)
+    {
+        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
+        var router = CreateSubmitRouter();
+        return CreateFieldInteractionHandler(telemetry.Object, speechService.Object, submissionService.Object, router.Object);
     }
 }

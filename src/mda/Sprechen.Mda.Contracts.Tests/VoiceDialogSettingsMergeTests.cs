@@ -44,20 +44,10 @@ public sealed class VoiceDialogSettingsMergeTests
             ProgressCalculationBasis = ProgressCalculationBasis.RequiredFieldsOnly
         };
 
-        var fallback = new VoiceDialogSettings
-        {
-            NoInputTimeoutMs = 10000,
-            MaxRetries = 3,
-            ConfirmationPolicy = ConfirmationPolicy.Always,
-            SttMinConfidenceToAccept = 85,
-            SttMinConfidenceToConfirm = 65,
-            SpeechRate = 1.0,
-            PauseBetweenItemsMs = 500,
-            CancelRefractoryMs = 2000,
-            AllowBargeIn = false,
-            PolitenessLevel = PolitenessLevel.Formal,
-            ProgressCalculationBasis = ProgressCalculationBasis.AllFields
-        };
+        var fallback = CreateFallback(
+            allowBargeIn: false,
+            cancelRefractoryMs: 2000,
+            progressCalculationBasis: ProgressCalculationBasis.AllFields);
 
         var result = primary.MergeWith(fallback);
 
@@ -79,20 +69,10 @@ public sealed class VoiceDialogSettingsMergeTests
     {
         var primary = new VoiceDialogSettings();
 
-        var fallback = new VoiceDialogSettings
-        {
-            NoInputTimeoutMs = 10000,
-            MaxRetries = 3,
-            ConfirmationPolicy = ConfirmationPolicy.Always,
-            SttMinConfidenceToAccept = 85,
-            SttMinConfidenceToConfirm = 65,
-            SpeechRate = 1.0,
-            PauseBetweenItemsMs = 500,
-            CancelRefractoryMs = 2000,
-            AllowBargeIn = true,
-            PolitenessLevel = PolitenessLevel.Formal,
-            ProgressCalculationBasis = ProgressCalculationBasis.AllFields
-        };
+        var fallback = CreateFallback(
+            allowBargeIn: true,
+            cancelRefractoryMs: 2000,
+            progressCalculationBasis: ProgressCalculationBasis.AllFields);
 
         var result = primary.MergeWith(fallback);
 
@@ -121,20 +101,10 @@ public sealed class VoiceDialogSettingsMergeTests
             PolitenessLevel = PolitenessLevel.Informal
         };
 
-        var fallback = new VoiceDialogSettings
-        {
-            NoInputTimeoutMs = 10000,
-            MaxRetries = 3,
-            ConfirmationPolicy = ConfirmationPolicy.Always,
-            SttMinConfidenceToAccept = 85,
-            SttMinConfidenceToConfirm = 65,
-            SpeechRate = 1.0,
-            PauseBetweenItemsMs = 500,
-            CancelRefractoryMs = 2500,
-            AllowBargeIn = true,
-            PolitenessLevel = PolitenessLevel.Formal,
-            ProgressCalculationBasis = ProgressCalculationBasis.FieldGroupBased
-        };
+        var fallback = CreateFallback(
+            allowBargeIn: true,
+            cancelRefractoryMs: 2500,
+            progressCalculationBasis: ProgressCalculationBasis.FieldGroupBased);
 
         var result = primary.MergeWith(fallback);
 
@@ -163,4 +133,23 @@ public sealed class VoiceDialogSettingsMergeTests
         Assert.False(primaryWins.AutoAdvanceAfterCommit);
         Assert.True(fallbackWins.AutoAdvanceAfterCommit);
     }
+
+    private static VoiceDialogSettings CreateFallback(
+        bool allowBargeIn,
+        int cancelRefractoryMs,
+        ProgressCalculationBasis progressCalculationBasis)
+        => new()
+        {
+            NoInputTimeoutMs = 10000,
+            MaxRetries = 3,
+            ConfirmationPolicy = ConfirmationPolicy.Always,
+            SttMinConfidenceToAccept = 85,
+            SttMinConfidenceToConfirm = 65,
+            SpeechRate = 1.0,
+            PauseBetweenItemsMs = 500,
+            CancelRefractoryMs = cancelRefractoryMs,
+            AllowBargeIn = allowBargeIn,
+            PolitenessLevel = PolitenessLevel.Formal,
+            ProgressCalculationBasis = progressCalculationBasis
+        };
 }

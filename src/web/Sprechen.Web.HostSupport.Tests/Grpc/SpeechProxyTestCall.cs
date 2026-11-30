@@ -45,6 +45,33 @@ internal static class SpeechProxyTestCall
             }
         });
 
+    internal static FakeLanguageClient CreateRecognitionBackend(Task<SprechenProto.SpeechTranscript> response) =>
+        new(
+            textToSpeechToStream: null,
+            speechToText: _ => CreateRecognitionCall(new CollectingClientStreamWriter<SprechenProto.AudioChunk>(), response));
+
+    internal static AsyncClientStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechTranscript> CreateRecognitionCall(
+        IClientStreamWriter<SprechenProto.AudioChunk> requestWriter,
+        Task<SprechenProto.SpeechTranscript> response) =>
+        new(
+            requestWriter,
+            response,
+            Task.FromResult(new Metadata()),
+            static () => new Status(StatusCode.OK, string.Empty),
+            static () => new Metadata(),
+            static () => { });
+
+    internal static AsyncDuplexStreamingCall<SprechenProto.AudioChunk, TResponse> CreateDuplexCall<TResponse>(
+        IClientStreamWriter<SprechenProto.AudioChunk> requestWriter,
+        IAsyncStreamReader<TResponse> responseStream) =>
+        new(
+            requestWriter,
+            responseStream,
+            Task.FromResult(new Metadata()),
+            static () => new Status(StatusCode.OK, string.Empty),
+            static () => new Metadata(),
+            static () => { });
+
     internal static async Task<RecordingLogger<SpeechProxyService>> ForwardAnnouncementAsync(
         string? announcementKind,
         bool abortAfterFirstChunk = false,
@@ -94,7 +121,7 @@ internal static class SpeechProxyTestCall
 
     internal static AsyncServerStreamingCall<SprechenProto.AudioResponse> CreateTextToSpeechCall(
         IReadOnlyList<SprechenProto.AudioResponse> chunks,
-        RpcException? exceptionAfterItems) =>
+        RpcException? exceptionAfterItems = null) =>
         new(
             SequenceAsyncStreamReader<SprechenProto.AudioResponse>.IgnoringCancellation(chunks, exceptionAfterItems),
             Task.FromResult(new Metadata()),

@@ -9,24 +9,9 @@ public sealed class WakeWordCatalogProfilePreflightValidationTests
     [Fact]
     public void ValidateActivationEntries_WhenCommandAnchorLeadInNormalizesToNoTokens_ReturnsInvariantError()
     {
-        var errors = new List<PreflightIssue>();
-        var catalog = new WakeWordCatalog
-        {
-            CommandAnchorLeadIns =
-            [
-                new CommandAnchorLeadIn { LeadIn = "   ", Role = CommandAnchorLeadInRoles.Activation }
-            ],
-            ActivationProfilesByLanguage =
-            [
-                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = "guide" }
-            ]
-        };
+        var catalog = CreateCatalog(activationLeadIn: "   ", wakeWordName: "guide");
 
-        WakeWordCatalogProfilePreflightValidation.ValidateActivationEntries(
-            errors,
-            catalog,
-            "$",
-            "wake-words");
+        var errors = ValidateActivationEntries(catalog);
 
         Assert.Contains(
             errors,
@@ -38,24 +23,9 @@ public sealed class WakeWordCatalogProfilePreflightValidationTests
     [Fact]
     public void ValidateActivationEntries_WhenWakeWordNameNormalizesToNoTokens_ReturnsInvariantError()
     {
-        var errors = new List<PreflightIssue>();
-        var catalog = new WakeWordCatalog
-        {
-            CommandAnchorLeadIns =
-            [
-                new CommandAnchorLeadIn { LeadIn = "okay", Role = CommandAnchorLeadInRoles.Activation }
-            ],
-            ActivationProfilesByLanguage =
-            [
-                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = "   " }
-            ]
-        };
+        var catalog = CreateCatalog(activationLeadIn: "okay", wakeWordName: "   ");
 
-        WakeWordCatalogProfilePreflightValidation.ValidateActivationEntries(
-            errors,
-            catalog,
-            "$",
-            "wake-words");
+        var errors = ValidateActivationEntries(catalog);
 
         Assert.Contains(
             errors,
@@ -67,26 +37,37 @@ public sealed class WakeWordCatalogProfilePreflightValidationTests
     [Fact]
     public void ValidateActivationEntries_WhenCatalogIsSound_ReturnsNoError()
     {
-        var errors = new List<PreflightIssue>();
-        var catalog = new WakeWordCatalog
+        var catalog = CreateCatalog(activationLeadIn: "okay", wakeWordName: "guide");
+        catalog.CommandAnchorLeadIns.Add(
+            new CommandAnchorLeadIn { LeadIn = "ok", Role = CommandAnchorLeadInRoles.RecognitionOnly });
+
+        var errors = ValidateActivationEntries(catalog);
+
+        Assert.Empty(errors);
+    }
+
+    private static WakeWordCatalog CreateCatalog(string activationLeadIn, string wakeWordName)
+        => new()
         {
             CommandAnchorLeadIns =
             [
-                new CommandAnchorLeadIn { LeadIn = "okay", Role = CommandAnchorLeadInRoles.Activation },
-                new CommandAnchorLeadIn { LeadIn = "ok", Role = CommandAnchorLeadInRoles.RecognitionOnly }
+                new CommandAnchorLeadIn { LeadIn = activationLeadIn, Role = CommandAnchorLeadInRoles.Activation }
             ],
             ActivationProfilesByLanguage =
             [
-                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = "guide" }
+                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = wakeWordName }
             ]
         };
 
+    private static List<PreflightIssue> ValidateActivationEntries(WakeWordCatalog catalog)
+    {
+        var errors = new List<PreflightIssue>();
         WakeWordCatalogProfilePreflightValidation.ValidateActivationEntries(
             errors,
             catalog,
             "$",
             "wake-words");
 
-        Assert.Empty(errors);
+        return errors;
     }
 }

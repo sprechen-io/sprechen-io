@@ -13,10 +13,18 @@ internal static class FormVoiceCommandAdditionalFieldProposalFixture
         FormVoiceCommandAdditionalFieldProposalHandler Handler,
         Mock<IFormVoiceCommandSpeechService> SpeechService,
         List<string> SpokenTexts) CreateScenario(FormContract contract, string? decisionTranscript)
+        => CreateScenario(contract, [decisionTranscript]);
+
+    internal static (
+        FormInterpreterRuntimeOwner Interpreter,
+        Mock<IEvaluationCommandTelemetry> CommandTelemetry,
+        FormVoiceCommandAdditionalFieldProposalHandler Handler,
+        Mock<IFormVoiceCommandSpeechService> SpeechService,
+        List<string> SpokenTexts) CreateScenario(FormContract contract, IReadOnlyList<string?> decisionTranscripts)
     {
         var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
-        var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, decisionTranscript);
+        var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, decisionTranscripts);
 
         return (interpreter, commandTelemetry, handler, speechService, spokenTexts);
     }
@@ -24,7 +32,8 @@ internal static class FormVoiceCommandAdditionalFieldProposalFixture
     internal static void VerifyOutcome(
         Mock<IEvaluationCommandTelemetry> commandTelemetry,
         EvaluationSession session,
-        string expectedResult)
+        string expectedResult,
+        string fieldId = "cityField")
         => commandTelemetry.Verify(
             t => t.TrackAmbiguityResolved(
                 session,
@@ -32,7 +41,7 @@ internal static class FormVoiceCommandAdditionalFieldProposalFixture
                 TelemetryAmbiguityResolutionStrategies.OptInProposal,
                 TelemetryAmbiguitySignalClasses.Clear,
                 expectedResult,
-                "cityField",
+                fieldId,
                 null),
             Times.Once);
 

@@ -9,11 +9,7 @@ public sealed class LocalizedTextPolitenessTests
     [Fact]
     public void Resolve_WithPoliteness_UsesLanguageVariantBeforeBaseLanguageEntry()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["de"] = "Guten Tag",
-            ["de@informal"] = "Hi"
-        };
+        var text = GermanGreetingWithInformalVariant();
 
         var result = LocalizedTextResolver.Resolve(
             text,
@@ -29,11 +25,7 @@ public sealed class LocalizedTextPolitenessTests
     [Fact]
     public void PolicyResolve_UsesLanguageVariantBeforeBaseLanguageEntry()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["de"] = "Guten Tag",
-            ["de@informal"] = "Hi"
-        };
+        var text = GermanGreetingWithInformalVariant();
         var policy = new LocalizedTextResolutionPolicy();
 
         var result = policy.Resolve(
@@ -84,4 +76,7 @@ public sealed class LocalizedTextPolitenessTests
 
         Assert.Equal("Guten Tag", result);
     }
+
+    private static Dictionary<string, string> GermanGreetingWithInformalVariant()
+        => new() { ["de"] = "Guten Tag", ["de@informal"] = "Hi" };
 }

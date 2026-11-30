@@ -16,8 +16,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
     public async Task OrchestrateAsync_WhenKeyboardModeActive_CompletesWithoutInvokingCapture()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        SetupValueCapture(speechService, "Max");
+        var speechService = CreateSpeechServiceWithFieldTranscript("Max");
         SetupCommandCapture(speechService, "Max");
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
@@ -30,20 +29,13 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
 
         Assert.True(result.HasFinalResult);
         speechService.VerifyValueCapture(Times.Never());
-        speechService.Verify(
-            s => s.CaptureConfirmationTranscriptAsync(
-                FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
-                    contract,
-                    "de",
-                    PolitenessLevel.Formal,
-                    silentInputFallback: null),
+        VerifyCommandParkPrompt(
+            speechService,
+            FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
+                contract,
                 "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+                PolitenessLevel.Formal,
+                silentInputFallback: null));
     }
 
     // Bei gesperrter Spracheingabe wird für das einzige Feld der Ablehnungshinweis angefordert.
@@ -53,13 +45,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(speechService);
         SetupCommandCapture(speechService, "Max");
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
@@ -90,19 +76,12 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
                 It.IsAny<CancellationToken>()),
             Times.Once);
         // Die Befehlsaufnahme beginnt mit einem neutralen Hinweis, bevor überhaupt eine Antwort vorliegt.
-        speechService.Verify(
-            s => s.CaptureConfirmationTranscriptAsync(
-                FormInputFeedbackPromptBuilder.GetCommandParkWaitingPrompt(
-                    contract,
-                    "de",
-                    PolitenessLevel.Formal),
+        VerifyCommandParkPrompt(
+            speechService,
+            FormInputFeedbackPromptBuilder.GetCommandParkWaitingPrompt(
+                contract,
                 "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+                PolitenessLevel.Formal));
     }
 
     // Der Befehl zum Wechsel zur Spracheingabe wird auch nach der Tastatureingabe-Sperre an den Router weitergegeben.
@@ -159,6 +138,20 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
         speechService.Verify(
             s => s.CaptureConfirmationTranscriptAsync(
                 It.IsAny<string>(),
+                "de",
+                It.IsAny<FormVoiceCommandCaptureSettings>(),
+                It.IsAny<Action>(),
+                It.IsAny<SpeechCaptureTelemetryContext?>(),
+                It.IsAny<SpeechKeyterms?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    private static void VerifyCommandParkPrompt(Mock<IFormVoiceCommandSpeechService> speechService, string prompt)
+    {
+        speechService.Verify(
+            s => s.CaptureConfirmationTranscriptAsync(
+                prompt,
                 "de",
                 It.IsAny<FormVoiceCommandCaptureSettings>(),
                 It.IsAny<Action>(),

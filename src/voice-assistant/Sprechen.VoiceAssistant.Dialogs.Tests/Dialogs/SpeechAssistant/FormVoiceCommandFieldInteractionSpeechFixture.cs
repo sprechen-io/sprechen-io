@@ -22,6 +22,13 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
             .Returns(Task.CompletedTask);
     }
 
+    internal static void AllowGermanFeedback(Mock<IFormVoiceCommandSpeechService> speechService, string prompt)
+    {
+        speechService
+            .Setup(s => s.SpeakSafeAsync(prompt, "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+    }
+
     internal static void SetupQueuedValueCapture(
         Mock<IFormVoiceCommandSpeechService> speechService,
         Queue<string?> transcripts)

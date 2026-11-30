@@ -1,8 +1,8 @@
-using Grpc.Core;
 using Sprechen.Proto;
 using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Grpc.SpeechProxyTestCall;
 
 namespace Sprechen.Web.HostSupport.Tests.Grpc;
 
@@ -12,13 +12,9 @@ public sealed class SpeechProxyDuplexRequestForwarderTests
     public async Task ForwardAsync_ForwardsAllRequestsAndCompletesBackendStream()
     {
         var backendWriter = new CollectingClientStreamWriter<AudioChunk>();
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, SpeechTranscript>(
+        using var call = CreateDuplexCall(
             backendWriter,
-            SequenceAsyncStreamReader<SpeechTranscript>.IgnoringCancellation([]),
-            Task.FromResult(new Metadata()),
-            static () => new Status(StatusCode.OK, string.Empty),
-            static () => new Metadata(),
-            static () => { });
+            SequenceAsyncStreamReader<SpeechTranscript>.IgnoringCancellation([]));
         var requestStream = SequenceAsyncStreamReader<AudioChunk>.IgnoringCancellation(
         [
             new AudioChunk { LanguageCode = "de-DE" },

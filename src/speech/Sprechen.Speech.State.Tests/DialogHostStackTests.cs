@@ -7,12 +7,7 @@ public sealed class DialogHostStackTests
     [Fact]
     public void AddAndRemoveTop_PublishDepthAndActiveModule()
     {
-        var stack = new DialogHostStack<string>();
-        var root = new RecordingDialogFlow<string>();
-        var modal = new RecordingDialogFlow<string>();
-
-        stack.Add(root);
-        stack.Add(modal);
+        var (stack, root, modal) = CreateStackWithModal();
 
         Assert.Equal(2, stack.Depth);
         Assert.Same(modal, stack.ActiveOrThrow());
@@ -28,12 +23,8 @@ public sealed class DialogHostStackTests
     [Fact]
     public void SnapshotAndContainsReference_UseCurrentReferenceState()
     {
-        var stack = new DialogHostStack<string>();
-        var root = new RecordingDialogFlow<string>();
-        var modal = new RecordingDialogFlow<string>();
+        var (stack, root, modal) = CreateStackWithModal();
 
-        stack.Add(root);
-        stack.Add(modal);
         var snapshot = stack.Snapshot();
         stack.RemoveTop();
 
@@ -69,5 +60,16 @@ public sealed class DialogHostStackTests
         Assert.Equal(0, stack.Depth);
         Assert.True(stack.IsEmpty);
         Assert.Null(stack.ActiveOrDefault());
+    }
+
+    private static (DialogHostStack<string> Stack, RecordingDialogFlow<string> Root, RecordingDialogFlow<string> Modal)
+        CreateStackWithModal()
+    {
+        var stack = new DialogHostStack<string>();
+        var root = new RecordingDialogFlow<string>();
+        var modal = new RecordingDialogFlow<string>();
+        stack.Add(root);
+        stack.Add(modal);
+        return (stack, root, modal);
     }
 }

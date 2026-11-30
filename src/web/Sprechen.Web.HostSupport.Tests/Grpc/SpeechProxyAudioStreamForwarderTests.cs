@@ -1,10 +1,9 @@
 using Google.Protobuf;
-using Grpc.Core;
-using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Grpc.Proxy;
 using SprechenProto = Sprechen.Proto;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Grpc.SpeechProxyTestCall;
 
 namespace Sprechen.Web.HostSupport.Tests.Grpc;
 
@@ -19,16 +18,7 @@ public sealed class SpeechProxyAudioStreamForwarderTests
             SampleRateHz = 24_000,
             Data = ByteString.CopyFrom([0x1, 0x2, 0x3])
         };
-        using var call = new AsyncServerStreamingCall<SprechenProto.AudioResponse>(
-            SequenceAsyncStreamReader<SprechenProto.AudioResponse>.IgnoringCancellation(
-            [
-                new SprechenProto.AudioResponse(),
-                audioChunk
-            ]),
-            Task.FromResult(new Metadata()),
-            static () => new Status(StatusCode.OK, string.Empty),
-            static () => new Metadata(),
-            static () => { });
+        using var call = CreateTextToSpeechCall([new SprechenProto.AudioResponse(), audioChunk]);
         var writer = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
 
         var summary = await new SpeechProxyAudioStreamForwarder().StreamAsync(call, writer, new SpeechProxyAudioStreamAccumulator(), CancellationToken.None);

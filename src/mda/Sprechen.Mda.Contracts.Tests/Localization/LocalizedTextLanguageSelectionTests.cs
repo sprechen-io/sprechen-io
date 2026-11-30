@@ -15,11 +15,7 @@ public sealed class LocalizedTextLanguageSelectionTests
     [Fact]
     public void Resolve_ReturnsExactMatch_WhenRequestedLanguageIsPresent()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["de"] = "Hallo",
-            ["en"] = "Hello"
-        };
+        var text = LocalizedTextTestData.GermanAndEnglishGreetings();
 
         var result = LocalizedTextResolver.Resolve(
             text,
@@ -35,10 +31,7 @@ public sealed class LocalizedTextLanguageSelectionTests
     [Fact]
     public void Resolve_FallsBackToBaseLanguage_WhenRequestedLanguageHasRegion()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["de"] = "Hallo"
-        };
+        var text = GermanGreeting();
 
         var result = LocalizedTextResolver.Resolve(
             text,
@@ -54,10 +47,7 @@ public sealed class LocalizedTextLanguageSelectionTests
     [Fact]
     public void TryResolve_StrictLocalization_AllowsBaseLanguageFallback()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["de"] = "Hallo"
-        };
+        var text = GermanGreeting();
 
         var ok = LocalizedTextResolver.TryResolve(
             text,
@@ -71,4 +61,7 @@ public sealed class LocalizedTextLanguageSelectionTests
         Assert.True(ok);
         Assert.Equal("Hallo", resolved);
     }
+
+    private static Dictionary<string, string> GermanGreeting()
+        => new() { ["de"] = "Hallo" };
 }

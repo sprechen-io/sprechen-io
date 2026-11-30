@@ -1,9 +1,9 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
-using Grpc.Core.Testing;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Grpc.SpeechProxyTestCall;
 using SprechenProto = Sprechen.Proto;
 
 namespace Sprechen.Web.HostSupport.Tests.Grpc;
@@ -21,7 +21,7 @@ public sealed class SpeechProxySupportedLanguagesTerminalTests
             new RpcException(new Status(StatusCode.Cancelled, "backend cancelled"))));
 
         var thrown = await Record.ExceptionAsync(() =>
-            proxy.GetSupportedLanguages(new Empty(), CreateContext(CancellationToken.None)));
+            proxy.GetSupportedLanguages(new Empty(), CreateContext("GetSupportedLanguages")));
 
 
         Assert.NotNull(thrown);
@@ -34,7 +34,7 @@ public sealed class SpeechProxySupportedLanguagesTerminalTests
         // Erfolgreiche Aufrufe mit leerer Liste bleiben gültig.
         var proxy = CreateProxy(Task.FromResult(new SprechenProto.SupportedLanguagesResponse()));
 
-        var response = await proxy.GetSupportedLanguages(new Empty(), CreateContext(CancellationToken.None));
+        var response = await proxy.GetSupportedLanguages(new Empty(), CreateContext("GetSupportedLanguages"));
 
         Assert.NotNull(response);
         Assert.Empty(response.Languages);
@@ -48,7 +48,7 @@ public sealed class SpeechProxySupportedLanguagesTerminalTests
         backendResponse.Languages.Add(new SprechenProto.SupportedLanguage { IsoCode = "it", DisplayName = "Italiano" });
         var proxy = CreateProxy(Task.FromResult(backendResponse));
 
-        var response = await proxy.GetSupportedLanguages(new Empty(), CreateContext(CancellationToken.None));
+        var response = await proxy.GetSupportedLanguages(new Empty(), CreateContext("GetSupportedLanguages"));
 
         Assert.Equal("de", response.DefaultIsoCode);
         Assert.Equal(["de", "it"], response.Languages.Select(language => language.IsoCode));
@@ -65,18 +65,4 @@ public sealed class SpeechProxySupportedLanguagesTerminalTests
                     static () => new Metadata(),
                     static () => { })),
             new RecordingLogger<SpeechProxyService>());
-
-    private static ServerCallContext CreateContext(CancellationToken cancellationToken)
-        => TestServerCallContext.Create(
-            "GetSupportedLanguages",
-            null,
-            DateTime.UtcNow.AddMinutes(1),
-            new Metadata(),
-            cancellationToken,
-            "127.0.0.1",
-            null,
-            null,
-            _ => Task.CompletedTask,
-            () => new WriteOptions(),
-            _ => { });
 }
