@@ -23,15 +23,12 @@ public sealed class FormsCatalogDataClientTests
         var selectionCalls = 0;
         var profileCalls = 0;
 
-        var handler = new DelegateContractsHttpMessageHandler(
+        var handler = DelegateContractsHttpMessageHandler.ForFormsCatalog(
             _ =>
             {
                 calls++;
                 return Task.FromResult<Stream>(SerializeToStream(document));
             },
-            (_, _, _, _) => throw new InvalidOperationException("Form contract should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Field catalog should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Variable catalog should not be requested."),
             (_, _, _) =>
             {
                 selectionCalls++;
@@ -41,13 +38,7 @@ public sealed class FormsCatalogDataClientTests
             {
                 profileCalls++;
                 return Task.FromResult<Stream>(SerializeToStream(profile));
-            },
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."));
+            });
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();

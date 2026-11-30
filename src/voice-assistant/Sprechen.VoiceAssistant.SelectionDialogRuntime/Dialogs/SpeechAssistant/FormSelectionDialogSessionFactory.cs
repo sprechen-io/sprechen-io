@@ -55,15 +55,18 @@ internal sealed class FormSelectionDialogSessionFactory
             politenessLevel,
             normalizedIsoCode);
 
-        return new FormSelectionDialogSession(
-            catalog,
-            forms,
+        var promptRuntime = new FormsCatalogDialogPromptRuntime(
             promptContext,
             interactionSettings,
             politenessLevel,
             normalizedIsoCode,
             settings.GetNoInputTimeoutMs(),
-            settings.GetMaxRetries(),
+            settings.GetMaxRetries());
+
+        return new FormSelectionDialogSession(
+            catalog,
+            forms,
+            promptRuntime,
             transitionContext);
     }
 
