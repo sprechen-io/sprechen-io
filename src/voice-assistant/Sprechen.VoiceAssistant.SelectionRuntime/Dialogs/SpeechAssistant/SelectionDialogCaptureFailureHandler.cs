@@ -1,4 +1,5 @@
 using Sprechen.Speech.App.Contracts.Services;
+using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.SelectionRuntime.Dialogs.SpeechAssistant;
 
@@ -21,6 +22,16 @@ internal sealed class SelectionDialogCaptureFailureHandler<TSelection, TResult>
         _definition = definition ?? throw new ArgumentNullException(nameof(definition));
         _promptTurn = promptTurn ?? throw new ArgumentNullException(nameof(promptTurn));
         _traceAsync = traceAsync ?? throw new ArgumentNullException(nameof(traceAsync));
+    }
+
+    internal Task? ApplyIfFailedAsync(
+        SelectionDialogRunState<TSelection> state,
+        SpeechCaptureResult captureResult,
+        CancellationToken cancellationToken)
+    {
+        return string.IsNullOrWhiteSpace(captureResult.FailureCode)
+            ? null
+            : ApplyAsync(state, captureResult.FailureCode, cancellationToken);
     }
 
     public async Task ApplyAsync(

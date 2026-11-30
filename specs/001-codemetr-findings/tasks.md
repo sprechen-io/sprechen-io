@@ -1264,6 +1264,26 @@ worsened findings and zero parse errors. All 84 affected declarations and
 7,741 discovered names match. All 343 Forms, 2,167 Speech Runtime, 4,912 Dialogs
 and 347 Voice App cases pass.
 
+### Seventy-first follow-up batch
+
+The comparison base is `dcbc1db56d9ed703915fa89d15a8b32e476fac98`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SELECTION-CAPTURE-AND-CONFIRMATION-PROMPT-OWNERSHIP` | Both selection phases use the same capture preparation, failure dispatch and confirmation prompt handling. All 62 original and candidate observations match, including canceled input, prefetched capture, keyterms, validation and evidence trace order. |
+| T012 | `DUP-RUNTIME-RECORDING-PLAYBACK-TEST-STATE` | Share playback recording state across microphone gate and earcon tests. Independent state, event order and recorded values match. |
+| T012 | `DUP-FORM-RULE-COMPARISON-AND-NEGATION-ARRANGEMENTS` | Share setup for comparison, negation and cross-field catalog constraints while retaining operand order, type and messages. All 163 focused cases match. |
+| T012 | `DUP-FORM-CAPTURE-RECOVERY-AND-INPUT-ROUTING-ARRANGEMENTS` | Share capture and scripted routing fixtures across seven form suites. All 120 focused cases pass with the original inputs and assertions. |
+| T012 | `TEST-ACTIVE-SEGMENT-SLOT-CANCELLATION-COVERAGE` | Add a direct case for stale and current slots, current-slot clearing, and exact cancellation token propagation. The targeted lines are 37, 39 and 40, with hosted verification required for closure. |
+
+Duplicated lines fall from 23,959 of 223,307 (10.729%) to 23,367 of 223,118
+(10.473%). Clone groups fall from 1,800 to 1,761. The scan reports zero new or
+worsened findings and zero parse errors. All 81 affected declarations and
+7,051 discovered names match, with one added capture cancellation case. All
+2,168 Speech Runtime and 4,912 Dialogs tests pass. The scoped Speech Runtime
+coverage gate passes at 91.1% changed-line coverage and 64.2% changed-branch
+coverage. The new isolated test reaches all three active slot lines.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

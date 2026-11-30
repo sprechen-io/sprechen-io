@@ -8,49 +8,35 @@ public sealed class FormRuleEngineInequalityTests
     [Fact]
     public void EvaluateExpression_NotEquals_SameValues_ReturnsFalse()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["name"] = FormValue.FromString("Max")
-        };
-        var engine = CreateEngine(values);
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "notEquals",
                 "left": { "kind": "var", "variableId": "name" },
                 "right": { "kind": "const", "value": "Max" }
             }
-            """);
+            """, new() { ["name"] = FormValue.FromString("Max") });
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
     public void EvaluateExpression_NotEquals_DifferentValues_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["name"] = FormValue.FromString("Max")
-        };
-        var engine = CreateEngine(values);
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "notEquals",
                 "left": { "kind": "var", "variableId": "name" },
                 "right": { "kind": "const", "value": "Anna" }
             }
-            """);
+            """, new() { ["name"] = FormValue.FromString("Max") });
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
     public void EvaluateExpression_NotEquals_MissingVariable_ReturnsFalse()
     {
-        var engine = CreateEngine();
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "notEquals",
                 "left": { "kind": "var", "variableId": "missing" },
@@ -58,6 +44,6 @@ public sealed class FormRuleEngineInequalityTests
             }
             """);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 }

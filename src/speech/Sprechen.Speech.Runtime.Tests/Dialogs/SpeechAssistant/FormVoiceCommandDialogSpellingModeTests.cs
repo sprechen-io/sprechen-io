@@ -1,11 +1,9 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -40,26 +38,9 @@ public sealed class FormVoiceCommandDialogSpellingModeTests
     [Fact]
     public async Task ExecuteAsync_WhenSpellingModeSwitchedOnThenSpelled_CapturesCanonicalSpellingValue()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Spelling));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        // Das erste leere Erkennungsergebnis lässt die Zeichensammlung offen und fragt nach; erst das zweite aufeinanderfolgende leere Ergebnis schließt sie ab.
-        await EnqueueUtterancesAsync(
-            speechClient,
-            "befehl buchstabieren an",
-            "a wie anton b wie berta drei",
-            string.Empty,
-            string.Empty,
-            "übernehmen",
-            "absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, _) = await ArrangeSpellingDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Spelling),
+            "a wie anton b wie berta drei");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -84,43 +65,12 @@ public sealed class FormVoiceCommandDialogSpellingModeTests
     [Fact]
     public async Task ExecuteAsync_WhenUppercaseSpelled_PassesCaseSensitivePatternGate()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateCaseSensitiveNameContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, speechClient, tts, _, _) = await ArrangeSpellingDialogAsync(
+            CreateCaseSensitiveNameContract,
+            "großes m wie martha a wie anton r wie richard t wie theodor a wie anton");
 
-        await EnqueueUtterancesAsync(
-            speechClient,
-            "befehl buchstabieren an",
-            "großes m wie martha a wie anton r wie richard t wie theodor a wie anton",
-            string.Empty,
-            string.Empty,
-            "übernehmen",
-            "absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Uppercase-spelling pattern-gate dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
-        }
-
-        var result = await executionTask;
+        var result = await RunDialogWithTimeoutAsync(dialog, "one-field", formId: null, tts, prompts =>
+            $"Uppercase-spelling pattern-gate dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
 
         Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
         Assert.Equal("Marta", result.ValuesByVariableId["name"]);
@@ -129,4 +79,17 @@ public sealed class FormVoiceCommandDialogSpellingModeTests
             tts.Calls,
             call => call.Text.Contains("großes M wie Martha", StringComparison.Ordinal));
     }
+
+    private static Task<DialogArrangement<QueuedSpeechInputClient, RecordingEvaluationTelemetry>> ArrangeSpellingDialogAsync(
+        Func<FormContract> createContract,
+        string spellingTranscript)
+        // Das erste leere Erkennungsergebnis lässt die Zeichensammlung offen und fragt nach; erst das zweite aufeinanderfolgende leere Ergebnis schließt sie ab.
+        => ArrangeOneFieldDialogAsync(
+            createContract,
+            "befehl buchstabieren an",
+            spellingTranscript,
+            string.Empty,
+            string.Empty,
+            "übernehmen",
+            "absenden");
 }

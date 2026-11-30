@@ -1,7 +1,5 @@
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -13,19 +11,10 @@ public sealed class FormVoiceCommandDialogKeyboardModeTests
     [Fact]
     public async Task ExecuteAsync_WhenKeyboardModeIsRequested_DialogEndsWithSilentInputRequest()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Keyboard));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript("befehl tastatureingabe");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, _, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Keyboard),
+            4,
+            "befehl tastatureingabe");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 

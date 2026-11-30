@@ -167,6 +167,22 @@ internal sealed class SelectionDialogEvidenceTrace<TSelection>
             cancellationToken);
 
     internal ValueTask ConfirmationPromptScheduledAsync(
+        SelectionConfirmationTransitionDecision<TSelection> decision,
+        SelectionConfirmationPromptKind promptKind,
+        SelectionConfirmationCaptureStage? fallbackStage,
+        SelectionDialogPrompt prompt,
+        CancellationToken cancellationToken)
+    {
+        var candidate = decision.ExpectedCandidate
+            ?? throw new SelectionCandidateStateException(
+                "A scheduled confirmation prompt requires its retained candidate.");
+        var stage = decision.NextStage ?? fallbackStage
+            ?? throw new SelectionCandidateStateException(
+                "A scheduled confirmation prompt requires its capture stage.");
+        return ConfirmationPromptScheduledAsync(promptKind, stage, candidate, prompt, cancellationToken);
+    }
+
+    internal ValueTask ConfirmationPromptScheduledAsync(
         SelectionConfirmationPromptKind promptKind,
         SelectionConfirmationCaptureStage stage,
         SelectionCandidate<TSelection> candidate,

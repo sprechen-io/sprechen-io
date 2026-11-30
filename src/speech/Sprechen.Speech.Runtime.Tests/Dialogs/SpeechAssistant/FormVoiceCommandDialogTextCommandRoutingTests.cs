@@ -87,42 +87,14 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenCommandWordEmbeddedInFreeText_CapturesAsContentWithoutRueckfrageOrCommand()
     {
-        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            CreateOneFieldContract,
-            3,
-            "ich brauche Hilfe",
-            "übernehmen",
-            "absenden");
-
-        var result = await ExecuteTextFieldAsync(dialog);
-
-        Assert.True(result.WasSubmitted);
-        Assert.Equal("ich brauche Hilfe", result.ValuesByVariableId["name"]);
-
-        Assert.DoesNotContain(tts.Calls, call => call.Text.StartsWith(AmbiguityPromptLeadIn, StringComparison.Ordinal));
-
-        Assert.DoesNotContain(
-            telemetry.Calls,
-            call => call.Method == nameof(RecordingEvaluationTelemetry.TrackGlobalCommand)
-                && call.StringArguments.Contains(GlobalCommandIds.Help));
-
-        Assert.DoesNotContain(
-            telemetry.Calls,
-            call => call.Method == nameof(RecordingEvaluationTelemetry.TrackAmbiguityResolved)
-                && call.StringArguments.Contains(CommandSignalClass.Ambiguous));
+        await AssertEmbeddedCommandIsCapturedAsync("ich brauche Hilfe", GlobalCommandIds.Help);
     }
 
     // Mit Aktivierungswort-Anker wird Hilfe unmittelbar als Kommando behandelt und nicht als Feldwert gespeichert.
     [Fact]
     public async Task ExecuteAsync_WhenAnchoredReadOnlyCommandInTextField_ExecutesCommandWithoutAmbiguity()
     {
-        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            CreateOneFieldContract,
-            4,
-            "Okay Hilfe",
-            "Max",
-            "übernehmen",
-            "absenden");
+        var (dialog, _, tts, telemetry, _) = await ArrangeTextValueDialogAsync("Okay Hilfe", "Max");
 
         var result = await ExecuteTextFieldAsync(dialog);
 
@@ -143,41 +115,14 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenEmbeddedDiscoveryPhrasingInTextField_CapturesAsContentWithoutRueckfrage()
     {
-        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            CreateOneFieldContract,
-            3,
-            "ich frage mich was gibt es noch",
-            "übernehmen",
-            "absenden");
-
-        var result = await ExecuteTextFieldAsync(dialog);
-
-        Assert.True(result.WasSubmitted);
-        Assert.Equal("ich frage mich was gibt es noch", result.ValuesByVariableId["name"]);
-
-        Assert.DoesNotContain(tts.Calls, call => call.Text.StartsWith(AmbiguityPromptLeadIn, StringComparison.Ordinal));
-
-        Assert.DoesNotContain(
-            telemetry.Calls,
-            call => call.Method == nameof(RecordingEvaluationTelemetry.TrackGlobalCommand)
-                && call.StringArguments.Contains(GlobalCommandIds.FieldList));
-
-        Assert.DoesNotContain(
-            telemetry.Calls,
-            call => call.Method == nameof(RecordingEvaluationTelemetry.TrackAmbiguityResolved)
-                && call.StringArguments.Contains(CommandSignalClass.Ambiguous));
+        await AssertEmbeddedCommandIsCapturedAsync("ich frage mich was gibt es noch", GlobalCommandIds.FieldList);
     }
 
     // eingabe ist kein besonderes Präfix und bleibt zusammen mit dem folgenden Kommandowort im Feldwert.
     [Fact]
     public async Task ExecuteAsync_WhenFormerInputPrefixWordPrecedesCommandWord_CapturesVerbatimAndSuppressesCommand()
     {
-        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            CreateOneFieldContract,
-            3,
-            "eingabe Hilfe",
-            "übernehmen",
-            "absenden");
+        var (dialog, _, tts, telemetry, _) = await ArrangeTextValueDialogAsync("eingabe Hilfe");
 
         var result = await ExecuteTextFieldAsync(dialog);
 
@@ -201,13 +146,7 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenExplicitCommandPrefixPrecedesCommandWord_ExecutesCommandAndDoesNotApplyValue()
     {
-        var (dialog, _, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            CreateOneFieldContract,
-            4,
-            "befehl hilfe",
-            "Max",
-            "übernehmen",
-            "absenden");
+        var (dialog, _, _, telemetry, _) = await ArrangeTextValueDialogAsync("befehl hilfe", "Max");
 
         var result = await ExecuteTextFieldAsync(dialog);
 
@@ -254,6 +193,32 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             .ToArray();
         Assert.Single(valueChangeEntries);
     }
+
+    private static async Task AssertEmbeddedCommandIsCapturedAsync(string valueTranscript, string disallowedCommand)
+    {
+        var (dialog, _, tts, telemetry, _) = await ArrangeTextValueDialogAsync(valueTranscript);
+
+        var result = await ExecuteTextFieldAsync(dialog);
+
+        Assert.True(result.WasSubmitted);
+        Assert.Equal(valueTranscript, result.ValuesByVariableId["name"]);
+
+        Assert.DoesNotContain(tts.Calls, call => call.Text.StartsWith(AmbiguityPromptLeadIn, StringComparison.Ordinal));
+
+        Assert.DoesNotContain(
+            telemetry.Calls,
+            call => call.Method == nameof(RecordingEvaluationTelemetry.TrackGlobalCommand)
+                && call.StringArguments.Contains(disallowedCommand));
+
+        Assert.DoesNotContain(
+            telemetry.Calls,
+            call => call.Method == nameof(RecordingEvaluationTelemetry.TrackAmbiguityResolved)
+                && call.StringArguments.Contains(CommandSignalClass.Ambiguous));
+    }
+
+    private static Task<DialogArrangement<QueuedSpeechInputClient, RecordingEvaluationTelemetry>> ArrangeTextValueDialogAsync(
+        params string[] fieldTranscripts)
+        => ArrangeOneFieldDialogAsync(CreateOneFieldContract, [.. fieldTranscripts, "übernehmen", "absenden"]);
 
     private static Task<VoiceCommandDialogResult> ExecuteTextFieldAsync(FormVoiceCommandDialog dialog)
         => ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);

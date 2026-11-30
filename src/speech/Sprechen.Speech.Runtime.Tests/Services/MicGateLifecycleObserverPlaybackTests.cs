@@ -6,7 +6,7 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 public sealed class MicGateLifecycleObserverPlaybackTests
 {
     private readonly RecordingPlaybackState _tts = new();
-    private readonly RecordingEarconPlaybackState _earcon = new();
+    private readonly RecordingPlaybackState _earcon = new();
     private readonly RecordingMicGateBrowserBridge _bridge = new();
 
     [Fact]

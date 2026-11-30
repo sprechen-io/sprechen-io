@@ -32,7 +32,7 @@ public sealed class MicGatePolicyPrecedenceTests
     {
         // Der Stub prüft HardOff unabhängig von der Heuristic-Vorgabe des Referenzvertrags.
         var tts = new RecordingPlaybackState();
-        var earcon = new RecordingEarconPlaybackState();
+        var earcon = new RecordingPlaybackState();
         var bridge = new RecordingMicGateBrowserBridge();
         var resolver = new StubMicGatePolicyResolver(MicGatePolicy.HardOff);
         using var observer = new MicGateLifecycleObserver(

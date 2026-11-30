@@ -103,7 +103,7 @@ public sealed class MicGateLifecycleObserverDisposalTests
     {
         return new MicGateLifecycleObserver(
             tts,
-            new RecordingEarconPlaybackState(),
+            new RecordingPlaybackState(),
             new StubMicGatePolicyResolver(MicGatePolicy.HardOff),
             bridge,
             NullLogger<MicGateLifecycleObserver>.Instance);
