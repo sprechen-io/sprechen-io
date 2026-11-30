@@ -138,17 +138,34 @@ parse errors. Duplicated lines fall from 56,693 of 236,658 (23.96%) to 56,562
 of 236,579 (23.91%). There are 4,442 clone groups in both measurements. The
 syntax comparison retained 106 test declarations, parameters and attributes.
 
+### Eighth follow-up batch
+
+The comparison base is `9a28c3dbac85898e84507cd7e57e539b656bbbb5`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-fba076e0f6a06b0c`, `CM-df4e3bada2051393`, `CM-b449e4aa2bb4060e`, `CM-2f2b0213ed435d83`, `CM-6561a7b926b81d34` | Selection runtime tests use focused fixtures and share capture, definition, prompt and evidence setup. The definition factory takes 7 parameters instead of 18. One xUnit collection keeps the scenarios serial. The syntax comparison retained all 32 test declarations, parameters and attributes. The 38 focused cases and all 2,161 Speech Runtime cases passed. |
+| T011 | `CM-ccf6cc797b7eac04`, `CM-e400571f6abe45ef` | Catalog localization uses a language policy. Each compared catalog field owns its values and diagnostic metadata. Parameter counts drop from 8 to 6 and from 9 to 3. All 634 MDA Contracts tests passed. |
+| T011 | `CM-9f5e4a00405d9043` | The audio stream writer takes the validated synthesis input and receives 7 arguments instead of 10. The existing sample rate test also checks a leading empty chunk. All 147 Service tests passed. |
+
+The count falls from 516 to 508, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 56,562 of 236,579 (23.91%) to 56,075
+of 236,329 (23.73%). Clone groups fall from 4,442 to 4,343.
+
 ### Open batches
 
-- T010 has 441 original findings open. Next, review scoped ownership of the voice
-  capture constructor (`CM-0a18eab558408414`, `CM-4b92535c9391f6ab`) and preserve
-  its existing scoped registration and public call contracts. Run Speech Runtime
-  and Dialogs tests. The two eight-parameter public interface methods
-  (`CM-be04740fe2f35c9b`, `CM-524523e3f5e24db7`) still need contract review. Inspect
-  the remaining shared-variable and repair fixture clone for matching telemetry
-  expectations before adding any shared setup.
-- T011 has 75 original findings open. The next production slice is
-  `TextToSpeechAudioStreamWriter.WriteAsync` (`CM-9f5e4a00405d9043`). Preserve
-  first-chunk behavior and cancellation while grouping stream metadata. Run the
-  Service gRPC suite. Keep existing public adapter contract findings in the
-  inventory until an agreed compatible resolution is verified.
+- T010 has 436 original findings open. Continue scoped capture ownership for
+  `CM-0a18eab558408414` and `CM-4b92535c9391f6ab`. The proof must confirm
+  unchanged scoped registration and no increase in the coupling of the direct
+  test fixtures. The eight-parameter capture methods
+  `CM-be04740fe2f35c9b` and `CM-524523e3f5e24db7` still need contract review.
+  Compare the shared multilingual catalog fixture against both original
+  vocabularies and review field application ownership
+  (`CM-6441cc425fbc93cd`, `CM-b51e60fea8f53792`, `CM-f9bbdd174621c9d2`,
+  `CM-42156d42cb3f4197`). Verify Speech Runtime, Dialogs and Behavior tests
+  according to the affected callers.
+- T011 has 72 original findings open. Review the Deepgram live session request
+  and vocabulary traversal (`CM-2d2d02befd315d53`, `CM-954c6ff7881d1ac1`,
+  `CM-7810071f0e928652`). Preserve error ordering, cancellation, resource
+  loading and public adapter signatures. Run the Deepgram suite and whole-tree
+  Codemetr comparison before integration.

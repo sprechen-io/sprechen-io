@@ -48,9 +48,7 @@ internal sealed class ApplicationSelectionNumberWordPreflightValidator
         {
             _localizationValidator.Validate(
                 localizationIssues,
-                model.SupportedLanguages,
-                defaultLanguage,
-                model.StrictLocalization,
+                new(model.SupportedLanguages, defaultLanguage, model.StrictLocalization),
                 numberWord.Utterances[utteranceIndex],
                 $"$.numberWords[{numberWordIndex}].utterances[{utteranceIndex}]",
                 numberWordId,

@@ -9,6 +9,11 @@ namespace Sprechen.Mda.Contracts.V1.Preflight;
 /// </summary>
 internal sealed class CatalogLocalizationPreflightValidator
 {
+    internal readonly record struct LanguagePolicy(
+        IReadOnlyList<string> SupportedLanguages,
+        string DefaultLanguage,
+        bool StrictLocalization);
+
     public void Validate(
         List<PreflightIssue> errors,
         IReadOnlyList<string> supportedLanguages,
@@ -18,9 +23,7 @@ internal sealed class CatalogLocalizationPreflightValidator
     {
         Validate(
             errors,
-            supportedLanguages,
-            supportedLanguages.FirstOrDefault() ?? "en",
-            strictLocalization: true,
+            new(supportedLanguages, supportedLanguages.FirstOrDefault() ?? "en", StrictLocalization: true),
             text,
             path,
             id,
@@ -29,18 +32,16 @@ internal sealed class CatalogLocalizationPreflightValidator
 
     public void Validate(
         List<PreflightIssue> issues,
-        IReadOnlyList<string> supportedLanguages,
-        string defaultLanguage,
-        bool strictLocalization,
+        LanguagePolicy languagePolicy,
         IReadOnlyDictionary<string, string> text,
         string path,
         string id,
         string code)
     {
-        foreach (var language in supportedLanguages)
+        foreach (var language in languagePolicy.SupportedLanguages)
         {
-            var hasFormal = HasResolvedLocalization(text, language, defaultLanguage, supportedLanguages, strictLocalization, PolitenessLevel.Formal);
-            var hasInformal = HasResolvedLocalization(text, language, defaultLanguage, supportedLanguages, strictLocalization, PolitenessLevel.Informal);
+            var hasFormal = HasResolvedLocalization(text, language, languagePolicy, PolitenessLevel.Formal);
+            var hasInformal = HasResolvedLocalization(text, language, languagePolicy, PolitenessLevel.Informal);
 
             if (hasFormal && hasInformal)
             {
@@ -58,17 +59,15 @@ internal sealed class CatalogLocalizationPreflightValidator
     private static bool HasResolvedLocalization(
         IReadOnlyDictionary<string, string> text,
         string language,
-        string defaultLanguage,
-        IReadOnlyList<string> supportedLanguages,
-        bool strictLocalization,
+        LanguagePolicy languagePolicy,
         PolitenessLevel politenessLevel)
     {
         return LocalizedTextResolver.TryResolve(
             text,
             requestedLanguage: language,
-            defaultLanguage,
-            supportedLanguages,
-            strictLocalization,
+            languagePolicy.DefaultLanguage,
+            languagePolicy.SupportedLanguages,
+            languagePolicy.StrictLocalization,
             politenessLevel,
             out var resolved)
             && !string.IsNullOrWhiteSpace(resolved);

@@ -46,9 +46,7 @@ internal sealed class ApplicationSelectionIntentPreflightValidator
         {
             _localizationValidator.Validate(
                 localizationIssues,
-                model.SupportedLanguages,
-                defaultLanguage,
-                model.StrictLocalization,
+                new(model.SupportedLanguages, defaultLanguage, model.StrictLocalization),
                 intent.Utterances[utteranceIndex],
                 $"$.intents[{intentIndex}].utterances[{utteranceIndex}]",
                 intent.IntentId,

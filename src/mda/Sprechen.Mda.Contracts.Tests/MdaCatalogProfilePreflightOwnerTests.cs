@@ -20,9 +20,7 @@ public sealed class MdaCatalogProfilePreflightOwnerTests
 
         validator.Validate(
             errors,
-            ["de"],
-            defaultLanguage: "de",
-            strictLocalization: true,
+            new(["de"], DefaultLanguage: "de", StrictLocalization: true),
             new LocalizedText { ["de@informal"] = "hallo" },
             "$.prompts[0].text",
             "prompt.help",
@@ -148,14 +146,8 @@ public sealed class MdaCatalogProfilePreflightOwnerTests
 
         validator.Validate(
             errors,
-            referencedModelId: "voice.prompts",
-            loadedModelId: "other.prompts",
-            referencedVersion: "1",
-            loadedVersion: "1",
-            modelIdPath: "$.promptCatalog.promptCatalogModelId",
-            versionPath: "$.promptCatalog.catalogVersion",
-            modelIdNoun: "promptCatalogModelId",
-            versionNoun: "prompt catalog version");
+            modelId: new("voice.prompts", "other.prompts", "$.promptCatalog.promptCatalogModelId", "promptCatalogModelId"),
+            version: new("1", "1", "$.promptCatalog.catalogVersion", "prompt catalog version"));
 
         Assert.Contains(
             errors,

@@ -34,9 +34,7 @@ internal sealed class ApplicationSelectionPromptPreflightValidator
 
             _localizationValidator.Validate(
                 localizationIssues,
-                model.SupportedLanguages,
-                defaultLanguage,
-                model.StrictLocalization,
+                new(model.SupportedLanguages, defaultLanguage, model.StrictLocalization),
                 prompt.Text,
                 $"$.prompts[{promptIndex}].text",
                 prompt.PromptId,
