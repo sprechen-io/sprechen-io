@@ -17,15 +17,7 @@ public sealed class VoiceInterfaceResourceCatalogStartupFailureTests
             VoiceInterfaceResourceIds.SpeechCaptureFailureGeneric
         ];
 
-        foreach (var resourceId in startupFailureResourceIds)
-        {
-            var localizedTexts = LoadLocalizedTexts(resourceId);
-            foreach (var language in VoiceInterfaceModelCatalog.SupportedLanguages)
-            {
-                Assert.True(localizedTexts.TryGetValue(language, out var text), $"Resource '{resourceId}' is missing language '{language}'.");
-                Assert.False(string.IsNullOrWhiteSpace(text), $"Resource '{resourceId}' has empty text for language '{language}'.");
-            }
-        }
+        AssertLocalizedTextsForAllLanguages(startupFailureResourceIds);
     }
 
     [Fact]

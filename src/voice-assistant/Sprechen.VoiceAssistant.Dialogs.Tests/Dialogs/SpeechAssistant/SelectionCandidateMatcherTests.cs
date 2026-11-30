@@ -1,3 +1,4 @@
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionCandidateMatcherAssertions;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionCandidateMatcherTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -8,17 +9,14 @@ public sealed class SelectionCandidateMatcherTests
     [Fact]
     public void Matcher_Match_ExactTier_PrecedesPartialAndIdentifierTiers()
     {
-        var snapshot = CreateInitialSnapshot(
+        var match = MatchInitialSnapshot("alpha",
             [
                 Item("partial", "Alpha Extended"),
                 Item("alpha-identifier", "Other"),
                 Item("exact", "Alpha")
             ]);
 
-        var match = Matcher().Match(snapshot, "alpha");
-
-        Assert.Equal(SelectionCandidateMatchKind.Exact, match.Kind);
-        Assert.Single(match.Candidates);
+        AssertSingleMatch(match, SelectionCandidateMatchKind.Exact);
         Assert.Equal("exact", match.Candidates[0].Identifier);
     }
 
@@ -29,46 +27,36 @@ public sealed class SelectionCandidateMatcherTests
         string target,
         string displayName)
     {
-        var snapshot = CreateInitialSnapshot(
-            [Item("candidate", displayName)]);
+        var match = MatchInitialSnapshot(target, [Item("candidate", displayName)]);
 
-        var match = Matcher().Match(snapshot, target);
-
-        Assert.Equal(SelectionCandidateMatchKind.Partial, match.Kind);
-        Assert.Single(match.Candidates);
+        AssertSingleMatch(match, SelectionCandidateMatchKind.Partial);
     }
 
     [Fact]
     public void Matcher_Match_PartialTier_PrecedesIdentifierTier()
     {
-        var snapshot = CreateInitialSnapshot(
+        var match = MatchInitialSnapshot("alpha",
             [
                 Item("identifier-alpha", "Other"),
                 Item("partial", "Alpha Extended")
             ]);
 
-        var match = Matcher().Match(snapshot, "alpha");
-
-        Assert.Equal(SelectionCandidateMatchKind.Partial, match.Kind);
-        Assert.Single(match.Candidates);
+        AssertSingleMatch(match, SelectionCandidateMatchKind.Partial);
         Assert.Equal("partial", match.Candidates[0].Identifier);
     }
 
     [Fact]
     public void Matcher_Match_IdentifierContainsTarget_ReturnsEveryIdentifierCandidate()
     {
-        var snapshot = CreateInitialSnapshot(
+        var match = MatchInitialSnapshot("alpha",
             [
                 Item("catalog-alpha-one", "One"),
                 Item("other", "Other"),
                 Item("catalog-alpha-two", "Two")
             ]);
 
-        var match = Matcher().Match(snapshot, "alpha");
-
-        Assert.Equal(SelectionCandidateMatchKind.Identifier, match.Kind);
-        Assert.Equal(["catalog-alpha-one", "catalog-alpha-two"], match.Candidates.Select(candidate => candidate.Identifier));
-        Assert.Equal([1, 3], match.Candidates.Select(candidate => candidate.StableNumber));
+        AssertMatchAtFirstAndThirdPositions(match, SelectionCandidateMatchKind.Identifier,
+            ["catalog-alpha-one", "catalog-alpha-two"]);
     }
 
     [Fact]
@@ -79,8 +67,7 @@ public sealed class SelectionCandidateMatcherTests
 
         var match = Matcher().Match(snapshot, "gamma");
 
-        Assert.Equal(SelectionCandidateMatchKind.None, match.Kind);
-        Assert.Empty(match.Candidates);
+        AssertNoMatch(match);
         Assert.Same(revision, match.Revision);
     }
 }

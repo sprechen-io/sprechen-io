@@ -22,20 +22,7 @@ public sealed class VoiceInterfaceResourceCatalogAlignmentTests
     [Fact]
     public void EmbeddedVoiceResourceCatalog_ContainsNonEmptyLocalizedTextsForAllRequiredVoiceShellResources()
     {
-        foreach (var resourceId in CanonicalVoiceShellResourceIds())
-        {
-            var localizedTexts = LoadLocalizedTexts(resourceId);
-
-            foreach (var language in VoiceInterfaceModelCatalog.SupportedLanguages)
-            {
-                Assert.True(
-                    localizedTexts.TryGetValue(language, out var text),
-                    $"Resource '{resourceId}' is missing language '{language}'.");
-                Assert.False(
-                    string.IsNullOrWhiteSpace(text),
-                    $"Resource '{resourceId}' has empty text for language '{language}'.");
-            }
-        }
+        AssertLocalizedTextsForAllLanguages(CanonicalVoiceShellResourceIds());
     }
 
     [Fact]

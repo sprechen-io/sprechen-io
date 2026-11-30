@@ -1,3 +1,4 @@
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionCandidateMatcherAssertions;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionCandidateMatcherTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -8,18 +9,15 @@ public sealed class SelectionCandidateMatcherAmbiguityTests
     [Fact]
     public void Matcher_Match_DuplicateExactDisplayNames_PreservesEveryCandidate()
     {
-        var snapshot = CreateInitialSnapshot(
+        var match = MatchInitialSnapshot("alpha",
             [
                 Item("alpha-one", "Alpha"),
                 Item("beta", "Beta"),
                 Item("alpha-two", "Alpha")
             ]);
 
-        var match = Matcher().Match(snapshot, "alpha");
-
-        Assert.Equal(SelectionCandidateMatchKind.Exact, match.Kind);
-        Assert.Equal(["alpha-one", "alpha-two"], match.Candidates.Select(candidate => candidate.Identifier));
-        Assert.Equal([1, 3], match.Candidates.Select(candidate => candidate.StableNumber));
+        AssertMatchAtFirstAndThirdPositions(match, SelectionCandidateMatchKind.Exact,
+            ["alpha-one", "alpha-two"]);
     }
 
     [Theory]
@@ -30,11 +28,7 @@ public sealed class SelectionCandidateMatcherAmbiguityTests
     [InlineData(5)]
     public void Matcher_Match_PreservesAllPartialCandidates_ForZeroOneAndMany(int count)
     {
-        var snapshot = CreateInitialSnapshot(
-            Enumerable.Range(1, count)
-                .Select(number => Item($"id-{number}", $"Group {number}")));
-
-        var match = Matcher().Match(snapshot, "group");
+        var match = MatchInitialSnapshot("group", CreateNumberedItems(count, "Group"));
 
         Assert.Equal(
             count == 0 ? SelectionCandidateMatchKind.None : SelectionCandidateMatchKind.Partial,
@@ -50,9 +44,7 @@ public sealed class SelectionCandidateMatcherAmbiguityTests
     [InlineData(1)]
     public void Matcher_Refine_WithoutEstablishedAmbiguity_Throws(int count)
     {
-        var snapshot = CreateInitialSnapshot(
-            Enumerable.Range(1, count)
-                .Select(number => Item($"id-{number}", $"Item {number}")));
+        var snapshot = CreateInitialSnapshot(CreateNumberedItems(count, "Item"));
 
         Assert.Throws<ArgumentException>(() => Matcher().Refine(snapshot, "item"));
     }

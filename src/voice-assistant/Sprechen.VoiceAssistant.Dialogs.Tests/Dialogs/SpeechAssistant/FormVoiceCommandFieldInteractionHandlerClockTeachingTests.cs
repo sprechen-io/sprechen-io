@@ -11,10 +11,12 @@ public sealed class FormVoiceCommandFieldInteractionHandlerClockTeachingTests
 
     private const string TimeExamplePhrase = "14:30";
 
+    private const string TimeValueType = """{"kind":"time"}""";
+
     [Fact]
     public async Task HandleAsync_FirstTimeFieldInSession_TeachesClockConventionWithExample()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTimeContract(("startTime", IsTime: true)));
+        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(("startTime", TimeValueType)));
 
         var entryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
 
@@ -25,7 +27,8 @@ public sealed class FormVoiceCommandFieldInteractionHandlerClockTeachingTests
     [Fact]
     public async Task HandleAsync_LaterTimeFieldInSameSession_SpeaksOnlyExampleWithoutClockHint()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTimeContract(("startTime", IsTime: true), ("endTime", IsTime: true)));
+        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(
+            ("startTime", TimeValueType), ("endTime", TimeValueType)));
 
         var firstEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
         var laterEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 1);
@@ -39,7 +42,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerClockTeachingTests
     [Fact]
     public async Task HandleAsync_ReEnteringTheSameTimeField_DoesNotRepeatTheClockHint()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTimeContract(("startTime", IsTime: true)));
+        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(("startTime", TimeValueType)));
 
         var firstEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
         var reEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
@@ -58,17 +61,14 @@ public sealed class FormVoiceCommandFieldInteractionHandlerClockTeachingTests
     [InlineData("it")]
     public async Task HandleAsync_TimeRecognitionFailureReprompt_ReTeachesStructureAndThenClearsTheMarker(string isoCode)
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTimeContract(("startTime", IsTime: true)));
+        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(("startTime", TimeValueType)));
         var structuralHint = FormTimeEntryExamplePromptBuilder.GetTimeEntryStructureHintPrompt(
             teaching.Contract,
             isoCode,
             new VoiceDialogSettings().GetPolitenessLevel());
 
-        var firstEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0, isoCode);
-        var normalReEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0, isoCode);
-        teaching.StateTracker.ArmStructuralTeachingReteach("startTime");
-        var failureReprompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0, isoCode);
-        var afterFailurePrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0, isoCode);
+        var (firstEntryPrompt, normalReEntryPrompt, failureReprompt, afterFailurePrompt) =
+            await teaching.CaptureStructuralReteachPromptsAsync("startTime", isoCode);
 
         Assert.False(string.IsNullOrWhiteSpace(structuralHint));
         Assert.Contains(structuralHint!, firstEntryPrompt, StringComparison.Ordinal);
@@ -80,7 +80,8 @@ public sealed class FormVoiceCommandFieldInteractionHandlerClockTeachingTests
     [Fact]
     public async Task HandleAsync_NonTimeField_NeverTeachesTimeStructure_AndDoesNotConsumeTheLatch()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTimeContract(("name", IsTime: false), ("startTime", IsTime: true)));
+        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(
+            ("name", """{"kind":"string"}"""), ("startTime", TimeValueType)));
 
         var nonTimeEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
         var timeEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 1);
@@ -94,20 +95,12 @@ public sealed class FormVoiceCommandFieldInteractionHandlerClockTeachingTests
     public async Task HandleAsync_NewSession_ReArmsTimeStructureTeaching()
     {
         // Ein neuer Zustandstracker erlaubt die Uhrzeiterklärung auch in der zweiten Sitzung.
-        var contract = CreateTimeContract(("startTime", IsTime: true));
+        var contract = CreateTeachingContract(("startTime", TimeValueType));
 
-        var firstSession = new FormDateTimeTeachingSession(contract, "session-1");
-        var firstSessionPrompt = await firstSession.CaptureEntryPromptAsync(fieldIndex: 0);
-
-        var secondSession = new FormDateTimeTeachingSession(contract, "session-2");
-        var secondSessionPrompt = await secondSession.CaptureEntryPromptAsync(fieldIndex: 0);
+        var (firstSessionPrompt, secondSessionPrompt) =
+            await FormDateTimeTeachingSession.CaptureFirstEntryInTwoSessionsAsync(contract);
 
         Assert.Contains(TimeStructureHintMarker, firstSessionPrompt, StringComparison.Ordinal);
         Assert.Contains(TimeStructureHintMarker, secondSessionPrompt, StringComparison.Ordinal);
     }
-
-    private static FormContract CreateTimeContract(params (string FieldId, bool IsTime)[] fields)
-        => CreateTeachingContract(fields.Select(spec => (
-            spec.FieldId,
-            spec.IsTime ? """{"kind":"time"}""" : """{"kind":"string"}""")).ToArray());
 }

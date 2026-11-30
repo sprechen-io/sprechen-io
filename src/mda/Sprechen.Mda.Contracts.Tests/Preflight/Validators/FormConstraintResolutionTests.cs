@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -8,6 +10,8 @@ namespace Sprechen.Mda.Contracts.Tests.Preflight.Validators;
 
 public sealed class FormConstraintResolutionTests
 {
+    private const string RequiredMessage = "Pflichtfeld";
+
     [Fact]
     public void Validate_MixedConstraintSources_PreservesDiagnosticOrderAndIds()
     {
@@ -88,35 +92,25 @@ public sealed class FormConstraintResolutionTests
             CreateRequired("Shared", new() { Kind = "variable", VariableId = VariableId.From("Name") })
         ];
         contract.Constraints[2].When = ParseJsonElement("""{"kind":"isSet","variableId":"missing"}""");
-        contract.Variables.Add(new VariableDefinition
-        {
-            VariableId = VariableId.From("other"),
-            Name = "Other",
-            ValueType = ParseJsonElement("""{"kind":"string"}"""),
-            InvariantConstraints = ParseJsonElement("""
-                [
-                    17,
-                    {"constraintId":"shared","kind":"required","target":{"kind":"field","fieldId":"NameField"},
-                     "when":{"kind":"isSet","variableId":"otherMissing"},"message":{"de":"Pflichtfeld"}},
-                    {"constraintId":"Shared","kind":"oneOf","target":{"kind":"variable","variableId":"name"},
-                     "values":["A",null],"message":{"de":"Auswahl"}}
-                ]
-                """).EnumerateArray().ToList()
-        });
-        var fieldId = FieldId.From("otherField");
-        contract.Fields.Add(new FieldDefinition
-        {
-            FieldId = fieldId,
-            VariableId = VariableId.From("other"),
-            Label = new LocalizedText { ["de"] = "Other" },
-            Editability = FieldEditability.UserEditable,
-            FieldConstraints =
-            [
-                CreateRequired("shared", new() { Kind = "field", FieldId = FieldId.From("missingField") }),
-                CreateRequired("fieldRequired", new() { Kind = "variable" })
-            ]
-        });
-        contract.FieldGroups[0].Members.Add(new FieldGroupMember { Kind = "field", FieldId = fieldId });
+        var other = CreateVariable("other", "Other");
+        other.InvariantConstraints =
+        [
+            ParseJsonElement("17"),
+            CreateRequiredInvariant("""
+                {"constraintId":"shared","target":{"kind":"field","fieldId":"NameField"},
+                 "when":{"kind":"isSet","variableId":"otherMissing"}}
+                """),
+            ParseJsonElement("""
+                {"constraintId":"Shared","kind":"oneOf","target":{"kind":"variable","variableId":"name"},
+                 "values":["A",null],"message":{"de":"Auswahl"}}
+                """)
+        ];
+        var otherField = AddBoundField(contract, "otherField", "Other", other);
+        otherField.FieldConstraints =
+        [
+            CreateRequired("shared", new() { Kind = "field", FieldId = FieldId.From("missingField") }),
+            CreateRequired("fieldRequired", new() { Kind = "variable" })
+        ];
         return contract;
     }
 
@@ -124,18 +118,17 @@ public sealed class FormConstraintResolutionTests
     {
         var contract = CreateStrictNameContract();
         contract.Constraints = [CreateRequired("required", new() { Kind = "field" })];
-        contract.Variables[0].InvariantConstraints = ParseJsonElement("""
-            [
-                {"kind":"required","message":{"de":"Pflichtfeld"}},
-                {"constraintId":42,"kind":"required","target":null,"message":{"de":"Pflichtfeld"}},
-                {"constraintId":42,"kind":"required","target":[],"message":{"de":"Pflichtfeld"}},
-                {"constraintId":"","kind":"required","target":{},"message":{"de":"Pflichtfeld"}},
-                {"constraintId":"","kind":"required","target":{"kind":"field","fieldId":42},"message":{"de":"Pflichtfeld"}},
-                {"constraintId":"  ","kind":"required","target":{"kind":"variable","variableId":""},"message":{"de":"Pflichtfeld"}},
-                {"constraintId":"  ","kind":"required","target":{"kind":"variable","variableId":"  "},"message":{"de":"Pflichtfeld"}},
-                {"kind":"required","target":{"kind":"variable","variableId":" name "},"message":{"de":"Pflichtfeld"}}
-            ]
-            """).EnumerateArray().ToList();
+        contract.Variables[0].InvariantConstraints =
+        [
+            CreateRequiredInvariant("{}"),
+            CreateRequiredInvariant("""{"constraintId":42,"target":null}"""),
+            CreateRequiredInvariant("""{"constraintId":42,"target":[]}"""),
+            CreateRequiredInvariant("""{"constraintId":"","target":{}}"""),
+            CreateRequiredInvariant("""{"constraintId":"","target":{"kind":"field","fieldId":42}}"""),
+            CreateRequiredInvariant("""{"constraintId":"  ","target":{"kind":"variable","variableId":""}}"""),
+            CreateRequiredInvariant("""{"constraintId":"  ","target":{"kind":"variable","variableId":"  "}}"""),
+            CreateRequiredInvariant("""{"target":{"kind":"variable","variableId":" name "}}""")
+        ];
         return contract;
     }
 
@@ -151,13 +144,12 @@ public sealed class FormConstraintResolutionTests
         [
             CreateRequired("requiredField", new() { Kind = "field", FieldId = FieldId.From("nameField") })
         ];
-        contract.Variables[0].InvariantConstraints = ParseJsonElement("""
-            [
-                {"constraintId":"invariantForm","kind":"required","target":{"kind":"form"},"message":{"de":"Pflichtfeld"}},
-                {"constraintId":"invariantVariable","kind":"required","target":{"kind":"variable","variableId":"name"},"message":{"de":"Pflichtfeld"}},
-                {"constraintId":"invariantField","kind":"required","target":{"kind":"field","fieldId":"nameField"},"message":{"de":"Pflichtfeld"}}
-            ]
-            """).EnumerateArray().ToList();
+        contract.Variables[0].InvariantConstraints =
+        [
+            CreateRequiredInvariant("""{"constraintId":"invariantForm","target":{"kind":"form"}}"""),
+            CreateRequiredInvariant("""{"constraintId":"invariantVariable","target":{"kind":"variable","variableId":"name"}}"""),
+            CreateRequiredInvariant("""{"constraintId":"invariantField","target":{"kind":"field","fieldId":"nameField"}}""")
+        ];
         return contract;
     }
 
@@ -166,6 +158,14 @@ public sealed class FormConstraintResolutionTests
         ConstraintId = id,
         Kind = ConstraintKind.Required,
         Target = target,
-        Message = new LocalizedText { ["de"] = "Pflichtfeld" }
+        Message = new LocalizedText { ["de"] = RequiredMessage }
     };
+
+    private static JsonElement CreateRequiredInvariant(string metadataJson)
+    {
+        var invariant = JsonNode.Parse(metadataJson)!.AsObject();
+        invariant.Add("kind", "required");
+        invariant.Add("message", new JsonObject { ["de"] = RequiredMessage });
+        return JsonSerializer.SerializeToElement(invariant);
+    }
 }

@@ -59,6 +59,23 @@ public sealed class SpeechToConversationStreamEndpointTests
         language.VerifyAll();
     }
 
+    [Fact]
+    public async Task HandleAsync_WhenProviderThrowsCancelledRpcException_PropagatesIt()
+    {
+        var cancelled = new RpcException(new Status(StatusCode.Cancelled, "provider cancelled"));
+        var language = CreatePcmConversationProvider(ThrowingConversationFeed(cancelled));
+        var endpoint = CreateConversationStreamEndpoint(language.Object);
+
+        var exception = await Assert.ThrowsAsync<RpcException>(() =>
+            endpoint.HandleAsync(
+                CreatePcmRequestStream(),
+                new RecordingServerStreamWriter<SprechenProto.SpeechConversationEventMessage>(),
+                GrpcEndpointTestFactory.CreateContext("SpeechToConversationStream")));
+
+        Assert.Same(cancelled, exception);
+        language.VerifyAll();
+    }
+
     private static async IAsyncEnumerable<SpeechConversationEvent> ThrowingConversationFeed(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);

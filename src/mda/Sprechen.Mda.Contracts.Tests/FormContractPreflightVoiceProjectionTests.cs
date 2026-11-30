@@ -14,9 +14,9 @@ public sealed class FormContractPreflightVoiceProjectionTests
         var contract = CreateStrictBindingContract(
             variableId: "iban",
             fieldId: "ibanField",
-            valueTypeJson: """{"kind":"string","formatHint":"iban"}""");
+            valueTypeJson: """{"kind":"string","formatHint":"iban"}""",
+            privacyClass: PrivacyClass.Sensitive);
         contract.Fields[0].CodeStyle = true;
-        contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
         SetConfirmationStyle(contract.Fields[0], "spellOut");
 
         var result = FormContractPreflight.Validate(contract);

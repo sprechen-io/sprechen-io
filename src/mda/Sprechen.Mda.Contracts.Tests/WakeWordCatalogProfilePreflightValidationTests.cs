@@ -6,38 +6,32 @@ namespace Sprechen.Mda.Contracts.Tests;
 
 public sealed class WakeWordCatalogProfilePreflightValidationTests
 {
+    private const string CatalogId = "wake-words";
+
     [Fact]
     public void ValidateActivationEntries_WhenCommandAnchorLeadInNormalizesToNoTokens_ReturnsInvariantError()
     {
-        var catalog = CreateCatalog(activationLeadIn: "   ", wakeWordName: "guide");
+        var catalog = CreateCatalog(activationLeadIn: "   ");
 
         var errors = ValidateActivationEntries(catalog);
 
-        Assert.Contains(
-            errors,
-            error => error.Code == PreflightCodes.ErrorLanguageInvariantBroken
-                && error.Path == "$.commandAnchorLeadIns[0].leadIn"
-                && error.Id == "wake-words");
+        AssertActivationInvariant(errors, "$.commandAnchorLeadIns[0].leadIn");
     }
 
     [Fact]
     public void ValidateActivationEntries_WhenWakeWordNameNormalizesToNoTokens_ReturnsInvariantError()
     {
-        var catalog = CreateCatalog(activationLeadIn: "okay", wakeWordName: "   ");
+        var catalog = CreateCatalog(wakeWordName: "   ");
 
         var errors = ValidateActivationEntries(catalog);
 
-        Assert.Contains(
-            errors,
-            error => error.Code == PreflightCodes.ErrorLanguageInvariantBroken
-                && error.Path == "$.activationProfilesByLanguage[0].wakeWordName"
-                && error.Id == "wake-words");
+        AssertActivationInvariant(errors, "$.activationProfilesByLanguage[0].wakeWordName");
     }
 
     [Fact]
     public void ValidateActivationEntries_WhenCatalogIsSound_ReturnsNoError()
     {
-        var catalog = CreateCatalog(activationLeadIn: "okay", wakeWordName: "guide");
+        var catalog = CreateCatalog();
         catalog.CommandAnchorLeadIns.Add(
             new CommandAnchorLeadIn { LeadIn = "ok", Role = CommandAnchorLeadInRoles.RecognitionOnly });
 
@@ -46,7 +40,7 @@ public sealed class WakeWordCatalogProfilePreflightValidationTests
         Assert.Empty(errors);
     }
 
-    private static WakeWordCatalog CreateCatalog(string activationLeadIn, string wakeWordName)
+    private static WakeWordCatalog CreateCatalog(string activationLeadIn = "okay", string wakeWordName = "guide")
         => new()
         {
             CommandAnchorLeadIns =
@@ -66,8 +60,17 @@ public sealed class WakeWordCatalogProfilePreflightValidationTests
             errors,
             catalog,
             "$",
-            "wake-words");
+            CatalogId);
 
         return errors;
+    }
+
+    private static void AssertActivationInvariant(List<PreflightIssue> errors, string path)
+    {
+        Assert.Contains(
+            errors,
+            error => error.Code == PreflightCodes.ErrorLanguageInvariantBroken
+                && error.Path == path
+                && error.Id == CatalogId);
     }
 }
