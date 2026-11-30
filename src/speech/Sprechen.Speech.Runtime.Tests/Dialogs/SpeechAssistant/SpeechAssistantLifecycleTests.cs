@@ -64,7 +64,7 @@ public sealed class SpeechAssistantLifecycleTests
     {
         var speechCaptureClient = CreateSpeechCaptureClient();
         var messageBus = new SynchronousClientMessageBus();
-        var context = CreateContext(speechCaptureClient.Object, messageBus);
+        var context = CreateContext(speechCaptureClient.Object, messageBus.Signals);
         var firstHost = CreateHost();
         var secondHost = CreateHost();
         var createdHosts = 0;

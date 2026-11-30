@@ -25,7 +25,9 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
         VoiceDialogSettings settings,
         bool useNoOpMessageBus = false)
         => new(
-            useNoOpMessageBus ? new NoOpClientMessageBus() : new SynchronousClientMessageBus(),
+            useNoOpMessageBus
+                ? new NoOpClientMessageBus().Signals
+                : new SynchronousClientMessageBus().Signals,
             CreateCatalogWithSettings(settings, CreateOneFieldApplication()),
             new FixedMdaFormContractDataClient(CreateOneFieldContract()));
 
@@ -37,7 +39,7 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
             CreateCatalogForContract(contract).Applications[0]);
 
         return new FormVoiceCommandCaptureRecoveryScenario(
-            new SynchronousClientMessageBus(),
+            new SynchronousClientMessageBus().Signals,
             catalog,
             new MapMdaFormContractDataClient([contract]),
             applicationId: "boundary-form",
@@ -52,7 +54,7 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
 
     private static FormVoiceCommandCaptureRecoveryScenario CreateForInputMode(FormContract contract)
         => new(
-            new SynchronousClientMessageBus(),
+            new SynchronousClientMessageBus().Signals,
             CreateOneFieldDefinitions(),
             new FixedMdaFormContractDataClient(contract));
 

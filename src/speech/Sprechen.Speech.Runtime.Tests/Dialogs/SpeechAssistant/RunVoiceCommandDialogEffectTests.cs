@@ -172,7 +172,9 @@ public sealed class RunVoiceCommandDialogEffectTests
         ArgumentNullException.ThrowIfNull(voiceCommandDialog);
 
         return SpeechAssistantContextTestFactory.Create(
-            messageBus is null ? new NoOpClientMessageBus() : SpeechInteractionSignalsTestFactory.Create(messageBus),
+            messageBus is null
+                ? new NoOpClientMessageBus().Signals
+                : SpeechInteractionSignalsTestFactory.Create(messageBus),
             new UserLanguageState(),
             Mock.Of<IUserLanguageSettingsWorkflow>(),
             Mock.Of<ISpeechInputClient>(),

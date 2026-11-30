@@ -51,7 +51,7 @@ public sealed class FormVoiceCommandDialogCarryoverTests
         speechClient.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
-            messageBus,
+            messageBus.Signals,
             speechClient,
             tts,
             mdaCatalog,

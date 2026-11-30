@@ -55,7 +55,7 @@ public sealed class FormVoiceCommandDialogCancellationTests
         speechClient.EnqueueTranscript("ja");
 
         var dialog = CreateDialog(
-            messageBus,
+            messageBus.Signals,
             speechClient,
             tts,
             mdaCatalog,
@@ -116,7 +116,7 @@ public sealed class FormVoiceCommandDialogCancellationTests
         speechClient.EnqueueTranscript("übernehmen");
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, clock);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, clock);
 
         var result = await dialog.ExecuteAsync(
             "de",

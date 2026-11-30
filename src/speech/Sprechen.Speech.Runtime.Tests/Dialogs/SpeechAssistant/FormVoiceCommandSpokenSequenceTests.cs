@@ -233,7 +233,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         RecordingEvaluationTelemetry telemetry,
         string scenario)
     {
-        var dialog = FormVoiceCommandDialogFixture.CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = FormVoiceCommandDialogFixture.CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var executionTask = dialog.ExecuteAsync(
             "de",

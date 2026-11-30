@@ -3,8 +3,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 namespace Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Bündelt Ansagen für die Formularauswahl und delegiert an gemeinsame Funktionen
-/// sowie an die Ansagen für verfügbare Formulare. Dabei verwendet sie ihre eigenen Modellschlüssel.
+/// Stellt Ansagen für die Formularauswahl und deren eigene Modellschlüssel bereit.
 /// </summary>
 internal static class FormSelectionPromptBuilder
 {
@@ -35,7 +34,7 @@ internal static class FormSelectionPromptBuilder
         InvalidNumber = CatalogDialogPromptIds.FormInvalidNumber
     };
 
-    private static readonly SelectionCommonIntentPromptBuilder<FormInfo> CommonIntentPrompts =
+    internal static readonly SelectionCommonIntentPromptBuilder<FormInfo> CommonIntentPrompts =
         new(CommonIntentPromptIds, form => form.DisplayName);
 
     internal static SelectionDialogPrompt GetAnnouncingPrompt(
@@ -66,107 +65,6 @@ internal static class FormSelectionPromptBuilder
         PolitenessLevel politenessLevel)
         => InventoryPrompts.GetAmbiguityPrompt(promptContext, candidates, isoCode, politenessLevel);
 
-    internal static SelectionDialogPrompt ResolveConfirmationPrompt(
-        CatalogPromptContext promptContext,
-        SelectionConfirmationPromptRequest<FormInfo> request,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.ResolveConfirmationPrompt(promptContext, request, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetConfirmationPrompt(
-        CatalogPromptContext promptContext,
-        FormInfo form,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetConfirmationPrompt(promptContext, form, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetLowConfidenceConfirmationPrompt(
-        CatalogPromptContext promptContext,
-        FormInfo form,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetLowConfidenceConfirmationPrompt(promptContext, form, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetExplicitAuthorizationPrompt(
-        CatalogPromptContext promptContext,
-        SelectionCandidate<FormInfo> candidate,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetExplicitAuthorizationPrompt(promptContext, candidate, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetVerificationUnavailablePrompt(
-        CatalogPromptContext promptContext,
-        SelectionCandidate<FormInfo> candidate,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetVerificationUnavailablePrompt(promptContext, candidate, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetContextualConfirmationHelpPrompt(
-        CatalogPromptContext promptContext,
-        SelectionCandidate<FormInfo> candidate,
-        SelectionConfirmationCaptureStage stage,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetContextualConfirmationHelpPrompt(
-            promptContext,
-            candidate,
-            stage,
-            isoCode,
-            politenessLevel);
-
-    internal static SelectionDialogPrompt GetNotOpenedReselectPrompt(
-        CatalogPromptContext promptContext,
-        SelectionCandidate<FormInfo> candidate,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetNotOpenedReselectPrompt(promptContext, candidate, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetVerificationFailedTerminalPrompt(
-        CatalogPromptContext promptContext,
-        SelectionCandidate<FormInfo> candidate,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetVerificationFailedTerminalPrompt(promptContext, candidate, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetRepairExhaustedTerminalPrompt(
-        CatalogPromptContext promptContext,
-        SelectionCandidate<FormInfo> candidate,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetRepairExhaustedTerminalPrompt(promptContext, candidate, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetCaptureFailedTerminalPrompt(
-        CatalogPromptContext promptContext,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetCaptureFailedTerminalPrompt(promptContext, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetConfirmationListPrompt(
-        CatalogPromptContext promptContext,
-        SelectionCandidateSnapshot<FormInfo> retainedCandidates,
-        SelectionDialogPrompt activeStagePrompt,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetConfirmationListPrompt(
-            promptContext,
-            retainedCandidates,
-            activeStagePrompt,
-            isoCode,
-            politenessLevel);
-
-    internal static SelectionDialogPrompt GetConfirmationRepeatPrompt(
-        CatalogPromptContext promptContext,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetConfirmationRepeatPrompt(promptContext, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetLaunchPrompt(
-        CatalogPromptContext promptContext,
-        FormInfo form,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetLaunchPrompt(promptContext, form, isoCode, politenessLevel);
-
     internal static SelectionDialogPrompt GetPrerequisitesNotMetPrompt(
         CatalogPromptContext promptContext,
         FormInfo form,
@@ -174,30 +72,6 @@ internal static class FormSelectionPromptBuilder
         string isoCode,
         PolitenessLevel politenessLevel)
         => InventoryPrompts.GetPrerequisitesNotMetPrompt(promptContext, form, missingPrerequisites, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetHelpPrompt(
-        CatalogPromptContext promptContext,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetHelpPrompt(promptContext, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetCancelPrompt(
-        CatalogPromptContext promptContext,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetCancelPrompt(promptContext, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetUnrecognizedPrompt(
-        CatalogPromptContext promptContext,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetUnrecognizedPrompt(promptContext, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetNoInputPrompt(
-        CatalogPromptContext promptContext,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetNoInputPrompt(promptContext, isoCode, politenessLevel);
 
     internal static SelectionDialogPrompt GetReListenPrompt(
         CatalogPromptContext promptContext,
@@ -208,24 +82,4 @@ internal static class FormSelectionPromptBuilder
             CatalogDialogPromptIds.FormReListen,
             isoCode,
             politenessLevel);
-
-    internal static SelectionDialogPrompt GetNoFormsPrompt(
-        CatalogPromptContext promptContext,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetNoItemsPrompt(promptContext, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetNoMatchPrompt(
-        CatalogPromptContext promptContext,
-        string? name,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetNoMatchPrompt(promptContext, name, isoCode, politenessLevel);
-
-    internal static SelectionDialogPrompt GetInvalidNumberPrompt(
-        CatalogPromptContext promptContext,
-        int max,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-        => CommonIntentPrompts.GetInvalidNumberPrompt(promptContext, max, isoCode, politenessLevel);
 }

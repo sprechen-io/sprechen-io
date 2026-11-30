@@ -153,7 +153,7 @@ public sealed class SelectionNoInputRouteOwnershipTests
         ITextToSpeechPlayer textToSpeechPlayer)
     {
         return new SelectionDialogSpeechTurnRunner(
-            new SynchronousClientMessageBus(),
+            new SynchronousClientMessageBus().Signals,
             captureClient,
             ModeAwareSpeechCapture.Required(captureClient),
             speechRecognitionWorker,

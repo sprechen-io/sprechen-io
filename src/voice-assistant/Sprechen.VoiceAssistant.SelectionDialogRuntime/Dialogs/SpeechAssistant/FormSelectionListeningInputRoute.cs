@@ -50,7 +50,7 @@ internal sealed class FormSelectionListeningInputRoute
         return new FormSelectionIntentHandlingResult(
             SelectionDialogPhase.Listening,
             SelectionDialogCandidateTransition<FormInfo>.Preserve(),
-            FormSelectionPromptBuilder.GetUnrecognizedPrompt(
+            FormSelectionPromptBuilder.CommonIntentPrompts.GetUnrecognizedPrompt(
                 session.PromptContext,
                 session.IsoCode,
                 session.PolitenessLevel));

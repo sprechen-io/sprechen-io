@@ -28,7 +28,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("E-mail, sms, fertig.", 86);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 
@@ -64,7 +64,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("ja", 90);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 
@@ -96,7 +96,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("ja", 90);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 
@@ -124,7 +124,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("übernehmen", 95);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 
@@ -157,7 +157,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("übernehmen", 95);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 
@@ -186,7 +186,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("fertig", 95);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 
@@ -214,7 +214,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("E-Mail, fertig.", 90);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 
@@ -247,7 +247,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
         speechClient.EnqueueTranscript("E-Mail, fertig.", 90);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await RunDialogWithTimeoutAsync(dialog, contract, speechClient, tts);
 

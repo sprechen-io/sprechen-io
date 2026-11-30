@@ -10,6 +10,7 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 public sealed class FormsCatalogLanguageChangeConfirmationRunnerTests
 {
     private const string CaptureFailedTerminalText = "MODELED-CAPTURE-FAILED-TERMINAL";
+    private const string ConfirmationRepeatText = "Bitte sagen Sie ja oder nein.";
 
     [Theory]
     [InlineData("it", "si")]
@@ -156,10 +157,7 @@ public sealed class FormsCatalogLanguageChangeConfirmationRunnerTests
         Assert.Equal(expectedConfirmationPrompt, spokenCalls[1].Text);
         Assert.Equal(expectedConfirmationPrompt, spokenCalls[2].Text);
         Assert.Contains(
-            FormsCatalogPromptBuilder.GetConfirmationRepeatPrompt(
-                context.PromptContext,
-                context.IsoCode,
-                context.PolitenessLevel).Text,
+            ConfirmationRepeatText,
             spokenCalls[3].Text,
             StringComparison.OrdinalIgnoreCase);
         Assert.Equal(expectedConfirmationPrompt, spokenCalls[4].Text);
@@ -305,7 +303,7 @@ public sealed class FormsCatalogLanguageChangeConfirmationRunnerTests
         ScriptedSpeechInputClient speechClient,
         RecordingTextToSpeechPlayer textToSpeechPlayer)
         => new(
-            new NoOpClientMessageBus(),
+            new NoOpClientMessageBus().Signals,
             speechClient,
             speechClient,
             new SpeechRecognitionWorker(speechClient),
@@ -334,7 +332,7 @@ public sealed class FormsCatalogLanguageChangeConfirmationRunnerTests
             new CatalogVoicePrompt
             {
                 PromptId = CatalogDialogPromptIds.AppConfirmationRepeat,
-                Text = new LocalizedText { ["de"] = "Bitte sagen Sie ja oder nein." }
+                Text = new LocalizedText { ["de"] = ConfirmationRepeatText }
             },
             new CatalogVoicePrompt
             {

@@ -271,7 +271,8 @@ public sealed class FormsCatalogDialogIntentRouterTests
             buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
             buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
             buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => FormsCatalogPromptBuilder.GetHelpPrompt(promptContext, "de", politenessLevel),
+            buildHelpPrompt: () => CatalogPromptComposer.BuildTextSelectionPrompt(
+                promptContext, CatalogDialogPromptIds.AppHelp, "de", politenessLevel),
             buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
             buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
             transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(

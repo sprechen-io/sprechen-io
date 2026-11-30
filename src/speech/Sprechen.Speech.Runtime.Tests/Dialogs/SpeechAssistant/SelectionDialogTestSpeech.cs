@@ -25,7 +25,7 @@ internal static class SelectionDialogTestSpeech
         ISpeechRecognitionClient recognitionClient,
         RecordingTextToSpeechPlayer tts)
         => new(
-            new NoOpClientMessageBus(),
+            new NoOpClientMessageBus().Signals,
             captureClient,
             modeAwareCaptureClient,
             new SpeechRecognitionWorker(recognitionClient),

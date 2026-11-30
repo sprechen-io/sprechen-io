@@ -33,20 +33,20 @@ internal sealed class FormSelectionRuntimeIntentHandlerFactory
                 candidates,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildCancelPrompt: () => FormSelectionPromptBuilder.GetCancelPrompt(
+            buildCancelPrompt: () => FormSelectionPromptBuilder.CommonIntentPrompts.GetCancelPrompt(
                 session.PromptContext,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildHelpPrompt: () => FormSelectionPromptBuilder.GetHelpPrompt(
+            buildHelpPrompt: () => FormSelectionPromptBuilder.CommonIntentPrompts.GetHelpPrompt(
                 session.PromptContext,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildInvalidNumberPrompt: max => FormSelectionPromptBuilder.GetInvalidNumberPrompt(
+            buildInvalidNumberPrompt: max => FormSelectionPromptBuilder.CommonIntentPrompts.GetInvalidNumberPrompt(
                 session.PromptContext,
                 max,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildNoMatchPrompt: name => FormSelectionPromptBuilder.GetNoMatchPrompt(
+            buildNoMatchPrompt: name => FormSelectionPromptBuilder.CommonIntentPrompts.GetNoMatchPrompt(
                 session.PromptContext,
                 name,
                 session.IsoCode,

@@ -17,12 +17,12 @@ public sealed class FormsCatalogPromptBuilderConfirmationTests
                 ("de@informal", "INFORMAL {{name}}?")));
         var application = CreateApplication("Test App");
 
-        var formal = FormsCatalogPromptBuilder.GetConfirmationPrompt(
+        var formal = FormsCatalogPromptBuilder.CommonIntentPrompts.GetConfirmationPrompt(
             promptContext,
             application,
             "de",
             PolitenessLevel.Formal);
-        var informal = FormsCatalogPromptBuilder.GetConfirmationPrompt(
+        var informal = FormsCatalogPromptBuilder.CommonIntentPrompts.GetConfirmationPrompt(
             promptContext,
             application,
             "de",
@@ -93,54 +93,54 @@ public sealed class FormsCatalogPromptBuilderConfirmationTests
             ]);
         var candidate = retainedCandidates[1];
 
-        var authorization = FormsCatalogPromptBuilder.GetExplicitAuthorizationPrompt(
+        var authorization = FormsCatalogPromptBuilder.CommonIntentPrompts.GetExplicitAuthorizationPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var verificationUnavailable = FormsCatalogPromptBuilder.GetVerificationUnavailablePrompt(
+        var verificationUnavailable = FormsCatalogPromptBuilder.CommonIntentPrompts.GetVerificationUnavailablePrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var initialHelp = FormsCatalogPromptBuilder.GetContextualConfirmationHelpPrompt(
+        var initialHelp = FormsCatalogPromptBuilder.CommonIntentPrompts.GetContextualConfirmationHelpPrompt(
             promptContext,
             candidate,
             SelectionConfirmationCaptureStage.Initial,
             isoCode,
             politenessLevel);
-        var explicitHelp = FormsCatalogPromptBuilder.GetContextualConfirmationHelpPrompt(
+        var explicitHelp = FormsCatalogPromptBuilder.CommonIntentPrompts.GetContextualConfirmationHelpPrompt(
             promptContext,
             candidate,
             SelectionConfirmationCaptureStage.ExplicitAuthorization,
             isoCode,
             politenessLevel);
-        var confidenceFaultHelp = FormsCatalogPromptBuilder.GetContextualConfirmationHelpPrompt(
+        var confidenceFaultHelp = FormsCatalogPromptBuilder.CommonIntentPrompts.GetContextualConfirmationHelpPrompt(
             promptContext,
             candidate,
             SelectionConfirmationCaptureStage.ConfidenceFaultRetry,
             isoCode,
             politenessLevel);
-        var notOpenedReselect = FormsCatalogPromptBuilder.GetNotOpenedReselectPrompt(
+        var notOpenedReselect = FormsCatalogPromptBuilder.CommonIntentPrompts.GetNotOpenedReselectPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var verificationFailedTerminal = FormsCatalogPromptBuilder.GetVerificationFailedTerminalPrompt(
+        var verificationFailedTerminal = FormsCatalogPromptBuilder.CommonIntentPrompts.GetVerificationFailedTerminalPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var repairExhaustedTerminal = FormsCatalogPromptBuilder.GetRepairExhaustedTerminalPrompt(
+        var repairExhaustedTerminal = FormsCatalogPromptBuilder.CommonIntentPrompts.GetRepairExhaustedTerminalPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var captureFailedTerminal = FormsCatalogPromptBuilder.GetCaptureFailedTerminalPrompt(
+        var captureFailedTerminal = FormsCatalogPromptBuilder.CommonIntentPrompts.GetCaptureFailedTerminalPrompt(
             promptContext,
             isoCode,
             politenessLevel);
-        var confirmationList = FormsCatalogPromptBuilder.GetConfirmationListPrompt(
+        var confirmationList = FormsCatalogPromptBuilder.CommonIntentPrompts.GetConfirmationListPrompt(
             promptContext,
             retainedCandidates,
             authorization,

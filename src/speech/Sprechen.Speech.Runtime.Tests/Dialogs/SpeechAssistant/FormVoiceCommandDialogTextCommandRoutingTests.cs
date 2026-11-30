@@ -325,7 +325,7 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
         IEvaluationTelemetry telemetry)
     {
         var dialog = CreateDialog(
-            new SynchronousClientMessageBus(),
+            new SynchronousClientMessageBus().Signals,
             speechClient,
             tts,
             new FixedFormsCatalogDataClient(CreateOneFieldDefinitions()),

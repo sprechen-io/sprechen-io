@@ -539,10 +539,29 @@ All 636 MDA Contracts, 24 telemetry store, 343 Forms, 2,161 Speech Runtime,
 4,909 Dialogs and 155 Behavior tests passed. One existing Behavior test
 remains skipped.
 
+### Thirty-first follow-up batch
+
+The comparison base is `dd9df58a7868818d99d8a9d48f3557ad293bf4bf`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-d2698ce02b47e4db`, `CM-3540ba26cb4f9b93`, `DUP-TEST-MESSAGE-BUS-SIGNALS` | Test message buses expose their per-instance signal adapter. Callers use the same signals and separate transports. The 281-token forwarding match is gone. |
+| T010 | `DUP-SELECTION-PROMPT-FORWARDING` | Form and app selection call the existing typed prompt owners with their original model IDs. The 133-token builder match is gone. All 44 serialized catalog IDs match. The language-repeat test checks its modeled text and the help fixture uses the matching prompt ID. |
+| T010 | `CM-593760c159a09634`, `CM-d5612416fe415ec9`, `CM-dcaaa151b6e49602` | All 59 value parser declarations retain their arguments and test bodies in one serial collection grouped by value behavior. |
+| T010 | `CM-25d7038225625fdb`, `CM-857cbcead6fa9f97`, `CM-124516fa8598d97c`, `CM-996da039ec7efe7e`, `CM-2987598770197036`, `CM-b12a88b36553ba53` | Candidate matching and confirmation transition tests preserve 37 and 22 declarations in two separate serial collections. All 136 scoped cases passed. |
+| T010 | `TEST-STEADY-CHUNK-ALLOCATION` | The allocation test measures repeated warm runs on one thread per sample under the original bound. After one intermittent run, four focused and two full suites passed for each source. A temporary allocation in each test consumer made the new check fail with 528,000 bytes. The probe was removed. |
+
+The count falls from 251 to 240, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 46,319 of 232,578 (19.92%) to 46,071
+of 232,360 (19.83%). Clone groups fall from 3,650 to 3,646. The declaration
+comparison confirms 258 existing declarations, parameters and attributes.
+All 2,161 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
+passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 246 original findings open. Continue the shared speech test
-  signal adapters, prompt owner delegation, value parser, candidate matcher
-  and confirmation transition fixtures.
+- T010 has 235 original findings open. Continue input-feedback prompt
+  ownership, browser registration and capture surface, voice interaction
+  branches, and reducer dependency lifetime.
 - T011 has five original findings open. Keep the public contract findings
   open for a compatible change or a source-backed maintainer disposition.
