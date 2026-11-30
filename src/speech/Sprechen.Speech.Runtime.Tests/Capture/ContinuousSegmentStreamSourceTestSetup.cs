@@ -82,7 +82,7 @@ internal static class ContinuousSegmentStreamSourceTestSetup
             lifecycle,
             dispatcher,
             new AssistantPlaybackCoordinator(
-                new RecordingEarconPlaybackState(),
+                new RecordingPlaybackState(),
                 new RecordingPlaybackState(),
                 Options.Create(captureOptions),
                 ring,

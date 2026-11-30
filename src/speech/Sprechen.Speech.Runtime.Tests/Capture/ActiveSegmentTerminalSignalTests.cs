@@ -32,6 +32,29 @@ public sealed class ActiveSegmentTerminalSignalTests
     }
 
     [Fact]
+    public async Task CancelSlot_OnlyCancelsAndClearsTheCurrentSlot()
+    {
+        var store = new ActiveSegmentSlotStore();
+        var signal = new ActiveSegmentTerminalSignal(store);
+        using var staleSlot = store.Arm(CreateSlotSegmenter());
+        using var currentSlot = store.Arm(CreateSlotSegmenter());
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        signal.CancelSlot(staleSlot, cancellation.Token);
+
+        Assert.False(staleSlot.CaptureTask.IsCompleted);
+        Assert.False(currentSlot.CaptureTask.IsCompleted);
+
+        signal.CancelSlot(currentSlot, cancellation.Token);
+
+        Assert.True(currentSlot.CaptureTask.IsCanceled);
+        var exception = await Assert.ThrowsAsync<TaskCanceledException>(() => currentSlot.CaptureTask);
+        Assert.Equal(cancellation.Token, exception.CancellationToken);
+        Assert.Null(store.Clear());
+    }
+
+    [Fact]
     public async Task FailActiveCapture_BeforeArming_FailsTheReservedAttemptWhenItArms()
     {
         var store = new ActiveSegmentSlotStore();

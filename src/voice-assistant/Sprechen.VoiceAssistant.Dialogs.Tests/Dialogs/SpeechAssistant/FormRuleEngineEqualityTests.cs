@@ -8,110 +8,81 @@ public sealed class FormRuleEngineEqualityTests
     [Fact]
     public void EvaluateExpression_Equals_SameString_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["name"] = FormValue.FromString("Max")
-        };
-        var engine = CreateEngine(values);
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "equals",
                 "left": { "kind": "var", "variableId": "name" },
                 "right": { "kind": "const", "value": "Max" }
             }
-            """);
+            """, new() { ["name"] = FormValue.FromString("Max") });
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
     public void EvaluateExpression_Equals_DifferentString_ReturnsFalse()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["name"] = FormValue.FromString("Max")
-        };
-        var engine = CreateEngine(values);
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "equals",
                 "left": { "kind": "var", "variableId": "name" },
                 "right": { "kind": "const", "value": "Anna" }
             }
-            """);
+            """, new() { ["name"] = FormValue.FromString("Max") });
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
     public void EvaluateExpression_Equals_SameInteger_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["age"] = FormValue.FromInteger(42)
-        };
-        var engine = CreateEngine(values);
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "equals",
                 "left": { "kind": "var", "variableId": "age" },
                 "right": { "kind": "const", "value": 42 }
             }
-            """);
+            """, new() { ["age"] = FormValue.FromInteger(42) });
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
     public void EvaluateExpression_Equals_SameBoolean_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["active"] = FormValue.FromBoolean(true)
-        };
-        var engine = CreateEngine(values);
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "equals",
                 "left": { "kind": "var", "variableId": "active" },
                 "right": { "kind": "const", "value": true }
             }
-            """);
+            """, new() { ["active"] = FormValue.FromBoolean(true) });
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
     public void EvaluateExpression_Equals_TwoVariables_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["a"] = FormValue.FromString("same"),
-            ["b"] = FormValue.FromString("same")
-        };
-        var engine = CreateEngine(values);
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "equals",
                 "left": { "kind": "var", "variableId": "a" },
                 "right": { "kind": "var", "variableId": "b" }
             }
-            """);
+            """, new()
+        {
+            ["a"] = FormValue.FromString("same"),
+            ["b"] = FormValue.FromString("same")
+        });
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
     public void EvaluateExpression_Equals_MissingVariable_ReturnsFalse()
     {
-        var engine = CreateEngine();
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "equals",
                 "left": { "kind": "var", "variableId": "missing" },
@@ -119,21 +90,19 @@ public sealed class FormRuleEngineEqualityTests
             }
             """);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
     public void EvaluateExpression_Equals_MissingLeft_ReturnsFalse()
     {
-        var engine = CreateEngine();
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "equals",
                 "right": { "kind": "const", "value": "test" }
             }
             """);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 }

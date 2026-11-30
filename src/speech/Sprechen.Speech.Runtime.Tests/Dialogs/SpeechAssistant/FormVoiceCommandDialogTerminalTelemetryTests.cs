@@ -1,8 +1,7 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandNavigationTestData;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
@@ -15,27 +14,8 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
     [Fact]
     public async Task ExecuteAsync_WhenUsingConcreteTelemetry_EmitsTaskEndWithoutAJudgeableTarget()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateOneFieldContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
-
-        await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus.Signals,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry);
+        var (dialog, _, _, _, telemetryLogger) = await ArrangeOneFieldDialogWithLoggedTelemetryAsync(
+            CreateOneFieldContract, 3, "Max", "übernehmen", "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -74,27 +54,9 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
     [Fact]
     public async Task ExecuteAsync_WhenCancelled_EmitsTaskEndWithoutAReachedTarget()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateOneFieldContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
-
-        await EnqueueUtterancesAsync(speechClient, 2);
         // Der Abbruch während der Feldeingabe verwendet den ausdrücklichen Anker befehl.
-        speechClient.Queue.EnqueueTranscript("befehl abbrechen");
-        speechClient.Queue.EnqueueTranscript("ja");
-
-        var dialog = CreateDialog(
-            messageBus.Signals,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry);
+        var (dialog, _, _, _, telemetryLogger) = await ArrangeOneFieldDialogWithLoggedTelemetryAsync(
+            CreateOneFieldContract, 2, "befehl abbrechen", "ja");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -108,26 +70,11 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
     [Fact]
     public async Task ExecuteAsync_WhenReturningToAppSelection_EmitsTaskEndWithoutAReachedTarget()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateSharedVariablesCatalog());
-        var mdaFormContracts = new MapMdaFormContractDataClient([CreateSharedVariablesTargetContract()]);
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
-
-        await EnqueueUtterancesAsync(speechClient, 1);
         // Das Navigationskommando trägt den konfigurierten Anker Okay; ohne Anker wäre die Äußerung Feldinhalt.
-        speechClient.Queue.EnqueueTranscript("Okay andere anwendung");
-
-        var dialog = CreateDialog(
-            messageBus.Signals,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry);
+        var (dialog, _, _, _, telemetryLogger) = await ArrangeDialogWithLoggedTelemetryAsync(
+            () => (new FixedFormsCatalogDataClient(CreateSharedVariablesCatalog()),
+                new MapMdaFormContractDataClient([CreateSharedVariablesTargetContract()])),
+            "Okay andere anwendung");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "sample.multi", formId: "part2");
 

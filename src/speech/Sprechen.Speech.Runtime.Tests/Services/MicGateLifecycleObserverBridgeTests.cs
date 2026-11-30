@@ -111,7 +111,7 @@ public sealed class MicGateLifecycleObserverBridgeTests
     {
         return new MicGateLifecycleObserver(
             _tts,
-            new RecordingEarconPlaybackState(),
+            new RecordingPlaybackState(),
             new StubMicGatePolicyResolver(MicGatePolicy.HardOff),
             _bridge,
             logger ?? NullLogger<MicGateLifecycleObserver>.Instance);

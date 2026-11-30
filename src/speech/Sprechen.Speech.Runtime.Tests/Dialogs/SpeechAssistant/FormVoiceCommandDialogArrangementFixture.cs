@@ -20,6 +20,11 @@ internal static class FormVoiceCommandDialogArrangementFixture
 
     internal static Task<DialogArrangement<QueuedSpeechInputClient, RecordingEvaluationTelemetry>> ArrangeOneFieldDialogAsync(
         Func<FormContract> createContract,
+        params string[] transcripts)
+        => ArrangeOneFieldDialogAsync(createContract, transcripts.Length, transcripts);
+
+    internal static Task<DialogArrangement<QueuedSpeechInputClient, RecordingEvaluationTelemetry>> ArrangeOneFieldDialogAsync(
+        Func<FormContract> createContract,
         int recordingCount,
         params string[] transcripts)
         => ArrangeOneFieldDialogAsync(
@@ -37,6 +42,13 @@ internal static class FormVoiceCommandDialogArrangementFixture
         => ArrangeOneFieldDialogAsync(
             createContract, client => EnqueueUtterancesAsync(client, recordingCount, transcripts), CreateTelemetry);
 
+    internal static Task<DialogArrangement<QueuedSpeechInputClient, IEvaluationTelemetry>> ArrangeDialogWithLoggedTelemetryAsync(
+        Func<(IFormsCatalogDataClient Catalog, IMdaFormContractDataClient Contracts)> createDataClients,
+        params string[] transcripts)
+        => ArrangeDialogAsync(
+            new QueuedSpeechInputClient(), createDataClients,
+            client => EnqueueUtterancesAsync(client, transcripts), CreateTelemetry);
+
     private static Task<DialogArrangement<QueuedSpeechInputClient, TTelemetry>> ArrangeOneFieldDialogAsync<TTelemetry>(
         Func<FormContract> createContract,
         Func<QueuedSpeechInputClient, Task> enqueueUtterances,
@@ -48,6 +60,15 @@ internal static class FormVoiceCommandDialogArrangementFixture
         Func<FormContract> createContract,
         Func<ScriptedSpeechInputClient, Task> enqueueUtterances)
         => ArrangeOneFieldDialogAsync(new ScriptedSpeechInputClient(), createContract, enqueueUtterances, CreateRecordingTelemetry);
+
+    internal static Task<DialogArrangement<ScriptedSpeechInputClient, TTelemetry>> ArrangeScriptedDialogAsync<TTelemetry>(
+        Func<(IFormsCatalogDataClient Catalog, IMdaFormContractDataClient Contracts)> createDataClients,
+        Func<SpeechInputScript, Task> planCapture,
+        Func<StructuredCapturingLogger<EvaluationTelemetry>, TTelemetry> createTelemetry,
+        ISpeechInteractionSignals? signals = null)
+        where TTelemetry : IEvaluationTelemetry
+        => ArrangeDialogAsync(
+            new ScriptedSpeechInputClient(), createDataClients, client => planCapture(client.Script), createTelemetry, signals);
 
     private static Task<DialogArrangement<TSpeechClient, TTelemetry>> ArrangeOneFieldDialogAsync<TSpeechClient, TTelemetry>(
         TSpeechClient speechClient,
@@ -88,7 +109,7 @@ internal static class FormVoiceCommandDialogArrangementFixture
             client => EnqueueUtterancesAsync(client, transcripts),
             _ => telemetry);
 
-    private static RecordingEvaluationTelemetry CreateRecordingTelemetry(
+    internal static RecordingEvaluationTelemetry CreateRecordingTelemetry(
         StructuredCapturingLogger<EvaluationTelemetry> logger)
         => new(CreateTelemetry(logger));
 
@@ -96,11 +117,12 @@ internal static class FormVoiceCommandDialogArrangementFixture
         TSpeechClient speechClient,
         Func<(IFormsCatalogDataClient Catalog, IMdaFormContractDataClient Contracts)> createDataClients,
         Func<TSpeechClient, Task> enqueueUtterances,
-        Func<StructuredCapturingLogger<EvaluationTelemetry>, TTelemetry> createTelemetry)
+        Func<StructuredCapturingLogger<EvaluationTelemetry>, TTelemetry> createTelemetry,
+        ISpeechInteractionSignals? signals = null)
         where TSpeechClient : ISpeechInputClient
         where TTelemetry : IEvaluationTelemetry
     {
-        var messageBus = new SynchronousClientMessageBus();
+        signals ??= new SynchronousClientMessageBus().Signals;
         var tts = new RecordingTextToSpeechPlayer();
         var (catalog, contracts) = createDataClients();
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
@@ -108,7 +130,7 @@ internal static class FormVoiceCommandDialogArrangementFixture
 
         await enqueueUtterances(speechClient);
 
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, catalog, contracts, telemetry);
+        var dialog = CreateDialog(signals, speechClient, tts, catalog, contracts, telemetry);
         return new DialogArrangement<TSpeechClient, TTelemetry>(dialog, speechClient, tts, telemetry, telemetryLogger);
     }
 }

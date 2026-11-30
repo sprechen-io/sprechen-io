@@ -41,12 +41,20 @@ internal static class FormConstraintValidatorFixture
             Kind = ConstraintKind.CompareVariables,
             Target = new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From(leftVariableId) },
             Severity = ConstraintSeverity.Error,
-            AdditionalProperties = new Dictionary<string, JsonElement>
-            {
-                [ConstraintPropertyNames.LeftVariableId] = ParseJsonElement($"\"{leftVariableId}\""),
-                [ConstraintPropertyNames.RightVariableId] = ParseJsonElement($"\"{rightVariableId}\""),
-                [ConstraintPropertyNames.Operator] = ParseJsonElement($"\"{operatorValue}\"")
-            }
+            AdditionalProperties = CreateCompareVariablesProperties(leftVariableId, rightVariableId, operatorValue)
+        };
+    }
+
+    internal static Dictionary<string, JsonElement> CreateCompareVariablesProperties(
+        string leftVariableId,
+        string rightVariableId,
+        string operatorValue)
+    {
+        return new Dictionary<string, JsonElement>
+        {
+            [ConstraintPropertyNames.LeftVariableId] = ParseJsonElement($"\"{leftVariableId}\""),
+            [ConstraintPropertyNames.RightVariableId] = ParseJsonElement($"\"{rightVariableId}\""),
+            [ConstraintPropertyNames.Operator] = ParseJsonElement($"\"{operatorValue}\"")
         };
     }
 

@@ -1,11 +1,11 @@
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
 /// <summary>
-/// Zählt aktive TTS-Wiedergaben für die MicGate-Tests. Änderungen werden unter einer Sperre
+/// Zählt aktive TTS- oder Earcon-Wiedergaben für die MicGate-Tests. Änderungen werden unter einer Sperre
 /// erfasst; <see cref="PlaybackStateChanged"/> wird anschließend außerhalb der Sperre ausgelöst.
 /// Ein Nachlauf nach Wiedergabeende wird nicht modelliert.
 /// </summary>
-internal sealed class RecordingPlaybackState : ITextToSpeechPlaybackState
+internal sealed class RecordingPlaybackState : ITextToSpeechPlaybackState, IEarconPlaybackState
 {
     private readonly object _gate = new();
     private int _activeCount;
@@ -24,6 +24,8 @@ internal sealed class RecordingPlaybackState : ITextToSpeechPlaybackState
     }
 
     public bool IsPlayingOrRecentlyCompleted(TimeSpan cooldown) => IsPlaying;
+
+    public Task WaitForIdleAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public void NotifyPlaybackStarted()
     {

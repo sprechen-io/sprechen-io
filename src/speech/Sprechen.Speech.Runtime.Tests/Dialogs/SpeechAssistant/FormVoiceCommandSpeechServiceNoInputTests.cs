@@ -10,20 +10,12 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenSilent_SpeaksANoInputCuePerElapsedWindow()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        for (var i = 0; i < 3; i++)
-        {
-            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        }
-
-        var tts = new RecordingTextToSpeechPlayer();
-        var service = CreateNoInputService(messageBus, speechClient, tts);
+        var (service, tts) = await ArrangeNoInputServiceAsync(silentAttempts: 3);
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(() => service.CaptureTranscriptAsync(
             "Name?",
             "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false, MaxRetries = 2, NoInputTimeoutMs = 500 }),
+            CreateSilentCaptureSettings(),
             onStartListening: static () => { },
             telemetryContext: null,
             AppRecognitionProfile.Conversational,
@@ -38,17 +30,12 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
     [Fact]
     public async Task CaptureTranscriptSingleAttemptAsync_WhenSilent_DoesNotSpeakANoInputCue()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-
-        var tts = new RecordingTextToSpeechPlayer();
-        var service = CreateNoInputService(messageBus, speechClient, tts);
+        var (service, tts) = await ArrangeNoInputServiceAsync(silentAttempts: 1);
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(() => service.CaptureTranscriptSingleAttemptAsync(
             "Name?",
             "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false, MaxRetries = 2, NoInputTimeoutMs = 500 }),
+            CreateSilentCaptureSettings(),
             onStartListening: static () => { },
             telemetryContext: null,
             AppRecognitionProfile.Conversational,
@@ -62,17 +49,12 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
     [Fact]
     public async Task CaptureConfirmationTranscriptAsync_WhenSilent_DoesNotSpeakANoInputCue()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-
-        var tts = new RecordingTextToSpeechPlayer();
-        var service = CreateNoInputService(messageBus, speechClient, tts);
+        var (service, tts) = await ArrangeNoInputServiceAsync(silentAttempts: 1);
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(() => service.CaptureConfirmationTranscriptAsync(
             "Ist das richtig?",
             "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false, MaxRetries = 2, NoInputTimeoutMs = 500 }),
+            CreateSilentCaptureSettings(),
             onStartListening: static () => { },
             telemetryContext: null,
             keyterms: null,
@@ -85,18 +67,10 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
     [Fact]
     public async Task ConfirmYesNoAsync_WhenSilent_DoesNotAddANoInputCue_RepromptsEachWindowInstead()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        for (var i = 0; i < 3; i++)
-        {
-            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        }
-
-        var tts = new RecordingTextToSpeechPlayer();
-        var service = CreateNoInputService(messageBus, speechClient, tts);
+        var (service, tts) = await ArrangeNoInputServiceAsync(silentAttempts: 3);
 
         var answer = await service.ConfirmYesNoAsync(
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false, MaxRetries = 2, NoInputTimeoutMs = 500 }),
+            CreateSilentCaptureSettings(),
             "Confirm",
             "de",
             telemetryContext: null,
@@ -117,17 +91,14 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
 
         // 20 vorbereitete Stillefehler machen verschachtelte Wiederholungsschleifen zählbar.
         // MaxRetries 3 erlaubt vier Versuche, nicht vier mal vier.
-        for (var i = 0; i < 20; i++)
-        {
-            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        }
+        await EnqueueSilentAttemptsAsync(speechClient, 20);
 
         var textToSpeechPlayer = CreateCompletedPromptPlayer("Bitte bestaetigen", "de");
 
         var service = CreateScriptedService(messageBus, speechClient, textToSpeechPlayer.Object);
 
         var result = await service.ConfirmYesNoAsync(
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false, MaxRetries = 3, NoInputTimeoutMs = 500 }),
+            CreateSilentCaptureSettings(maxRetries: 3),
             "Bitte bestaetigen",
             "de",
             telemetryContext: null,
@@ -136,5 +107,32 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
         Assert.Null(result);
 
         Assert.Equal(4, speechClient.RecordCallCount);
+    }
+
+    private static FormVoiceCommandCaptureSettings CreateSilentCaptureSettings(int maxRetries = 2)
+        => CreateCaptureSettings(new VoiceDialogSettings
+        {
+            AllowBargeIn = false,
+            MaxRetries = maxRetries,
+            NoInputTimeoutMs = 500
+        });
+
+    private static async Task<(IFormVoiceCommandSpeechService Service, RecordingTextToSpeechPlayer TextToSpeech)>
+        ArrangeNoInputServiceAsync(int silentAttempts)
+    {
+        var messageBus = new SynchronousClientMessageBus();
+        var speechClient = new ScriptedSpeechInputClient();
+        await EnqueueSilentAttemptsAsync(speechClient, silentAttempts);
+
+        var tts = new RecordingTextToSpeechPlayer();
+        return (CreateNoInputService(messageBus, speechClient, tts), tts);
+    }
+
+    private static async Task EnqueueSilentAttemptsAsync(ScriptedSpeechInputClient speechClient, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        }
     }
 }
