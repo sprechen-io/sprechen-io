@@ -17,6 +17,12 @@ internal sealed class SpeechCaptureSurfaceTestSetup
 
     internal Mock<ISpeechAssistantService> Assistant { get; }
     internal RecordingLogger<SpeechCaptureSurfaceController> Logger { get; }
+    internal List<SpeechAssistantActivationState> ActivationStates { get; } = [];
+    internal List<SpeechCaptureFailed> Failures { get; } = [];
+
+    internal IDisposable RecordActivationStates() => SubscribeToActivationStates(ActivationStates.Add);
+
+    internal IDisposable RecordFailures() => SubscribeToFailures(Failures.Add);
 
     internal IDisposable SubscribeToActivationStates(Action<SpeechAssistantActivationState> onChange)
         => _messageBus.Subscribe<SpeechAssistantActivationStateChanged>(message =>
@@ -32,11 +38,14 @@ internal sealed class SpeechCaptureSurfaceTestSetup
             return ValueTask.CompletedTask;
         });
 
-    internal void SetUpStartAndReadyToggle()
-    {
-        Assistant
+    internal void SetUpSuccessfulStart()
+        => Assistant
             .Setup(service => service.StartAsync(CancellationToken.None))
             .Returns(ValueTask.FromResult(SpeechAssistantStartOutcome.SessionStarted));
+
+    internal void SetUpStartAndReadyToggle()
+    {
+        SetUpSuccessfulStart();
         Assistant
             .Setup(service => service.ToggleVoiceInputAsync(CancellationToken.None))
             .Returns(ValueTask.FromResult(SpeechAssistantActivationState.Ready));
@@ -47,6 +56,12 @@ internal sealed class SpeechCaptureSurfaceTestSetup
             .Setup(service => service.StartAsync(CancellationToken.None))
             .Returns(() => new ValueTask<SpeechAssistantStartOutcome>(
                 Task.FromException<SpeechAssistantStartOutcome>(createException())));
+
+    internal static async Task PressTwiceAsync(SpeechCaptureSurfaceController controller)
+    {
+        await controller.HandlePressAsync(CancellationToken.None);
+        await controller.HandlePressAsync(CancellationToken.None);
+    }
 
     internal SpeechCaptureSurfaceController CreateController(
         IMicrophoneRecorder? microphoneRecorder = null,

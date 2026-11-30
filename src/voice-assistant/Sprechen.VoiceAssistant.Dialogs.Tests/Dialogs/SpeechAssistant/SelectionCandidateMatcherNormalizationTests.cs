@@ -32,9 +32,8 @@ public sealed class SelectionCandidateMatcherNormalizationTests
     [InlineData("?!...")]
     public void Matcher_Match_BlankOrCompactEmptyTarget_ReturnsNone(string? target)
     {
-        var snapshot = Matcher().CreateSnapshot(
-            [Item("alpha", "Alpha")],
-            SelectionRevision.Initial);
+        var snapshot = CreateInitialSnapshot(
+            [Item("alpha", "Alpha")]);
 
         var match = Matcher().Match(snapshot, target);
 
@@ -46,9 +45,8 @@ public sealed class SelectionCandidateMatcherNormalizationTests
     [Fact]
     public void Matcher_Match_ExactDisplayName_ReturnsUniqueExactCandidate()
     {
-        var snapshot = Matcher().CreateSnapshot(
-            [Item("alpha", "Alpha"), Item("beta", "Beta")],
-            SelectionRevision.Initial);
+        var snapshot = CreateInitialSnapshot(
+            [Item("alpha", "Alpha"), Item("beta", "Beta")]);
 
         var match = Matcher().Match(snapshot, "  ÁLPHA! ");
 

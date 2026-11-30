@@ -9,12 +9,10 @@ public sealed class ContinuousSegmentStreamSourceTests
     public async Task CaptureNextSegmentAsync_PreservesBufferedSpeechThatArrivedBeforeSegmentArming()
     {
         var recorder = new ControlledMicrophoneRecorder();
-        var (source, lifecycle) = CreateSubject(recorder, TimeSpan.FromSeconds(1));
+        await using var session = CreateSession(recorder, TimeSpan.FromSeconds(1));
+        var source = session.Source;
 
-        await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await using var sourceCleanup = new AsyncCleanup(() => source.DisposeAsync());
-
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
 
         recorder.PushChunk(MakeSpeech(200));
         await Task.Delay(50);
@@ -23,10 +21,7 @@ public sealed class ContinuousSegmentStreamSourceTests
 
         // Die Aktivierung verwendet mindestens die modellierte Stillefrist.
         // Das Signal enthält längere Abschlussstille, damit hier ein fertiges Segment entsteht.
-        for (var i = 0; i < 60; i++)
-        {
-            recorder.PushChunk(MakeSilence(20));
-        }
+        PushTrailingSilence(recorder);
 
         var captured = await captureTask.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -44,15 +39,13 @@ public sealed class ContinuousSegmentStreamSourceTests
         var recorder = new ControlledMicrophoneRecorder();
         var browserDebugConsole = new InMemoryBrowserDebugConsole();
         await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var (source, lifecycle) = CreateSubject(
+        await using var session = CreateSession(
             recorder,
             TimeSpan.FromSeconds(1),
             browserDebugConsole);
+        var source = session.Source;
 
-        await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await using var sourceCleanup = new AsyncCleanup(() => source.DisposeAsync());
-
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
 
         var captureTask = source.CaptureNextSegmentAsync(CancellationToken.None);
         const string startTrace =
@@ -61,15 +54,7 @@ public sealed class ContinuousSegmentStreamSourceTests
             "speech-capture: capture armed mode=ActivationListening startContext=CleanListening";
         await browserDebugConsole.WaitForEntryAsync(armedTrace, TimeSpan.FromSeconds(1));
 
-        for (var i = 0; i < 10; i++)
-        {
-            recorder.PushChunk(MakeSpeech(20));
-        }
-
-        for (var i = 0; i < 60; i++)
-        {
-            recorder.PushChunk(MakeSilence(20));
-        }
+        PushSpeechWithTrailingSilence(recorder);
 
         await captureTask.WaitAsync(TimeSpan.FromSeconds(5));
 

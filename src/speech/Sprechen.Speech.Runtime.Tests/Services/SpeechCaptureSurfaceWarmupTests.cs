@@ -16,8 +16,7 @@ public sealed class SpeechCaptureSurfaceWarmupTests
 
         using var controller = surface.CreateController(earconPlayer: earconPlayer);
 
-        await controller.HandlePressAsync(CancellationToken.None);
-        await controller.HandlePressAsync(CancellationToken.None);
+        await SpeechCaptureSurfaceTestSetup.PressTwiceAsync(controller);
 
         Assert.Equal(1, earconPlayer.WarmupCount);
     }
@@ -33,8 +32,7 @@ public sealed class SpeechCaptureSurfaceWarmupTests
 
         using var controller = surface.CreateController(pcmAudioPlayer: pcmAudioPlayer);
 
-        await controller.HandlePressAsync(CancellationToken.None);
-        await controller.HandlePressAsync(CancellationToken.None);
+        await SpeechCaptureSurfaceTestSetup.PressTwiceAsync(controller);
 
         Assert.Equal(1, pcmAudioPlayer.WarmupCount);
     }
@@ -45,11 +43,9 @@ public sealed class SpeechCaptureSurfaceWarmupTests
         // Fehlgeschlagenes Warmup verhindert Ready und muss beim nächsten Startversuch erneut ausgeführt werden.
         var surface = new SpeechCaptureSurfaceTestSetup();
         var pcmAudioPlayer = new Mock<IPcmAudioPlayer>(MockBehavior.Strict);
-        var activationStates = new List<SpeechAssistantActivationState>();
-        var failures = new List<SpeechCaptureFailed>();
 
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
-        using var failureSubscription = surface.SubscribeToFailures(failures.Add);
+        using var activationSubscription = surface.RecordActivationStates();
+        using var failureSubscription = surface.RecordFailures();
 
         var warmupFailure = new SpeechErrorException(
             SpeechErrorCode.ProviderFailure,
@@ -58,14 +54,11 @@ public sealed class SpeechCaptureSurfaceWarmupTests
             .SetupSequence(player => player.WarmupAsync(CancellationToken.None))
             .Returns(new ValueTask(Task.FromException(warmupFailure)))
             .Returns(ValueTask.CompletedTask);
-        surface.Assistant
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(ValueTask.FromResult(SpeechAssistantStartOutcome.SessionStarted));
+        surface.SetUpSuccessfulStart();
 
         using var controller = surface.CreateController(pcmAudioPlayer: pcmAudioPlayer.Object);
 
-        await controller.HandlePressAsync(CancellationToken.None);
-        await controller.HandlePressAsync(CancellationToken.None);
+        await SpeechCaptureSurfaceTestSetup.PressTwiceAsync(controller);
 
         pcmAudioPlayer.Verify(player => player.WarmupAsync(CancellationToken.None), Times.Exactly(2));
         surface.Assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Once);
@@ -77,8 +70,8 @@ public sealed class SpeechCaptureSurfaceWarmupTests
                 SpeechAssistantActivationState.Starting,
                 SpeechAssistantActivationState.Ready
             ],
-            activationStates);
-        var failure = Assert.Single(failures);
+            surface.ActivationStates);
+        var failure = Assert.Single(surface.Failures);
         Assert.Equal(
             SpeechErrorCode.Unspecified,
             failure.ErrorCode); // Allgemeiner Startfehler statt eines Fehlers während laufender Erkennung.

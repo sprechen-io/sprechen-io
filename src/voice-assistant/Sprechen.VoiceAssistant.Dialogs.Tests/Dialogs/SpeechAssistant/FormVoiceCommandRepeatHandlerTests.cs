@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -92,51 +91,12 @@ public sealed class FormVoiceCommandRepeatHandlerTests
         Mock<IFormVoiceCommandPromptService> promptService)
     {
         var handler = new FormVoiceCommandRepeatHandler(replayBuffer.Object, speechService.Object, promptService.Object);
-        var context = CreateContext();
+        var context = FormVoiceCommandContextFixture.CreateGermanFormContext(
+            GlobalCommandIds.Repeat,
+            CreateContract(),
+            new EvaluationSession("repeat-session", EvaluationChannel.Voice, "app", "form"));
         var result = await handler.HandleAsync(context, CancellationToken.None);
         return (context, result);
-    }
-
-    private static FormVoiceCommandGlobalCommandContext CreateContext()
-    {
-        var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary<string, string>.Empty);
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            Description = new LocalizedText { ["de"] = "Formular" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"],
-        };
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "Anwendung" },
-            Description = new LocalizedText { ["de"] = "Anwendung" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form],
-        };
-
-        return new FormVoiceCommandGlobalCommandContext(
-            Request: new FormVoiceCommandGlobalCommandRequest(
-                CommandId: GlobalCommandIds.Repeat,
-                IsoCode: "de",
-                Argument: null),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet<string>.Empty.WithComparer(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Runtime: new FormVoiceCommandGlobalCommandRuntime(
-                Interpreter: interpreter,
-                Session: new EvaluationSession("repeat-session", EvaluationChannel.Voice, "app", "form"),
-                StateTracker: new TestFormVoiceCommandDialogStateTracker()));
     }
 
     private static FormContract CreateContract()

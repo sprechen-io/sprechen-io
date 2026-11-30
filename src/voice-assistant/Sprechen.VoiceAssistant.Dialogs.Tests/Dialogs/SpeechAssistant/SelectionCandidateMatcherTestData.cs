@@ -12,6 +12,10 @@ internal static class SelectionCandidateMatcherTestData
             TextNormalizer.NormalizeForCompactMatching);
     }
 
+    internal static SelectionCandidateSnapshot<Tuple<string, string>> CreateInitialSnapshot(
+        IEnumerable<Tuple<string, string>> items)
+        => Matcher().CreateSnapshot(items, SelectionRevision.Initial);
+
     internal static Tuple<string, string> Item(string identifier, string displayName)
     {
         return Tuple.Create(identifier, displayName);

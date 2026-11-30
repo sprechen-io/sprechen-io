@@ -1,4 +1,5 @@
 using Moq;
+using Moq.Language;
 using Sprechen.Speech.State;
 using AppSpeechTranscript = Sprechen.Speech.App.Contracts.Services.SpeechTranscript;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeWordEffectScenario;
@@ -13,14 +14,11 @@ public sealed class ListenForWakeWordEffectRecoveryTests
     {
         // Nach ausgeschöpften Wiederholungen im SpeechRecognitionWorker meldet der Ablauf
         // SpeechAssistantWakeWordRecognitionFailedEvent und endet, damit die Steuerung neu beginnen kann.
-        var utterance1 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } });
-
-        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        speechClient.As<IModeAwareSpeechCaptureClient>()
-            .SetupSequence(client => client.RecordAsync(SpeechCaptureMode.ActivationListening, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(utterance1)
-            .ReturnsAsync(utterance1)
-            .ReturnsAsync(utterance1);
+        var (speechClient, recording, utterance) = ArrangeRecoveryCapture();
+        recording
+            .ReturnsAsync(utterance)
+            .ReturnsAsync(utterance)
+            .ReturnsAsync(utterance);
 
         speechClient
             .Setup(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), "de", It.IsAny<Sprechen.Speech.App.Contracts.Services.RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<Sprechen.Speech.App.Contracts.Services.SpeechKeyterms?>()))
@@ -28,34 +26,23 @@ public sealed class ListenForWakeWordEffectRecoveryTests
 
         var context = new WakeWordEffectScenario(speechClient.Object).CreateContext();
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        DispatchMode? dispatchedMode = null;
-
-        var dispatcher = RecordDispatch((@event, mode) =>
-        {
-            dispatchedEvent = @event;
-            dispatchedMode = mode;
-        });
+        var dispatch = new RecordedWakeDispatch();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, cts.Token);
+        await dispatch.ExecuteAsync(context, cts.Token);
 
-        var failedEvent = Assert.IsType<SpeechAssistantWakeWordRecognitionFailedEvent>(dispatchedEvent);
+        var failedEvent = Assert.IsType<SpeechAssistantWakeWordRecognitionFailedEvent>(dispatch.Event);
         Assert.Equal(SpeechRecognitionBackoffExhaustedException.CodeValue, failedEvent.Code);
         Assert.True(failedEvent.Recoverable);
-        Assert.Equal(DispatchMode.Interrupt, dispatchedMode);
+        Assert.Equal(DispatchMode.Interrupt, dispatch.Mode);
     }
 
     [Fact]
     public async Task ExecuteAsync_WhenCaptureThrows_ContinuesUntilWakeWordDetected()
     {
-        var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } });
-
-        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        speechClient.As<IModeAwareSpeechCaptureClient>()
-            .SetupSequence(client => client.RecordAsync(SpeechCaptureMode.ActivationListening, It.IsAny<CancellationToken>()))
+        var (speechClient, recording, utterance) = ArrangeRecoveryCapture();
+        recording
             .ThrowsAsync(new InvalidOperationException("boom"))
             .ReturnsAsync(utterance);
 
@@ -65,15 +52,13 @@ public sealed class ListenForWakeWordEffectRecoveryTests
 
         var context = new WakeWordEffectScenario(speechClient.Object).CreateContext();
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = RecordDispatch((@event, _) => dispatchedEvent = @event);
+        var dispatch = new RecordedWakeDispatch();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, cts.Token);
+        await dispatch.ExecuteAsync(context, cts.Token);
 
-        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatchedEvent);
+        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatch.Event);
         Assert.Equal("Okay", wakeEvent.Transcript);
         Assert.False(wakeEvent.HasCommandText);
     }
@@ -91,16 +76,26 @@ public sealed class ListenForWakeWordEffectRecoveryTests
 
         var context = new WakeWordEffectScenario(speechClient).CreateContext(messageBus: messageBus.Object);
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = RecordDispatch((@event, _) => dispatchedEvent = @event);
+        var dispatch = new RecordedWakeDispatch();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, cts.Token);
+        await dispatch.ExecuteAsync(context, cts.Token);
 
-        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatchedEvent);
+        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatch.Event);
         Assert.Equal("Okay", wakeEvent.Transcript);
         Assert.False(wakeEvent.HasCommandText);
+    }
+
+    private static (
+        Mock<ISpeechInputClient> SpeechClient,
+        ISetupSequentialResult<Task<CapturedSpeechAudio>> Recording,
+        CapturedSpeechAudio Utterance) ArrangeRecoveryCapture()
+    {
+        var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } });
+        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
+        var recording = speechClient.As<IModeAwareSpeechCaptureClient>()
+            .SetupSequence(client => client.RecordAsync(SpeechCaptureMode.ActivationListening, It.IsAny<CancellationToken>()));
+        return (speechClient, recording, utterance);
     }
 }

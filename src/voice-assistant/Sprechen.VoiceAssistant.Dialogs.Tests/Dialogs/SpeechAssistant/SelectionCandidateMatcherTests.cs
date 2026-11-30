@@ -8,13 +8,12 @@ public sealed class SelectionCandidateMatcherTests
     [Fact]
     public void Matcher_Match_ExactTier_PrecedesPartialAndIdentifierTiers()
     {
-        var snapshot = Matcher().CreateSnapshot(
+        var snapshot = CreateInitialSnapshot(
             [
                 Item("partial", "Alpha Extended"),
                 Item("alpha-identifier", "Other"),
                 Item("exact", "Alpha")
-            ],
-            SelectionRevision.Initial);
+            ]);
 
         var match = Matcher().Match(snapshot, "alpha");
 
@@ -30,9 +29,8 @@ public sealed class SelectionCandidateMatcherTests
         string target,
         string displayName)
     {
-        var snapshot = Matcher().CreateSnapshot(
-            [Item("candidate", displayName)],
-            SelectionRevision.Initial);
+        var snapshot = CreateInitialSnapshot(
+            [Item("candidate", displayName)]);
 
         var match = Matcher().Match(snapshot, target);
 
@@ -43,12 +41,11 @@ public sealed class SelectionCandidateMatcherTests
     [Fact]
     public void Matcher_Match_PartialTier_PrecedesIdentifierTier()
     {
-        var snapshot = Matcher().CreateSnapshot(
+        var snapshot = CreateInitialSnapshot(
             [
                 Item("identifier-alpha", "Other"),
                 Item("partial", "Alpha Extended")
-            ],
-            SelectionRevision.Initial);
+            ]);
 
         var match = Matcher().Match(snapshot, "alpha");
 
@@ -60,13 +57,12 @@ public sealed class SelectionCandidateMatcherTests
     [Fact]
     public void Matcher_Match_IdentifierContainsTarget_ReturnsEveryIdentifierCandidate()
     {
-        var snapshot = Matcher().CreateSnapshot(
+        var snapshot = CreateInitialSnapshot(
             [
                 Item("catalog-alpha-one", "One"),
                 Item("other", "Other"),
                 Item("catalog-alpha-two", "Two")
-            ],
-            SelectionRevision.Initial);
+            ]);
 
         var match = Matcher().Match(snapshot, "alpha");
 

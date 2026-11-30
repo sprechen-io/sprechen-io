@@ -14,12 +14,42 @@ internal static class FormVoiceCommandContextFixture
         FormVoiceCommandSelectionContext selection,
         IFormDialogRuntime interpreter,
         string sessionId = "test")
+        => Create(
+            request,
+            selection,
+            interpreter,
+            new EvaluationSession(sessionId, EvaluationChannel.Voice, "test-app", "form-1"));
+
+    internal static FormVoiceCommandGlobalCommandContext CreateGermanFormContext(
+        string commandId,
+        FormContract contract,
+        EvaluationSession session)
+    {
+        var interpreter = new FormInterpreterRuntimeOwner(
+            contract,
+            requestedIsoCode: "de",
+            ImmutableDictionary<string, string>.Empty);
+        var form = CreateGermanForm(contract.FormId.Value, "Formular");
+        var application = CreateGermanApplication(contract.ApplicationId, "Anwendung", form);
+
+        return Create(
+            new FormVoiceCommandGlobalCommandRequest(commandId, "de", Argument: null),
+            CreateSelection(application, form, contract),
+            interpreter,
+            session);
+    }
+
+    private static FormVoiceCommandGlobalCommandContext Create(
+        FormVoiceCommandGlobalCommandRequest request,
+        FormVoiceCommandSelectionContext selection,
+        IFormDialogRuntime interpreter,
+        EvaluationSession session)
         => new(
             request,
             selection,
             new FormVoiceCommandGlobalCommandRuntime(
                 Interpreter: interpreter,
-                Session: new EvaluationSession(sessionId, EvaluationChannel.Voice, "test-app", "form-1"),
+                Session: session,
                 StateTracker: new TestFormVoiceCommandDialogStateTracker()));
 
     internal static FormVoiceCommandSelectionContext CreateSelection(

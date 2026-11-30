@@ -14,7 +14,7 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
 
         await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
 
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
 
         await source.DisposeAsync();
 
@@ -94,7 +94,7 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
         var (source, lifecycle) = CreateSubject(recorder, TimeSpan.FromSeconds(30));
 
         await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
         recorder.CompleteRecording();
 
         var capture = source.CaptureNextSegmentAsync(CancellationToken.None);
@@ -118,7 +118,7 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
             browserDebugConsole);
 
         await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
         var capture = source.CaptureNextSegmentAsync(CancellationToken.None);
         await browserDebugConsole.WaitForEntryAsync(
             "speech-capture: capture armed mode=ActivationListening startContext=CleanListening",
@@ -135,25 +135,17 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
     [Fact]
     public async Task DisposeAsync_ConcurrentCallersAwaitTheSameCleanup()
     {
-        var settingStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var settingResult = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                settingStarted.TrySetResult();
-                return new ValueTask<int>(settingResult.Task);
-            });
+        var debounce = new BlockedSilenceDebounce();
         var (source, lifecycle, coordinator) = CreateSubjectWithCoordinator(
             new ControlledMicrophoneRecorder(),
             new SpeechCaptureClientOptions { LocalSessionIdleTimeout = TimeSpan.FromSeconds(30) },
-            captureSettings: settings.Object);
+            captureSettings: debounce.Settings);
 
         try
         {
-            await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+            await BeginActivationListeningAsync(source);
             var capture = source.CaptureNextSegmentAsync(CancellationToken.None);
-            await settingStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await debounce.Started.WaitAsync(TimeSpan.FromSeconds(2));
 
             var firstDispose = source.DisposeAsync().AsTask();
             var secondDispose = source.DisposeAsync().AsTask();
@@ -162,14 +154,14 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
             Assert.False(firstDispose.IsCompleted);
             Assert.False(secondDispose.IsCompleted);
 
-            settingResult.TrySetResult(80);
+            debounce.Complete();
             await Task.WhenAll(firstDispose, secondDispose).WaitAsync(TimeSpan.FromSeconds(2));
             await Assert.ThrowsAsync<ObjectDisposedException>(() =>
                 capture.WaitAsync(TimeSpan.FromSeconds(2)));
         }
         finally
         {
-            settingResult.TrySetResult(80);
+            debounce.Complete();
             await source.DisposeAsync();
             await lifecycle.DisposeAsync();
             coordinator.Dispose();
@@ -179,15 +171,7 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
     [Fact]
     public async Task DisposeAsync_WhenCaptureCallbackNeverReturns_ReleasesScopeAfterShutdownBound()
     {
-        var settingStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var settingResult = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                settingStarted.TrySetResult();
-                return new ValueTask<int>(settingResult.Task);
-            });
+        var debounce = new BlockedSilenceDebounce();
         var captureOptions = new SpeechCaptureClientOptions
         {
             LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
@@ -196,25 +180,25 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
         var (source, lifecycle, coordinator) = CreateSubjectWithCoordinator(
             new ControlledMicrophoneRecorder(),
             captureOptions,
-            captureSettings: settings.Object);
+            captureSettings: debounce.Settings);
 
         try
         {
-            await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+            await BeginActivationListeningAsync(source);
             var capture = source.CaptureNextSegmentAsync(CancellationToken.None);
-            await settingStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            await debounce.Started.WaitAsync(TimeSpan.FromSeconds(2));
 
             await source.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(1));
             Assert.False(capture.IsCompleted);
 
-            settingResult.TrySetResult(80);
+            debounce.Complete();
             var exception = await Assert.ThrowsAsync<ObjectDisposedException>(() =>
                 capture.WaitAsync(TimeSpan.FromSeconds(2)));
             Assert.Equal(nameof(ContinuousSegmentStreamSource), exception.ObjectName);
         }
         finally
         {
-            settingResult.TrySetResult(80);
+            debounce.Complete();
             await source.DisposeAsync();
             await lifecycle.DisposeAsync();
             coordinator.Dispose();
@@ -238,7 +222,7 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
 
         try
         {
-            await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+            await BeginActivationListeningAsync(source);
             var stop = lifecycle.StopAsync(CancellationToken.None);
             await WaitUntilAsync(
                 () => recorder.ReleaseCallCount == 1,
@@ -258,5 +242,28 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
             await lifecycle.DisposeAsync();
             coordinator.Dispose();
         }
+    }
+
+    private sealed class BlockedSilenceDebounce
+    {
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<int> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal BlockedSilenceDebounce()
+        {
+            var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
+            settings.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
+                .Returns(() =>
+                {
+                    _started.TrySetResult();
+                    return new ValueTask<int>(_result.Task);
+                });
+            Settings = settings.Object;
+        }
+
+        internal ISpeechCaptureSilenceDebounceSettings Settings { get; }
+        internal Task Started => _started.Task;
+
+        internal void Complete() => _result.TrySetResult(80);
     }
 }

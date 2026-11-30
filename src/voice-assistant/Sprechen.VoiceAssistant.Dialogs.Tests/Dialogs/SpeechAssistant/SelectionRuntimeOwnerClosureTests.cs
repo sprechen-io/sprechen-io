@@ -73,27 +73,7 @@ public sealed class SelectionRuntimeOwnerClosureTests
     [Fact]
     public async Task FormSelectionListeningInputRoute_WhenCommonIntentCompletes_CarriesCompletionReason()
     {
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var session = new FormSelectionDialogSessionFactory(new UserLanguageState())
-            .Create(catalog, "sample.catalog", "de", []);
-        var route = new FormSelectionListeningInputRoute(
-            CatalogIntentParserFixtures.CreateParser());
-        var matcher = new FormSelectionMatcher().CandidateMatcher;
-        var candidates = CreateTurnSnapshot(
-            matcher.CreateSnapshot(session.Forms, SelectionRevision.Initial));
-        var intentHandler = new SelectionDialogCommonIntentHandler<FormInfo>(
-            matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => SelectionDialogPrompt.FromText("help"),
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
-            transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
-                new SelectionDialogIntentStep<FormInfo>(
-                    SelectionDialogPhase.Launch,
-                    SelectionDialogCandidateTransition<FormInfo>.SelectUnique(selected, resolutionKind),
-                    spokenPrompt: null)));
+        var (route, session, intentHandler, candidates) = CreateFormListeningTurn();
 
         var result = await route.ProcessAsync(
             session,

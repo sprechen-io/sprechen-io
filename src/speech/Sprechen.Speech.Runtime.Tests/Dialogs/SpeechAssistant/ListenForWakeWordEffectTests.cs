@@ -15,26 +15,18 @@ public sealed class ListenForWakeWordEffectTests
 
         var context = new WakeWordEffectScenario(speechClient).CreateContext(speechAssistantTrace: trace);
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        DispatchMode? dispatchedMode = null;
-
-        var dispatcher = RecordDispatch((@event, mode) =>
-        {
-            dispatchedEvent = @event;
-            dispatchedMode = mode;
-        });
+        var dispatch = new RecordedWakeDispatch();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, cts.Token);
+        await dispatch.ExecuteAsync(context, cts.Token);
 
-        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatchedEvent);
+        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatch.Event);
         Assert.Equal("Okay", wakeEvent.Transcript);
         Assert.False(wakeEvent.HasCommandText);
         Assert.Equal(string.Empty, wakeEvent.CommandText);
         Assert.NotEmpty(wakeEvent.CorrelationId);
-        Assert.Equal(DispatchMode.Interrupt, dispatchedMode);
+        Assert.Equal(DispatchMode.Interrupt, dispatch.Mode);
         Assert.Contains(
             trace.Entries,
             entry => entry.Scope == SpeechAssistantTraceScope.WakeWordEffect
@@ -52,20 +44,15 @@ public sealed class ListenForWakeWordEffectTests
     [Fact]
     public async Task ExecuteAsync_WhenModeAwareCaptureClientIsAvailable_UsesActivationListeningMode()
     {
-        var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
-            new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }])));
-        speechClient.Script.EnqueueTranscript("Okay Alpha", confidencePercent: 90);
+        var speechClient = await ScriptWakeWordAsync("Okay Alpha", confidencePercent: 90);
 
         var context = new WakeWordEffectScenario(speechClient).CreateContext();
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = RecordDispatch((@event, _) => dispatchedEvent = @event);
+        var dispatch = new RecordedWakeDispatch();
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, CancellationToken.None);
+        await dispatch.ExecuteAsync(context, CancellationToken.None);
 
-        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatchedEvent);
+        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatch.Event);
         Assert.Equal("Okay Alpha", wakeEvent.Transcript);
         Assert.True(wakeEvent.HasCommandText);
         Assert.Equal("alpha", wakeEvent.CommandText);
@@ -76,22 +63,17 @@ public sealed class ListenForWakeWordEffectTests
     [Fact]
     public async Task ExecuteAsync_WhenLexicalWakeWordDetected_DoesNotCarryPostWakeCaptureCursor()
     {
-        var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
-            new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }])));
-        speechClient.Script.EnqueueTranscript("Okay");
+        var speechClient = await ScriptWakeWordAsync("Okay");
 
         var sampleRing = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
         sampleRing.WriteSamples(new byte[2048]);
         var context = new WakeWordEffectScenario(speechClient).CreateContext(sampleRing: sampleRing);
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = RecordDispatch((@event, _) => dispatchedEvent = @event);
+        var dispatch = new RecordedWakeDispatch();
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, CancellationToken.None);
+        await dispatch.ExecuteAsync(context, CancellationToken.None);
 
-        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatchedEvent);
+        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatch.Event);
         Assert.Equal(0L, wakeEvent.Cursor.SampleIndex);
     }
 
@@ -109,18 +91,27 @@ public sealed class ListenForWakeWordEffectTests
 
         var context = new WakeWordEffectScenario(speechClient).CreateContext();
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = RecordDispatch((@event, _) => dispatchedEvent = @event);
+        var dispatch = new RecordedWakeDispatch();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, cts.Token);
+        await dispatch.ExecuteAsync(context, cts.Token);
 
-        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatchedEvent);
+        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatch.Event);
         Assert.Equal("Okay", wakeEvent.Transcript);
         Assert.False(wakeEvent.HasCommandText);
         Assert.Equal(2, speechClient.RecordCallCount);
+    }
+
+    private static async Task<ScriptedSpeechInputClient> ScriptWakeWordAsync(
+        string transcript,
+        int? confidencePercent = null)
+    {
+        var speechClient = new ScriptedSpeechInputClient();
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
+            new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }])));
+        speechClient.Script.EnqueueTranscript(transcript, confidencePercent);
+        return speechClient;
     }
 }
 

@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -36,9 +35,7 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     {
         var browserDebugConsole = BrowserTraceConsoleMock.ThrowOnWrite();
 
-        var trace = new BrowserDebugConsoleSpeechAssistantTrace(
-            browserDebugConsole.Object,
-            new CapturingLogger<BrowserDebugConsoleSpeechAssistantTrace>());
+        var trace = CreateTrace(browserDebugConsole.Object);
 
         await trace.WriteAsync(
             "cid-123",
@@ -57,9 +54,7 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
         sinkCancellation.Cancel();
         var browserDebugConsole = BrowserTraceConsoleMock.CancelWrite(sinkCancellation.Token);
 
-        var trace = new BrowserDebugConsoleSpeechAssistantTrace(
-            browserDebugConsole.Object,
-            new CapturingLogger<BrowserDebugConsoleSpeechAssistantTrace>());
+        var trace = CreateTrace(browserDebugConsole.Object);
 
         await trace.WriteAsync(
             "cid-123",
@@ -77,9 +72,7 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
         using var cancellation = new CancellationTokenSource();
         var browserDebugConsole = BrowserTraceConsoleMock.CancelCallerOnWrite(cancellation);
 
-        var trace = new BrowserDebugConsoleSpeechAssistantTrace(
-            browserDebugConsole.Object,
-            new CapturingLogger<BrowserDebugConsoleSpeechAssistantTrace>());
+        var trace = CreateTrace(browserDebugConsole.Object);
 
         var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
             async () => await trace.WriteAsync(
@@ -100,10 +93,10 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
             "speech-assistant",
             "cid=cid-123 level=error scope=SelectionDialogRuntime selection failed");
 
+        var loggerFailure = new InvalidOperationException("logger failed");
         var trace = new BrowserDebugConsoleSpeechAssistantTrace(
             browserDebugConsole.Object,
-            new ThrowingLogger<BrowserDebugConsoleSpeechAssistantTrace>(
-                new InvalidOperationException("logger failed")));
+            new CallbackLogger<BrowserDebugConsoleSpeechAssistantTrace>(() => throw loggerFailure));
 
         await trace.WriteAsync(
             "cid-123",
@@ -119,10 +112,10 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     public async Task WriteAsync_WhenLoggerObservesCallerCancellation_PropagatesCancellation()
     {
         using var cancellation = new CancellationTokenSource();
-        var browserDebugConsole = new Mock<IBrowserDebugConsole>(MockBehavior.Strict);
+        var browserDebugConsole = BrowserTraceConsoleMock.CreateStrict();
         var trace = new BrowserDebugConsoleSpeechAssistantTrace(
             browserDebugConsole.Object,
-            new CancellingLogger<BrowserDebugConsoleSpeechAssistantTrace>(cancellation));
+            new CallbackLogger<BrowserDebugConsoleSpeechAssistantTrace>(cancellation.Cancel));
 
         var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
             async () => await trace.WriteAsync(
@@ -136,4 +129,6 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
         browserDebugConsole.VerifyNoOtherCalls();
     }
 
+    private static BrowserDebugConsoleSpeechAssistantTrace CreateTrace(IBrowserDebugConsole browserDebugConsole)
+        => new(browserDebugConsole, new CapturingLogger<BrowserDebugConsoleSpeechAssistantTrace>());
 }

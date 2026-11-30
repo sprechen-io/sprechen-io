@@ -1,5 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionDialogTransitionTestInputs;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionRuntimeOwnerClosureFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -59,27 +60,7 @@ public sealed class SelectionDialogLaunchTransitionTests
     {
         // Die allgemeine Auswahlregel bewertet die Konfidenz. Diese Route wertet
         // die Eingabe aus und übernimmt den vom Absichtshandler gelieferten Übergang.
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var session = new FormSelectionDialogSessionFactory(new UserLanguageState())
-            .Create(catalog, "sample.catalog", "de", []);
-        var route = new FormSelectionListeningInputRoute(
-            CatalogIntentParserFixtures.CreateParser());
-        var matcher = new FormSelectionMatcher().CandidateMatcher;
-        var snapshot = matcher.CreateSnapshot(session.Forms, SelectionRevision.Initial);
-        var candidates = SelectionRuntimeOwnerClosureFixture.CreateTurnSnapshot(snapshot);
-        var intentHandler = new SelectionDialogCommonIntentHandler<FormInfo>(
-            matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => SelectionDialogPrompt.FromText("help"),
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
-            transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
-                new SelectionDialogIntentStep<FormInfo>(
-                    SelectionDialogPhase.Launch,
-                    SelectionDialogCandidateTransition<FormInfo>.SelectUnique(selected, resolutionKind),
-                    spokenPrompt: null)));
+        var (route, session, intentHandler, candidates) = CreateFormListeningTurn();
 
         var result = await route.ProcessAsync(
             session,

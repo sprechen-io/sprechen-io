@@ -1,8 +1,4 @@
-using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormDiscoveryTestFixture;
 
@@ -13,81 +9,42 @@ public sealed class FormVoiceCommandDiscoveryHandlerTests
     [Fact]
     public async Task HandleAsync_WhenFieldGroupListCommand_SpeaksRelevantFieldGroups()
     {
-        var speechService = new RecordingSpeechService();
-        var handler = new FormVoiceCommandDiscoveryHandler(speechService);
-        var context = CreateContext(CreateDiscoveryContract());
+        var context = CreateContext(GlobalCommandIds.FieldGroupList);
 
-        await handler.HandleAsync(
-            context with
-            {
-                Request = context.Request with { CommandId = GlobalCommandIds.FieldGroupList }
-            },
-            CancellationToken.None);
+        var prompt = await ObservePromptAsync(context);
 
-        var call = Assert.Single(speechService.Calls);
-        Assert.Contains("Es gibt 2 relevante Feldgruppen", call.Text);
-        Assert.Contains("Nummer 1 ist Persönliche Daten", call.Text);
-        Assert.Contains("Nummer 2 ist Adresse", call.Text);
+        Assert.Contains("Es gibt 2 relevante Feldgruppen", prompt);
+        Assert.Contains("Nummer 1 ist Persönliche Daten", prompt);
+        Assert.Contains("Nummer 2 ist Adresse", prompt);
     }
 
     [Fact]
     public async Task HandleAsync_WhenFieldListCommand_SpeaksFieldsOfCurrentFieldGroup()
     {
-        var speechService = new RecordingSpeechService();
-        var handler = new FormVoiceCommandDiscoveryHandler(speechService);
-        var context = CreateContext(CreateDiscoveryContract());
+        var context = CreateContext(GlobalCommandIds.FieldList);
 
         Assert.True(await context.Interpreter.TryNavigateToFieldGroupAsync("address"));
 
-        await handler.HandleAsync(
-            context with
-            {
-                Request = context.Request with { CommandId = GlobalCommandIds.FieldList }
-            },
-            CancellationToken.None);
+        var prompt = await ObservePromptAsync(context);
 
-        var call = Assert.Single(speechService.Calls);
-        Assert.Contains("In der Feldgruppe Adresse gibt es 2 relevante Felder", call.Text);
-        Assert.Contains("Nummer 1 ist Straße", call.Text);
-        Assert.Contains("Nummer 2 ist Hausnummer", call.Text);
+        Assert.Contains("In der Feldgruppe Adresse gibt es 2 relevante Felder", prompt);
+        Assert.Contains("Nummer 1 ist Straße", prompt);
+        Assert.Contains("Nummer 2 ist Hausnummer", prompt);
     }
 
-    private static FormVoiceCommandGlobalCommandContext CreateContext(FormContract contract)
+    private static FormVoiceCommandGlobalCommandContext CreateContext(string commandId)
+        => FormVoiceCommandContextFixture.CreateGermanFormContext(
+            commandId,
+            CreateDiscoveryContract(),
+            new EvaluationSession("discovery-session", EvaluationChannel.Voice, "test-app", "form-1"));
+
+    private static async Task<string> ObservePromptAsync(FormVoiceCommandGlobalCommandContext context)
     {
-        var interpreter = new FormInterpreterRuntimeOwner(contract, requestedIsoCode: "de", ImmutableDictionary<string, string>.Empty);
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            Description = new LocalizedText { ["de"] = "Formular" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
+        var speechService = new RecordingSpeechService();
+        var handler = new FormVoiceCommandDiscoveryHandler(speechService);
 
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "Anwendung" },
-            Description = new LocalizedText { ["de"] = "Anwendung" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
+        await handler.HandleAsync(context, CancellationToken.None);
 
-        return new FormVoiceCommandGlobalCommandContext(
-            Request: new FormVoiceCommandGlobalCommandRequest(
-                CommandId: GlobalCommandIds.FieldGroupList,
-                IsoCode: "de",
-                Argument: null),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet<string>.Empty.WithComparer(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Runtime: new FormVoiceCommandGlobalCommandRuntime(
-                Interpreter: interpreter,
-                Session: new EvaluationSession("discovery-session", EvaluationChannel.Voice, "test-app", "form-1"),
-                StateTracker: new TestFormVoiceCommandDialogStateTracker()));
+        return Assert.Single(speechService.Calls).Text;
     }
 }

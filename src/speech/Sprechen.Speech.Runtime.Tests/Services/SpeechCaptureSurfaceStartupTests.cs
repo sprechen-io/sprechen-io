@@ -9,13 +9,9 @@ public sealed class SpeechCaptureSurfaceStartupTests
     public async Task HandlePressAsync_WhenAssistantNotStarted_StartsAssistantAndPublishesReadyWithoutToggling()
     {
         var surface = new SpeechCaptureSurfaceTestSetup();
-        var activationStates = new List<SpeechAssistantActivationState>();
+        using var activationSubscription = surface.RecordActivationStates();
 
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
-
-        surface.Assistant
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(ValueTask.FromResult(SpeechAssistantStartOutcome.SessionStarted));
+        surface.SetUpSuccessfulStart();
 
         using var controller = surface.CreateController();
 
@@ -25,7 +21,7 @@ public sealed class SpeechCaptureSurfaceStartupTests
         surface.Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Never);
         Assert.Equal(
             [SpeechAssistantActivationState.Starting, SpeechAssistantActivationState.Ready],
-            activationStates);
+            surface.ActivationStates);
     }
 
     // Nach abgebrochenem Einstieg muss der nächste Tastendruck erneut starten, statt eine Sitzung umzuschalten.
@@ -33,9 +29,7 @@ public sealed class SpeechCaptureSurfaceStartupTests
     public async Task HandlePressAsync_WhenTheEntryWasCancelled_StaysNotStartedAndTheNextPressStartsAgain()
     {
         var surface = new SpeechCaptureSurfaceTestSetup();
-        var activationStates = new List<SpeechAssistantActivationState>();
-
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
+        using var activationSubscription = surface.RecordActivationStates();
 
         surface.Assistant
             .SetupSequence(service => service.StartAsync(CancellationToken.None))
@@ -44,8 +38,7 @@ public sealed class SpeechCaptureSurfaceStartupTests
 
         using var controller = surface.CreateController();
 
-        await controller.HandlePressAsync(CancellationToken.None);
-        await controller.HandlePressAsync(CancellationToken.None);
+        await SpeechCaptureSurfaceTestSetup.PressTwiceAsync(controller);
 
         surface.Assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Exactly(2));
         surface.Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Never);
@@ -56,18 +49,15 @@ public sealed class SpeechCaptureSurfaceStartupTests
                 SpeechAssistantActivationState.Starting,
                 SpeechAssistantActivationState.Ready,
             ],
-            activationStates);
+            surface.ActivationStates);
     }
 
     [Fact]
     public async Task HandlePressAsync_WhenOnboardingPlaybackFails_PublishesFailedAndRetriesInsteadOfReady()
     {
         var surface = new SpeechCaptureSurfaceTestSetup();
-        var activationStates = new List<SpeechAssistantActivationState>();
-        var failures = new List<SpeechCaptureFailed>();
-
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
-        using var failureSubscription = surface.SubscribeToFailures(failures.Add);
+        using var activationSubscription = surface.RecordActivationStates();
+        using var failureSubscription = surface.RecordFailures();
 
         var playbackFailure = new SpeechErrorException(SpeechErrorCode.ProviderFailure, "output graph unavailable");
         surface.Assistant
@@ -77,8 +67,7 @@ public sealed class SpeechCaptureSurfaceStartupTests
 
         using var controller = surface.CreateController();
 
-        await controller.HandlePressAsync(CancellationToken.None);
-        await controller.HandlePressAsync(CancellationToken.None);
+        await SpeechCaptureSurfaceTestSetup.PressTwiceAsync(controller);
 
         surface.Assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Exactly(2));
         surface.Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Never);
@@ -89,8 +78,8 @@ public sealed class SpeechCaptureSurfaceStartupTests
                 SpeechAssistantActivationState.Starting,
                 SpeechAssistantActivationState.Ready
             ],
-            activationStates);
-        var failure = Assert.Single(failures);
+            surface.ActivationStates);
+        var failure = Assert.Single(surface.Failures);
         Assert.Equal(
             SpeechErrorCode.Unspecified,
             failure.ErrorCode); // Allgemeiner Startfehler statt eines Fehlers während laufender Erkennung.
@@ -101,12 +90,10 @@ public sealed class SpeechCaptureSurfaceStartupTests
     public async Task HandlePressAsync_WhenPressHandlingFailsAfterSuccessfulStart_RestartsAssistantOnNextPress()
     {
         var surface = new SpeechCaptureSurfaceTestSetup();
-        var activationStates = new List<SpeechAssistantActivationState>();
-        var failures = new List<SpeechCaptureFailed>();
         var sequence = new MockSequence();
 
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
-        using var failureSubscription = surface.SubscribeToFailures(failures.Add);
+        using var activationSubscription = surface.RecordActivationStates();
+        using var failureSubscription = surface.RecordFailures();
 
         surface.Assistant.InSequence(sequence)
             .Setup(service => service.StartAsync(CancellationToken.None))
@@ -134,8 +121,8 @@ public sealed class SpeechCaptureSurfaceStartupTests
                 SpeechAssistantActivationState.Starting,
                 SpeechAssistantActivationState.Ready
             ],
-            activationStates);
-        Assert.Single(failures);
-        Assert.Contains("press failed", failures[0].Message, StringComparison.Ordinal);
+            surface.ActivationStates);
+        Assert.Single(surface.Failures);
+        Assert.Contains("press failed", surface.Failures[0].Message, StringComparison.Ordinal);
     }
 }

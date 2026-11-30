@@ -1343,6 +1343,23 @@ Scoped changed-line coverage is 100% in both production areas. Changed-branch
 coverage is 95.8% in capture completion and 100% in command resolution. The
 existing active segment cancellation case still reaches the relocated lines.
 
+### Seventy-fifth follow-up batch
+
+The comparison base is `9f6d6290117b5f95e954dd3a0c60b750e1c817d9`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SELECTION-LAUNCH-OWNER-AND-CANDIDATE-MATCHING-FIXTURES` | Share selection launch, candidate and owner closure setup. Preserve independent lifetimes, observed candidates, transcript inputs and terminal assertions. |
+| T012 | `DUP-WAKE-EFFECT-AND-CONTINUOUS-CAPTURE-SESSION-FIXTURES` | Reuse wake capture scripting and common segmented stream setup. The original source expansion matches 27 cases, including end-of-stream, dispatch and recovery conditions. |
+| T012 | `DUP-FORM-RULE-PRESENCE-AND-DISCOVERY-REPEAT-FIXTURES` | Reuse typed form rule setup and scenario data for discovery and repeat. Preserve missing-value semantics, affected field identity, help and readback assertions. |
+| T012 | `DUP-CAPTURE-SURFACE-LIFECYCLE-AND-BROWSER-TRACE-FIXTURES` | Share compatible capture surface and browser trace test setup. Preserve startup, warmup and press ordering, JS calls and distinct trace data. |
+
+Duplicated lines fall from 21,887 of 222,609 (9.832%) to 21,435 of 222,483
+(9.634%). Clone groups fall from 1,664 to 1,621. The scan reports zero new or
+worsened findings and zero parse errors. All 99 affected declarations and
+7,058 discovered case names match. All 2,174 Speech Runtime and 4,912
+Dialogs tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
