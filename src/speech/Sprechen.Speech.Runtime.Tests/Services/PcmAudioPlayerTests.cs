@@ -3,6 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
+[Collection(nameof(PcmAudioPlayerTests))]
 public sealed class PcmAudioPlayerTests : TestContext
 {
     private static readonly PcmAudioPlayerInvocationResult SuccessfulInvocation =
