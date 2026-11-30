@@ -1,29 +1,44 @@
 using Grpc.Core;
 
-namespace Sprechen.Web.HostSupport.Tests.Grpc;
+namespace Sprechen.Tests.TestDoubles;
 
 internal sealed class SequenceAsyncStreamReader<T> : IAsyncStreamReader<T>
 {
     private readonly IReadOnlyList<T> _items;
     private readonly Exception? _exceptionAfterItems;
+    private readonly bool _respectCancellation;
     private int _index;
     private bool _exceptionThrown;
 
-    public SequenceAsyncStreamReader(IReadOnlyList<T> items)
-        : this(items, exceptionAfterItems: null)
-    {
-    }
-
-    public SequenceAsyncStreamReader(IReadOnlyList<T> items, Exception? exceptionAfterItems)
+    private SequenceAsyncStreamReader(
+        IReadOnlyList<T> items,
+        Exception? exceptionAfterItems,
+        bool respectCancellation)
     {
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _exceptionAfterItems = exceptionAfterItems;
+        _respectCancellation = respectCancellation;
     }
+
+    internal static SequenceAsyncStreamReader<T> RespectingCancellation(
+        IReadOnlyList<T> items,
+        Exception? exceptionAfterItems = null) =>
+        new(items, exceptionAfterItems, respectCancellation: true);
+
+    internal static SequenceAsyncStreamReader<T> IgnoringCancellation(
+        IReadOnlyList<T> items,
+        Exception? exceptionAfterItems = null) =>
+        new(items, exceptionAfterItems, respectCancellation: false);
 
     public T Current { get; private set; } = default!;
 
     public Task<bool> MoveNext(CancellationToken cancellationToken)
     {
+        if (_respectCancellation)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         if (_index < _items.Count)
         {
             Current = _items[_index];
@@ -40,5 +55,3 @@ internal sealed class SequenceAsyncStreamReader<T> : IAsyncStreamReader<T>
         return Task.FromResult(false);
     }
 }
-
-

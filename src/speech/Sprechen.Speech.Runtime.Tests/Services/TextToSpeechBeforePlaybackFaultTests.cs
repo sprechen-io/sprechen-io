@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Sprechen.Proto;
 using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechFaultPhaseTestSetup;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -35,7 +36,7 @@ public sealed class TextToSpeechBeforePlaybackFaultTests
             .Returns(() =>
             {
                 streamCalls++;
-                return CreateCall(new SequenceAsyncStreamReader<AudioResponse>(Array.Empty<AudioResponse>()));
+                return CreateCall(SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(Array.Empty<AudioResponse>()));
             });
         var sut = setup.CreatePlayer(new BargeInCoordinator());
 
@@ -55,7 +56,7 @@ public sealed class TextToSpeechBeforePlaybackFaultTests
             {
                 streamCalls++;
                 return CreateCall(
-                    new SequenceAsyncStreamReader<AudioResponse>(
+                    SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
                         Array.Empty<AudioResponse>(),
                         new RpcException(
                             new Status(StatusCode.Internal, "HttpRequestException: TypeError: Failed to fetch"))));

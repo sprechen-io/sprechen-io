@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Sprechen.Proto;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Xunit;
 
@@ -19,7 +20,7 @@ public sealed class SpeechProxyClientStreamForwarderTests
             static () => new Status(StatusCode.OK, string.Empty),
             static () => new Metadata(),
             static () => { });
-        var requestStream = new SequenceAsyncStreamReader<AudioChunk>(
+        var requestStream = SequenceAsyncStreamReader<AudioChunk>.IgnoringCancellation(
         [
             new AudioChunk { LanguageCode = "de-DE" },
             new AudioChunk { LanguageCode = "en-US" }

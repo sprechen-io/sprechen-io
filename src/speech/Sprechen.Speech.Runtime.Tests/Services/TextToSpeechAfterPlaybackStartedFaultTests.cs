@@ -2,6 +2,7 @@ using Grpc.Core;
 using Moq;
 using Sprechen.Proto;
 using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechFaultPhaseTestSetup;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -19,7 +20,7 @@ public sealed class TextToSpeechAfterPlaybackStartedFaultTests
             {
                 streamCalls++;
                 return CreateCall(
-                    new SequenceAsyncStreamReader<AudioResponse>(
+                    SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
                         [CreateChunk()],
                         new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))));
             });
@@ -44,7 +45,7 @@ public sealed class TextToSpeechAfterPlaybackStartedFaultTests
             .Returns(() =>
             {
                 streamCalls++;
-                return CreateCall(new SequenceAsyncStreamReader<AudioResponse>([CreateChunk()]));
+                return CreateCall(SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation([CreateChunk()]));
             });
         var sut = setup.CreatePlayer(new BargeInCoordinator());
 
@@ -66,7 +67,7 @@ public sealed class TextToSpeechAfterPlaybackStartedFaultTests
             .Returns(() =>
             {
                 streamCalls++;
-                return CreateCall(new SequenceAsyncStreamReader<AudioResponse>([CreateChunk()]));
+                return CreateCall(SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation([CreateChunk()]));
             });
         var sut = setup.CreatePlayer(new BargeInCoordinator());
 

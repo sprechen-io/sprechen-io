@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogRuntimeTestDefinition;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -55,4 +56,32 @@ internal static class SelectionDialogSpeechTurnRunnerTestFactory
 
     internal static CapturedSpeechAudio EmptyAudio() =>
         new(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
+
+    internal static ValueTask EnqueueEmptyPcmRecordingAsync(SpeechInputScript script)
+        => script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+
+    internal static async Task EnqueueRecordedTranscriptAsync(SpeechInputScript script, string transcript)
+    {
+        await EnqueueEmptyPcmRecordingAsync(script);
+        script.EnqueueTranscript(transcript);
+    }
+
+    internal static async Task EnqueueThreeEmptySpeechAttemptsAsync(SpeechInputScript script)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            await EnqueueRecordedTranscriptAsync(script, string.Empty);
+        }
+    }
+
+    internal static Task<SpeechCaptureResult> SpeakAndListenWithBargeInAsync(
+        SelectionDialogSpeechTurnRunner runner,
+        int noInputTimeoutMs,
+        CancellationToken cancellationToken)
+        => runner.SpeakAndListenAsync(
+            SelectionDialogPrompt.FromText("prompt"),
+            "de",
+            DefaultInteractionSettings with { AllowBargeIn = true },
+            noInputTimeoutMs,
+            cancellationToken);
 }

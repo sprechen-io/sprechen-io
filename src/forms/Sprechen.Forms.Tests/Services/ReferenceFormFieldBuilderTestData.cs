@@ -5,54 +5,13 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Forms.Tests.Services;
 
 internal static class ReferenceFormFieldBuilderTestData
 {
-    internal static FormContract CreateContract()
-    {
-        var email = CreateEditableField("email", "emailVar", "E-Mail");
-        email.HelpText = new LocalizedText { ["de"] = "Bitte geben Sie Ihre E-Mail-Adresse ein." };
-
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "sample.profile",
-            FormId = FormId.From("contact-demo"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("entry"),
-            StrictLocalization = false,
-            Variables =
-            [
-                CreateVariable("emailVar", "email", """{"kind":"string","formatHint":"email"}""", "contact.email"),
-                CreateVariable("newsletterVar", "newsletter", """{"kind":"boolean"}""")
-            ],
-            Fields = [email, CreateEditableField("newsletter", "newsletterVar", "Newsletter")],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("entry"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members = [CreateFieldMember("email"), CreateFieldMember("newsletter")]
-                }
-            ],
-            Constraints = [CreateRequiredEmailConstraint()]
-        };
-    }
-
-    internal static ConstraintDefinition CreateRequiredEmailConstraint() => new()
-    {
-        ConstraintId = "required-email",
-        Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("email") },
-        Severity = ConstraintSeverity.Error,
-        Code = "E_REQUIRED",
-        Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
-        Kind = ConstraintKind.Required
-    };
+    internal static FormContract CreateContract() => ContactProfileTestData.CreateContract("sample.profile");
 
     internal static VariableDefinition CreateVariable(
         string variableId,

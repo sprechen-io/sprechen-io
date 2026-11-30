@@ -2,6 +2,7 @@ using Grpc.Core;
 using Sprechen.Proto;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -13,7 +14,7 @@ public sealed class SpeechToTextStreamingReceiveLoopTests
         var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         var events = new SpeechToTextStreamingEventChannel();
         var loop = CreateReceiveLoop(events, browserDebugConsole);
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
+        var responseReader = SequenceAsyncStreamReader<GrpcSpeechConversationEvent>.RespectingCancellation(new[]
         {
             CreateFailedEvent("provider.failure", "boom")
         });
@@ -38,7 +39,7 @@ public sealed class SpeechToTextStreamingReceiveLoopTests
         var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         var events = new SpeechToTextStreamingEventChannel();
         var loop = CreateReceiveLoop(events, browserDebugConsole);
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(
+        var responseReader = SequenceAsyncStreamReader<GrpcSpeechConversationEvent>.RespectingCancellation(
             Array.Empty<GrpcSpeechConversationEvent>(),
             new RpcException(new Status(StatusCode.Unavailable, "offline")));
 

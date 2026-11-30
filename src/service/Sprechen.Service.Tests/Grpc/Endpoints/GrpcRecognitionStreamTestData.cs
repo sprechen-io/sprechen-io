@@ -2,6 +2,7 @@ using Google.Protobuf;
 using Moq;
 using Moq.Language.Flow;
 using Sprechen.Service.Application;
+using Sprechen.Tests.TestDoubles;
 using SprechenProto = Sprechen.Proto;
 
 namespace Sprechen.Service.Tests.Grpc.Endpoints;
@@ -36,7 +37,7 @@ internal static class GrpcRecognitionStreamTestData
             chunk.DiagnosticSession = true;
         }
 
-        return new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]);
+        return SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation([chunk]);
     }
 
     internal static ISetup<TService, Task<SpeechTranscript>> SetupPcmTranscription<TService>(

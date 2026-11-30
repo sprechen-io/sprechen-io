@@ -63,16 +63,7 @@ public sealed class ShortConfirmationWordOnsetClipTests
         };
         var segmenter = CreateConfirmTurnSegmenter(confirmTurnOptions);
 
-        PcmSpeechCaptureSegmenterUpdate confirmed = default;
-        for (var i = 0; i < ShortWordChunks; i++)
-        {
-            var update = segmenter.ProcessChunk(CreatePcmChunk(ChunkMs, ShortWordAmplitude));
-            if (update.SpeechStarted)
-            {
-                confirmed = update;
-                break;
-            }
-        }
+        var confirmed = ProcessUntilSpeechStarts(segmenter, ShortWordChunks);
 
         Assert.True(confirmed.SpeechStarted);
         Assert.Null(confirmed.CompletionException);
@@ -88,16 +79,7 @@ public sealed class ShortConfirmationWordOnsetClipTests
         };
         var segmenter = CreateConfirmTurnSegmenter(confirmTurnOptions);
 
-        PcmSpeechCaptureSegmenterUpdate confirmed = default;
-        for (var i = 0; i < ShortWordChunks; i++)
-        {
-            var update = segmenter.ProcessChunk(CreatePcmChunk(ChunkMs, ShortWordAmplitude));
-            if (update.SpeechStarted)
-            {
-                confirmed = update;
-                break;
-            }
-        }
+        var confirmed = ProcessUntilSpeechStarts(segmenter, ShortWordChunks);
 
         Assert.True(confirmed.SpeechStarted);
         Assert.Null(confirmed.CompletionException);
@@ -112,16 +94,7 @@ public sealed class ShortConfirmationWordOnsetClipTests
         Assert.Equal(TimeSpan.FromMilliseconds(120), options.SpeechStartConfirmation);
         var segmenter = CreateConfirmTurnSegmenter(options);
 
-        PcmSpeechCaptureSegmenterUpdate confirmed = default;
-        for (var i = 0; i < ShortWordChunks; i++)
-        {
-            var update = segmenter.ProcessChunk(CreatePcmChunk(ChunkMs, ShortWordAmplitude));
-            if (update.SpeechStarted)
-            {
-                confirmed = update;
-                break;
-            }
-        }
+        var confirmed = ProcessUntilSpeechStarts(segmenter, ShortWordChunks);
 
         Assert.True(confirmed.SpeechStarted);
         Assert.Null(confirmed.CompletionException);
@@ -151,15 +124,7 @@ public sealed class ShortConfirmationWordOnsetClipTests
         Assert.Equal(TimeSpan.FromMilliseconds(160), options.RecentPlaybackSpeechStartGuard);
         var segmenter = CreateConfirmTurnSegmenter(options);
 
-        var confirmedAny = false;
-        for (var i = 0; i < ShortWordChunks; i++)
-        {
-            if (segmenter.ProcessChunk(CreatePcmChunk(ChunkMs, ShortWordAmplitude)).SpeechStarted)
-            {
-                confirmedAny = true;
-                break;
-            }
-        }
+        var confirmedAny = ProcessUntilSpeechStarts(segmenter, ShortWordChunks).SpeechStarted;
 
         Assert.False(confirmedAny);
     }
@@ -170,16 +135,7 @@ public sealed class ShortConfirmationWordOnsetClipTests
         // Das längere Vergleichssignal soll auch mit den Standardzeiten bestätigt werden.
         var segmenter = CreateConfirmTurnSegmenter(new PcmSpeechCaptureSegmenterOptions());
 
-        PcmSpeechCaptureSegmenterUpdate confirmed = default;
-        for (var i = 0; i < NormalWordChunks; i++)
-        {
-            var update = segmenter.ProcessChunk(CreatePcmChunk(ChunkMs, ShortWordAmplitude));
-            if (update.SpeechStarted)
-            {
-                confirmed = update;
-                break;
-            }
-        }
+        var confirmed = ProcessUntilSpeechStarts(segmenter, NormalWordChunks);
 
         Assert.True(confirmed.SpeechStarted);
         Assert.Null(confirmed.CompletionException);
@@ -199,6 +155,22 @@ public sealed class ShortConfirmationWordOnsetClipTests
             Assert.Null(update.CompletedUtterance);
             Assert.Null(update.CompletionException);
         }
+    }
+
+    private static PcmSpeechCaptureSegmenterUpdate ProcessUntilSpeechStarts(
+        PcmSpeechCaptureSegmenter segmenter,
+        int chunkCount)
+    {
+        for (var i = 0; i < chunkCount; i++)
+        {
+            var update = segmenter.ProcessChunk(CreatePcmChunk(ChunkMs, ShortWordAmplitude));
+            if (update.SpeechStarted)
+            {
+                return update;
+            }
+        }
+
+        return default;
     }
 
     // Die produktive Factory mit den Defaultwerten beider Optionsklassen aufrufen.

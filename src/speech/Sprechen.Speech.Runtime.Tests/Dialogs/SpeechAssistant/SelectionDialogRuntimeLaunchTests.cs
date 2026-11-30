@@ -169,24 +169,18 @@ public sealed class SelectionDialogRuntimeLaunchTests
         var trace = new RecordingSpeechAssistantTrace();
         var textToSpeechPlayer = new ThrowingTextToSpeechPlayer();
         var resultProjectionCalled = false;
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                CreateSpeechTurnRunner(
-                    Mock.Of<ISpeechCaptureClient>(),
-                    Mock.Of<ISpeechRecognitionClient>(),
-                    textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: LaunchRecognizedCandidateAsync,
-                    selectedLaunch: CreateLaunch(
-                        buildPrompt: (_, _) => SelectionDialogPrompt.FromText("launch"),
-                        projectResult: (selected, _) =>
-                        {
-                            resultProjectionCalled = true;
-                            return $"selected:{selected.Item}";
-                        })),
-                initialListeningTranscript: new SpeechTranscript("eins", ConfidencePercent: 98),
-                trace: CreateTrace(trace, "launch-tts-failure")));
+        var runtime = CreateRuntimeWithInitialListeningTranscript(
+            textToSpeechPlayer,
+            CreateOutcomes(
+                onListeningInputAsync: LaunchRecognizedCandidateAsync,
+                selectedLaunch: CreateLaunch(
+                    buildPrompt: (_, _) => SelectionDialogPrompt.FromText("launch"),
+                    projectResult: (selected, _) =>
+                    {
+                        resultProjectionCalled = true;
+                        return $"selected:{selected.Item}";
+                    })),
+            CreateTrace(trace, "launch-tts-failure"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => runtime.ExecuteAsync(CancellationToken.None));
@@ -206,20 +200,14 @@ public sealed class SelectionDialogRuntimeLaunchTests
     {
         var trace = new RecordingSpeechAssistantTrace();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                CreateSpeechTurnRunner(
-                    Mock.Of<ISpeechCaptureClient>(),
-                    Mock.Of<ISpeechRecognitionClient>(),
-                    textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: LaunchRecognizedCandidateAsync,
-                    selectedLaunch: CreateLaunch(
-                        buildPrompt: (_, _) => SelectionDialogPrompt.FromText("launch"),
-                        projectResult: (_, _) => throw new InvalidOperationException("Synthetic projection failure."))),
-                initialListeningTranscript: new SpeechTranscript("eins", ConfidencePercent: 98),
-                trace: CreateTrace(trace, "launch-result-failure")));
+        var runtime = CreateRuntimeWithInitialListeningTranscript(
+            textToSpeechPlayer,
+            CreateOutcomes(
+                onListeningInputAsync: LaunchRecognizedCandidateAsync,
+                selectedLaunch: CreateLaunch(
+                    buildPrompt: (_, _) => SelectionDialogPrompt.FromText("launch"),
+                    projectResult: (_, _) => throw new InvalidOperationException("Synthetic projection failure."))),
+            CreateTrace(trace, "launch-result-failure"));
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => runtime.ExecuteAsync(CancellationToken.None));
@@ -235,28 +223,22 @@ public sealed class SelectionDialogRuntimeLaunchTests
     {
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var resultProjectionCalled = false;
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                CreateSpeechTurnRunner(
-                    Mock.Of<ISpeechCaptureClient>(),
-                    Mock.Of<ISpeechRecognitionClient>(),
-                    textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: (transcript, snapshot, _, _) => Task.FromResult(
-                        CreateSelectionStep(
-                            SelectionDialogPhase.Launch,
-                            snapshot,
-                            transcript,
-                            SelectionDialogPrompt.FromText("duplicate-launch"))),
-                    selectedLaunch: CreateLaunch(
-                        buildPrompt: (_, _) => SelectionDialogPrompt.FromText("canonical-launch"),
-                        projectResult: (_, _) =>
-                        {
-                            resultProjectionCalled = true;
-                            return "selected";
-                        })),
-                initialListeningTranscript: new SpeechTranscript("eins", ConfidencePercent: 98)));
+        var runtime = CreateRuntimeWithInitialListeningTranscript(
+            textToSpeechPlayer,
+            CreateOutcomes(
+                onListeningInputAsync: (transcript, snapshot, _, _) => Task.FromResult(
+                    CreateSelectionStep(
+                        SelectionDialogPhase.Launch,
+                        snapshot,
+                        transcript,
+                        SelectionDialogPrompt.FromText("duplicate-launch"))),
+                selectedLaunch: CreateLaunch(
+                    buildPrompt: (_, _) => SelectionDialogPrompt.FromText("canonical-launch"),
+                    projectResult: (_, _) =>
+                    {
+                        resultProjectionCalled = true;
+                        return "selected";
+                    })));
 
         await Assert.ThrowsAsync<SelectionCandidateStateException>(
             () => runtime.ExecuteAsync(CancellationToken.None));
@@ -281,24 +263,18 @@ public sealed class SelectionDialogRuntimeLaunchTests
                 cancellation.Token))
             .Callback(cancellation.Cancel)
             .Returns(Task.CompletedTask);
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                CreateSpeechTurnRunner(
-                    Mock.Of<ISpeechCaptureClient>(),
-                    Mock.Of<ISpeechRecognitionClient>(),
-                    textToSpeechPlayer.Object),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: LaunchRecognizedCandidateAsync,
-                    selectedLaunch: CreateLaunch(
-                        buildPrompt: (_, _) => SelectionDialogPrompt.FromText("launch"),
-                        projectResult: (_, _) =>
-                        {
-                            resultProjectionCalled = true;
-                            return "selected";
-                        })),
-                initialListeningTranscript: new SpeechTranscript("eins", ConfidencePercent: 98),
-                trace: CreateTrace(trace, "launch-cancelled")));
+        var runtime = CreateRuntimeWithInitialListeningTranscript(
+            textToSpeechPlayer.Object,
+            CreateOutcomes(
+                onListeningInputAsync: LaunchRecognizedCandidateAsync,
+                selectedLaunch: CreateLaunch(
+                    buildPrompt: (_, _) => SelectionDialogPrompt.FromText("launch"),
+                    projectResult: (_, _) =>
+                    {
+                        resultProjectionCalled = true;
+                        return "selected";
+                    })),
+            CreateTrace(trace, "launch-cancelled"));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => runtime.ExecuteAsync(cancellation.Token));
@@ -309,4 +285,18 @@ public sealed class SelectionDialogRuntimeLaunchTests
             entry => entry.Message.Contains("event=selection_launch", StringComparison.Ordinal));
         textToSpeechPlayer.VerifyAll();
     }
+
+    private static SelectionDialogRuntime<string, string> CreateRuntimeWithInitialListeningTranscript(
+        ITextToSpeechPlayer textToSpeechPlayer,
+        SelectionDialogOutcomeHandlers<string, string> outcomes,
+        SpeechAssistantTraceContext? trace = null)
+        => new(CreateDefinition(
+            CreateSpeechTurnRunner(
+                Mock.Of<ISpeechCaptureClient>(),
+                Mock.Of<ISpeechRecognitionClient>(),
+                textToSpeechPlayer),
+            ["eins", "zwei"],
+            outcomes: outcomes,
+            initialListeningTranscript: new SpeechTranscript("eins", ConfidencePercent: 98),
+            trace: trace));
 }

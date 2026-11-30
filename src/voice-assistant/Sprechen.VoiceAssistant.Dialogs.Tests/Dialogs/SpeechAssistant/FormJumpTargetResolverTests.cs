@@ -13,12 +13,7 @@ public sealed class FormJumpTargetResolverTests
     {
         var resolver = CreateResolver();
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("briefkasten"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.Field, target.Kind);
-        Assert.Equal("emailField", target.TargetId);
+        AssertResolvesTo(resolver, "briefkasten", FormJumpTargetKind.Field, "emailField");
     }
 
     [Fact]
@@ -26,12 +21,7 @@ public sealed class FormJumpTargetResolverTests
     {
         var resolver = CreateResolver();
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("E-Mail-Adresse"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.Field, target.Kind);
-        Assert.Equal("emailField", target.TargetId);
+        AssertResolvesTo(resolver, "E-Mail-Adresse", FormJumpTargetKind.Field, "emailField");
     }
 
     [Fact]
@@ -39,12 +29,7 @@ public sealed class FormJumpTargetResolverTests
     {
         var resolver = CreateResolver();
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("email"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.Field, target.Kind);
-        Assert.Equal("emailField", target.TargetId);
+        AssertResolvesTo(resolver, "email", FormJumpTargetKind.Field, "emailField");
     }
 
     [Fact]
@@ -52,12 +37,7 @@ public sealed class FormJumpTargetResolverTests
     {
         var resolver = CreateResolver();
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("ort"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.Field, target.Kind);
-        Assert.Equal("cityField", target.TargetId);
+        AssertResolvesTo(resolver, "ort", FormJumpTargetKind.Field, "cityField");
     }
 
     [Fact]
@@ -65,12 +45,7 @@ public sealed class FormJumpTargetResolverTests
     {
         var resolver = CreateResolver();
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("kontakt"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.Field, target.Kind);
-        Assert.Equal("emailField", target.TargetId);
+        AssertResolvesTo(resolver, "kontakt", FormJumpTargetKind.Field, "emailField");
     }
 
     [Fact]
@@ -78,12 +53,7 @@ public sealed class FormJumpTargetResolverTests
     {
         var resolver = CreateResolver(availableFieldIds: ["cityField"]);
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("kontakt"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.Field, target.Kind);
-        Assert.Equal("cityField", target.TargetId);
+        AssertResolvesTo(resolver, "kontakt", FormJumpTargetKind.Field, "cityField");
     }
 
     [Fact]
@@ -104,12 +74,7 @@ public sealed class FormJumpTargetResolverTests
         // ein solches Feld ohne Eingabeverfügbarkeit ab.
         var resolver = CreateResolver(audiblyOnlyFieldIds: ["cityField"]);
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("Stadt"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.Field, target.Kind);
-        Assert.Equal("cityField", target.TargetId);
+        AssertResolvesTo(resolver, "Stadt", FormJumpTargetKind.Field, "cityField");
     }
 
     [Fact]
@@ -119,12 +84,7 @@ public sealed class FormJumpTargetResolverTests
         // ein auflösbares Sprungziel.
         var resolver = CreateResolver(audiblyOnlyFieldIds: ["cityField"]);
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("Adresse"), out var target);
-
-        Assert.True(resolved);
-        Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.FieldGroup, target.Kind);
-        Assert.Equal("address", target.TargetId);
+        AssertResolvesTo(resolver, "Adresse", FormJumpTargetKind.FieldGroup, "address");
     }
 
     [Fact]
@@ -132,12 +92,21 @@ public sealed class FormJumpTargetResolverTests
     {
         var resolver = CreateResolver();
 
-        var resolved = resolver.TryResolve(FormJumpTarget.From("Adresse"), out var target);
+        AssertResolvesTo(resolver, "Adresse", FormJumpTargetKind.FieldGroup, "address");
+    }
+
+    private static void AssertResolvesTo(
+        FormJumpTargetResolver resolver,
+        string spokenTarget,
+        FormJumpTargetKind expectedKind,
+        string expectedId)
+    {
+        var resolved = resolver.TryResolve(FormJumpTarget.From(spokenTarget), out var target);
 
         Assert.True(resolved);
         Assert.NotNull(target);
-        Assert.Equal(FormJumpTargetKind.FieldGroup, target.Kind);
-        Assert.Equal("address", target.TargetId);
+        Assert.Equal(expectedKind, target.Kind);
+        Assert.Equal(expectedId, target.TargetId);
     }
 
     private static FormJumpTargetResolver CreateResolver(

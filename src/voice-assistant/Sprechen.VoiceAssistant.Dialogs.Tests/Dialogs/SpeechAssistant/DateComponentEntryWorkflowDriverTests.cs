@@ -16,7 +16,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     [Fact]
     public async Task GermanOrder_DayMonthYear_AssemblesIsoDate()
     {
-        var run = await RunAsync("de", initialTranscript: "", "8", "1", "1980");
+        var run = await RunComponentsAsync("de", "8", "1", "1980");
 
         Assert.True(run.Result.HasCapturedValue);
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
@@ -27,7 +27,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     {
         // Für Englisch werden Monat, Tag und Jahr erfragt. Die Zuordnung zu Komponenten
         // hält das zusammengesetzte Datum unabhängig von der Reihenfolge eindeutig.
-        var run = await RunAsync("en", initialTranscript: "", "1", "8", "1980");
+        var run = await RunComponentsAsync("en", "1", "8", "1980");
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
     }
@@ -35,7 +35,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     [Fact]
     public async Task OutOfRangeDay_ReasksOnlyTheDay_WithReason()
     {
-        var run = await RunAsync("de", initialTranscript: "", "35", "8", "1", "1980");
+        var run = await RunComponentsAsync("de", "35", "8", "1", "1980");
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         // Der Hinweis muss den gültigen Bereich des Tages nennen.
@@ -45,7 +45,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     [Fact]
     public async Task BareTwoDigitYear_ReasksForFourDigits()
     {
-        var run = await RunAsync("de", initialTranscript: "", "8", "1", "80", "1980");
+        var run = await RunComponentsAsync("de", "8", "1", "80", "1980");
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         Assert.Contains(run.Prompts, p => p.Contains("vierstellig", StringComparison.OrdinalIgnoreCase));
@@ -55,7 +55,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     public async Task ImpossibleAssembledDate_ReasksDay_PreservingMonthAndYear()
     {
         // Der 31. Februar ist ungültig. Der Tag wird erneut erfragt, Monat und Jahr bleiben erhalten.
-        var run = await RunAsync("de", initialTranscript: "", "31", "2", "2023", "28");
+        var run = await RunComponentsAsync("de", "31", "2", "2023", "28");
 
         Assert.Equal("2023-02-28", run.Result.CapturedIsoDate);
         Assert.Contains(run.Prompts, p => p.Contains("gibt es nicht", StringComparison.OrdinalIgnoreCase));
@@ -75,7 +75,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     [Fact]
     public async Task FullDateEscape_MidSubDialog_IsAccepted()
     {
-        var run = await RunAsync("en", initialTranscript: "", "January eighth nineteen eighty");
+        var run = await RunComponentsAsync("en", "January eighth nineteen eighty");
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
     }
@@ -83,7 +83,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     [Fact]
     public async Task EveryTurn_CarriesTheExitCue()
     {
-        var run = await RunAsync("de", initialTranscript: "", "8", "1", "1980");
+        var run = await RunComponentsAsync("de", "8", "1", "1980");
 
         Assert.NotEmpty(run.Prompts);
         Assert.All(run.Prompts, p => Assert.Contains("abbrechen", p, StringComparison.OrdinalIgnoreCase));
@@ -93,7 +93,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     public async Task Silence_ReasksTheSlot_NeverStrands()
     {
         // Eine simulierte Meldung ohne Sprache lässt die Komponenteneingabe weiterlaufen.
-        var run = await RunAsync("de", initialTranscript: "", null, "8", "1", "1980");
+        var run = await RunComponentsAsync("de", null, "8", "1", "1980");
 
         Assert.True(run.Result.HasCapturedValue);
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
@@ -102,7 +102,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
     [Fact]
     public async Task CancelCommand_AbortsBackToFieldEntry()
     {
-        var run = await RunAsync("de", initialTranscript: "", "abbrechen");
+        var run = await RunComponentsAsync("de", "abbrechen");
 
         Assert.True(run.Result.Aborted);
         Assert.False(run.Result.HasCapturedValue);
@@ -125,10 +125,8 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task Assembly_AggregatesTheMinimumSurvivingSlotConfidence()
     {
-        var run = await RunAsync(
+        var run = await RunComponentsWithConfidenceAsync(
             "de",
-            initialTranscript: "",
-            initialConfidence: null,
             ("8", 90),
             ("1", 70),
             ("1980", 85));
@@ -148,10 +146,8 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task MidDialogEscape_DropsPriorSlotContributions_AggregateIsTheEscapeConfidenceAlone()
     {
-        var run = await RunAsync(
+        var run = await RunComponentsWithConfidenceAsync(
             "de",
-            initialTranscript: "",
-            initialConfidence: null,
             ("8", 40),
             ("achter januar neunzehnhundertachtzig", 88));
 
@@ -196,10 +192,8 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [InlineData("Quatsch", 5)] // Nicht als Komponente erkannt.
     public async Task OutOfRangeAndNotRecognizedReasks_DoNotContributeTheirConfidence(string failedAttempt, int failedConfidence)
     {
-        var run = await RunAsync(
+        var run = await RunComponentsWithConfidenceAsync(
             "de",
-            initialTranscript: "",
-            initialConfidence: null,
             (failedAttempt, failedConfidence),
             ("8", 90),
             ("1", 90),
@@ -212,10 +206,8 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task YearNotFourDigitsReask_DoesNotContributeItsConfidence()
     {
-        var run = await RunAsync(
+        var run = await RunComponentsWithConfidenceAsync(
             "de",
-            initialTranscript: "",
-            initialConfidence: null,
             ("8", 90),
             ("1", 90),
             ("80", 10),
@@ -230,10 +222,8 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task YearUncertainReask_DoesNotContributeItsConfidence()
     {
-        var run = await RunAsync(
+        var run = await RunComponentsWithConfidenceAsync(
             "it",
-            initialTranscript: "",
-            initialConfidence: null,
             ("8", 90),
             ("1", 90),
             ("1980", 10),
@@ -247,10 +237,8 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task ImpossibleDateDiscard_DropsTheOldDayConfidence()
     {
-        var run = await RunAsync(
+        var run = await RunComponentsWithConfidenceAsync(
             "de",
-            initialTranscript: "",
-            initialConfidence: null,
             ("31", 40),
             ("2", 90),
             ("2023", 90),
@@ -265,10 +253,8 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task OnlyNullConfidences_YieldUnknownAggregateConfidence()
     {
-        var run = await RunAsync(
+        var run = await RunComponentsWithConfidenceAsync(
             "de",
-            initialTranscript: "",
-            initialConfidence: null,
             ("8", null),
             ("1", null),
             ("1980", null));
@@ -280,6 +266,16 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
 
 internal static class DateComponentEntryWorkflowTestScenario
 {
+    internal static Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunComponentsAsync(
+        string iso,
+        params string?[] steps)
+        => RunAsync(iso, initialTranscript: "", steps);
+
+    internal static Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunComponentsWithConfidenceAsync(
+        string iso,
+        params (string? Transcript, int? Confidence)[] steps)
+        => RunAsync(iso, initialTranscript: "", initialConfidence: null, steps);
+
     internal static Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunAsync(
         string iso,
         string initialTranscript,

@@ -1,7 +1,7 @@
 using Grpc.Core;
 using Sprechen.Proto;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechFaultPhaseTestSetup;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -19,7 +19,7 @@ public sealed class TextToSpeechFirstReadRetryTests
             {
                 streamCalls++;
                 return CreateCall(
-                    new SequenceAsyncStreamReader<AudioResponse>(
+                    SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
                         Array.Empty<AudioResponse>(),
                         new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))));
             });
@@ -66,14 +66,14 @@ public sealed class TextToSpeechFirstReadRetryTests
                 if (streamCalls == 1)
                 {
                     return CreateCall(
-                        new SequenceAsyncStreamReader<AudioResponse>(
+                        SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
                             Array.Empty<AudioResponse>(),
                             new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))),
                         onDispose: () => disposedCalls++);
                 }
 
                 return CreateCall(
-                    new SequenceAsyncStreamReader<AudioResponse>([CreateChunk()]),
+                    SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation([CreateChunk()]),
                     onDispose: () => disposedCalls++);
             });
         var sut = setup.CreatePlayer(new BargeInCoordinator());
@@ -100,12 +100,12 @@ public sealed class TextToSpeechFirstReadRetryTests
                 if (streamCalls == 1)
                 {
                     return CreateCall(
-                        new SequenceAsyncStreamReader<AudioResponse>(
+                        SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
                             Array.Empty<AudioResponse>(),
                             new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))));
                 }
 
-                return CreateCall(new SequenceAsyncStreamReader<AudioResponse>([CreateChunk()]));
+                return CreateCall(SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation([CreateChunk()]));
             });
         var sut = setup.CreatePlayer(new BargeInCoordinator(), logger: logger);
 

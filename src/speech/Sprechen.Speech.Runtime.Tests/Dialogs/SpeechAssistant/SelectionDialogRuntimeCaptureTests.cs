@@ -16,12 +16,7 @@ public sealed class SelectionDialogRuntimeCaptureTests
         var trace = new RecordingSpeechAssistantTrace();
         await using var worker = capture.CreateWorker();
 
-        capture.SetupRecordingSequence()
-            .ReturnsAsync(capture.Utterance)
-            .ReturnsAsync(capture.Utterance);
-        capture.SetupRecognitionSequence()
-            .ThrowsAsync(new InvalidOperationException("synthetic failure"))
-            .ReturnsAsync(new SpeechTranscript("eins", 98));
+        SetupTwoRecordingsWithRecognitionRecovery(capture);
 
         var result = await ExecuteTwoCandidateDialogAsync(
             capture.CreateTurnRunner(worker, textToSpeechPlayer),
@@ -49,12 +44,7 @@ public sealed class SelectionDialogRuntimeCaptureTests
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         await using var worker = capture.CreateWorker();
 
-        capture.SetupRecordingSequence()
-            .ReturnsAsync(capture.Utterance)
-            .ReturnsAsync(capture.Utterance);
-        capture.SetupRecognitionSequence()
-            .ThrowsAsync(new InvalidOperationException("synthetic failure"))
-            .ReturnsAsync(new SpeechTranscript("eins", 98));
+        SetupTwoRecordingsWithRecognitionRecovery(capture);
 
         var result = await ExecuteTwoCandidateDialogAsync(
             capture.CreateTurnRunner(worker, textToSpeechPlayer),
@@ -85,9 +75,7 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ThrowsAsync(new NoSpeechDetectedException())
             .ThrowsAsync(new NoSpeechDetectedException())
             .ReturnsAsync(capture.Utterance);
-        capture.SetupRecognitionSequence()
-            .ThrowsAsync(new InvalidOperationException("synthetic failure"))
-            .ReturnsAsync(new SpeechTranscript("eins", 98));
+        SetupRecognitionFailureThenSelection(capture);
 
         var result = await ExecuteTwoCandidateDialogAsync(
             capture.CreateTurnRunner(worker, textToSpeechPlayer),
@@ -288,5 +276,20 @@ public sealed class SelectionDialogRuntimeCaptureTests
             ["announce", "no-input", "no-input", "no-input"],
             textToSpeechPlayer.Calls.Select(static call => call.Text).ToArray());
         Assert.DoesNotContain("capture-failed", textToSpeechPlayer.Calls.Select(static call => call.Text));
+    }
+
+    private static void SetupTwoRecordingsWithRecognitionRecovery(SelectionDialogRuntimeTestCapture capture)
+    {
+        capture.SetupRecordingSequence()
+            .ReturnsAsync(capture.Utterance)
+            .ReturnsAsync(capture.Utterance);
+        SetupRecognitionFailureThenSelection(capture);
+    }
+
+    private static void SetupRecognitionFailureThenSelection(SelectionDialogRuntimeTestCapture capture)
+    {
+        capture.SetupRecognitionSequence()
+            .ThrowsAsync(new InvalidOperationException("synthetic failure"))
+            .ReturnsAsync(new SpeechTranscript("eins", 98));
     }
 }

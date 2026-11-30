@@ -61,9 +61,7 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("eins", 65));
 
-        var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(textToSpeechPlayer),
-            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
+        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -93,9 +91,7 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
             new SpeechTranscript("wiederholen", 98),
             new SpeechTranscript("ja", 85));
 
-        var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(textToSpeechPlayer),
-            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
+        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(

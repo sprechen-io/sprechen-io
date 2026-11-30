@@ -19,16 +19,11 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         await speechClient.Script.EnqueueRecordStepAsync(async _ =>
         {
             await textToSpeechPlayer.WaitForFirstCallAsync(TimeSpan.FromSeconds(1));
-            return new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
+            return EmptyAudio();
         });
         speechClient.Script.EnqueueTranscript("eins");
 
-        var result = await runner.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromText("prompt"),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, true, 85, 65),
-            noInputTimeoutMs: 500,
-            CancellationToken.None);
+        var result = await SpeakAndListenWithBargeInAsync(runner, noInputTimeoutMs: 500, CancellationToken.None);
 
         Assert.Equal("eins", result.Transcript);
         Assert.Null(result.SttConfidencePercent);
@@ -47,17 +42,9 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
 
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(
-            SpeechAudioMimeType.Pcm,
-            [Array.Empty<byte>()])));
-        speechClient.Script.EnqueueTranscript("zwei");
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "zwei");
 
-        var result = await runner.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromSequence("intro", ["item-1", "item-2"]),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, false, 85, 65),
-            noInputTimeoutMs: 500,
-            CancellationToken.None);
+        var result = await SpeakAndListenToItemSequenceAsync(runner);
 
         Assert.Equal("zwei", result.Transcript);
         Assert.Null(result.SttConfidencePercent);
@@ -78,10 +65,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
 
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(
-            SpeechAudioMimeType.Pcm,
-            [Array.Empty<byte>()])));
-        speechClient.Script.EnqueueTranscript("ja");
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "ja");
 
         var result = await runner.SpeakAndListenAsync(
             SelectionDialogPrompt.FromText("Ist das richtig?"),
@@ -99,7 +83,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
     [Fact]
     public async Task SpeakAndListenAsync_WhenBargeInDisabledWithNonModeAwareCapture_UsesBaseListeningPath()
     {
-        var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
+        var utterance = EmptyAudio();
         var captureClient = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
         var recognitionClient = new Mock<ISpeechRecognitionClient>(MockBehavior.Strict);
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
@@ -112,12 +96,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
             .Setup(client => client.SpeechToTextAsync(utterance, "de", It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
             .ReturnsAsync(new SpeechTranscript("zwei", 96));
 
-        var result = await runner.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromSequence("intro", ["item-1", "item-2"]),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, false, 85, 65),
-            noInputTimeoutMs: 500,
-            CancellationToken.None);
+        var result = await SpeakAndListenToItemSequenceAsync(runner);
 
         Assert.Equal("zwei", result.Transcript);
         Assert.Equal(96, result.SttConfidencePercent);
@@ -154,8 +133,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         var speechClient = new ScriptedSpeechInputClient();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
-        speechClient.Script.EnqueueTranscript("ja");
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "ja");
 
         var result = await runner.ListenAsync(
             "de",
@@ -175,8 +153,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         var speechClient = new ScriptedSpeechInputClient();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
-        speechClient.Script.EnqueueTranscript("eins");
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "eins");
 
         var result = await runner.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
 
@@ -232,12 +209,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         });
         speechClient.Script.EnqueueTranscript("eins");
 
-        var listenTask = runner.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromText("prompt"),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, true, 85, 65),
-            noInputTimeoutMs: 100,
-            CancellationToken.None);
+        var listenTask = SpeakAndListenWithBargeInAsync(runner, noInputTimeoutMs: 100, CancellationToken.None);
 
         await Task.Delay(400);
         releaseCapture.SetResult();
@@ -247,4 +219,12 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         Assert.Equal([SpeechCaptureMode.PromptInterruption], speechClient.RecordModes);
         Assert.Equal([(TimeSpan?)TimeSpan.FromMilliseconds(100)], speechClient.InitialSilenceTimeouts);
     }
+
+    private static Task<SpeechCaptureResult> SpeakAndListenToItemSequenceAsync(SelectionDialogSpeechTurnRunner runner)
+        => runner.SpeakAndListenAsync(
+            SelectionDialogPrompt.FromSequence("intro", ["item-1", "item-2"]),
+            "de",
+            new SelectionDialogInteractionSettings(1.0d, 0, false, 85, 65),
+            noInputTimeoutMs: 500,
+            CancellationToken.None);
 }
