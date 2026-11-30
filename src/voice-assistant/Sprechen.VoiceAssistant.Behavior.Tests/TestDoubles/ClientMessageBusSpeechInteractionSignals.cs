@@ -9,20 +9,21 @@ internal sealed class ClientMessageBusSpeechInteractionSignals(ClientMessageBus 
     private readonly ConcurrentQueue<SpeechCaptureFailed> _failures = new();
     private readonly ConcurrentBag<Func<SpeechCaptureFailed, ValueTask>> _failureHandlers = new();
     private bool _isRecording;
+    private EarconFamily? _activeFamily;
     private SpeechAssistantActivationState _activationState = SpeechAssistantActivationState.NotStarted;
     private SpeechWakeListeningFallbackState _wakeListeningFallbackState = SpeechWakeListeningFallbackState.Inactive;
 
-    public SpeechAssistantActivationState ActivationState => _activationState;
+    SpeechAssistantActivationState ISpeechCaptureFeedback.ActivationState => _activationState;
 
-    public bool IsRecording => _isRecording;
+    bool ISpeechCaptureRecordingIndicator.IsRecording => _isRecording;
 
-    public SpeechWakeListeningFallbackState WakeListeningFallbackState => _wakeListeningFallbackState;
+    SpeechWakeListeningFallbackState ISpeechWakeListeningFallbackSignals.WakeListeningFallbackState => _wakeListeningFallbackState;
 
-    public EarconFamily? ActiveFamily { get; private set; }
+    EarconFamily? IEarconFamilySignals.ActiveFamily => _activeFamily;
 
     public IReadOnlyCollection<SpeechCaptureFailed> Failures => _failures.ToArray();
 
-    public ValueTask SetActivationStateAsync(SpeechAssistantActivationState activationState)
+    ValueTask ISpeechCaptureFeedback.SetActivationStateAsync(SpeechAssistantActivationState activationState)
     {
         _activationState = activationState;
         return ValueTask.CompletedTask;
@@ -44,7 +45,7 @@ internal sealed class ClientMessageBusSpeechInteractionSignals(ClientMessageBus 
         }
     }
 
-    public IDisposable SubscribeToActivationStateChanged(Func<SpeechAssistantActivationStateChanged, ValueTask> handler)
+    IDisposable ISpeechCaptureFeedback.SubscribeToActivationStateChanged(Func<SpeechAssistantActivationStateChanged, ValueTask> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return NullScope.Instance;
@@ -57,72 +58,72 @@ internal sealed class ClientMessageBusSpeechInteractionSignals(ClientMessageBus 
         return NullScope.Instance;
     }
 
-    public ValueTask<IAsyncDisposable> BeginRecordingAsync()
+    ValueTask<IAsyncDisposable> ISpeechCaptureRecordingIndicator.BeginRecordingAsync()
     {
         _isRecording = true;
         return ValueTask.FromResult<IAsyncDisposable>(new RecordingSpeechInteractionScope(this));
     }
 
-    public ValueTask EnsureStoppedAsync()
+    ValueTask ISpeechCaptureRecordingIndicator.EnsureStoppedAsync()
     {
         StopRecording();
         return ValueTask.CompletedTask;
     }
 
-    public IDisposable SubscribeToRecordingStateChanged(Func<SpeechAssistantRecordingStateChanged, ValueTask> handler)
+    IDisposable ISpeechCaptureRecordingIndicator.SubscribeToRecordingStateChanged(Func<SpeechAssistantRecordingStateChanged, ValueTask> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return NullScope.Instance;
     }
 
-    public ValueTask PublishBargeInAsync()
+    ValueTask ISpeechBargeInSignals.PublishBargeInAsync()
     {
         return ValueTask.CompletedTask;
     }
 
-    public IDisposable SubscribeToBargeIn(Func<ValueTask> handler)
+    IDisposable ISpeechBargeInSignals.SubscribeToBargeIn(Func<ValueTask> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return NullScope.Instance;
     }
 
-    public ValueTask SetActiveFamilyAsync(EarconFamily? activeFamily)
+    ValueTask IEarconFamilySignals.SetActiveFamilyAsync(EarconFamily? activeFamily)
     {
-        ActiveFamily = activeFamily;
+        _activeFamily = activeFamily;
         return ValueTask.CompletedTask;
     }
 
-    public IDisposable SubscribeToActiveFamilyChanged(Func<EarconFamilyChanged, ValueTask> handler)
+    IDisposable IEarconFamilySignals.SubscribeToActiveFamilyChanged(Func<EarconFamilyChanged, ValueTask> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return NullScope.Instance;
     }
 
-    public ValueTask SetWakeListeningFallbackStateAsync(SpeechWakeListeningFallbackState state)
+    ValueTask ISpeechWakeListeningFallbackSignals.SetWakeListeningFallbackStateAsync(SpeechWakeListeningFallbackState state)
     {
         _wakeListeningFallbackState = state;
         return ValueTask.CompletedTask;
     }
 
-    public IDisposable SubscribeToWakeListeningFallbackStateChanged(
+    IDisposable ISpeechWakeListeningFallbackSignals.SubscribeToWakeListeningFallbackStateChanged(
         Func<SpeechWakeListeningFallbackStateChanged, ValueTask> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return NullScope.Instance;
     }
 
-    public ValueTask PublishStoppedAsync(string languageCode, string? finalTranscript)
+    ValueTask ISpeechCaptureStoppedSignals.PublishStoppedAsync(string languageCode, string? finalTranscript)
     {
         return ValueTask.CompletedTask;
     }
 
-    public IDisposable SubscribeToStopped(Func<SpeechCaptureStopped, ValueTask> handler)
+    IDisposable ISpeechCaptureStoppedSignals.SubscribeToStopped(Func<SpeechCaptureStopped, ValueTask> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return NullScope.Instance;
     }
 
-    public void StopRecording()
+    internal void StopRecording()
     {
         _isRecording = false;
     }

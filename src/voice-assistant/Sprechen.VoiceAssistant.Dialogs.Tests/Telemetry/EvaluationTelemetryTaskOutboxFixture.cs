@@ -18,10 +18,13 @@ internal static class EvaluationTelemetryTaskOutboxFixture
         return EvaluationTelemetryTestOutboxFactory.Create(
             new StudyTelemetryContext(),
             logger ?? new CapturingLogger<EvaluationTelemetryImpl>(),
-            store,
-            transport,
-            exclusiveLease,
-            retryDelay);
+            new EvaluationTelemetryTestOutboxConfiguration
+            {
+                Store = store,
+                Transport = transport,
+                ExclusiveLease = exclusiveLease,
+                RetryDelay = retryDelay,
+            });
     }
 
     internal static Task<EvaluationSession> StartTaskAsync(
