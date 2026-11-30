@@ -30,4 +30,15 @@ internal static class FormVoiceCommandDialogSessionFixture
             await client.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } }));
         }
     }
+
+    internal static Func<CancellationToken, Task<CapturedSpeechAudio>> CreateRecoverableCaptureFaultStep(
+        string recoverableCaptureFailureKind)
+    {
+        return recoverableCaptureFailureKind switch
+        {
+            "stream-stalled" => _ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureStreamStalledException()),
+            "session-ended" => _ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureSessionEndedException()),
+            _ => throw new ArgumentOutOfRangeException(nameof(recoverableCaptureFailureKind)),
+        };
+    }
 }

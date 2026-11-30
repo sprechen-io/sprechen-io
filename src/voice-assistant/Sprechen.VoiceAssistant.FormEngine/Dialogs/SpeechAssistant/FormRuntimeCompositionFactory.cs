@@ -103,15 +103,7 @@ internal static class FormRuntimeCompositionFactory
             definitionState,
             services.InputModeAvailabilityPolicy);
         var privacyExecutor = new CqrsFormPrivacyExecutor(services.PrivacyReadbackPolicy);
-        var statusExecutor = new CqrsFormStatusExecutor(
-            mutableState,
-            services.StatusProjectionService,
-            services.SummaryProjectionService,
-            services.DiscoveryProjectionService,
-            services.FocusedFieldSnapshotBuilder,
-            services.ValidationService,
-            services.VisibilityService,
-            services.PrivacyReadbackPolicy);
+        var statusExecutor = FormStatusQueryCompositionFactory.Create(mutableState, services);
 
         new FormInitialRuntimeValueLoader().ApplyKnownValues(
             definitionState.VariablesById,
