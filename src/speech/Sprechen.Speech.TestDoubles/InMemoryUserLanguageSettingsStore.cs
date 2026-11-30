@@ -1,4 +1,6 @@
-namespace Sprechen.Voice.App.Tests.TestDoubles;
+using Sprechen.Speech.LanguageContracts;
+
+namespace Sprechen.Speech.TestDoubles;
 
 internal sealed class InMemoryUserLanguageSettingsStore : IUserLanguageSettingsStore
 {
@@ -16,8 +18,8 @@ internal sealed class InMemoryUserLanguageSettingsStore : IUserLanguageSettingsS
     }
 
     /// <summary>
-    /// Ändert nur die Sprache, in der das Einstiegsangebot bereits gehört wurde.
-    /// Die übrigen Einstellungen bleiben erhalten, damit Tests versehentliches Überschreiben erkennen können.
+    /// Ändert nur den Marker für das gehörte Sprachangebot und erhält die übrigen Einstellungen.
+    /// Die getrennte Operation verhindert, dass der Aufrufer dafür einen möglicherweise fehlgeschlagenen Lesevorgang mit anschließendem vollständigem Überschreiben benötigt.
     /// </summary>
     public ValueTask SetEntryOfferHeardAsync(string isoCode, CancellationToken cancellationToken)
     {

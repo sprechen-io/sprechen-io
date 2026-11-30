@@ -1,22 +1,17 @@
-using TestSelection = System.Tuple<string, string>;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionConfirmationTransitionTestData;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionDialogRunStateFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 [Collection(nameof(SelectionConfirmationTransitionPolicyTests))]
 public sealed class SelectionConfirmationTransitionBudgetTests
 {
-    private const int CaptureFailureLimit = 3;
-
     [Fact]
     public void SessionRepairBudget_EndsExactlyAtTwoAcrossFreshCandidates()
     {
         var policy = CreatePolicy();
-        var state = CreateRunState();
-        BeginConfirmation(state, policy, candidateIndex: 0);
-        EnterExplicitAuthorization(state, policy);
+        var state = CreateRunStateAtStage(policy, SelectionConfirmationCaptureStage.ExplicitAuthorization);
 
-        ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
+        ApplyLowConfidenceConfirmation(state, policy);
 
         Assert.Equal(SelectionDialogPhase.Listening, state.Phase);
         Assert.Equal(1, state.ConfirmationRepairFailureCount);
@@ -25,9 +20,9 @@ public sealed class SelectionConfirmationTransitionBudgetTests
         BeginConfirmation(state, policy, candidateIndex: 1);
         Assert.Equal(0, state.ConfirmationCaptureCount);
         Assert.Equal(1, state.ConfirmationRepairFailureCount);
-        EnterExplicitAuthorization(state, policy);
+        ApplyLowConfidenceConfirmation(state, policy);
 
-        ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
+        ApplyLowConfidenceConfirmation(state, policy);
 
         Assert.Equal(SelectionDialogPhase.Completed, state.Phase);
         Assert.Equal(SelectionDialogCompletionReason.ConfirmationRepairExhausted, state.CompletionReason);
@@ -97,41 +92,4 @@ public sealed class SelectionConfirmationTransitionBudgetTests
         Assert.Equal(SelectionCaptureFailureTransitionKind.Retry, decision.Kind);
         Assert.Equal(0, decision.ExpectedCurrentCount);
     }
-
-    private static SelectionDialogRunState<TestSelection> CreateRunState()
-    {
-        var state = new SelectionDialogRunState<TestSelection>(CreateSnapshot(), initialListeningTranscript: null);
-        state.CompleteAnnouncement();
-        return state;
-    }
-
-    private static void BeginConfirmation(
-        SelectionDialogRunState<TestSelection> state,
-        SelectionConfirmationTransitionPolicy<TestSelection> policy,
-        int candidateIndex)
-    {
-        var candidate = state.VisibleCandidates[candidateIndex];
-        var proposed = CreateSelectionStep(candidate, SelectionCandidateResolutionKind.PartialName);
-        var decision = policy.EvaluateSelection(proposed, ConfirmThreshold, state.CreateTurnSnapshot());
-        state.ApplySelectionDecision(decision, PromptFor(decision));
-    }
-
-    private static void EnterExplicitAuthorization(
-        SelectionDialogRunState<TestSelection> state,
-        SelectionConfirmationTransitionPolicy<TestSelection> policy)
-        => ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
-
-    private static void ApplyRecognized(
-        SelectionDialogRunState<TestSelection> state,
-        SelectionConfirmationTransitionPolicy<TestSelection> policy,
-        SelectionDialogCommonIntentParseResult input,
-        int? confidencePercent)
-    {
-        var decision = policy.EvaluateRecognized(input, confidencePercent, state.CreateConfirmationStateSnapshot());
-        state.ApplyConfirmationDecision(decision, PromptFor(decision));
-    }
-
-    private static SelectionDialogPrompt? PromptFor(
-        SelectionConfirmationTransitionDecision<TestSelection> decision)
-        => decision.PromptKind.HasValue ? Prompt() : null;
 }

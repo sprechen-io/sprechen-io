@@ -9,14 +9,12 @@ public sealed class SelectionDialogConfirmationRunStateTests
     public void FreshCandidate_ResetsCandidateLocalStateButPreservesSessionRepairBudget()
     {
         var policy = CreatePolicy();
-        var state = CreateRunState();
-        BeginConfirmation(state, policy, candidateIndex: 0);
-        ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
+        var state = CreateRunStateAtStage(policy, SelectionConfirmationCaptureStage.ExplicitAuthorization);
 
         Assert.Equal(SelectionConfirmationCaptureStage.ExplicitAuthorization, state.ConfirmationCaptureStage);
         Assert.Equal(1, state.ConfirmationCaptureCount);
 
-        ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
+        ApplyLowConfidenceConfirmation(state, policy);
 
         Assert.Equal(SelectionDialogPhase.Listening, state.Phase);
         Assert.Equal(1, state.ConfirmationRepairFailureCount);
@@ -62,10 +60,7 @@ public sealed class SelectionDialogConfirmationRunStateTests
         Assert.Equal(SelectionDialogPhase.Confirming, state.Phase);
         Assert.Same(currentCandidate, state.SelectedCandidate);
         Assert.Equal(currentRevision, state.VisibleCandidates.Revision);
-        Assert.Equal(SelectionConfirmationCaptureStage.Initial, state.ConfirmationCaptureStage);
-        Assert.Equal(0, state.ConfirmationCaptureCount);
-        Assert.Equal(1, state.RecoverableFailureCount);
-        Assert.Equal(0, state.ConfirmationRepairFailureCount);
+        AssertInitialConfirmationAfterCaptureFailure(state);
     }
 
     [Fact]
@@ -98,10 +93,7 @@ public sealed class SelectionDialogConfirmationRunStateTests
 
         Assert.Equal(SelectionDialogPhase.Confirming, state.Phase);
         Assert.Same(selected, state.SelectedCandidate);
-        Assert.Equal(SelectionConfirmationCaptureStage.Initial, state.ConfirmationCaptureStage);
-        Assert.Equal(0, state.ConfirmationCaptureCount);
-        Assert.Equal(1, state.RecoverableFailureCount);
-        Assert.Equal(0, state.ConfirmationRepairFailureCount);
+        AssertInitialConfirmationAfterCaptureFailure(state);
     }
 
     [Fact]
@@ -114,7 +106,7 @@ public sealed class SelectionDialogConfirmationRunStateTests
             Intent(SelectionDialogCommonIntent.ConfirmYes),
             AcceptThreshold,
             state.CreateConfirmationStateSnapshot());
-        ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
+        ApplyLowConfidenceConfirmation(state, policy);
         ApplyCaptureFailure(state);
         var selected = state.SelectedCandidate;
         var activePrompt = state.ActiveConfirmationPrompt;
@@ -177,9 +169,7 @@ public sealed class SelectionDialogConfirmationRunStateTests
     public void Completion_ClearsAllCandidateLocalAuthorityBeforeBecomingTerminal()
     {
         var policy = CreatePolicy();
-        var state = CreateRunState();
-        BeginConfirmation(state, policy, candidateIndex: 0);
-        ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
+        var state = CreateRunStateAtStage(policy, SelectionConfirmationCaptureStage.ExplicitAuthorization);
         ApplyCaptureFailure(state);
 
         ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.Cancel), confidencePercent: null);
@@ -267,5 +257,13 @@ public sealed class SelectionDialogConfirmationRunStateTests
                 Assert.Same(activePrompt, state.ActiveConfirmationPrompt);
             }
         }
+    }
+
+    private static void AssertInitialConfirmationAfterCaptureFailure(SelectionDialogRunState<TestSelection> state)
+    {
+        Assert.Equal(SelectionConfirmationCaptureStage.Initial, state.ConfirmationCaptureStage);
+        Assert.Equal(0, state.ConfirmationCaptureCount);
+        Assert.Equal(1, state.RecoverableFailureCount);
+        Assert.Equal(0, state.ConfirmationRepairFailureCount);
     }
 }

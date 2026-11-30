@@ -6,6 +6,30 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class SelectionDialogTransitionTestInputs
 {
+    internal static Task<SelectionDialogIntentStep<ApplicationInfo>> EvaluateCatalogTransitionAsync(
+        SelectionCandidate<ApplicationInfo> selected,
+        SelectionCandidateResolutionKind resolutionKind,
+        ConfirmationPolicy confirmationPolicy)
+        => new FormsCatalogSelectionTransitionPolicy(new SelectionConfirmationPolicyEvaluator())
+            .EvaluateAsync(
+                selected,
+                resolutionKind,
+                confirmationPolicy,
+                CreatePromptContext(),
+                PolitenessLevel.Formal,
+                "en",
+                CancellationToken.None);
+
+    internal static Task<SelectionDialogIntentStep<FormInfo>> EvaluateFormTransitionAsync(
+        SelectionCandidate<FormInfo> selected,
+        SelectionCandidateResolutionKind resolutionKind,
+        ConfirmationPolicy confirmationPolicy)
+    {
+        var context = CreateFormTransitionContext(confirmationPolicy);
+        return new FormSelectionTransitionPolicy(new SelectionConfirmationPolicyEvaluator())
+            .EvaluateAsync(selected, resolutionKind, context, CancellationToken.None);
+    }
+
     internal static CatalogPromptContext CreatePromptContext(params CatalogVoicePrompt[] prompts)
     {
         var application = new ApplicationDescriptor

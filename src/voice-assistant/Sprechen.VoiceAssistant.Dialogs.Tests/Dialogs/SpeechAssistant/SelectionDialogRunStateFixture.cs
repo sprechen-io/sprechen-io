@@ -104,7 +104,7 @@ internal static class SelectionDialogRunStateFixture
         BeginConfirmation(state, policy, candidateIndex: 0);
         if (stage == SelectionConfirmationCaptureStage.ExplicitAuthorization)
         {
-            ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
+            ApplyLowConfidenceConfirmation(state, policy);
         }
         else if (stage == SelectionConfirmationCaptureStage.ConfidenceFaultRetry)
         {
@@ -113,6 +113,11 @@ internal static class SelectionDialogRunStateFixture
 
         return state;
     }
+
+    internal static void ApplyLowConfidenceConfirmation(
+        SelectionDialogRunState<TestSelection> state,
+        SelectionConfirmationTransitionPolicy<TestSelection> policy)
+        => ApplyRecognized(state, policy, Intent(SelectionDialogCommonIntent.ConfirmYes), ConfirmThreshold - 1);
 
     internal static void BeginConfirmation(
         SelectionDialogRunState<TestSelection> state,

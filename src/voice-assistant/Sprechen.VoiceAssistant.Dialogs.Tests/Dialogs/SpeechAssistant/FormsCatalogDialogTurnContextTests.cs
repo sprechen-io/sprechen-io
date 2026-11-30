@@ -105,7 +105,9 @@ public sealed class FormsCatalogDialogTurnContextTests
             selectedResolutionKind: null);
 
         return (
-            CreateIntentHandler(),
+            FormsCatalogIntentRoutingFixture.CreateIntentHandler(
+                new ApplicationMatcher().CandidateMatcher,
+                () => SelectionDialogPrompt.FromText("help")),
             catalog,
             new FormsCatalogDialogTurnSelection(
                 candidates,
@@ -113,23 +115,5 @@ public sealed class FormsCatalogDialogTurnContextTests
             promptContext,
             interactionSettings,
             promptRuntime);
-    }
-
-    private static SelectionDialogCommonIntentHandler<ApplicationInfo> CreateIntentHandler()
-    {
-        var matcher = new ApplicationMatcher().CandidateMatcher;
-        return new(
-            matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => SelectionDialogPrompt.FromText("help"),
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
-            transitionAfterSelectionAsync: (selection, resolutionKind, _) =>
-                Task.FromResult(new SelectionDialogIntentStep<ApplicationInfo>(
-                    SelectionDialogPhase.Launch,
-                    SelectionDialogCandidateTransition<ApplicationInfo>.SelectUnique(selection, resolutionKind),
-                    spokenPrompt: null)));
     }
 }

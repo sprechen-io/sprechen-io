@@ -12,8 +12,7 @@ public sealed class FormVoiceCommandNoInputFeedbackObserverTests
     public async Task OnAttemptStarting_FirstAttempt_DoesNotSpeak()
     {
         var tts = new RecordingTextToSpeechPlayer();
-        var observer = new FormVoiceCommandNoInputFeedbackObserver(tts);
-        observer.SetActiveCapture("de", speechRate: 1.0d, PolitenessLevel.Formal);
+        var observer = CreateActiveObserver(tts, PolitenessLevel.Formal);
 
         await observer.OnAttemptStartingAsync(new FormVoiceCommandAttempt(1, 3, FormVoiceCommandAttemptFailure.None), CancellationToken.None);
 
@@ -24,8 +23,7 @@ public sealed class FormVoiceCommandNoInputFeedbackObserverTests
     public async Task OnAttemptStarting_EachElapsedNoInputWindow_SpeaksTheNoInputCue()
     {
         var tts = new RecordingTextToSpeechPlayer();
-        var observer = new FormVoiceCommandNoInputFeedbackObserver(tts);
-        observer.SetActiveCapture("de", speechRate: 1.0d, PolitenessLevel.Formal);
+        var observer = CreateActiveObserver(tts, PolitenessLevel.Formal);
 
         await observer.OnAttemptStartingAsync(new FormVoiceCommandAttempt(1, 3, FormVoiceCommandAttemptFailure.None), CancellationToken.None);
         await observer.OnAttemptStartingAsync(new FormVoiceCommandAttempt(2, 3, FormVoiceCommandAttemptFailure.NoInputTimeout), CancellationToken.None);
@@ -44,8 +42,7 @@ public sealed class FormVoiceCommandNoInputFeedbackObserverTests
     public async Task OnAttemptStarting_InformalCapture_SpeaksTheInformalNoInputCue()
     {
         var tts = new RecordingTextToSpeechPlayer();
-        var observer = new FormVoiceCommandNoInputFeedbackObserver(tts);
-        observer.SetActiveCapture("de", speechRate: 1.0d, PolitenessLevel.Informal);
+        var observer = CreateActiveObserver(tts, PolitenessLevel.Informal);
 
         await observer.OnAttemptStartingAsync(new FormVoiceCommandAttempt(2, 3, FormVoiceCommandAttemptFailure.NoInputTimeout), CancellationToken.None);
 
@@ -56,8 +53,7 @@ public sealed class FormVoiceCommandNoInputFeedbackObserverTests
     public async Task OnAttemptStarting_UnrecognizedAnswerWindow_DoesNotSpeak()
     {
         var tts = new RecordingTextToSpeechPlayer();
-        var observer = new FormVoiceCommandNoInputFeedbackObserver(tts);
-        observer.SetActiveCapture("de", speechRate: 1.0d, PolitenessLevel.Formal);
+        var observer = CreateActiveObserver(tts, PolitenessLevel.Formal);
 
         await observer.OnAttemptStartingAsync(new FormVoiceCommandAttempt(2, 3, FormVoiceCommandAttemptFailure.UnrecognizedAnswer), CancellationToken.None);
 
@@ -79,12 +75,20 @@ public sealed class FormVoiceCommandNoInputFeedbackObserverTests
     public async Task OnAttemptStarting_AfterClearActiveCapture_DoesNotSpeak()
     {
         var tts = new RecordingTextToSpeechPlayer();
-        var observer = new FormVoiceCommandNoInputFeedbackObserver(tts);
-        observer.SetActiveCapture("de", speechRate: 1.0d, PolitenessLevel.Formal);
+        var observer = CreateActiveObserver(tts, PolitenessLevel.Formal);
         observer.ClearActiveCapture();
 
         await observer.OnAttemptStartingAsync(new FormVoiceCommandAttempt(2, 3, FormVoiceCommandAttemptFailure.NoInputTimeout), CancellationToken.None);
 
         Assert.Empty(tts.Calls);
+    }
+
+    private static FormVoiceCommandNoInputFeedbackObserver CreateActiveObserver(
+        RecordingTextToSpeechPlayer tts,
+        PolitenessLevel politenessLevel)
+    {
+        var observer = new FormVoiceCommandNoInputFeedbackObserver(tts);
+        observer.SetActiveCapture("de", speechRate: 1.0d, politenessLevel);
+        return observer;
     }
 }

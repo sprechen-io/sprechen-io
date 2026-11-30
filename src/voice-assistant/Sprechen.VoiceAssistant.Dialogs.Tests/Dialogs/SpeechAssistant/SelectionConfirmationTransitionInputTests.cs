@@ -1,3 +1,4 @@
+using TestSelection = System.Tuple<string, string>;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionConfirmationTransitionTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -47,8 +48,7 @@ public sealed class SelectionConfirmationTransitionInputTests
 
         foreach (var stage in Enum.GetValues<SelectionConfirmationCaptureStage>())
         {
-            var repairCount = stage == SelectionConfirmationCaptureStage.ConfidenceFaultRetry ? 1 : 0;
-            var state = CreateConfirmationState(stage, repairCount, recoverableFailureCount: 1);
+            var state = CreateStateWithRecoverableFailure(stage);
             var controls = new[]
             {
                 (SelectionDialogCommonIntent.ConfirmNo, SelectionConfirmationTransitionKind.Reselect, SelectionConfirmationPromptKind.NotOpenedReselect),
@@ -62,11 +62,7 @@ public sealed class SelectionConfirmationTransitionInputTests
             {
                 var decision = policy.EvaluateRecognized(Intent(intent), confidencePercent: null, state);
 
-                Assert.Equal(expectedKind, decision.Kind);
-                Assert.Equal(expectedPromptKind, decision.PromptKind);
-                Assert.Equal(stage, decision.NextStage);
-                Assert.False(decision.ConsumesRepairFailure);
-                Assert.True(decision.ResetsRecoverableFailure);
+                AssertRecognizedControl(decision, expectedKind, expectedPromptKind, stage);
             }
 
             var silence = policy.EvaluateSilence(state);
@@ -98,16 +94,31 @@ public sealed class SelectionConfirmationTransitionInputTests
 
         foreach (var stage in Enum.GetValues<SelectionConfirmationCaptureStage>())
         {
-            var repairCount = stage == SelectionConfirmationCaptureStage.ConfidenceFaultRetry ? 1 : 0;
-            var state = CreateConfirmationState(stage, repairCount, recoverableFailureCount: 1);
+            var state = CreateStateWithRecoverableFailure(stage);
 
             var decision = policy.EvaluateRecognized(Intent(intent), confidencePercent, state);
 
-            Assert.Equal(expectedKind, decision.Kind);
-            Assert.Equal(expectedPromptKind, decision.PromptKind);
-            Assert.Equal(stage, decision.NextStage);
-            Assert.False(decision.ConsumesRepairFailure);
-            Assert.True(decision.ResetsRecoverableFailure);
+            AssertRecognizedControl(decision, expectedKind, expectedPromptKind, stage);
         }
+    }
+
+    private static SelectionConfirmationStateSnapshot<TestSelection> CreateStateWithRecoverableFailure(
+        SelectionConfirmationCaptureStage stage)
+    {
+        var repairCount = stage == SelectionConfirmationCaptureStage.ConfidenceFaultRetry ? 1 : 0;
+        return CreateConfirmationState(stage, repairCount, recoverableFailureCount: 1);
+    }
+
+    private static void AssertRecognizedControl(
+        SelectionConfirmationTransitionDecision<TestSelection> decision,
+        SelectionConfirmationTransitionKind expectedKind,
+        SelectionConfirmationPromptKind expectedPromptKind,
+        SelectionConfirmationCaptureStage stage)
+    {
+        Assert.Equal(expectedKind, decision.Kind);
+        Assert.Equal(expectedPromptKind, decision.PromptKind);
+        Assert.Equal(stage, decision.NextStage);
+        Assert.False(decision.ConsumesRepairFailure);
+        Assert.True(decision.ResetsRecoverableFailure);
     }
 }

@@ -9,7 +9,6 @@ public sealed class SelectionDialogConfirmationTransitionTests
     [Fact]
     public async Task FormsCatalogPolicy_WhenConfirmationIsRequired_ReturnsConfirmingWithSelectedApplication()
     {
-        var promptContext = CreatePromptContext();
         var selectedItem = new ApplicationInfo("app", "Sample App", "Sample", ["tag"]);
         var selected = SelectionCandidate<ApplicationInfo>.Create(
             selectedItem,
@@ -18,15 +17,10 @@ public sealed class SelectionDialogConfirmationTransitionTests
             stableNumber: 1,
             SelectionRevision.Initial);
 
-        var result = await new FormsCatalogSelectionTransitionPolicy(new SelectionConfirmationPolicyEvaluator())
-            .EvaluateAsync(
-                selected,
-                SelectionCandidateResolutionKind.ExactName,
-                ConfirmationPolicy.Always,
-                promptContext,
-                PolitenessLevel.Formal,
-                "en",
-                CancellationToken.None);
+        var result = await EvaluateCatalogTransitionAsync(
+            selected,
+            SelectionCandidateResolutionKind.ExactName,
+            ConfirmationPolicy.Always);
 
         Assert.Equal(SelectionDialogPhase.Confirming, result.NextPhase);
         Assert.Equal(SelectionDialogCandidateTransitionKind.UniqueSelection, result.CandidateTransition.Kind);
@@ -43,23 +37,10 @@ public sealed class SelectionDialogConfirmationTransitionTests
         SelectionCandidateResolutionKind resolutionKind)
     {
         var selected = CreateApplicationCandidate();
-        var promptContext = CreatePromptContext();
 
-        var result = await new FormsCatalogSelectionTransitionPolicy(new SelectionConfirmationPolicyEvaluator())
-            .EvaluateAsync(
-                selected,
-                resolutionKind,
-                ConfirmationPolicy.Never,
-                promptContext,
-                PolitenessLevel.Formal,
-                "en",
-                CancellationToken.None);
+        var result = await EvaluateCatalogTransitionAsync(selected, resolutionKind, ConfirmationPolicy.Never);
 
-        Assert.Equal(SelectionDialogPhase.Confirming, result.NextPhase);
-        Assert.Equal(SelectionDialogCandidateTransitionKind.UniqueSelection, result.CandidateTransition.Kind);
-        Assert.Same(selected, result.CandidateTransition.Candidate);
-        Assert.Equal(resolutionKind, result.CandidateTransition.ResolutionKind);
-        Assert.Null(result.SpokenPrompt);
+        AssertConfirmingSelection(result, selected, resolutionKind);
     }
 
     [Theory]
@@ -69,15 +50,18 @@ public sealed class SelectionDialogConfirmationTransitionTests
         SelectionCandidateResolutionKind resolutionKind)
     {
         var selected = CreateFormCandidate();
-        var context = CreateFormTransitionContext(ConfirmationPolicy.Never);
 
-        var result = await new FormSelectionTransitionPolicy(new SelectionConfirmationPolicyEvaluator())
-            .EvaluateAsync(
-                selected,
-                resolutionKind,
-                context,
-                CancellationToken.None);
+        var result = await EvaluateFormTransitionAsync(selected, resolutionKind, ConfirmationPolicy.Never);
 
+        AssertConfirmingSelection(result, selected, resolutionKind);
+    }
+
+    private static void AssertConfirmingSelection<TSelection>(
+        SelectionDialogIntentStep<TSelection> result,
+        SelectionCandidate<TSelection> selected,
+        SelectionCandidateResolutionKind resolutionKind)
+        where TSelection : class
+    {
         Assert.Equal(SelectionDialogPhase.Confirming, result.NextPhase);
         Assert.Equal(SelectionDialogCandidateTransitionKind.UniqueSelection, result.CandidateTransition.Kind);
         Assert.Same(selected, result.CandidateTransition.Candidate);

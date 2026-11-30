@@ -28,14 +28,11 @@ internal sealed class FormSpokenNumberWordParser
         _units = numberWords.Units;
         _tens = numberWords.Tens;
 
-        _atoms = new Dictionary<string, int>(StringComparer.Ordinal);
-        Merge(_atoms, numberWords.Units);
-        Merge(_atoms, numberWords.Teens);
-        Merge(_atoms, numberWords.Tens);
+        _atoms = numberWords.CreateAtomIndex(includeTens: true);
 
         _aboveGrammarScales = BuildAboveGrammarScales(numberWords.Scales);
-        _hundredWord = FindScaleWord(numberWords.Scales, 100);
-        _thousandWord = FindScaleWord(numberWords.Scales, 1000);
+        _hundredWord = numberWords.FindScaleWord(100);
+        _thousandWord = numberWords.FindScaleWord(1000);
 
         _andConnector = string.IsNullOrEmpty(grammar.AndConnector) ? null : grammar.AndConnector;
         _unsupportedMagnitudeWords = new HashSet<string>(grammar.UnsupportedMagnitudeWords, StringComparer.Ordinal);
@@ -128,13 +125,13 @@ internal sealed class FormSpokenNumberWordParser
 
     public bool TryParse(string token, out int value)
     {
-        value = 0;
         if (string.IsNullOrEmpty(token))
         {
+            value = 0;
             return false;
         }
 
-        return TryParseThousands(token, out value);
+        return TryParseWord(token, allowThousands: true, out value);
     }
 
     // Größenwörter oberhalb der Einzelwortgrammatik liefern den Faktor für die
@@ -142,21 +139,16 @@ internal sealed class FormSpokenNumberWordParser
     public bool TryGetAboveGrammarScale(string token, out long multiplier)
         => _aboveGrammarScales.TryGetValue(token, out multiplier);
 
-    private bool TryParseThousands(string word, out int value)
+    // Ein vollständiger Atomtreffer hat Vorrang vor allen Zerlegungen.
+    // Bestandteile eines Tausenderworts dürfen selbst keine Tausender enthalten.
+    private bool TryParseWord(string word, bool allowThousands, out int value)
     {
-        value = 0;
-        if (word.Length == 0)
+        if (_atoms.TryGetValue(word, out value))
         {
-            return false;
-        }
-
-        if (_atoms.TryGetValue(word, out var atom))
-        {
-            value = atom;
             return true;
         }
 
-        if (_thousandWord is not null)
+        if (allowThousands && _thousandWord is not null)
         {
             var index = word.IndexOf(_thousandWord, StringComparison.Ordinal);
             if (index >= 0)
@@ -165,13 +157,13 @@ internal sealed class FormSpokenNumberWordParser
                 var right = word[(index + _thousandWord.Length)..];
 
                 var multiplier = 1;
-                if (left.Length > 0 && !TryParseHundreds(left, out multiplier))
+                if (left.Length > 0 && !TryParseWord(left, allowThousands: false, out multiplier))
                 {
                     return false;
                 }
 
                 var remainder = 0;
-                if (right.Length > 0 && !TryParseHundreds(right, out remainder))
+                if (right.Length > 0 && !TryParseWord(right, allowThousands: false, out remainder))
                 {
                     return false;
                 }
@@ -187,17 +179,6 @@ internal sealed class FormSpokenNumberWordParser
     private bool TryParseHundreds(string word, out int value)
     {
         value = 0;
-        if (word.Length == 0)
-        {
-            return false;
-        }
-
-        if (_atoms.TryGetValue(word, out var atom))
-        {
-            value = atom;
-            return true;
-        }
-
         if (_hundredWord is not null)
         {
             var index = word.IndexOf(_hundredWord, StringComparison.Ordinal);
@@ -213,7 +194,9 @@ internal sealed class FormSpokenNumberWordParser
                 }
 
                 var remainder = 0;
-                if (right.Length > 0 && !TryParseTensAndUnits(right, out remainder))
+                if (right.Length > 0
+                    && !_atoms.TryGetValue(right, out remainder)
+                    && !TryComposeTensAndUnits(right, out remainder))
                 {
                     return false;
                 }
@@ -223,23 +206,12 @@ internal sealed class FormSpokenNumberWordParser
             }
         }
 
-        return TryParseTensAndUnits(word, out value);
+        return TryComposeTensAndUnits(word, out value);
     }
 
-    private bool TryParseTensAndUnits(string word, out int value)
+    private bool TryComposeTensAndUnits(string word, out int value)
     {
         value = 0;
-        if (word.Length == 0)
-        {
-            return false;
-        }
-
-        if (_atoms.TryGetValue(word, out var atom))
-        {
-            value = atom;
-            return true;
-        }
-
         if (_andConnector is not null)
         {
             var index = word.IndexOf(_andConnector, StringComparison.Ordinal);
@@ -256,27 +228,6 @@ internal sealed class FormSpokenNumberWordParser
         }
 
         return false;
-    }
-
-    private static void Merge(Dictionary<string, int> target, IReadOnlyDictionary<string, int> source)
-    {
-        foreach (var (word, value) in source)
-        {
-            target[word] = value;
-        }
-    }
-
-    private static string? FindScaleWord(IReadOnlyDictionary<string, long> scales, long multiplier)
-    {
-        foreach (var (word, value) in scales)
-        {
-            if (value == multiplier)
-            {
-                return word;
-            }
-        }
-
-        return null;
     }
 
     private static Dictionary<string, long> BuildAboveGrammarScales(IReadOnlyDictionary<string, long> scales)

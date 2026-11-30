@@ -15,15 +15,10 @@ public sealed class SelectionDialogLaunchTransitionTests
     {
         var selected = CreateApplicationCandidate();
 
-        var result = await new FormsCatalogSelectionTransitionPolicy(new SelectionConfirmationPolicyEvaluator())
-            .EvaluateAsync(
-                selected,
-                SelectionCandidateResolutionKind.StableNumber,
-                confirmationPolicy,
-                CreatePromptContext(),
-                PolitenessLevel.Formal,
-                "en",
-                CancellationToken.None);
+        var result = await EvaluateCatalogTransitionAsync(
+            selected,
+            SelectionCandidateResolutionKind.StableNumber,
+            confirmationPolicy);
 
         Assert.Equal(SelectionDialogPhase.Launch, result.NextPhase);
         Assert.Equal(SelectionDialogCandidateTransitionKind.UniqueSelection, result.CandidateTransition.Kind);
@@ -39,14 +34,11 @@ public sealed class SelectionDialogLaunchTransitionTests
         ConfirmationPolicy confirmationPolicy)
     {
         var selected = CreateFormCandidate();
-        var context = CreateFormTransitionContext(confirmationPolicy);
 
-        var result = await new FormSelectionTransitionPolicy(new SelectionConfirmationPolicyEvaluator())
-            .EvaluateAsync(
-                selected,
-                SelectionCandidateResolutionKind.StableNumber,
-                context,
-                CancellationToken.None);
+        var result = await EvaluateFormTransitionAsync(
+            selected,
+            SelectionCandidateResolutionKind.StableNumber,
+            confirmationPolicy);
 
         Assert.Equal(SelectionDialogPhase.Launch, result.NextPhase);
         Assert.Equal(SelectionDialogCandidateTransitionKind.UniqueSelection, result.CandidateTransition.Kind);

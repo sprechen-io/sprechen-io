@@ -1,5 +1,4 @@
 using System.Globalization;
-using Sprechen.Speech.TextNormalization;
 
 namespace Sprechen.VoiceAssistant.InputParsing.Dialogs.SpeechAssistant;
 
@@ -40,33 +39,13 @@ internal sealed class FormEnglishSpokenDateParser
         _ordinalDays = ordinalDays.Days;
         _compoundOrdinalOnes = ordinalDays.CompoundOnes;
 
-        var onesAndTeens = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var (word, value) in englishNumberWords.Units)
-        {
-            onesAndTeens[word] = value;
-        }
-
-        foreach (var (word, value) in englishNumberWords.Teens)
-        {
-            onesAndTeens[word] = value;
-        }
-
-        _onesAndTeens = onesAndTeens;
+        _onesAndTeens = englishNumberWords.CreateAtomIndex(includeTens: false);
         _tens = englishNumberWords.Tens;
     }
 
     public FormTranscriptParseOutcome? Parse(string transcript)
     {
-        var normalized = TextNormalizer.NormalizeForPhraseMatching(transcript);
-        if (string.IsNullOrWhiteSpace(normalized))
-        {
-            return null;
-        }
-
-        var tokens = normalized
-            .Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Where(token => !_dateInputParticles.Contains(token))
-            .ToList();
+        var tokens = FormSpokenDateInput.Tokenize(transcript, _dateInputParticles);
 
         var monthIndex = FindMonthIndex(tokens, out var month);
         if (monthIndex < 0)
@@ -106,7 +85,7 @@ internal sealed class FormEnglishSpokenDateParser
             return null;
         }
 
-        return BuildDate(day, month, year);
+        return FormSpokenDateValue.FromParts(day, month, year);
     }
 
     private int FindMonthIndex(IReadOnlyList<string> tokens, out int month)
@@ -182,16 +161,13 @@ internal sealed class FormEnglishSpokenDateParser
             return true;
         }
 
-        if (yearTokens.Count == 1
-            && yearTokens[0].Length == 4
-            && int.TryParse(yearTokens[0], NumberStyles.None, CultureInfo.InvariantCulture, out var digitYear))
+        if (yearTokens.Count == 1 && FormSpokenDateInput.TryParseNumericYear(yearTokens[0], out year))
         {
-            year = digitYear;
             return true;
         }
 
         var cardinal = _numberWordParser.ParseUtterance(yearTokens);
-        if (cardinal.Kind == FormNumberWordComposition.Value && IsPlausibleSpelledYear(cardinal.Value))
+        if (cardinal.Kind == FormNumberWordComposition.Value && FormSpokenDateInput.IsPlausibleSpelledYear(cardinal.Value))
         {
             year = cardinal.Value;
             return true;
@@ -224,7 +200,7 @@ internal sealed class FormEnglishSpokenDateParser
             }
 
             var composed = (leftResult.Value * 100) + rightResult.Value;
-            if (IsPlausibleSpelledYear(composed))
+            if (FormSpokenDateInput.IsPlausibleSpelledYear(composed))
             {
                 year = composed;
                 return true;
@@ -234,20 +210,5 @@ internal sealed class FormEnglishSpokenDateParser
         return false;
     }
 
-    private FormTranscriptParseOutcome BuildDate(int day, int month, int year)
-    {
-        if (month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month))
-        {
-            return FormTranscriptParseOutcome.Failed(
-                new FormTranscriptParseFailure(FormTranscriptParseFailureCategory.InvalidCalendarDate));
-        }
-
-        return FormTranscriptParseOutcome.Succeeded(
-            new DateOnly(year, month, day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-    }
-
     private static bool IsValidDay(int day) => day is >= 1 and <= MaxDay;
-
-    private static bool IsPlausibleSpelledYear(int year)
-        => year is >= FormTemporalTranscriptParser.MinSpelledYear and <= FormTemporalTranscriptParser.MaxSpelledYear;
 }

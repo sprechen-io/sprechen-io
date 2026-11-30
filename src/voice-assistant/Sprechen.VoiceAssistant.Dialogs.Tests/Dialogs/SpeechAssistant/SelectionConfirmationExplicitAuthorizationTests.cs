@@ -15,14 +15,7 @@ public sealed class SelectionConfirmationExplicitAuthorizationTests
         bool authorizeByName,
         int confidencePercent)
     {
-        var policy = CreatePolicy();
-        var state = CreateConfirmationState(SelectionConfirmationCaptureStage.ExplicitAuthorization);
-        var selected = state.Turn.SelectedCandidate!;
-        var input = authorizeByName
-            ? Intent(SelectionDialogCommonIntent.OpenCandidate, selected.DisplayName)
-            : Intent(SelectionDialogCommonIntent.SelectByNumber, number: selected.StableNumber);
-
-        var decision = policy.EvaluateRecognized(input, confidencePercent, state);
+        var (selected, decision) = EvaluateExactAuthorization(authorizeByName, confidencePercent);
 
         Assert.Equal(SelectionConfirmationTransitionKind.Launch, decision.Kind);
         Assert.False(decision.ConsumesRepairFailure);
@@ -78,14 +71,7 @@ public sealed class SelectionConfirmationExplicitAuthorizationTests
         bool authorizeByName,
         int confidencePercent)
     {
-        var policy = CreatePolicy();
-        var state = CreateConfirmationState(SelectionConfirmationCaptureStage.ExplicitAuthorization);
-        var selected = state.Turn.SelectedCandidate!;
-        var input = authorizeByName
-            ? Intent(SelectionDialogCommonIntent.OpenCandidate, selected.DisplayName)
-            : Intent(SelectionDialogCommonIntent.SelectByNumber, number: selected.StableNumber);
-
-        var decision = policy.EvaluateRecognized(input, confidencePercent, state);
+        var (_, decision) = EvaluateExactAuthorization(authorizeByName, confidencePercent);
 
         Assert.Equal(SelectionConfirmationTransitionKind.Reselect, decision.Kind);
         Assert.Equal(SelectionConfirmationPromptKind.NotOpenedReselect, decision.PromptKind);
@@ -168,5 +154,21 @@ public sealed class SelectionConfirmationExplicitAuthorizationTests
         Assert.Equal(expectedKind, decision.Kind);
         Assert.Equal(expectedPromptKind, decision.PromptKind);
         Assert.True(decision.ConsumesRepairFailure);
+    }
+
+    private static (
+        SelectionCandidate<TestSelection> Selected,
+        SelectionConfirmationTransitionDecision<TestSelection> Decision) EvaluateExactAuthorization(
+        bool authorizeByName,
+        int confidencePercent)
+    {
+        var policy = CreatePolicy();
+        var state = CreateConfirmationState(SelectionConfirmationCaptureStage.ExplicitAuthorization);
+        var selected = state.Turn.SelectedCandidate!;
+        var input = authorizeByName
+            ? Intent(SelectionDialogCommonIntent.OpenCandidate, selected.DisplayName)
+            : Intent(SelectionDialogCommonIntent.SelectByNumber, number: selected.StableNumber);
+
+        return (selected, policy.EvaluateRecognized(input, confidencePercent, state));
     }
 }
