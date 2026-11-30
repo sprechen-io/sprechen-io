@@ -14,44 +14,15 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
     [Fact]
     public async Task ApplyAsync_WhenInputIsValid_ContinuesWithConfirmationDecision()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateSpeechWithAffirmativeConfirmation();
+        const string transcript = "max mustermann";
+        var scenario = new FormVoiceCommandAffirmativeApplyScenario("session-3", transcript);
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
-
-        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
-        var field = CreateFieldSnapshot();
-        var session = new EvaluationSession("session-3", EvaluationChannel.Voice, "app", "app/current");
-        var interpreter = CreateCapturedValueInterpreter("max mustermann", MockBehavior.Strict);
-        interpreter
-            .Setup(i => i.TryMoveFocusNextAsync())
-            .ReturnsAsync(true);
-        interpreter
-            .Setup(i => i.GetFocusedFieldAsync())
-            .ReturnsAsync(field);
-
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "max mustermann",
-            sttConfidencePercent: null,
-            CancellationToken.None);
+        var result = await scenario.ApplyAsync(sttConfidencePercent: null);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
         Assert.Null(result.DialogResult);
-        telemetry.Verify(t => t.TrackFieldAttempt(session, field.FieldId, InputModes.Voice, true, null), Times.Once);
-        interpreter.Verify(i => i.TryMoveFocusNextAsync(), Times.Once);
-        interpreter.VerifyAll();
-        speechService.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        scenario.VerifyContinuedWithFieldAttempt();
     }
 
     [Fact]
@@ -59,43 +30,19 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
     {
         // Dieselbe Folge wie nach einer unverstandenen Mengenoption: Fehleransage,
         // erneutes Zuhören, dann ausdrückliche Übernahme des schon gesammelten Werts.
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateSpeechWithAffirmativeConfirmation();
-
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
-
-        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
-        var field = CreateFieldSnapshot();
-        var session = new EvaluationSession("session-error-relisten-apply", EvaluationChannel.Voice, "app", "app/current");
-        var interpreter = CreateCapturedValueInterpreter("Musik, Weltraum", MockBehavior.Strict);
-        interpreter
-            .Setup(i => i.TryMoveFocusNextAsync())
-            .ReturnsAsync(true);
-        interpreter
-            .Setup(i => i.GetFocusedFieldAsync())
-            .ReturnsAsync(field);
-
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
+        const string transcript = "Musik, Weltraum";
+        var scenario = new FormVoiceCommandAffirmativeApplyScenario("session-error-relisten-apply", transcript);
+        var stateTracker = scenario.StateTracker;
         stateTracker.BeginErrorPrompt();
         stateTracker.BeginListening();
         Assert.Equal(DialogMicroStateIds.Listening, stateTracker.CurrentMicroState);
 
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "Musik, Weltraum",
-            sttConfidencePercent: 96,
-            CancellationToken.None);
+        var result = await scenario.ApplyAsync(sttConfidencePercent: 96);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
         Assert.Null(result.DialogResult);
-        interpreter.Verify(i => i.TryApplyTranscriptAsync("Musik, Weltraum"), Times.Once);
-        interpreter.Verify(i => i.TryMoveFocusNextAsync(), Times.Once);
+        scenario.VerifyAppliedAndMovedFocusOnce();
     }
 
     [Fact]

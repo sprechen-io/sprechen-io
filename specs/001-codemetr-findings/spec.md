@@ -51,7 +51,13 @@ implementation if they have the same inputs, ownership and cleanup contract.
 - **SC-006** Measure meaningful duplication on the whole tree with the same corpus and
   token threshold. Compare duplicated lines, eligible lines and clone groups at every
   integration checkpoint. Inspect the largest remaining clone groups for shared
-  responsibilities and document any intentional independent implementations.
+  responsibilities and document any intentional independent implementations. The integrated tree
+  passes only when duplicated lines account for strictly less than 6% of eligible
+  lines in the full tracked C# corpus, including all test and fixture sources.
 - **SC-007** Run the appropriate .NET tests locally and verify the GitHub build, tests,
   Chromium and Codacy checks on each exact integration candidate. Keep the original
   inventory and evidence links available until final acceptance.
+
+The maintainer assigned the 28 remaining contract findings to the separate
+[breaking runtime contract migration](../002-versioned-runtime-contracts/spec.md).
+That work owns implementation and release of the contract changes.
