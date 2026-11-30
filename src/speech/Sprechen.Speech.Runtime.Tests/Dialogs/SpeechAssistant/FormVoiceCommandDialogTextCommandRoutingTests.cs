@@ -51,36 +51,7 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenTextStartsWithOkayAndContainsCommandWord_ExecutesCommand()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateRequiredOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
-
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("okay weiter");
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
-
-        Assert.True(result.WasSubmitted);
-        Assert.Equal("Max", result.ValuesByVariableId["name"]);
-
-        var intentEntry = Assert.Single(
-            telemetryLogger.Entries,
-            entry => string.Equals(entry.Values["event"] as string, "intent_recognized", StringComparison.Ordinal)
-                && (entry.Values["data"] as string)?.Contains("\"next\"", StringComparison.Ordinal) == true);
-        var intentData = Assert.IsType<string>(intentEntry.Values["data"]);
-        using var intentJson = JsonDocument.Parse(intentData);
-        Assert.Equal("next", intentJson.RootElement.GetProperty("intent").GetString());
-
-        var valueChangeEntries = telemetryLogger.Entries
-            .Where(entry => string.Equals(entry.Values["event"] as string, "value_change", StringComparison.Ordinal))
-            .ToArray();
-        Assert.Single(valueChangeEntries);
+        await AssertAnchoredNextCommandBeforeValueCaptureAsync("okay weiter");
     }
 
     [Fact]
@@ -118,36 +89,7 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenTextCommandHasExplicitPrefix_PrefersCommandBeforeValueCapture()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateRequiredOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
-
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("befehl weiter");
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
-
-        Assert.True(result.WasSubmitted);
-        Assert.Equal("Max", result.ValuesByVariableId["name"]);
-
-        var intentEntry = Assert.Single(
-            telemetryLogger.Entries,
-            entry => string.Equals(entry.Values["event"] as string, "intent_recognized", StringComparison.Ordinal)
-                && (entry.Values["data"] as string)?.Contains("\"next\"", StringComparison.Ordinal) == true);
-        var intentData = Assert.IsType<string>(intentEntry.Values["data"]);
-        using var intentJson = JsonDocument.Parse(intentData);
-        Assert.Equal("next", intentJson.RootElement.GetProperty("intent").GetString());
-
-        var valueChangeEntries = telemetryLogger.Entries
-            .Where(entry => string.Equals(entry.Values["event"] as string, "value_change", StringComparison.Ordinal))
-            .ToArray();
-        Assert.Single(valueChangeEntries);
+        await AssertAnchoredNextCommandBeforeValueCaptureAsync("befehl weiter");
     }
 
     // Eine unverankerte Hilfephrase im Freitext bleibt vollständig Inhalt; sie darf keine Kommandoauswahlfrage oder Hilfe auslösen.
@@ -316,6 +258,40 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
                 && call.StringArguments.Contains(bool.TrueString))
             .ToArray();
         Assert.Single(successfulFieldAttempts);
+    }
+
+    private static async Task AssertAnchoredNextCommandBeforeValueCaptureAsync(string commandTranscript)
+    {
+        var speechClient = new QueuedSpeechInputClient();
+        var tts = new RecordingTextToSpeechPlayer();
+        var contract = CreateRequiredOneFieldContract();
+        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
+        var telemetry = CreateTelemetry(
+            telemetryLogger);
+
+        await EnqueueUtterancesAsync(speechClient, 4);
+        speechClient.EnqueueTranscript(commandTranscript);
+        speechClient.EnqueueTranscript("Max");
+        speechClient.EnqueueTranscript("übernehmen");
+        speechClient.EnqueueTranscript("absenden");
+
+        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+
+        Assert.True(result.WasSubmitted);
+        Assert.Equal("Max", result.ValuesByVariableId["name"]);
+
+        var intentEntry = Assert.Single(
+            telemetryLogger.Entries,
+            entry => string.Equals(entry.Values["event"] as string, "intent_recognized", StringComparison.Ordinal)
+                && (entry.Values["data"] as string)?.Contains("\"next\"", StringComparison.Ordinal) == true);
+        var intentData = Assert.IsType<string>(intentEntry.Values["data"]);
+        using var intentJson = JsonDocument.Parse(intentData);
+        Assert.Equal("next", intentJson.RootElement.GetProperty("intent").GetString());
+
+        var valueChangeEntries = telemetryLogger.Entries
+            .Where(entry => string.Equals(entry.Values["event"] as string, "value_change", StringComparison.Ordinal))
+            .ToArray();
+        Assert.Single(valueChangeEntries);
     }
 
     private static Task<VoiceCommandDialogResult> ExecuteTextFieldAsync(

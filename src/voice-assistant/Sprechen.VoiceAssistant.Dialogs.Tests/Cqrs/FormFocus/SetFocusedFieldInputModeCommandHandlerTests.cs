@@ -115,9 +115,7 @@ public sealed class SetFocusedFieldInputModeCommandHandlerTests
             RequestedIsoCode = "de",
             LocalizationResolver = new FormLocalizationResolver(
                 "de",
-                defaultLanguage: "de",
-                supportedLanguages: ["de"],
-                strictLocalization: false,
+                new FormContract { DefaultLanguage = "de", SupportedLanguages = ["de"] },
                 politenessLevel: PolitenessLevel.Formal,
                 variablesById: variablesById,
                 fieldGroupsById: fieldGroupsById),

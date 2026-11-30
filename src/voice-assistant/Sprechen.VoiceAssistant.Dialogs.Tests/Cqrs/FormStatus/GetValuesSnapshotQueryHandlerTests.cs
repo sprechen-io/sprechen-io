@@ -118,10 +118,7 @@ public sealed class GetValuesSnapshotQueryHandlerTests
             .ToImmutableDictionary(g => FieldGroupId.From(g), _ => (string?)null);
 
         return new FormFieldVisibilityPolicy(
-            store.FieldGroupVisibleById,
-            store.FieldVisibleById,
-            store.FieldEnabledById,
-            store.FieldReadOnlyById,
+            store,
             parentFieldGroup,
             fieldToFieldGroup,
             fieldsById);

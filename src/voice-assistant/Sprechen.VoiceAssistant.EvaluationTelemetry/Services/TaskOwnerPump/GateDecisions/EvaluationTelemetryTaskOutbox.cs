@@ -119,7 +119,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                 };
                 Persist(checkpoint);
                 completionFailure = new EvaluationTelemetryDeliveryRejectedException(result.StatusCode);
-                _logger.LogError(
+                _infrastructure.Logger.LogError(
                     "Evaluation delivery permanently rejected {EventId} with status {StatusCode}; the run remains quarantined.",
                     pendingEvent.EventId,
                     result.StatusCode);

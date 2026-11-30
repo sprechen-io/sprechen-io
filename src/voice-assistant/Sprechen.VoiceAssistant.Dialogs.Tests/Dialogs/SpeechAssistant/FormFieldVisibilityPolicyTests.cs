@@ -337,15 +337,26 @@ public sealed class FormFieldVisibilityPolicyTests
         IDictionary<string, string>? fieldToFieldGroupId = null,
         IDictionary<string, FieldDefinition>? fieldsById = null)
     {
+        var groupVisibility = (fieldGroupVisibleById ?? new Dictionary<string, bool>(StringComparer.Ordinal))
+            .ToDictionary(pair => FieldGroupId.From(pair.Key), pair => pair.Value);
+        var fieldVisibility = ToFieldState(fieldVisibleById);
+        var fieldEnabled = ToFieldState(fieldEnabledById);
+        var fieldReadOnly = ToFieldState(fieldReadOnlyById);
+        var state = new FormMutableStateStore(
+            new HashSet<VariableId>(),
+            fieldVisibility.Keys.Concat(fieldEnabled.Keys).Concat(fieldReadOnly.Keys).ToHashSet(),
+            groupVisibility.Keys.ToHashSet());
+        state.RestoreSnapshot(new FormDialogStateSnapshot(
+            new Dictionary<string, string>(StringComparer.Ordinal),
+            groupVisibility,
+            fieldVisibility,
+            fieldEnabled,
+            fieldReadOnly,
+            new Dictionary<FieldId, string>(),
+            FocusedFieldId: null));
+
         return new FormFieldVisibilityPolicy(
-            (fieldGroupVisibleById ?? new Dictionary<string, bool>(StringComparer.Ordinal))
-            .ToDictionary(pair => FieldGroupId.From(pair.Key), pair => pair.Value),
-            (fieldVisibleById ?? new Dictionary<string, bool>(StringComparer.Ordinal))
-            .ToDictionary(pair => FieldId.From(pair.Key), pair => pair.Value),
-            (fieldEnabledById ?? new Dictionary<string, bool>(StringComparer.Ordinal))
-            .ToDictionary(pair => FieldId.From(pair.Key), pair => pair.Value),
-            (fieldReadOnlyById ?? new Dictionary<string, bool>(StringComparer.Ordinal))
-            .ToDictionary(pair => FieldId.From(pair.Key), pair => pair.Value),
+            state,
             (parentFieldGroupById ?? new Dictionary<string, string?>(StringComparer.Ordinal))
             .ToImmutableDictionary(pair => FieldGroupId.From(pair.Key), pair => pair.Value),
             (fieldToFieldGroupId ?? new Dictionary<string, string>(StringComparer.Ordinal))
@@ -353,6 +364,10 @@ public sealed class FormFieldVisibilityPolicyTests
             (fieldsById ?? new Dictionary<string, FieldDefinition>(StringComparer.Ordinal))
             .ToImmutableDictionary(pair => FieldId.From(pair.Key), pair => pair.Value));
     }
+
+    private static Dictionary<FieldId, bool> ToFieldState(IDictionary<string, bool>? values)
+        => (values ?? new Dictionary<string, bool>(StringComparer.Ordinal))
+            .ToDictionary(pair => FieldId.From(pair.Key), pair => pair.Value);
 }
 
 

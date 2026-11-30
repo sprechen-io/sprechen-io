@@ -63,7 +63,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             }
         }
 
-        var lease = await _exclusiveLease.TryAcquireAsync(leaseKey, cancellationToken).ConfigureAwait(false);
+        var lease = await _infrastructure.ExclusiveLease.TryAcquireAsync(leaseKey, cancellationToken).ConfigureAwait(false);
         if (lease is null)
         {
             throw new EvaluationSessionAlreadyActiveException();

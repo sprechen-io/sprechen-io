@@ -600,10 +600,31 @@ comparison confirms 66 original declarations. All 2,162 Speech Runtime,
 4,909 Dialogs, 155 Behavior and 347 Voice App tests passed. One existing
 Behavior test remains skipped.
 
+### Thirty-fourth follow-up batch
+
+The comparison base is `b7a264a89222ebb1ce89351fe7d16aef9de685f1`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-adb9eb08e682a4a8`, `CM-82af6db677a02cf7` | Scripted and queued test input keep capture state with their respective capture owners. Fields fall from ten and 11 to six each. Their callable methods and queue order remain available to existing test callers. |
+| T010 | `DUP-ANCHORED-TEXT-COMMAND` | Wake-prefixed and explicit-prefix text tests share the same anchored command scenario. Both original declarations, utterances and telemetry assertions remain. The 272-token match is gone. |
+| T010 | `DUP-SELECTION-CONFIRMATION-RENDERING` | Form and app confirmation tests share expectations for the same typed rendering path. Both model IDs, register markers, all 13 assertions and candidate order match. The largest match falls from 265 to 52 tokens. |
+| T010 | `CM-6b30a7678f687f5f`, `CM-cb2f6c13f93e781e`, `CM-d4c15b3d66d43869` | All 18 speech-turn declarations and bodies match across capture, recognition and turn fixtures in one serial collection. |
+| T010 | `CM-d23832435a5ece25`, `CM-21e9712f0bf2e251`, `CM-414872a158179cee`, `CM-63305a3ea1f3bc0f`, `CM-4a8a5b68a64d6d3e`, `CM-5303d0468d95daa4` | Context loader and input cue cases retain their 26 declarations and behavior in five focused fixtures. |
+| T010 | `CM-44bc63143989a9d2`, `CM-9d9a32509e6844b9`, `CM-b6487ff090db5dd6` | Form policies consume the existing live field access, language and rollback owners. Existing dictionary views, validation and localization behavior are preserved. All three constructor limits pass. |
+| T010 | `CM-56306fdc3fd9e2e4` | Reuse the outbox infrastructure already passed to the constructor. Fields fall from 19 to 14. The identity-state follow-up owns the remaining closure, with atomic checkpoint and owner registration, wakeups and recovery ordering as its acceptance cases. |
+
+The count falls from 210 to 196, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 45,608 of 232,158 (19.65%) to 45,491
+of 232,128 (19.60%). Clone groups fall from 3,618 to 3,615. The declaration
+comparison confirms 127 original declarations. All 343 Forms, 2,162 Speech
+Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests passed. One existing
+Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 205 original findings open. Continue capture test queue and
-  context ownership, telemetry outbox state, and common anchored-command
-  and selection confirmation test scenarios.
+- T010 has 191 original findings open. Continue outbox identity state
+  (`CM-56306fdc3fd9e2e4`), date and command inputs, and wake and language
+  offer ownership.
 - T011 has five original findings open. Keep the contract findings open
   for a compatible change or a source-backed maintainer disposition.
