@@ -5,6 +5,24 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class CharacterWorkflowTestSpeech
 {
+    internal static Mock<IFormVoiceCommandSpeechService> CreateRecording(
+        Action<string, VoiceDialogSettings> record)
+    {
+        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
+        speech
+            .Setup(s => s.SpeakSafeAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<VoiceDialogSettings>(),
+                It.IsAny<CancellationToken>()))
+            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, voiceSettings, _) =>
+            {
+                record(text, voiceSettings);
+                return Task.CompletedTask;
+            });
+        return speech;
+    }
+
     internal static Mock<IFormVoiceCommandSpeechService> Create(
         Queue<(string? Transcript, int? Confidence)> followUpCaptures)
     {

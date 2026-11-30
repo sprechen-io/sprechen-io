@@ -1,6 +1,7 @@
 using Moq;
 using System.Collections.Immutable;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogLaunchScript;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -12,13 +13,7 @@ internal sealed class ActivatedTurnTraceDialogs
     public ActivatedTurnTraceDialogs()
     {
         var catalogDialog = new Mock<IFormsCatalogDialog>(MockBehavior.Strict);
-        catalogDialog
-            .Setup(dialog => dialog.ExecuteAsync(
-                "de",
-                It.IsAny<string>(),
-                It.Is<SpeechTranscript>(transcript =>
-                    transcript.Text == "alpha" && transcript.ConfidencePercent == null),
-                It.IsAny<CancellationToken>()))
+        ExpectSeededCatalog(catalogDialog, InlineWakeWordSeed)
             .ReturnsAsync(FormsCatalogDialogResult.Selected("test-app", "alpha", 1, "test-form"));
 
         var voiceCommandDialog = new Mock<IVoiceCommandDialog>(MockBehavior.Strict);

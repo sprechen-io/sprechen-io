@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using Moq;
-using AppSpeechTranscript = Sprechen.Speech.App.Contracts.Services.SpeechTranscript;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogLaunchScript;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -16,21 +16,14 @@ internal sealed class SpeechAssistantWorkflowCatalog
 
     public void ExpectSeededSelection(FormsCatalogDialogResult selection)
     {
-        Catalog
-            .Setup(dialog => dialog.ExecuteAsync(
-                "de",
-                It.IsAny<string>(),
-                It.Is<AppSpeechTranscript>(transcript =>
-                    transcript.Text == "alpha" && transcript.ConfidencePercent == null),
-                It.IsAny<CancellationToken>()))
+        ExpectSeededCatalog(Catalog, InlineWakeWordSeed)
             .Callback(() => _catalogCalled.TrySetResult(true))
             .ReturnsAsync(selection);
     }
 
     public void ExpectAnnouncementSelection()
     {
-        Catalog
-            .Setup(dialog => dialog.ExecuteAsync("de", It.IsAny<string>(), It.IsAny<CancellationToken>()))
+        ExpectCatalogAnnouncement(Catalog)
             .Callback(() => _catalogCalled.TrySetResult(true))
             .ReturnsAsync(FormsCatalogDialogResult.Selected("test-app", "Beispiel", 1, "test-form"));
     }

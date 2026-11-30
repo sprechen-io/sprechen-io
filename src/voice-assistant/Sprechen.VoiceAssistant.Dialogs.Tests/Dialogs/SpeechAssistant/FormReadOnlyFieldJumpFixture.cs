@@ -9,20 +9,27 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 internal sealed class FormReadOnlyFieldJumpFixture
 {
     private readonly FormVoiceCommandJumpHandler _handler;
+    private readonly FormVoiceCommandGlobalCommandContext _context;
 
     internal RecordingSpeechService Speech { get; } = new();
 
     internal Mock<IEvaluationTelemetry> Telemetry { get; } = new(MockBehavior.Loose);
 
-    internal FormReadOnlyFieldJumpFixture()
+    internal FormReadOnlyFieldJumpFixture(IFormDialogRuntime interpreter, string argument)
     {
         _handler = new FormVoiceCommandJumpHandler(Telemetry.Object, Speech);
+        _context = CreateContext(interpreter, argument);
     }
 
-    internal Task HandleAsync(FormVoiceCommandGlobalCommandContext context)
-        => _handler.HandleAsync(context, CancellationToken.None);
+    internal Task HandleAsync()
+        => _handler.HandleAsync(_context, CancellationToken.None);
 
-    internal static FormVoiceCommandGlobalCommandContext CreateContext(
+    internal void VerifyNoNavigationError()
+        => Telemetry.Verify(
+            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
+            Times.Never);
+
+    private static FormVoiceCommandGlobalCommandContext CreateContext(
         IFormDialogRuntime interpreter,
         string argument)
     {

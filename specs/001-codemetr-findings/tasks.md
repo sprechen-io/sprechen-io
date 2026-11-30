@@ -1377,6 +1377,24 @@ worsened findings and zero parse errors. All 86 affected declarations and
 5,493 discovered case names retain their cases. All 639 MDA Contracts and
 4,912 Dialogs tests pass.
 
+### Seventy-seventh follow-up batch
+
+The comparison base is `70b65aa7344d963e02c03aa8f0214c9b06fc998d`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SPELLING-AND-CHARACTER-WORKFLOW-TEST-ARRANGEMENTS` | Share scripted input and typed C# test setup for spelling, digit and set branches while preserving the original data and independent workflow decisions. |
+| T012 | `DUP-FORM-OWNER-NAVIGATION-AND-SELECTION-VALUE-TEST-ARRANGEMENTS` | Reuse form owner, navigation, value and selection test setup while retaining field identities, action order, and all navigation and value assertions. |
+| T012 | `DUP-SELECTION-AND-CATALOG-RUNTIME-EFFECT-TEST-ARRANGEMENTS` | Share compatible selection and catalog launch setups while retaining request, delivery, cancellation and trace evidence. |
+| T012 | `DUP-ACTIVE-SEGMENT-COORDINATOR-AND-WAKE-MICROPHONE-FIXTURES` | Share segment setup and microphone wake scenarios with the original input, scheduling, turn and outcome checks. |
+| T012 | `TEST-EVALUATION-TASK-OWNER-FAILURE-COVERAGE` | A controlled task-end retry exception proves lease ordering, final fault identity, persisted-event quarantine and the error log. The local isolated case reaches all seven target lines. Hosted verification is required before this item closes. |
+
+Duplicated lines fall from 21,172 of 222,378 (9.521%) to 20,605 of 222,107
+(9.277%). Clone groups fall from 1,602 to 1,551. The scan reports zero new or
+worsened findings and zero parse errors. All 98 previous affected declarations
+and 7,058 discovered case names match, with one added outbox case. All 2,174
+Speech Runtime and 4,913 Dialogs tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

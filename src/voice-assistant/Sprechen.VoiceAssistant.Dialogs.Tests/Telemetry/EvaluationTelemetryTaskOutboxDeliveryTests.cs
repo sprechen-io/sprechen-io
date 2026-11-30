@@ -1,5 +1,8 @@
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+
+using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry.EvaluationTelemetryOutboxEnvelope;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry.EvaluationTelemetryTaskOutboxFixture;
@@ -33,6 +36,62 @@ public sealed class EvaluationTelemetryTaskOutboxDeliveryTests
 
         await outbox.CommitTaskAsync(acceptance, CancellationToken.None);
         await WaitUntilAsync(() => store.Checkpoints.Count == 0);
+    }
+
+    [Fact]
+    public async Task UnexpectedTaskEndRetryFailure_FaultsAcceptanceAfterLeaseReleaseAndRetainsCheckpoint()
+    {
+        var timeout = TimeSpan.FromSeconds(15);
+        var retryAfter = TimeSpan.FromSeconds(3);
+        var failure = new InvalidOperationException("The task retry delay failed unexpectedly.");
+        var retryDelay = new GatedTaskRetryDelay();
+        var store = new InMemoryEvaluationTelemetryOutboxStore();
+        var lease = new GatedEvaluationTelemetryLease(failRelease: false);
+        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
+        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
+        transport.Enqueue(Accepted());
+        transport.Enqueue(new EvaluationTelemetryDeliveryResult(EvaluationTelemetryDeliveryStatus.TransientFailure, 503, retryAfter));
+        using var outbox = CreateOutbox(store, transport, lease, retryDelay, logger);
+        var session = await StartTaskAsync(outbox).WaitAsync(timeout);
+        var end = outbox.RequestTaskEndAsync(session, Identity(), SuccessfulOutcome(), CancellationToken.None);
+
+        KeyValuePair<string, string> checkpoint;
+        try
+        {
+            var retry = await retryDelay.Started.WaitAsync(timeout);
+            Assert.Equal(1, retry.Attempt);
+            Assert.Equal(retryAfter, retry.RetryAfter);
+            checkpoint = Assert.Single(store.Checkpoints);
+            retryDelay.Fail(failure);
+
+            await lease.ReleaseStarted.WaitAsync(timeout);
+            Assert.Equal(1, lease.HeldCount);
+            Assert.False(end.IsCompleted);
+        }
+        finally
+        {
+            retryDelay.Cancel();
+            lease.FinishRelease();
+        }
+
+        var observed = await Assert.ThrowsAsync<InvalidOperationException>(() => end.WaitAsync(timeout));
+        Assert.Same(failure, observed);
+        Assert.Equal(0, lease.HeldCount);
+        Assert.Equal(checkpoint, Assert.Single(store.Checkpoints));
+
+        Assert.Equal(2, transport.Bodies.Count);
+        var terminalBody = transport.Bodies[1];
+        Assert.Equal(TelemetryEventNames.TaskEnd, ReadString(terminalBody, TelemetryEnvelopeFieldNames.Event));
+        using var persisted = JsonDocument.Parse(checkpoint.Value);
+        var pending = Assert.Single(persisted.RootElement.GetProperty("pending_events").EnumerateArray());
+        Assert.Equal(terminalBody, pending.GetProperty("body").GetString());
+        Assert.Equal(EvaluationTelemetryOutboxPhases.Ending, persisted.RootElement.GetProperty("phase").GetString());
+
+        var error = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Error);
+        Assert.Equal(EvaluationTelemetryOutboxKeys.BuildIdentityLeaseKey(Identity()), error.Values["LeaseKey"]);
+        Assert.Equal(
+            "Evaluation identity owner {LeaseKey} stopped; its persisted events remain quarantined.",
+            error.Values["{OriginalFormat}"]);
     }
 
     [Fact]
@@ -96,5 +155,24 @@ public sealed class EvaluationTelemetryTaskOutboxDeliveryTests
 
         Assert.Equal(422, exception.StatusCode);
         Assert.Contains("\"phase\":\"faulted\"", Assert.Single(store.Checkpoints.Values), StringComparison.Ordinal);
+    }
+
+    private sealed class GatedTaskRetryDelay : IEvaluationTelemetryRetryDelay
+    {
+        private readonly TaskCompletionSource<(int Attempt, TimeSpan? RetryAfter)> _started =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal Task<(int Attempt, TimeSpan? RetryAfter)> Started => _started.Task;
+
+        internal void Fail(Exception failure) => _completion.SetException(failure);
+
+        internal void Cancel() => _completion.TrySetCanceled();
+
+        public Task WaitAsync(int attempt, TimeSpan? retryAfter, CancellationToken cancellationToken)
+        {
+            _started.TrySetResult((attempt, retryAfter));
+            return _completion.Task.WaitAsync(cancellationToken);
+        }
     }
 }

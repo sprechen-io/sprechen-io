@@ -1,6 +1,4 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -17,14 +15,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
         var flow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("ab", "c");
 
-        var outcome = await flow.HandleAsync(
-            SpellingWorkflowCommand.Complete,
-            buffer,
-            CreateBlockReadback(spoken, spellOutAllowed: true),
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            SpellingWorkflowTestFactory.CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var outcome = await HandleCommandAsync(flow, SpellingWorkflowCommand.Complete, buffer, spoken, spellOutAllowed: true);
 
         Assert.True(outcome.Finalized);
         Assert.Empty(spoken);
@@ -37,14 +28,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
         var flow = CreateActionFlow(spoken);
         var buffer = new SpellingWorkflowBuffer();
 
-        var outcome = await flow.HandleAsync(
-            SpellingWorkflowCommand.Complete,
-            buffer,
-            CreateBlockReadback(spoken, spellOutAllowed: true),
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            SpellingWorkflowTestFactory.CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var outcome = await HandleCommandAsync(flow, SpellingWorkflowCommand.Complete, buffer, spoken, spellOutAllowed: true);
 
         Assert.False(outcome.Finalized);
         Assert.Single(spoken);
@@ -60,14 +44,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
         var flow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("a", "b");
 
-        var outcome = await flow.HandleAsync(
-            command,
-            buffer,
-            CreateBlockReadback(spoken, spellOutAllowed: true),
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            SpellingWorkflowTestFactory.CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var outcome = await HandleCommandAsync(flow, command, buffer, spoken, spellOutAllowed: true);
 
         Assert.False(outcome.Finalized);
         Assert.Equal(expected, buffer.GetValue());
@@ -82,14 +59,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
         var flow = CreateActionFlow(spoken);
         var buffer = new SpellingWorkflowBuffer();
 
-        await flow.HandleAsync(
-            SpellingWorkflowCommand.RemoveLastBlock,
-            buffer,
-            CreateBlockReadback(spoken, spellOutAllowed: true),
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            SpellingWorkflowTestFactory.CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        await HandleCommandAsync(flow, SpellingWorkflowCommand.RemoveLastBlock, buffer, spoken, spellOutAllowed: true);
 
         Assert.Equal(string.Empty, buffer.GetValue());
         Assert.Single(spoken);
@@ -102,14 +72,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
         var flow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("ab", "c");
 
-        await flow.HandleAsync(
-            SpellingWorkflowCommand.ReadbackCharacters,
-            buffer,
-            CreateBlockReadback(spoken, spellOutAllowed: true),
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            SpellingWorkflowTestFactory.CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        await HandleCommandAsync(flow, SpellingWorkflowCommand.ReadbackCharacters, buffer, spoken, spellOutAllowed: true);
 
         Assert.Equal("abc", buffer.GetValue());
         Assert.Single(spoken);
@@ -131,14 +94,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
             ? new SpellingWorkflowGlobalCommandMapper().TryMap(commandId, out command)
             : new SpellingWorkflowLocalCommandMapper().TryMap(commandId, out command);
 
-        var outcome = await flow.HandleAsync(
-            command,
-            buffer,
-            CreateBlockReadback(spoken, spellOutAllowed: false),
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            SpellingWorkflowTestFactory.CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var outcome = await HandleCommandAsync(flow, command, buffer, spoken, spellOutAllowed: false);
 
         Assert.True(mapped);
         Assert.False(outcome.Finalized);
@@ -155,14 +111,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
         var flow = CreateActionFlow(spoken);
         var buffer = new SpellingWorkflowBuffer();
 
-        await flow.HandleAsync(
-            SpellingWorkflowCommand.ReadbackCharacters,
-            buffer,
-            CreateBlockReadback(spoken, spellOutAllowed: true),
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            SpellingWorkflowTestFactory.CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        await HandleCommandAsync(flow, SpellingWorkflowCommand.ReadbackCharacters, buffer, spoken, spellOutAllowed: true);
 
         Assert.Single(spoken);
         Assert.DoesNotContain("PHON[", spoken[0], StringComparison.Ordinal);
@@ -170,48 +119,34 @@ public sealed class SpellingWorkflowCommandActionFlowTests
 
     private static SpellingWorkflowCommandActionFlow CreateActionFlow(List<string> spoken)
     {
-        var speech = CreateSpeech(spoken);
+        var speech = CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text)).Object;
         return new SpellingWorkflowCommandActionFlow(
             new Mock<IEvaluationFormTelemetry>(MockBehavior.Loose).Object,
             speech,
             new SpellingWorkflowNoValuePrompt(speech));
     }
 
-    private static SpellingBlockReadback CreateBlockReadback(
+    private static Task<CharacterAccumulationTurnOutcome> HandleCommandAsync(
+        SpellingWorkflowCommandActionFlow flow,
+        SpellingWorkflowCommand command,
+        SpellingWorkflowBuffer buffer,
         List<string> spoken,
         bool spellOutAllowed)
     {
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy
-            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
-            .ReturnsAsync(spellOutAllowed);
-
-        var renderer = new Mock<IPhoneticSpellOutRenderer>(MockBehavior.Loose);
-        renderer
-            .Setup(r => r.Render(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns<string, string>((value, _) => $"PHON[{value}]");
-
-        return new SpellingBlockReadback(
-            CreateSpeech(spoken),
+        var privacy = SpellingWorkflowTestFactory.CreateSpellOutPrivacy(spellOutAllowed);
+        var renderer = SpellingWorkflowTestFactory.CreateValueRenderer();
+        var readback = new SpellingBlockReadback(
+            CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text)).Object,
             privacy.Object,
             renderer.Object);
-    }
-
-    private static IFormVoiceCommandSpeechService CreateSpeech(List<string> spoken)
-    {
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) =>
-            {
-                spoken.Add(text);
-                return Task.CompletedTask;
-            });
-        return speech.Object;
+        return flow.HandleAsync(
+            command,
+            buffer,
+            readback,
+            SpellingWorkflowTestFactory.CreateContext("de"),
+            SpellingWorkflowTestFactory.CreateField(),
+            AccumulationListeningTurnTestSetup.CreateSession(),
+            CancellationToken.None);
     }
 
     private static SpellingWorkflowBuffer CreateBuffer(params string[] blocks)
@@ -224,7 +159,4 @@ public sealed class SpellingWorkflowCommandActionFlowTests
 
         return buffer;
     }
-
-    private static EvaluationSession CreateSession()
-        => new("test-session", EvaluationChannel.Voice, "test-app", "form-1");
 }

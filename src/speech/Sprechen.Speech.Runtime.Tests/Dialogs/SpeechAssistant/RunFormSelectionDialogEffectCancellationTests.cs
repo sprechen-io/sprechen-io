@@ -2,6 +2,8 @@ using Moq;
 using System.Collections.Immutable;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogEffectTestFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogLaunchScript;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -15,10 +17,10 @@ public sealed class RunFormSelectionDialogEffectCancellationTests
         var trace = new RecordingSpeechAssistantTrace();
         var formSelectionDialog = new Mock<IFormSelectionDialog>(MockBehavior.Strict);
         formSelectionDialog
-            .Setup(dialog => dialog.ExecuteAsync("de", "app.alpha", correlationId, completedFormIds, CancellationToken.None))
+            .Setup(dialog => dialog.ExecuteAsync(SelectedIsoCode, SelectedApplicationId, correlationId, completedFormIds, CancellationToken.None))
             .ReturnsAsync(FormSelectionDialogResult.Cancelled(DialogCancellationReason.UserCancelled));
         var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        var context = RunFormSelectionDialogEffectTests.CreateContext(formSelectionDialog.Object, messageBus.Object, trace);
+        var context = CreateContext(formSelectionDialog.Object, messageBus: messageBus.Object, trace: trace);
         var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
         dispatcher
             .Setup(d => d.DispatchAsync(
@@ -27,7 +29,7 @@ public sealed class RunFormSelectionDialogEffectCancellationTests
                 CancellationToken.None))
             .Returns(ValueTask.CompletedTask)
             .Verifiable(Times.Once());
-        var effect = new RunFormSelectionDialogEffect("de", "app.alpha", correlationId, completedFormIds);
+        var effect = new RunFormSelectionDialogEffect(SelectedIsoCode, SelectedApplicationId, correlationId, completedFormIds);
 
         await effect.ExecuteAsync(context, dispatcher.Object, CancellationToken.None);
 

@@ -1,4 +1,3 @@
-using Moq;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormReadOnlyFieldNavigationFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -15,19 +14,16 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
         // Ein Sprung zum Hinweisfeld liefert einen Vorlesetext, ohne den Eingabefokus
         // zu verändern oder einen Navigationsfehler zu melden. Der simulierte Sprachdienst
         // würde jeden Aufnahmeversuch als Fehler zurückweisen.
-        var jump = new FormReadOnlyFieldJumpFixture();
         IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Hinweis");
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: "Hinweis");
 
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
-        jump.Telemetry.Verify(
-            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
-            Times.Never);
+        jump.VerifyNoNavigationError();
 
         // Der einzige Ausgabeaufruf enthält Bezeichnung und Wert ohne Positionsangabe.
         var call = Assert.Single(jump.Speech.Calls);
@@ -39,15 +35,12 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
     {
         // Beim direkten Sprung zu einem leeren Hinweisfeld enthält der Ausgabetext
         // dessen Bezeichnung und den Hinweis auf den fehlenden Inhalt.
-        var jump = new FormReadOnlyFieldJumpFixture();
         IFormDialogRuntime interpreter = CreateInterpreter(CreateReadOnlyGroupContract());
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Leerhinweis");
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: "Leerhinweis");
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
-        jump.Telemetry.Verify(
-            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
-            Times.Never);
+        jump.VerifyNoNavigationError();
         var call = Assert.Single(jump.Speech.Calls);
         Assert.Equal("Leerhinweis hat keinen Inhalt.", call.Text);
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
@@ -61,20 +54,17 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
         // Der Sprung zum vorbelegten vertraulichen Feld erteilt keine Zustimmung zum Vorlesen.
         // In diesen Fällen darf der Ausgabeaufruf nur den Hinweis auf die zurückgehaltene
         // Information enthalten, auch keine Wertendung oder Längenangabe.
-        var jump = new FormReadOnlyFieldJumpFixture();
         var interpreter = CreateInterpreter(CreatePrivacyClassedReadOnlyContract());
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: label);
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: label);
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
         var call = Assert.Single(jump.Speech.Calls);
         // Der vollständige Textvergleich schließt auch eine Wertendung oder Längenangabe aus.
         // Die zusätzliche Prüfung macht das Fehlen des Rohwerts ausdrücklich sichtbar.
         Assert.Equal($"Zur Information. Das Feld {label} wird nicht automatisch vorgelesen.", call.Text);
         Assert.DoesNotContain(rawValue, call.Text, StringComparison.Ordinal);
-        jump.Telemetry.Verify(
-            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
-            Times.Never);
+        jump.VerifyNoNavigationError();
     }
 
     [Fact]

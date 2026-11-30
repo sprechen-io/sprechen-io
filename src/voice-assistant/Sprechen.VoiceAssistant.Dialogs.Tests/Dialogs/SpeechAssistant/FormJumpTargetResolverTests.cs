@@ -1,6 +1,4 @@
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 
@@ -113,73 +111,28 @@ public sealed class FormJumpTargetResolverTests
         IReadOnlyCollection<string>? availableFieldIds = null,
         IReadOnlyCollection<string>? audiblyOnlyFieldIds = null)
     {
-        var orderedFieldIds = ImmutableArray.Create("emailField", "cityField");
-        var fieldsById = new Dictionary<string, FieldDefinition>(StringComparer.Ordinal)
+        var email = new FieldDefinition
         {
-            ["emailField"] = new()
+            FieldId = FieldId.From("emailField"),
+            VariableId = VariableId.From("email"),
+            Label = new LocalizedText { ["de"] = "E-Mail-Adresse" },
+            Editability = FieldEditability.UserEditable,
+            Projections = new FieldProjections
             {
-                FieldId = FieldId.From("emailField"),
-                VariableId = VariableId.From("email"),
-                Label = new LocalizedText { ["de"] = "E-Mail-Adresse" },
-                Editability = FieldEditability.UserEditable,
-                Projections = new FieldProjections
+                Voice = new FieldVoiceProjection
                 {
-                    Voice = new FieldVoiceProjection
-                    {
-                        Names = new LocalizedText { ["de"] = "briefkasten" }
-                    }
+                    Names = new LocalizedText { ["de"] = "briefkasten" }
                 }
-            },
-            ["cityField"] = GermanFormTestBuilder.CreateField(
-                "cityField", "city", "Stadt", FieldEditability.UserEditable)
-        }.ToImmutableDictionary(kvp => FieldId.From(kvp.Key), kvp => kvp.Value);
-
-        var fieldGroupsById = new Dictionary<string, FieldGroupDefinition>(StringComparer.Ordinal)
-        {
-            ["entry"] = new()
-            {
-                FieldGroupId = FieldGroupId.From("entry"),
-                Title = new LocalizedText { ["de"] = "Einstieg" },
-                Members =
-                [
-                    new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("emailField") },
-                    new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("address") }
-                ]
-            },
-            ["address"] = GermanFormTestBuilder.CreateGroup("address", "Adresse", "cityField")
+            }
         };
-
-        var localizationResolver = new FormLocalizationResolver(
-            requestedIsoCode: "de",
-            contract: new FormContract { DefaultLanguage = "de", SupportedLanguages = ["de"] },
-            politenessLevel: PolitenessLevel.Formal,
-            variablesById: ImmutableDictionary<VariableId, VariableDefinition>.Empty,
-            fieldGroupsById: fieldGroupsById.ToImmutableDictionary(kvp => FieldGroupId.From(kvp.Key), kvp => kvp.Value));
-
-        var fieldIndexById = orderedFieldIds
-            .Select((fieldId, index) => (fieldId, index))
-            .ToImmutableDictionary(pair => pair.fieldId, pair => pair.index, StringComparer.Ordinal);
-        var fieldToFieldGroupId = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["emailField"] = "entry",
-            ["cityField"] = "address"
-        }.ToImmutableDictionary(StringComparer.Ordinal);
-        var parentByFieldGroupId = new Dictionary<string, string?>(StringComparer.Ordinal)
-        {
-            ["entry"] = null,
-            ["address"] = "entry"
-        }.ToImmutableDictionary(StringComparer.Ordinal);
-        var navigatorState = new TestNavigatorState(
-            orderedFieldIds,
-            fieldIndexById,
-            fieldToFieldGroupId,
-            parentByFieldGroupId);
+        var city = GermanFormTestBuilder.CreateField("cityField", "city", "Stadt", FieldEditability.UserEditable);
+        var fixture = new FormJumpTargetResolverFixture(entryFields: [email], addressField: city);
 
         if (availableFieldIds is not null)
         {
-            foreach (var fieldId in orderedFieldIds)
+            foreach (var fieldId in fixture.NavigatorState.OrderedFieldIds)
             {
-                navigatorState.SetFieldAvailable(fieldId, availableFieldIds.Contains(fieldId));
+                fixture.NavigatorState.SetFieldAvailable(fieldId, availableFieldIds.Contains(fieldId));
             }
         }
 
@@ -187,7 +140,7 @@ public sealed class FormJumpTargetResolverTests
         {
             foreach (var fieldId in audiblyOnlyFieldIds)
             {
-                navigatorState.SetFieldAudiblyOnly(fieldId);
+                fixture.NavigatorState.SetFieldAudiblyOnly(fieldId);
             }
         }
 
@@ -213,12 +166,6 @@ public sealed class FormJumpTargetResolverTests
             }
         };
 
-        return new FormJumpTargetResolver(
-            orderedFieldIds,
-            fieldsById,
-            ImmutableArray.Create("entry", "address"),
-            fieldNameSynonyms,
-            localizationResolver,
-            navigatorState);
+        return fixture.CreateResolver(fieldNameSynonyms);
     }
 }

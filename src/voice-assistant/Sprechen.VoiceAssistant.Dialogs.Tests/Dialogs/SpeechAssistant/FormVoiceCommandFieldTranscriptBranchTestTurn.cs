@@ -24,12 +24,12 @@ internal static class FormVoiceCommandFieldTranscriptBranchTestTurn
             () => DateComponentEntryWorkflowTestFixture.CreateBirthdateField("Geburtsdatum"),
             createPrivacy: null);
 
-    private static FormVoiceCommandFieldTurnContext CreateAccumulationTurn(
+    internal static FormVoiceCommandFieldTurnContext CreateAccumulationTurn(
         string isoCode,
         Func<FormFieldSnapshot> createField,
-        Func<Mock<IFormDialogPrivacyReadbackPolicy>>? createPrivacy)
+        Func<Mock<IFormDialogPrivacyReadbackPolicy>>? createPrivacy = null)
     {
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
+        var session = AccumulationListeningTurnTestSetup.CreateSession();
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object;
         var privacy = createPrivacy?.Invoke();
@@ -39,7 +39,7 @@ internal static class FormVoiceCommandFieldTranscriptBranchTestTurn
             interpreter,
             createField(),
             session,
-            ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
+            CreateInterpretingStateTracker(telemetry, session),
             new FormVoiceCommandFieldFeedback(
                 new FormVoiceCommandAutoHelpTracker(
                     new VoiceDialogSettings(),
@@ -51,10 +51,34 @@ internal static class FormVoiceCommandFieldTranscriptBranchTestTurn
             (privacy ?? new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose)).Object);
     }
 
-    private static FormVoiceCommandStateTracker ArmInterpretedFieldLoop(FormVoiceCommandStateTracker tracker)
+    internal static FormVoiceCommandTranscriptInterpretation CreateUnparsedInterpretation(
+        string initialTranscript,
+        bool isTextField,
+        bool isDigitsMode,
+        bool isSpellingMode)
+        => new(
+            new FormVoiceCommandTranscriptSource(
+                TrimmedTranscript: initialTranscript,
+                InputTranscript: initialTranscript,
+                HasExplicitCommandPrefix: false),
+            new FormVoiceCommandParsedCommand(
+                HasParsedCommand: false,
+                ParsedCommandId: string.Empty,
+                ParsedCommandArgument: null,
+                CommandSignalClass: string.Empty),
+            new FormVoiceCommandInterpretationMode(
+                IsTextField: isTextField,
+                IsLiteralMode: false,
+                IsDigitsMode: isDigitsMode,
+                ShouldExecuteParsedCommand: false,
+                ShouldExecuteParsedCommandInDigitsMode: false,
+                IsSpellingMode: isSpellingMode));
+
+    private static FormVoiceCommandStateTracker CreateInterpretingStateTracker(
+        IEvaluationTelemetry telemetry,
+        EvaluationSession session)
     {
-        tracker.BeginFieldPrompt("main");
-        tracker.BeginListening();
+        var tracker = AccumulationListeningTurnTestSetup.CreateListeningStateTracker(telemetry, session);
         tracker.BeginInterpretation();
         return tracker;
     }

@@ -1,4 +1,3 @@
-using Moq;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormReadOnlyFieldNavigationFixture;
 
@@ -61,18 +60,15 @@ public sealed class FormReadOnlyFieldGroupNavigationTests
     {
         // Für die Hinweisgruppe werden Gruppentitel und vorhandener Inhalt zur Ausgabe
         // übergeben. Das leere Feld wird übersprungen; Fokus und Fehlertelemetrie bleiben unverändert.
-        var jump = new FormReadOnlyFieldJumpFixture();
         IFormDialogRuntime interpreter = CreateInterpreter(CreateReadOnlyGroupContract());
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Hinweise");
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: "Hinweise");
 
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
-        jump.Telemetry.Verify(
-            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
-            Times.Never);
+        jump.VerifyNoNavigationError();
         Assert.Equal(2, jump.Speech.Calls.Count);
         Assert.Equal("Feldgruppe Hinweise.", jump.Speech.Calls[0].Text);
         Assert.Equal($"Hinweis ist {InstructionText}", jump.Speech.Calls[1].Text);
@@ -114,15 +110,12 @@ public sealed class FormReadOnlyFieldGroupNavigationTests
     {
         // Für eine Hinweisgruppe ohne Werte wird nur der Gruppentitel zur Ausgabe übergeben.
         // Es entsteht kein Navigationsfehler, und der Eingabefokus bleibt bestehen.
-        var jump = new FormReadOnlyFieldJumpFixture();
         IFormDialogRuntime interpreter = CreateInterpreter(CreateReadOnlyGroupContract(includeValuedInstruction: false));
-        var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Hinweise");
+        var jump = new FormReadOnlyFieldJumpFixture(interpreter, argument: "Hinweise");
 
-        await jump.HandleAsync(context);
+        await jump.HandleAsync();
 
-        jump.Telemetry.Verify(
-            t => t.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
-            Times.Never);
+        jump.VerifyNoNavigationError();
         var call = Assert.Single(jump.Speech.Calls);
         Assert.Equal("Feldgruppe Hinweise.", call.Text);
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);

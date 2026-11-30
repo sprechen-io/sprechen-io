@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Moq;
-using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -82,54 +81,20 @@ public sealed class FormVoiceCommandSetTranscriptBranchTests
         var branch = new FormVoiceCommandSetTranscriptBranch(
             AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, parser));
 
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object;
-        var turnContext = new FormVoiceCommandFieldTurnContext(
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            interpreter,
-            SetTranscriptCaptureTestSetup.CreateSetField(minSelected, ContactOptions),
-            session,
-            ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            new FormVoiceCommandFieldFeedback(
-                new FormVoiceCommandAutoHelpTracker(
-                    new VoiceDialogSettings(),
-                    new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                    new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                    interpreter,
-                    "de"),
-                new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
-            new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose).Object);
+        var turnContext = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateAccumulationTurn(
+            "de",
+            () => SetTranscriptCaptureTestSetup.CreateSetField(minSelected, ContactOptions));
 
-        var interpretation = new FormVoiceCommandTranscriptInterpretation(
-            new FormVoiceCommandTranscriptSource(
-                TrimmedTranscript: initialTranscript,
-                InputTranscript: initialTranscript,
-                HasExplicitCommandPrefix: false),
-            new FormVoiceCommandParsedCommand(
-                HasParsedCommand: false,
-                ParsedCommandId: string.Empty,
-                ParsedCommandArgument: null,
-                CommandSignalClass: string.Empty),
-            new FormVoiceCommandInterpretationMode(
-                IsTextField: false,
-                IsLiteralMode: false,
-                IsDigitsMode: false,
-                ShouldExecuteParsedCommand: false,
-                ShouldExecuteParsedCommandInDigitsMode: false));
+        var interpretation = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateUnparsedInterpretation(
+            initialTranscript,
+            isTextField: false,
+            isDigitsMode: false,
+            isSpellingMode: false);
 
         return await branch.TryHandleAsync(
             turnContext,
             interpretation,
             sttConfidencePercent: 95,
             CancellationToken.None);
-    }
-
-    private static FormVoiceCommandStateTracker ArmInterpretedFieldLoop(FormVoiceCommandStateTracker tracker)
-    {
-        tracker.BeginFieldPrompt("main");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        return tracker;
     }
 }

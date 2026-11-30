@@ -37,7 +37,7 @@ public sealed class FormValueParserMultiSelectTests
     public void TryParseInput_MultiSelect_MultipleWithUnd_German_ReturnsPipeSeparated()
     {
         var result = TryParseSelection("de", ValueTypeKinds.Set, "Apfel und Kirsche",
-            CreateAppleAndPearOptions().Add(new("c", "Kirsche")), out var value);
+            CreateApplePearAndCherryOptions(), out var value);
 
         Assert.True(result);
         Assert.Equal("a|c", value);

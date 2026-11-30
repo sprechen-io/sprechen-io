@@ -36,7 +36,7 @@ public sealed class FormValueParserSingleSelectTests
     public void TryParseInput_SingleSelect_ByNumber_ReturnsCode()
     {
         var result = TryParseSelection("de", ValueTypeKinds.Enum, "2",
-            CreateAppleAndPearOptions().Add(new("c", "Kirsche")), out var value);
+            CreateApplePearAndCherryOptions(), out var value);
 
         Assert.True(result);
         Assert.Equal("b", value);

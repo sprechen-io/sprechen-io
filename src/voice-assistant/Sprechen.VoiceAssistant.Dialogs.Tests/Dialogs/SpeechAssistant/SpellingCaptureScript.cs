@@ -1,6 +1,3 @@
-using Moq;
-using Sprechen.Mda.Contracts.V1.Catalog;
-
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal sealed class SpellingCaptureScript(
@@ -20,18 +17,7 @@ internal sealed class SpellingCaptureScript(
 
     public IFormVoiceCommandSpeechService CreateSpeechService()
     {
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) =>
-            {
-                _spoken.Add(text);
-                return Task.CompletedTask;
-            });
+        var speech = CharacterWorkflowTestSpeech.CreateRecording((text, _) => _spoken.Add(text));
 
         // Die Aufnahme enthält die für diesen Buchstabierschritt bestimmten Erkennungshinweise.
         speech.SetupValueCapture()
