@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -42,7 +43,6 @@ internal static class CaptureFieldFormFixture
     private static FormContract CreateContract(string fieldId, string fieldLabel)
     {
         var variableId = VariableId.From(fieldId);
-        var contractFieldId = FieldId.From(fieldId);
         var groupId = FieldGroupId.From("main");
         var variable = new VariableDefinition
         {
@@ -50,19 +50,8 @@ internal static class CaptureFieldFormFixture
             Name = fieldId,
             ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
         };
-        var field = new FieldDefinition
-        {
-            FieldId = contractFieldId,
-            VariableId = variableId,
-            Label = new LocalizedText { ["de"] = fieldLabel },
-            Editability = FieldEditability.UserEditable
-        };
-        var group = new FieldGroupDefinition
-        {
-            FieldGroupId = groupId,
-            Title = new LocalizedText { ["de"] = "Main" },
-            Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = contractFieldId }]
-        };
+        var field = GermanFormTestBuilder.CreateField(fieldId, fieldId, fieldLabel, FieldEditability.UserEditable);
+        var group = GermanFormTestBuilder.CreateGroup(groupId, "Main", fieldId);
 
         return new FormContract
         {

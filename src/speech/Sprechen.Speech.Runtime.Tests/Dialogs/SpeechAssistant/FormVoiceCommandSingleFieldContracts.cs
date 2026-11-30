@@ -1,5 +1,6 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
+using Sprechen.Speech.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -57,7 +58,7 @@ internal static class FormVoiceCommandSingleFieldContracts
         VariableDefinition variable)
     {
         var groupId = FieldGroupId.From("main");
-        var fieldId = FieldId.From(variable.VariableId.Value);
+        var fieldId = variable.VariableId.Value;
         return new FormContract
         {
             SchemaVersion = "1",
@@ -69,24 +70,8 @@ internal static class FormVoiceCommandSingleFieldContracts
             EntryFieldGroupId = groupId,
             StrictLocalization = true,
             Variables = [variable],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = fieldId,
-                    VariableId = variable.VariableId,
-                    Label = new LocalizedText { ["de"] = fieldLabel }
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = groupId,
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = fieldId }]
-                }
-            ]
+            Fields = [GermanFormTestBuilder.CreateField(fieldId, fieldId, fieldLabel)],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup(groupId, "Main", fieldId)]
         };
     }
 }

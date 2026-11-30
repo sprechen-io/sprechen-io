@@ -36,7 +36,7 @@ internal static class FormVoiceCommandFieldInteractionEntryPromptFixture
                 It.IsAny<RecognitionProfile>(),
                 It.IsAny<SpeechKeyterms?>(),
                 It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
+            .ReturnsCapture(
                 (prompt, _, settings, onStartListening, _, _, _, _) =>
                 {
                     Assert.Equal(allowBargeIn, settings.VoiceSettings.GetAllowBargeIn());

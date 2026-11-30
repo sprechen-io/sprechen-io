@@ -59,16 +59,6 @@ public sealed class FieldChoiceKeytermCaptureWiringTests
 
         Assert.Equal("max mustermann", result.RequiredTranscript);
         Assert.Null(capturedKeyterms);
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        speechService.VerifyValueCapture(Times.Once());
     }
 }

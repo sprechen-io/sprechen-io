@@ -9,15 +9,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [Fact]
     public void TryParse_WhenFallbackContainsOpenApplicationsCommand_ParsesOpenApplications()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "anwendungskatalog \u00f6ffnen",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("anwendungskatalog \u00f6ffnen")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.OpenApplications, commandId);
@@ -29,15 +22,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [InlineData("anwendungen \u00f6ffnen")]
     public void TryParse_WhenOpenApplicationsUtteranceSpoken_ParsesOpenApplications(string transcript)
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript,
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput(transcript)
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.OpenApplications, commandId);
@@ -47,15 +33,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [Fact]
     public void TryParse_WhenFallbackCommandRequiresArgument_ExtractsArgument()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "wechsle zu teil 2",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("wechsle zu teil 2")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.SwitchForm, commandId);
@@ -65,15 +44,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [Fact]
     public void TryParse_WhenArgumentContainsTrailingPoliteNoise_TrimsArgument()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "wechsle zu teil 2 bitte",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("wechsle zu teil 2 bitte")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.SwitchForm, commandId);
@@ -83,15 +55,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [Fact]
     public void TryParse_WhenArgumentContainsOnlyPoliteNoise_ReturnsFalse()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "wechsle zu bitte",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("wechsle zu bitte")
+            .TryParse(out var commandId, out var argument);
 
         Assert.False(parsed);
         Assert.Equal(string.Empty, commandId);
@@ -101,15 +66,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [Fact]
     public void TryParse_GeheZuFormularWithArgument_ResolvesSwitchForm()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "gehe zu formular kontakt",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("gehe zu formular kontakt")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.SwitchForm, commandId);
@@ -119,15 +77,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [Fact]
     public void TryParse_GeheZuFormularExact_ResolvesSwitchForm()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "gehe zu formular",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("gehe zu formular")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.SwitchForm, commandId);
@@ -137,15 +88,8 @@ public sealed class FormGlobalCommandParserFormNavigationTests
     [Fact]
     public void TryParse_WechsleZuWithArgument_ResolvesSwitchForm()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "wechsle zu kontakt",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("wechsle zu kontakt")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.SwitchForm, commandId);

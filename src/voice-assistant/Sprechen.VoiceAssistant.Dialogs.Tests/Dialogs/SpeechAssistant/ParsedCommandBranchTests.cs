@@ -175,17 +175,7 @@ public sealed class ParsedCommandBranchTests
                 null),
             Times.Once);
         router.VerifyNoOtherCalls();
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
     }
 
     [Fact]

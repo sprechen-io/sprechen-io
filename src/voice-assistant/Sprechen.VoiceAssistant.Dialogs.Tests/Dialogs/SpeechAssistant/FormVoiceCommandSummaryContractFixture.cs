@@ -2,6 +2,7 @@ using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -118,34 +119,10 @@ internal static class FormVoiceCommandSummaryContractFixture
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("pinField"),
-                    VariableId = VariableId.From("pin"),
-                    Label = new LocalizedText { ["de"] = "PIN" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("pinField", "pin", "PIN", FieldEditability.UserEditable)
             ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Hauptteil" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nameField") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("pinField") }
-                    ]
-                }
-            ],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Hauptteil", "nameField", "pinField")],
             Projections = new ContractProjections
             {
                 Voice = new VoiceProjection

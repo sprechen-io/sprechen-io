@@ -77,17 +77,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
             FormAdditionalFieldProposalPromptBuilder.GetSkippedPrompt(
                 contract, "de", "Stadt", "Berlin", PolitenessLevel.Formal),
             spokenTexts);
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Exactly(2));
+        speechService.VerifyValueCapture(Times.Exactly(2));
     }
 
     [Fact]
@@ -115,16 +105,6 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
             FormAdditionalFieldProposalPromptBuilder.GetSkippedPrompt(
                 contract, "de", "Stadt", "Berlin", PolitenessLevel.Formal),
             spokenTexts);
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        speechService.VerifyValueCapture(Times.Once());
     }
 }

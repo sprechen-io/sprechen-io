@@ -20,7 +20,7 @@ internal static class FormVoiceCommandFieldConfirmationCaptureFixture
                 It.IsAny<RecognitionProfile>(),
                 It.IsAny<SpeechKeyterms?>(),
                 It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
+            .ReturnsCapture((_, _, _, onStartListening, _, _, _, _) =>
             {
                 onStartListening();
                 return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("ja", null));

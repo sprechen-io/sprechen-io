@@ -3,6 +3,7 @@ using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -45,33 +46,16 @@ internal static class FormVoiceCommandFieldInteractionFixture
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("guidanceNameField"),
-                    VariableId = VariableId.From("guidanceName"),
-                    Label = new LocalizedText { ["de"] = "Vorname. Der vorgegebene Wert lautet: Marta." },
-                    Editability = FieldEditability.ReadOnly
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Vorname" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField(
+                    "guidanceNameField",
+                    "guidanceName",
+                    "Vorname. Der vorgegebene Wert lautet: Marta.",
+                    FieldEditability.ReadOnly),
+                GermanFormTestBuilder.CreateField("nameField", "name", "Vorname", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("name"),
-                    Title = new LocalizedText { ["de"] = "Schritt 1: Vorname" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("guidanceNameField") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nameField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("name", "Schritt 1: Vorname", "guidanceNameField", "nameField")
             ]
         };
     }
@@ -82,13 +66,12 @@ internal static class FormVoiceCommandFieldInteractionFixture
         var stringType = JsonDocument.Parse("""{"kind":"string"}""").RootElement;
         contract.Variables.Add(new VariableDefinition { VariableId = VariableId.From("nextGuidance"), Name = "nextGuidance", ValueType = stringType, InitialValue = JsonDocument.Parse("\"Lea\"").RootElement });
         contract.Variables.Add(new VariableDefinition { VariableId = VariableId.From("next"), Name = "next", ValueType = stringType });
-        contract.Fields.Add(new FieldDefinition { FieldId = FieldId.From("nextGuidanceField"), VariableId = VariableId.From("nextGuidance"), Label = new LocalizedText { ["de"] = "Zweiter Hinweis" }, Editability = FieldEditability.ReadOnly });
-        contract.Fields.Add(new FieldDefinition { FieldId = FieldId.From("nextField"), VariableId = VariableId.From("next"), Label = new LocalizedText { ["de"] = "Zweites Feld" }, Editability = FieldEditability.UserEditable });
-        contract.FieldGroups.Add(new FieldGroupDefinition
-        {
-            FieldGroupId = FieldGroupId.From("nextGroup"), Title = new LocalizedText { ["de"] = "Zweiter Schritt" },
-            Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nextGuidanceField") }, new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nextField") }]
-        });
+        contract.Fields.Add(GermanFormTestBuilder.CreateField(
+            "nextGuidanceField", "nextGuidance", "Zweiter Hinweis", FieldEditability.ReadOnly));
+        contract.Fields.Add(GermanFormTestBuilder.CreateField(
+            "nextField", "next", "Zweites Feld", FieldEditability.UserEditable));
+        contract.FieldGroups.Add(GermanFormTestBuilder.CreateGroup(
+            "nextGroup", "Zweiter Schritt", "nextGuidanceField", "nextField"));
         contract.EntryFieldGroupId = FieldGroupId.From("root");
         contract.FieldGroups.Add(new FieldGroupDefinition
         {
@@ -141,52 +124,17 @@ internal static class FormVoiceCommandFieldInteractionFixture
         SensitiveDataPolicy? sensitiveDataPolicy = null,
         string? formatHint = null)
     {
-        return new FormContract
+        var contract = NameFieldFormTestFixture.CreateMinimalContract(
+            privacyClass: privacyClass,
+            sensitiveDataPolicy: sensitiveDataPolicy);
+        contract.Fields[0].PreferredInputModes = preferredInputModes?.ToList();
+        if (formatHint is not null)
         {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = JsonDocument.Parse(formatHint is null ? """{"kind":"string"}""" : $$"""{"kind":"string","formatHint":"{{formatHint}}"}""").RootElement,
-                    PrivacyClass = privacyClass,
-                    SensitiveDataPolicy = sensitiveDataPolicy
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    PreferredInputModes = preferredInputModes?.ToList(),
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }
-                    ]
-                }
-            ]
-        };
+            contract.Variables[0].ValueType = JsonDocument.Parse(
+                $$"""{"kind":"string","formatHint":"{{formatHint}}"}""").RootElement;
+        }
+
+        return contract;
     }
 
     internal static FormContract CreateTeachingContract(params (string FieldId, string ValueTypeJson)[] fields)

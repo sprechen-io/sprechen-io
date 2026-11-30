@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
@@ -308,12 +307,6 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             new FixedMdaFormContractDataClient(contract),
             telemetry);
 
-        return dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        return ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
     }
 }

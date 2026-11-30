@@ -28,24 +28,7 @@ public static class CurrentNameFieldFormContract
                     ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
                 }
             ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
-                }
-            ]
+            Fields = [GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "name")]
         };
 }

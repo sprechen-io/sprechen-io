@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
@@ -60,13 +59,7 @@ public sealed class FormVoiceCommandDialogCancellationTests
             mdaFormContracts,
             telemetry.Object);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "short-form",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "short-form", formId: null);
 
         var calls = tts.Calls.ToArray();
         Assert.StartsWith("Formular ", calls[0].Text);
@@ -111,13 +104,7 @@ public sealed class FormVoiceCommandDialogCancellationTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, clock);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("Max", result.ValuesByVariableId["name"]);

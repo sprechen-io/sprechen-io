@@ -26,7 +26,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
                 It.IsAny<RecognitionProfile>(),
                 It.IsAny<SpeechKeyterms?>(),
                 It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
+            .ReturnsCapture((_, _, _, onStartListening, _, _, _, _) =>
             {
                 onStartListening();
                 return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("Max", null));
@@ -55,17 +55,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
         var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Keyboard);
 
         Assert.True(result.HasFinalResult);
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
         speechService.Verify(
             s => s.CaptureConfirmationTranscriptAsync(
                 FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
@@ -126,17 +116,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
         var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
 
         Assert.True(result.HasFinalResult);
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
         speechService.Verify(
             s => s.SpeakSafeAsync(
                 FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
@@ -206,17 +186,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
         Assert.True(result.HasFinalResult);
         Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);
         router.VerifyAll();
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
     }
 
     // Eine ausbleibende Antwort auf die Befehlsaufnahme beendet diesen Dialogschritt ohne weitere Rückfrage.

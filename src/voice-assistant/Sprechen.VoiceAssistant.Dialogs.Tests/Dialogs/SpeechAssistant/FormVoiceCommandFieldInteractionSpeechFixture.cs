@@ -95,7 +95,7 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
         ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> capture,
         Func<string?> getTranscript)
     {
-        capture.Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
+        capture.ReturnsCapture(
             (_, _, _, onStartListening, _, _, _, _) =>
             {
                 onStartListening();

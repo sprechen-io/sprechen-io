@@ -55,6 +55,6 @@ internal sealed class DeniedGuidedEntryFixture
 
     internal void VerifyNoValueCapture()
     {
-        speechService.Verify(x => x.CaptureTranscriptAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<FormVoiceCommandCaptureSettings>(), It.IsAny<Action>(), It.IsAny<SpeechCaptureTelemetryContext?>(), It.IsAny<RecognitionProfile>(), It.IsAny<SpeechKeyterms?>(), It.IsAny<CancellationToken>()), Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
     }
 }

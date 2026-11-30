@@ -916,6 +916,22 @@ findings and zero parse errors. Duplicated lines fall from 41,704 of 231,185
 All 28 affected test declarations match. All 2,162 Speech Runtime, 4,912 Dialogs,
 129 Contracts and 147 Service tests pass.
 
+### Fifty-first follow-up batch
+
+The comparison base is `1dbc4f3166ce9ab354a07fac72522b5a401a3752`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-VOICE-VALUE-CAPTURE-SCRIPT`, `DUP-CATALOG-AND-FORM-SELECTION-SETUP`, `DUP-FORM-CONTRACT-TEST-SHAPES` | Capture tests share and verify the same matcher expressions. Catalog and form selection reuse session setup, and contract tests use fresh shared builders for repeated field and group shapes. Original inputs, call order and expected values remain at their respective cases. |
+| T012 | `DUP-GLOBAL-COMMAND-PARSER-SETUP`, `DUP-FORM-DIALOG-EMPTY-SESSION`, `TEST-EMPTY-SESSION-FIXTURE-COUPLING` | Parser tests use shared command setup. The dialog fixture owns its default session execution with the same locale, IDs, state and cancellation. The two affected test classes reuse the fixture they already call to construct the dialog and meet the existing coupling limit. |
+
+Duplicated lines fall from 41,370 of 230,942 (17.91%) to 39,592 of 229,816
+(17.23%). Clone groups fall from 3,268 to 3,082. The existing 28 findings
+remain assigned to the contract migration. The scan reports zero new or
+worsened findings and zero parse errors. Exact discovery matches for Speech
+Runtime and Dialogs. All 150 affected declarations match, and all 2,162
+Speech Runtime and 4,912 Dialogs tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

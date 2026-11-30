@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -42,24 +43,12 @@ internal static class FormVoiceCommandMultiSelectContracts
                 Name = field.VariableId,
                 ValueType = CreateSetValueType(minSelected)
             }).ToList(),
-            Fields = fields.Select(field => new FieldDefinition
-            {
-                FieldId = FieldId.From(field.VariableId),
-                VariableId = VariableId.From(field.VariableId),
-                Label = new LocalizedText { ["de"] = field.Label }
-            }).ToList(),
+            Fields = fields.Select(field => GermanFormTestBuilder.CreateField(
+                field.VariableId, field.VariableId, field.Label)).ToList(),
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Präferenzen" },
-                    Members = fields.Select(field => new FieldGroupMember
-                    {
-                        Kind = "field",
-                        FieldId = FieldId.From(field.VariableId)
-                    }).ToList()
-                }
+                GermanFormTestBuilder.CreateGroup(
+                    "main", "Präferenzen", fields.Select(field => field.VariableId).ToArray())
             ]
         };
 

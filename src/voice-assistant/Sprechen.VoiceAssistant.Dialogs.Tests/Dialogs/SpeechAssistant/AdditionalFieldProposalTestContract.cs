@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -52,42 +53,11 @@ internal static class AdditionalFieldProposalTestContract
             Variables = CreateVariables(includeFlag, cityIsInteger, forbidCityVoiceInput, protectCityReadback),
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("cityField"),
-                    VariableId = VariableId.From("city"),
-                    Label = new LocalizedText { ["de"] = "Stadt" },
-                    Editability = cityEditability
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("noteField"),
-                    VariableId = VariableId.From("note"),
-                    Label = new LocalizedText { ["de"] = "Notiz" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("cityField", "city", "Stadt", cityEditability),
+                GermanFormTestBuilder.CreateField("noteField", "note", "Notiz", FieldEditability.UserEditable)
             ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("nameField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("cityField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("noteField") }
-                    ]
-                }
-            ],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "nameField", "cityField", "noteField")],
             Constraints = constrainCity
                 ?
                 [

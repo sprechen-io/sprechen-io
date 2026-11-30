@@ -21,17 +21,8 @@ internal static class FormVoiceCommandConfirmedFieldCompletionClosingFixture
     {
         var queue = new Queue<string?>(transcripts);
         var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
+        speech.SetupValueCapture()
+            .ReturnsCapture(
                 (_, _, _, onStartListening, _, _, _, _) =>
                 {
                     onStartListening?.Invoke();

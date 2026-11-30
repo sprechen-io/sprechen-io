@@ -61,13 +61,7 @@ public sealed class FormVoiceCommandDialogSpellingModeTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("ab3", result.ValuesByVariableId["name"]);

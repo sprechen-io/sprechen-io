@@ -4,6 +4,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -68,25 +69,8 @@ internal static class FormVoiceCommandTestForm
                     ValueType = JsonDocument.Parse(valueTypeJson).RootElement
                 }
             ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Hauptteil" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
-                }
-            ]
+            Fields = [GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Hauptteil", "name")]
         };
     }
 }

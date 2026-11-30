@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -111,21 +112,10 @@ internal static class FormReadOnlyFieldNavigationFixture
                 Name = variableId,
                 ValueType = StringValueType
             },
-            new FieldDefinition
-            {
-                FieldId = FieldId.From(fieldId),
-                VariableId = VariableId.From(variableId),
-                Label = new LocalizedText { ["de"] = label },
-                Editability = editability
-            });
+            GermanFormTestBuilder.CreateField(fieldId, variableId, label, editability));
 
     private static FieldGroupDefinition CreateGroup(string groupId, string title, params FieldDefinition[] fields)
-        => new()
-        {
-            FieldGroupId = FieldGroupId.From(groupId),
-            Title = new LocalizedText { ["de"] = title },
-            Members = fields.Select(field => new FieldGroupMember { Kind = "field", FieldId = field.FieldId }).ToList()
-        };
+        => GermanFormTestBuilder.CreateGroup(groupId, title, fields.Select(field => field.FieldId.Value).ToArray());
 
     private static FormContract CreateMainForm(
         (VariableDefinition Variable, FieldDefinition Field)[] entries,

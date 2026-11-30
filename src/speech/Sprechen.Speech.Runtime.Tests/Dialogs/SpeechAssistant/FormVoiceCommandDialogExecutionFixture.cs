@@ -1,4 +1,4 @@
-using System.Collections.Immutable;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -11,13 +11,7 @@ internal static class FormVoiceCommandDialogExecutionFixture
         RecordingTextToSpeechPlayer tts,
         Func<string, string> timeoutMessage)
     {
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            contract.ApplicationId,
-            formId: contract.FormId,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var executionTask = ExecuteEmptySessionAsync(dialog, "de", contract.ApplicationId, formId: contract.FormId);
 
         var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
         if (!ReferenceEquals(executionTask, completedTask))

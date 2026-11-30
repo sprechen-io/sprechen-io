@@ -29,16 +29,7 @@ internal sealed class RejectedSpellingCaptureFixture
             .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
             .Callback<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) => SpokenPrompts.Add(text))
             .Returns(Task.CompletedTask);
-        _speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
+        _speechService.SetupValueCapture()
             .Callback<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
                 (prompt, _, _, _, _, _, _, _) => CapturePrompts.Add(prompt))
             .ReturnsAsync(answer);

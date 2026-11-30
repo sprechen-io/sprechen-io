@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
@@ -33,13 +32,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal(4, speechClient.RecordCallCount);
@@ -90,13 +83,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal(4, speechClient.RecordCallCount);
@@ -131,13 +118,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal(2, speechClient.RecordCallCount);
@@ -178,13 +159,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal(5, speechClient.RecordCallCount);

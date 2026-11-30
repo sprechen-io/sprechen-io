@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
@@ -75,13 +74,7 @@ public sealed class FormVoiceCommandDialogValidationOutcomeTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            contract.ApplicationId,
-            formId: contract.FormId,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", contract.ApplicationId, formId: contract.FormId);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("5", result.ValuesByVariableId["guests"]);

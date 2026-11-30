@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
+using Sprechen.Speech.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -30,34 +31,11 @@ internal static class FormVoiceCommandDialogDateOrderContract
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("startDateField"),
-                    VariableId = VariableId.From("startDate"),
-                    Label = new LocalizedText { ["de"] = "Startdatum" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("endDateField"),
-                    VariableId = VariableId.From("endDate"),
-                    Label = new LocalizedText { ["de"] = "Enddatum" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField(
+                    "startDateField", "startDate", "Startdatum", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("endDateField", "endDate", "Enddatum", FieldEditability.UserEditable)
             ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Zeitraum" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("startDateField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("endDateField") }
-                    ]
-                }
-            ],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Zeitraum", "startDateField", "endDateField")],
             Constraints =
             [
                 new ConstraintDefinition

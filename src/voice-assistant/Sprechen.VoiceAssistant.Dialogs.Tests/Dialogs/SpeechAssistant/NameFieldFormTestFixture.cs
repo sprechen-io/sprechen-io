@@ -5,6 +5,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -39,8 +40,6 @@ internal static class NameFieldFormTestFixture
         PrivacyClass? privacyClass = null,
         SensitiveDataPolicy? sensitiveDataPolicy = null)
     {
-        var nameFieldId = FieldId.From(fieldId);
-
         return new FormContract
         {
             SchemaVersion = "1",
@@ -61,28 +60,8 @@ internal static class NameFieldFormTestFixture
                     ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
                 }
             ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = nameFieldId,
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = nameFieldId }
-                    ]
-                }
-            ]
+            Fields = [GermanFormTestBuilder.CreateField(fieldId, "name", "Name", FieldEditability.UserEditable)],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", fieldId)]
         };
     }
 

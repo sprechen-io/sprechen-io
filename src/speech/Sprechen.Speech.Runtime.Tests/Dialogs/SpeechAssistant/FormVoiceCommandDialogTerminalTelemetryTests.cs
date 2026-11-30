@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
@@ -38,13 +37,7 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
             mdaFormContracts,
             telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted);
 
@@ -103,13 +96,7 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
             mdaFormContracts,
             telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasCancelled);
 
@@ -142,13 +129,7 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
             mdaFormContracts,
             telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "sample.multi",
-            formId: "part2",
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "sample.multi", formId: "part2");
 
         Assert.True(result.WasAbandoned);
         Assert.Equal(VoiceCommandNavigationKind.BackToAppSelection, result.Navigation);
