@@ -2,6 +2,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Preflight;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -110,14 +111,7 @@ public sealed class FormsCatalogDocumentResolverTests
                     SelectionDialogProfile = CreateProfileReference(applicationProfile),
                     Forms =
                     [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("form1"),
-                            DisplayName = new LocalizedText { ["de"] = "Form 1" },
-                            Description = new LocalizedText { ["de"] = "Form Description" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
+                        CreateGermanFormDescriptor(FormId.From("form1"), "Form 1", "Form Description")
                     ]
                 }
             ]
@@ -153,61 +147,6 @@ public sealed class FormsCatalogDocumentResolverTests
             ProfileId = profileId,
             SttMinConfidenceToAccept = acceptThreshold,
             SttMinConfidenceToConfirm = confirmThreshold
-        };
-    }
-
-    private static ApplicationSelectionDialog CreateSelectionDialog()
-    {
-        return new ApplicationSelectionDialog
-        {
-            SchemaVersion = "1",
-            ModelVersion = "1",
-            SelectionDialogId = "default.selectionDialog",
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Prompts =
-            [
-                new CatalogVoicePrompt
-                {
-                    PromptId = "app.help",
-                    Text = new LocalizedText { ["de"] = "hilfe" }
-                },
-                CreatePrompt("catalog.app.confirmation.repeat"),
-                CreatePrompt("catalog.form.confirmation.repeat"),
-                CreatePrompt("catalog.app.reListen"),
-                CreatePrompt("catalog.form.reListen")
-            ],
-            Intents =
-            [
-                new CatalogVoiceIntent
-                {
-                    IntentId = CatalogVoiceIntentId.Help,
-                    MatchMode = CatalogVoiceIntentMatchMode.Phrase,
-                    Utterances = [new LocalizedText { ["de"] = "hilfe" }]
-                }
-            ],
-            NumberWords =
-            [
-                new CatalogVoiceNumberWord
-                {
-                    Value = 1,
-                    Utterances = [new LocalizedText { ["de"] = "eins" }]
-                }
-            ]
-        };
-    }
-
-    private static CatalogVoicePrompt CreatePrompt(string promptId)
-    {
-        return new CatalogVoicePrompt
-        {
-            PromptId = promptId,
-            Text = new LocalizedText
-            {
-                ["de@formal"] = "Bitte sagen Sie ja oder nein.",
-                ["de@informal"] = "Bitte sag ja oder nein."
-            }
         };
     }
 }

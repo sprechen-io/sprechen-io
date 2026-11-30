@@ -1,12 +1,13 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Web.SpeechComponents;
 using Sprechen.Voice.App.Tests.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
-internal static class SpeechCaptureTextToSpeechAnnouncerFixture
+internal static class SpeechCaptureAnnouncementFixture
 {
     public static ClientMessageBus CreateGermanMessageBus(IServiceCollection services)
     {
@@ -18,11 +19,29 @@ internal static class SpeechCaptureTextToSpeechAnnouncerFixture
         return messageBus;
     }
 
-    public static RecordingLogger<SpeechCaptureTextToSpeechAnnouncer> RegisterLogger(IServiceCollection services)
+    public static RecordingLogger<SpeechCaptureTextToSpeechAnnouncer> RegisterTranscriptLogger(IServiceCollection services)
     {
         var logger = new RecordingLogger<SpeechCaptureTextToSpeechAnnouncer>();
         services.AddSingleton<ILogger<SpeechCaptureTextToSpeechAnnouncer>>(_ => logger);
         return logger;
+    }
+
+    public static Mock<ITextToSpeechPlayer> RegisterTranscriptPlayer(
+        IServiceCollection services,
+        Exception? playbackFailure = null)
+    {
+        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
+        if (playbackFailure is not null)
+        {
+            ttsPlayer
+                .Setup(player => player.SpeakAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()))
+                .ThrowsAsync(playbackFailure);
+        }
+        services.AddSingleton(ttsPlayer.Object);
+        return ttsPlayer;
     }
 
     public static string ResolveResourceText(string resourceId, string isoCode)

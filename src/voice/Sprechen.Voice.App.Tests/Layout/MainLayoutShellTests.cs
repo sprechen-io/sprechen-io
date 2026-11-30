@@ -1,10 +1,5 @@
 using Bunit;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Voice.App.Layout;
-using Sprechen.Voice.App.Tests.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.Layout;
 
@@ -20,17 +15,7 @@ public sealed class MainLayoutShellTests : TestContext
     public void WhenFirstRendered_MarksApplicationReadyToRemoveHostPlaceholder()
     {
         var bootStatus = new Mock<IBootStatusBrowserBridge>();
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(bootStatus.Object);
-
-        _ = Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
+        _ = this.RenderMainLayout(bootStatus: bootStatus);
 
         bootStatus.Verify(b => b.MarkApplicationReadyAsync(), Times.Once);
     }
@@ -38,17 +23,7 @@ public sealed class MainLayoutShellTests : TestContext
     [Fact]
     public void DoesNotRenderWasmOnlyBlazorErrorUiToast()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<IBootStatusBrowserBridge>());
-
-        var cut = Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
+        var cut = this.RenderMainLayout();
 
         Assert.DoesNotContain("blazor-error-ui", cut.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("An unhandled error has occurred.", cut.Markup, StringComparison.Ordinal);
@@ -60,17 +35,7 @@ public sealed class MainLayoutShellTests : TestContext
         var languageState = new UserLanguageState();
         languageState.SetSelectedIsoCode("de");
 
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(languageState);
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<IBootStatusBrowserBridge>());
-
-        var cut = Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
+        var cut = this.RenderMainLayout(languageState: languageState);
 
         Assert.Equal("Navigation öffnen", cut.Find("button.nav-open-button").GetAttribute("aria-label"));
         Assert.Equal("Navigation schließen", cut.Find("button.nav-close-button").GetAttribute("aria-label"));

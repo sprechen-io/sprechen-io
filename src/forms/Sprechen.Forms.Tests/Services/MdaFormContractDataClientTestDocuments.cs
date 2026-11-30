@@ -11,6 +11,33 @@ internal static class MdaFormContractDataClientTestDocuments
 {
     public static FormContractDocument CreateContractDocument(string applicationId, string formId)
     {
+        var document = CreateSingleFieldContractDocument(
+            applicationId, formId, "email", new LocalizedText { ["de"] = "Kontakt" });
+        document.Constraints = [ReferenceFormFieldBuilderTestData.CreateRequiredEmailConstraint()];
+        return document;
+    }
+
+    public static FormContractDocument CreateStrictContractDocument(string applicationId, string formId)
+    {
+        var document = CreateSingleFieldContractDocument(
+            applicationId, formId, "name", new LocalizedText { ["de"] = "Adressdaten", ["fr"] = "Coordonnees" });
+        document.SupportedLanguages = ["de", "fr"];
+        document.StrictLocalization = true;
+        document.FieldDefinitions.FieldDefinitionsId = "sample.shared.fields.strict-profile";
+        document.VariableDefinitions.VariableDefinitionsId = "sample.shared.variables.strict-profile";
+        return document;
+    }
+
+    private static FormContractDocument CreateSingleFieldContractDocument(
+        string applicationId,
+        string formId,
+        string bindingId,
+        LocalizedText groupTitle)
+    {
+        var fieldId = FieldId.From(bindingId);
+        var variableId = VariableId.From(bindingId);
+        var entryGroupId = FieldGroupId.From("entry");
+
         return new FormContractDocument
         {
             SchemaVersion = "1",
@@ -19,7 +46,7 @@ internal static class MdaFormContractDataClientTestDocuments
             FormId = FormId.From(formId),
             SupportedLanguages = ["de"],
             DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("entry"),
+            EntryFieldGroupId = entryGroupId,
             StrictLocalization = false,
             FieldDefinitions = new FieldDefinitionsReference
             {
@@ -35,92 +62,26 @@ internal static class MdaFormContractDataClientTestDocuments
             [
                 new FormVariableBindingDefinition
                 {
-                    VariableId = VariableId.From("email"),
-                    VariableDefinitionId = "sample.profile.contact-demo.emailVar"
+                    VariableId = variableId,
+                    VariableDefinitionId = $"sample.profile.contact-demo.{bindingId}Var"
                 }
             ],
             Fields =
             [
                 new FormFieldBindingDefinition
                 {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("email"),
-                    FieldDefinitionId = "sample.profile.contact-demo.emailField"
+                    FieldId = fieldId,
+                    VariableId = variableId,
+                    FieldDefinitionId = $"sample.profile.contact-demo.{bindingId}Field"
                 }
             ],
             FieldGroups =
             [
                 new FieldGroupDefinition
                 {
-                    FieldGroupId = FieldGroupId.From("entry"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("email") }
-                    ]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "required-email",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("email") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "E_REQUIRED",
-                    Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
-                    Kind = ConstraintKind.Required
-                }
-            ]
-        };
-    }
-
-    public static FormContractDocument CreateStrictContractDocument(string applicationId, string formId)
-    {
-        return new FormContractDocument
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = applicationId,
-            FormId = FormId.From(formId),
-            SupportedLanguages = ["de", "fr"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("entry"),
-            StrictLocalization = true,
-            FieldDefinitions = new FieldDefinitionsReference
-            {
-                FieldDefinitionsId = "sample.shared.fields.strict-profile",
-                CatalogVersion = "1"
-            },
-            VariableDefinitions = new VariableDefinitionsReference
-            {
-                VariableDefinitionsId = "sample.shared.variables.strict-profile",
-                CatalogVersion = "1"
-            },
-            Variables =
-            [
-                new FormVariableBindingDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    VariableDefinitionId = "sample.profile.contact-demo.nameVar"
-                }
-            ],
-            Fields =
-            [
-                new FormFieldBindingDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    FieldDefinitionId = "sample.profile.contact-demo.nameField"
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("entry"),
-                    Title = new LocalizedText { ["de"] = "Adressdaten", ["fr"] = "Coordonnees" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
+                    FieldGroupId = entryGroupId,
+                    Title = groupTitle,
+                    Members = [new FieldGroupMember { Kind = "field", FieldId = fieldId }]
                 }
             ]
         };

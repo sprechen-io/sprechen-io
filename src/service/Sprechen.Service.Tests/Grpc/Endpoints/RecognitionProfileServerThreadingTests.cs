@@ -20,16 +20,7 @@ public sealed class RecognitionProfileServerThreadingTests
     {
         var captured = (RecognitionProfile?)null;
         var speechToText = new Mock<ISpeechToTextService>(MockBehavior.Strict);
-        speechToText
-            .Setup(service => service.TranscribeStreamingAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de",
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<string?>(),
-                It.IsAny<bool>()))
+        SetupPcmTranscription(speechToText, isDiagnostic: null)
             .Callback((IAsyncEnumerable<byte[]> _, AudioMimeType _, CancellationToken _, string? _, RecognitionProfile p, SpeechKeyterms? _, string? _, bool _) => captured = p)
             .ReturnsAsync(new SpeechTranscript("hallo", 80));
         var endpoint = CreateTextEndpoint(speechToText.Object);
