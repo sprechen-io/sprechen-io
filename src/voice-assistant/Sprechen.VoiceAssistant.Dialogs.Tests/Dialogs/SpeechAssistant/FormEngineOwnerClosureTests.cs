@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
@@ -36,7 +35,7 @@ public sealed class FormEngineOwnerClosureTests
     [Fact]
     public void CompareVariablesConstraintEvaluator_IntegerComparison_UsesResolvedVariableValues()
     {
-        var constraint = CreateCompareVariablesConstraint("left", "right", "gt");
+        var constraint = FormConstraintValidatorFixture.CreateCompareVariablesConstraint("left", "right", "gt");
         var evaluator = new FormCompareVariablesConstraintEvaluator(variableId => variableId switch
         {
             "left" => FormValue.FromInteger(7),
@@ -57,7 +56,7 @@ public sealed class FormEngineOwnerClosureTests
             [VariableId.From("choice")] = new()
             {
                 VariableId = VariableId.From("choice"),
-                ValueType = ParseJsonElement(
+                ValueType = FormConstraintValidatorFixture.ParseJsonElement(
                     """
                     {
                       "kind": "enum",
@@ -140,26 +139,6 @@ public sealed class FormEngineOwnerClosureTests
         Assert.True(hasLeadIn);
     }
 
-    private static ConstraintDefinition CreateCompareVariablesConstraint(
-        string leftVariableId,
-        string rightVariableId,
-        string operatorValue)
-    {
-        return new ConstraintDefinition
-        {
-            ConstraintId = "compare",
-            Kind = ConstraintKind.CompareVariables,
-            Target = new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("left") },
-            Severity = ConstraintSeverity.Error,
-            AdditionalProperties = new Dictionary<string, JsonElement>
-            {
-                [ConstraintPropertyNames.LeftVariableId] = ParseJsonElement($"\"{leftVariableId}\""),
-                [ConstraintPropertyNames.RightVariableId] = ParseJsonElement($"\"{rightVariableId}\""),
-                [ConstraintPropertyNames.Operator] = ParseJsonElement($"\"{operatorValue}\"")
-            }
-        };
-    }
-
     private static TestNavigatorState CreateNavigatorState(params string[] fieldIds)
     {
         var orderedFieldIds = fieldIds.ToImmutableArray();
@@ -183,11 +162,5 @@ public sealed class FormEngineOwnerClosureTests
             PolitenessLevel.Formal,
             new Dictionary<VariableId, VariableDefinition>(),
             new Dictionary<FieldGroupId, FieldGroupDefinition>());
-    }
-
-    private static JsonElement ParseJsonElement(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
     }
 }

@@ -882,15 +882,34 @@ declarations include the one producer signature change. All 2,162 Speech
 Runtime, 4,912 Dialogs, 155 Behavior and 347 Voice App tests passed. One
 existing Behavior case remains skipped.
 
+### Forty-ninth follow-up batch
+
+The comparison base is `5943ee362311349d4a67e4ec85e1c8e7bff94299`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-ecf26668b003d44b`, `CM-35feeb428ad08482`, `CM-f75d5ef2883a2da7`, `CM-68e05c301cee11e2` | Shared engine and command fixtures assemble the concrete context for navigation, status and application switches. All 24 source data snapshots match. All 99 focused cases pass on both versions, including all 23 assigned cases. |
+| T010 | `CM-3e01ec02f427d661`, `CM-3ad6d3d27bd6bf27`, `CM-fd828a3e1ba14927`, `CM-fd9461ac85d275f7` | Form and catalog tests use a typed interpretation case, capture-specific cases, catalog theory data and the existing form state roles. All 77 theory rows and 105 assertions match, and 298 focused cases pass on both versions. Three catalog theories refer to the moved data by member type. |
+| T010 | `DUP-FORM-PRIVACY-EXECUTION`, `DUP-STUDY-LINK-COPY-SETUP`, `DUP-CATALOG-AMBIGUITY-INPUT` | Privacy cases share dialog execution, study-link cases share service registration, and catalog cases share scripted input. Their reported matches fall from 208 to 53, 207 to 52 and 206 to 178 tokens. The remaining catalog match covers distinct description and launch behavior. All 68 assertions and their order match. |
+| T010 | `DUP-ACCUMULATION-SPEECH-SCRIPT`, `DUP-CONFIDENCE-RECOVERY-EXPECTATIONS` | Digit accumulation uses the existing character-workflow speech setup, including signal-before-dequeue order. Form and application confidence scenarios share prompt order and early-launch assertions. Both original 206- and 203-token groups are gone. All 59 focused cases pass on both versions. |
+
+The count falls from 36 to 28, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 42,066 of 231,357 (18.18%) to 41,704
+of 231,185 (18.04%). Clone groups fall from 3,340 to 3,321. All 102 original
+test names and parameters match, with the three existing catalog data sources
+moved together. All 2,162 Speech Runtime, 4,912 Dialogs, 155 Behavior and 347
+Voice App tests passed. One existing Behavior case remains skipped.
+
 ### Open batches
 
-- T010 has 31 original findings open. Continue navigation, status, form
-  command, catalog branches and the largest related test clones.
+- T010 has 23 original findings on existing runtime contracts. T011 has five
+  more. The maintainer assigned all 28 to a separate breaking API migration.
+  The migration's Spec Kit work specifies the replacement APIs, coordinated
+  cutover and checks. Each entry remains open for that work.
+- T010 continues review and reduction of the largest common test setup spans.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms
   application delay. Keep the existing test while evaluating a timing seam
   that detects that delay and isolates unrelated scheduling. The same head
   passed attempt 2 of GitHub run 46466685683.
-- T011 has five original findings open. Keep the public contract entries
-  open for a compatible change or a source-backed maintainer disposition.

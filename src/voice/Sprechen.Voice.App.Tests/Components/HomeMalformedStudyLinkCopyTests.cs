@@ -25,20 +25,7 @@ public sealed class HomeMalformedStudyLinkCopyTests : TestContext
     [Fact]
     public void MalformedUmfragePath_RendersGermanInvalidStudyLink_FromSessionLanguage()
     {
-        var speechAssistantSessionController = new Mock<ISpeechAssistantSessionController>();
-        var studyTelemetryContext = new StudyTelemetryContext();
-        var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
-        _ = Services.AddSpeechInteractionSignals(messageBus);
-
-        Services.AddSingleton<NavigationManager>(
-            new FixedLocationNavigation("https://localhost/", "https://localhost/umfrage/sh0rt"));
-        Services.AddSingleton(speechAssistantSessionController.Object);
-        Services.AddSingleton(new Mock<ISpeechCaptureSurfacePressController>().Object);
-        Services.AddSingleton<ILogger<VoiceAssistantComponent>>(new RecordingLogger<VoiceAssistantComponent>());
-        Services.AddSingleton<IOperationalProbeSession>(new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
-        Services.AddSingleton(Moq.Mock.Of<IOperationalProbeBootstrapClient>());
-        Services.AddSingleton<IStudyTelemetryContext>(studyTelemetryContext);
-        Services.AddSingleton<IDiagnosticOperatingMode>(new RecordingDiagnosticOperatingMode());
+        RegisterHomeServices("https://localhost/umfrage/sh0rt");
 
         var cut = Render<Home>();
 
@@ -52,13 +39,24 @@ public sealed class HomeMalformedStudyLinkCopyTests : TestContext
     [Fact]
     public void SegmentUmfragePath_RendersGermanInvalidStudyLink_NotNotFound()
     {
+        RegisterHomeServices("https://localhost/umfrage/x9jdln/variante/X");
+
+        var cut = Render<Home>();
+
+        Assert.Empty(cut.FindAll("button.speech-surface"));
+        Assert.Equal("Ungültiger Studienlink", cut.Find("h1").TextContent.Trim());
+        Assert.DoesNotContain("Not Found", cut.Markup, StringComparison.Ordinal);
+    }
+
+    private void RegisterHomeServices(string uri)
+    {
         var speechAssistantSessionController = new Mock<ISpeechAssistantSessionController>();
         var studyTelemetryContext = new StudyTelemetryContext();
         var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
         _ = Services.AddSpeechInteractionSignals(messageBus);
 
         Services.AddSingleton<NavigationManager>(
-            new FixedLocationNavigation("https://localhost/", "https://localhost/umfrage/x9jdln/variante/X"));
+            new FixedLocationNavigation("https://localhost/", uri));
         Services.AddSingleton(speechAssistantSessionController.Object);
         Services.AddSingleton(new Mock<ISpeechCaptureSurfacePressController>().Object);
         Services.AddSingleton<ILogger<VoiceAssistantComponent>>(new RecordingLogger<VoiceAssistantComponent>());
@@ -66,11 +64,5 @@ public sealed class HomeMalformedStudyLinkCopyTests : TestContext
         Services.AddSingleton(Moq.Mock.Of<IOperationalProbeBootstrapClient>());
         Services.AddSingleton<IStudyTelemetryContext>(studyTelemetryContext);
         Services.AddSingleton<IDiagnosticOperatingMode>(new RecordingDiagnosticOperatingMode());
-
-        var cut = Render<Home>();
-
-        Assert.Empty(cut.FindAll("button.speech-surface"));
-        Assert.Equal("Ungültiger Studienlink", cut.Find("h1").TextContent.Trim());
-        Assert.DoesNotContain("Not Found", cut.Markup, StringComparison.Ordinal);
     }
 }

@@ -31,7 +31,7 @@ public sealed class FormRuleOrchestratorTests
 
         Assert.True(success);
         Assert.Empty(promptIds);
-        Assert.Empty(state.GetVariableValuesSnapshot());
+        Assert.Empty(state.Variables.GetVariableValuesSnapshot());
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class FormRuleOrchestratorTests
 
         Assert.True(success);
         Assert.Empty(promptIds);
-        Assert.Equal("true", state.GetVariableValue("flag"));
+        Assert.Equal("true", state.Variables.GetVariableValue("flag"));
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class FormRuleOrchestratorTests
 
         Assert.False(success);
         Assert.Empty(promptIds);
-        Assert.Empty(state.GetVariableValuesSnapshot());
+        Assert.Empty(state.Variables.GetVariableValuesSnapshot());
         loopGuardFeedback.Verify(feedback => feedback.OnRuleLoopGuardBreach(), Times.Once);
     }
 
@@ -98,27 +98,23 @@ public sealed class FormRuleOrchestratorTests
         Mock<IFormRuleLoopGuardFeedback>? loopGuardFeedback = null)
     {
         var ruleEngine = new FormRuleEngine(variableId =>
-            ResolveRuleValue(state, variableId));
-        var actionExecutor = new FormActionExecutor(
-            state,
-            state,
-            state,
-            state);
+            ResolveRuleValue(state.Variables, variableId));
+        var actionExecutor = FormActionExecutorTestSetup.CreateExecutor(state);
 
         return new FormRuleOrchestrator(
             contract,
             ruleEngine,
             actionExecutor,
-            state,
+            state.Variables,
             (loopGuardFeedback ?? new Mock<IFormRuleLoopGuardFeedback>()).Object,
             maxRuleIterations: maxIterations);
     }
 
     private static FormValue? ResolveRuleValue(
-        TestFormState state,
+        FormActionTestVariableState variables,
         string variableId)
     {
-        var rawValue = state.GetVariableValue(variableId);
+        var rawValue = variables.GetVariableValue(variableId);
         if (rawValue is null)
         {
             return null;

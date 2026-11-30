@@ -20,14 +20,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     {
         var decision = _resolver.Resolve(
             CreateContext(),
-            CreateInterpretation(
-                hasParsedCommand: true,
-                parsedCommandId: GlobalCommandIds.Next,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: true,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: false,
-                shouldExecuteParsedCommandInDigitsMode: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: true,
+                ParsedCommandId: GlobalCommandIds.Next,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: true,
+                    IsLiteralMode: true,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: false,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.None, decision.Kind);
     }
@@ -37,14 +39,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     {
         var decision = _resolver.Resolve(
             CreateContext(),
-            CreateInterpretation(
-                hasParsedCommand: false,
-                parsedCommandId: string.Empty,
-                hasExplicitCommandPrefix: true,
-                isLiteralMode: false,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: false,
-                shouldExecuteParsedCommandInDigitsMode: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: false,
+                ParsedCommandId: string.Empty,
+                HasExplicitCommandPrefix: true,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: true,
+                    IsLiteralMode: false,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: false,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.PromptedFailure, decision.Kind);
         Assert.Equal(FormVoiceCommandFieldErrorCodes.UnknownCommand, decision.IssueCode);
@@ -55,14 +59,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     {
         var decision = _resolver.Resolve(
             CreateContext(),
-            CreateInterpretation(
-                hasParsedCommand: true,
-                parsedCommandId: GlobalCommandIds.EditValue,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: false,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: false,
-                shouldExecuteParsedCommandInDigitsMode: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: true,
+                ParsedCommandId: GlobalCommandIds.EditValue,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: true,
+                    IsLiteralMode: false,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: false,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.ManualCorrection, decision.Kind);
     }
@@ -72,14 +78,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     {
         var decision = _resolver.Resolve(
             CreateContext(),
-            CreateInterpretation(
-                hasParsedCommand: true,
-                parsedCommandId: GlobalCommandIds.Next,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: false,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: true,
-                shouldExecuteParsedCommandInDigitsMode: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: true,
+                ParsedCommandId: GlobalCommandIds.Next,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: true,
+                    IsLiteralMode: false,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: true,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.Execution, decision.Kind);
     }
@@ -89,14 +97,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     {
         var decision = _resolver.Resolve(
             CreateContext(),
-            CreateInterpretation(
-                hasParsedCommand: false,
-                parsedCommandId: string.Empty,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: false,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: false,
-                shouldExecuteParsedCommandInDigitsMode: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: false,
+                ParsedCommandId: string.Empty,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: true,
+                    IsLiteralMode: false,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: false,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.None, decision.Kind);
     }
@@ -108,14 +118,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     {
         var resolved = _failureResolver.TryResolve(
             CreateContext(),
-            CreateInterpretation(
-                hasParsedCommand: true,
-                parsedCommandId: GlobalCommandIds.Next,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: true,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: false,
-                shouldExecuteParsedCommandInDigitsMode: false),
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: true,
+                ParsedCommandId: GlobalCommandIds.Next,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: true,
+                    IsLiteralMode: true,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: false,
+                    ShouldExecuteParsedCommandInDigitsMode: false))),
             out var decision);
 
         Assert.False(resolved);
@@ -126,14 +138,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     public void ResolveExecution_WhenEditValueCommandIsParsed_ReturnsManualCorrection()
     {
         var decision = _executionResolver.Resolve(
-            CreateInterpretation(
-                hasParsedCommand: true,
-                parsedCommandId: GlobalCommandIds.EditValue,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: false,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: false,
-                shouldExecuteParsedCommandInDigitsMode: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: true,
+                ParsedCommandId: GlobalCommandIds.EditValue,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: true,
+                    IsLiteralMode: false,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: false,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.ManualCorrection, decision.Kind);
     }
@@ -142,15 +156,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     public void ResolveExecution_WhenEditValueOnNonTextFieldSuppressedByOptionMatch_ReturnsNone()
     {
         var decision = _executionResolver.Resolve(
-            CreateInterpretation(
-                hasParsedCommand: true,
-                parsedCommandId: GlobalCommandIds.EditValue,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: false,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: false,
-                shouldExecuteParsedCommandInDigitsMode: false,
-                isTextField: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: true,
+                ParsedCommandId: GlobalCommandIds.EditValue,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: false,
+                    IsLiteralMode: false,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: false,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.None, decision.Kind);
     }
@@ -159,44 +174,38 @@ public sealed class ParsedCommandBranchDecisionResolverTests
     public void ResolveExecution_WhenEditValueOnNonTextFieldWithoutOptionMatch_ReturnsManualCorrection()
     {
         var decision = _executionResolver.Resolve(
-            CreateInterpretation(
-                hasParsedCommand: true,
-                parsedCommandId: GlobalCommandIds.EditValue,
-                hasExplicitCommandPrefix: false,
-                isLiteralMode: false,
-                isDigitsMode: false,
-                shouldExecuteParsedCommand: true,
-                shouldExecuteParsedCommandInDigitsMode: false,
-                isTextField: false));
+            CreateInterpretation(new InterpretationCase(
+                HasParsedCommand: true,
+                ParsedCommandId: GlobalCommandIds.EditValue,
+                HasExplicitCommandPrefix: false,
+                Mode: new FormVoiceCommandInterpretationMode(
+                    IsTextField: false,
+                    IsLiteralMode: false,
+                    IsDigitsMode: false,
+                    ShouldExecuteParsedCommand: true,
+                    ShouldExecuteParsedCommandInDigitsMode: false))));
 
         Assert.Equal(ParsedCommandBranchKind.ManualCorrection, decision.Kind);
     }
 
-    private static FormVoiceCommandTranscriptInterpretation CreateInterpretation(
-        bool hasParsedCommand,
-        string parsedCommandId,
-        bool hasExplicitCommandPrefix,
-        bool isLiteralMode,
-        bool isDigitsMode,
-        bool shouldExecuteParsedCommand,
-        bool shouldExecuteParsedCommandInDigitsMode,
-        bool isTextField = true)
-        => new(
-            new FormVoiceCommandTranscriptSource(
-                parsedCommandId.Length == 0 ? "unbekannt" : parsedCommandId,
-                parsedCommandId.Length == 0 ? "unbekannt" : parsedCommandId,
-                hasExplicitCommandPrefix),
+    private sealed record InterpretationCase(
+        bool HasParsedCommand,
+        string ParsedCommandId,
+        bool HasExplicitCommandPrefix,
+        FormVoiceCommandInterpretationMode Mode);
+
+    private static FormVoiceCommandTranscriptInterpretation CreateInterpretation(InterpretationCase testCase)
+    {
+        var transcript = testCase.ParsedCommandId.Length == 0 ? "unbekannt" : testCase.ParsedCommandId;
+        return new(
+            new FormVoiceCommandTranscriptSource(transcript, transcript, testCase.HasExplicitCommandPrefix),
             new FormVoiceCommandParsedCommand(
-                hasParsedCommand,
-                parsedCommandId,
+                testCase.HasParsedCommand,
+                testCase.ParsedCommandId,
                 null,
-                hasParsedCommand ? CommandSignalClass.Clear : CommandSignalClass.NoCommand),
-            new FormVoiceCommandInterpretationMode(
-                isTextField,
-                isLiteralMode,
-                isDigitsMode,
-                shouldExecuteParsedCommand,
-                shouldExecuteParsedCommandInDigitsMode));
+                testCase.HasParsedCommand ? CommandSignalClass.Clear : CommandSignalClass.NoCommand),
+            testCase.Mode);
+    }
 
     private static FormVoiceCommandContext CreateContext()
     {

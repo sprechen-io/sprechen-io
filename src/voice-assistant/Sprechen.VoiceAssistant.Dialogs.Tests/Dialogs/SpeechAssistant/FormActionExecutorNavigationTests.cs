@@ -18,7 +18,7 @@ public sealed class FormActionExecutorNavigationTests
         var result = executor.ApplyAction(action, prompts);
 
         Assert.True(result);
-        Assert.Equal("section1", state.LastNavigatedFieldGroupId);
+        Assert.Equal("section1", state.Navigation.LastNavigatedFieldGroupId);
     }
 
     [Theory]
@@ -35,7 +35,7 @@ public sealed class FormActionExecutorNavigationTests
         var result = executor.ApplyAction(action, prompts);
 
         Assert.False(result);
-        Assert.Null(state.LastNavigatedFieldGroupId);
+        Assert.Null(state.Navigation.LastNavigatedFieldGroupId);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class FormActionExecutorNavigationTests
         var result = executor.ApplyAction(action, prompts);
 
         Assert.True(result);
-        Assert.Equal("field1", state.LastFocusedFieldId);
+        Assert.Equal("field1", state.Navigation.LastFocusedFieldId);
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public sealed class FormActionExecutorNavigationTests
         var result = executor.ApplyAction(action, prompts);
 
         Assert.False(result);
-        Assert.Null(state.LastFocusedFieldId);
+        Assert.Null(state.Navigation.LastFocusedFieldId);
     }
 
     [Fact]

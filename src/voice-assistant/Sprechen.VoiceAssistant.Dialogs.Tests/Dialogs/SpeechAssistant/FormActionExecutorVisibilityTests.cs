@@ -17,28 +17,28 @@ public sealed class FormActionExecutorVisibilityTests
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.False(state.IsFieldVisible("firstName"));
+        Assert.False(state.Visibility.IsFieldVisible(FieldId.From("firstName")));
     }
 
     [Fact]
     public void ApplyAction_SetVisibleField_True_AfterHidden_ShowsField()
     {
         var state = CreateState();
-        state.SetFieldVisible("firstName", false);
+        state.Visibility.SetFieldVisible(FieldId.From("firstName"), false);
         var executor = CreateExecutor(state);
         var action = CreateSetVisibleFieldAction("firstName", true);
 
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.True(state.IsFieldVisible("firstName"));
+        Assert.True(state.Visibility.IsFieldVisible(FieldId.From("firstName")));
     }
 
     [Fact]
     public void ApplyAction_SetVisibleField_SameValue_ReturnsFalse()
     {
         var state = CreateState();
-        state.SetFieldVisible("firstName", true);
+        state.Visibility.SetFieldVisible(FieldId.From("firstName"), true);
         var executor = CreateExecutor(state);
         var action = CreateSetVisibleFieldAction("firstName", true);
 
@@ -75,21 +75,21 @@ public sealed class FormActionExecutorVisibilityTests
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.False(state.IsFieldGroupVisible("personalInfo"));
+        Assert.False(state.Visibility.IsFieldGroupVisible(FieldGroupId.From("personalInfo")));
     }
 
     [Fact]
     public void ApplyAction_SetVisibleFieldGroup_True_AfterHidden_ShowsFieldGroup()
     {
         var state = CreateState();
-        state.SetFieldGroupVisible("personalInfo", false);
+        state.Visibility.SetFieldGroupVisible(FieldGroupId.From("personalInfo"), false);
         var executor = CreateExecutor(state);
         var action = CreateSetVisibleFieldGroupAction("personalInfo", true);
 
         var changed = executor.ApplyAction(action, []);
 
         Assert.True(changed);
-        Assert.True(state.IsFieldGroupVisible("personalInfo"));
+        Assert.True(state.Visibility.IsFieldGroupVisible(FieldGroupId.From("personalInfo")));
     }
 
     private static JsonElement CreateSetVisibleFieldAction(string fieldId, bool visible)

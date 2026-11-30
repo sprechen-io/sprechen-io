@@ -202,22 +202,8 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
             scenario.SpeechInputClient.RecordModes);
 
         var spoken = scenario.ReadSpokenPrompts();
-        var firstConfirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var firstAuthorizationIndex = FindIndex(spoken, ExplicitAuthorization, firstConfirmationIndex + 1);
-        var reselectIndex = FindIndex(spoken, NotOpenedReselect, firstAuthorizationIndex + 1);
-        var secondConfirmationIndex = FindIndex(spoken, InitialConfirmation, reselectIndex + 1);
-        var secondAuthorizationIndex = FindIndex(spoken, ExplicitAuthorization, secondConfirmationIndex + 1);
-        var launchIndex = FindIndex(spoken, Launch, secondAuthorizationIndex + 1);
-
-        Assert.True(firstConfirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(firstAuthorizationIndex > firstConfirmationIndex, DescribeCalls(spoken));
-        Assert.True(reselectIndex > firstAuthorizationIndex, DescribeCalls(spoken));
-        Assert.True(secondConfirmationIndex > reselectIndex, DescribeCalls(spoken));
-        Assert.True(secondAuthorizationIndex > secondConfirmationIndex, DescribeCalls(spoken));
-        Assert.True(launchIndex > secondAuthorizationIndex, DescribeCalls(spoken));
-        Assert.DoesNotContain(
-            spoken[..launchIndex],
-            text => text.StartsWith("Starte ", StringComparison.Ordinal));
+        AssertAuthorizationRecoveryLaunch(
+            spoken, InitialConfirmation, ExplicitAuthorization, NotOpenedReselect, Launch);
     }
 
     [Fact]
