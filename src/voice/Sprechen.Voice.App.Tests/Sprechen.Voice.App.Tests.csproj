@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
-    <PackageReference Include="bunit" Version="2.7.2" />
+    <PackageReference Include="bunit" Version="2.15.2" />
     <PackageReference Include="coverlet.collector" Version="10.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -35,6 +35,7 @@
     <ProjectReference Include="..\..\speech\Sprechen.Speech.App.GrpcInfrastructure\Sprechen.Speech.App.GrpcInfrastructure.csproj" />
     <ProjectReference Include="..\..\speech\Sprechen.Speech.App.Runtime\Sprechen.Speech.App.Runtime.csproj" />
     <ProjectReference Include="..\..\speech\Sprechen.Speech.ModelRuntime\Sprechen.Speech.ModelRuntime.csproj" />
+    <ProjectReference Include="..\..\speech\Sprechen.Speech.TestDoubles\Sprechen.Speech.TestDoubles.csproj" />
     <ProjectReference Include="..\Sprechen.Voice.App\Sprechen.Voice.App.csproj" />
     <ProjectReference Include="..\Sprechen.Voice.EvaluationTelemetry.BrowserInfrastructure\Sprechen.Voice.EvaluationTelemetry.BrowserInfrastructure.csproj" />
   </ItemGroup>

@@ -31,7 +31,6 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
             ?? new SpeechCaptureSpeechAmplitudeThresholdResolver();
         _runtimeGraph = ActiveCaptureRuntimeGraph.Create(
             bargeInHandler,
-            logger,
             browserDebugConsole,
             segmenterFactory,
             sampleRing,

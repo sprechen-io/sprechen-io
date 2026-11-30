@@ -184,18 +184,42 @@ The count falls from 503 to 491, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 55,915 of 236,279 (23.66%) to 55,536
 of 236,086 (23.52%). Clone groups fall from 4,307 to 4,285.
 
+### Eleventh follow-up batch
+
+The comparison base is `cf56b8d88adacfe195ffad3b3ce214318aeef94c`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-95a6ff92e3bc9f42`, `CM-f00a37ec3ce9c7f8`, `CM-bbe073c8d6baa650`, `DUP-PRIVACY-SPELLING-SETUP` | The spelling privacy cases share their capture and form scenario setup with explicit choices for sensitive and ordinary feedback. The original 6 test declarations and 15 theory rows are retained. Type lines fall from 872 to 231, coupling from 160 to 28 and maintainability index rises from 2 to 22. |
+| T010 | `CM-5c0ced612d546aca` | Active capture uses its existing trace for speech onset and barge-in diagnostics. The graph factory takes 7 instead of 8 parameters. All 2,161 Speech Runtime tests passed. |
+| T010 | `DUP-INMEMORY-LANGUAGE-WORKFLOW` | Behavior and Voice App tests use one internal in-memory language workflow. It retains the marker write and settings update order. Behavior passed 155 tests with one existing skip, and all 347 Voice App tests passed. |
+| T011 | `CM-1f1ac96c94996946` | The gRPC transcript writer uses the validated MIME and language pair and takes 7 instead of 8 parameters. The existing empty-transcript test checks the diagnostic fields. All 147 Service tests passed. |
+| T010 | `DEP-BUNIT-ANGLESHARP` | A restore of the test projects reported [GHSA-pgww-w46g-26qg](https://github.com/advisories/GHSA-pgww-w46g-26qg) for AngleSharp 1.4.0. Update the three bUnit references to [2.15.2](https://www.nuget.org/packages/bunit/2.15.2). NuGet resolves AngleSharp 1.10.1 and reports zero vulnerable packages in each audited test project. All 4,908 Dialogs tests passed in addition to the Speech Runtime and Voice App suites. |
+
+The count falls from 491 to 486, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 55,536 of 236,086 (23.52%) to 54,962
+of 235,942 (23.29%). Clone groups fall from 4,285 to 4,262. The 522-token
+privacy setup clone in `SpellingSecretFieldPrivacyEndToEndTests.cs` and the
+478-token clone across the two `InMemoryUserLanguageSettingsWorkflow.cs`
+copies were removed.
+
 ### Open batches
 
-- T010 has 424 original findings open. Continue the spelling privacy fixture
-  (`CM-95a6ff92e3bc9f42`, `CM-f00a37ec3ce9c7f8`, `CM-bbe073c8d6baa650`)
-  with the current field application factory. Compare all sensitive and ordinary
-  readback cases. Review active capture graph setup (`CM-5c0ced612d546aca`)
-  and the four form session runner findings
+- T010 has 420 original findings open. Verify the form session runner
   (`CM-8b05715f60f28cc3`, `CM-3c2b8b36451aed71`, `CM-79d2cd130a296be0`,
-  `CM-409e0d0cadf95246`). Compare the two in-memory language settings test
-  workflows before adopting a shared fixture. Run Speech Runtime, Dialogs,
-  Behavior and Voice App tests according to the affected callers.
-- T011 has 67 original findings open. Review the transcript stream writer
-  and separately check the public streaming speech and form-surface contracts
-  against their existing callers. Measure compatible changes and keep open
-  signatures in the inventory until their disposition is verified.
+  `CM-409e0d0cadf95246`) and the shared strict telemetry setups in the dialog
+  fixtures. Review the request boundary in the internal gRPC send helpers
+  (`CM-1dca02e4596e1e1d`, `CM-ff26beb6afe7da02`, `CM-a76b0ecbe352b837`).
+  The active capture coordinator's admission (`CM-0c7a98ecb0d893e2`) and
+  constructor findings (`CM-6ff3cf7b0f3ac00f`, `CM-38e820a75f417e56`)
+  need separate call-site verification. Use full Speech Runtime and Dialogs tests.
+- T011 has 66 original findings open. Narrow the internal speech transcription
+  orchestrator (`CM-a93616ac3d19f549`) with the service/provider interfaces
+  kept callable. Run Service Core and Deepgram coverage for affected routing.
+- Keep the two form capture entry points and the two streaming interfaces
+  callable under `IFormVoiceCommandSpeechService`, `ISpeechToTextService`,
+  and `ISpeechToTextProvider`. The tracked cross-assembly callers depend on
+  their optional arguments and named calls. Public `FormSurfaceField` and
+  `FormSurfaceSnapshot` constructors also have cross-assembly callers.
+  Their original findings remain open for a compatible resolution or an explicit
+  maintainer disposition.

@@ -18,8 +18,7 @@ internal sealed class SpeechToTextTranscriptStreamWriter(
     public async Task<int> WriteAsync(
         IAsyncEnumerable<SpeechConversationEvent> conversationEvents,
         IServerStreamWriter<SprechenProto.SpeechTranscript> responseStream,
-        string languageCode,
-        AudioMimeType mimeType,
+        (AudioMimeType MimeType, string LanguageCode) validatedStart,
         SpeechProvider provider,
         string clientCorrelationId,
         string traceId,
@@ -27,6 +26,7 @@ internal sealed class SpeechToTextTranscriptStreamWriter(
     {
         ArgumentNullException.ThrowIfNull(conversationEvents);
         ArgumentNullException.ThrowIfNull(responseStream);
+        var (mimeType, languageCode) = validatedStart;
         ArgumentException.ThrowIfNullOrWhiteSpace(languageCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(clientCorrelationId);
         ArgumentException.ThrowIfNullOrWhiteSpace(traceId);
