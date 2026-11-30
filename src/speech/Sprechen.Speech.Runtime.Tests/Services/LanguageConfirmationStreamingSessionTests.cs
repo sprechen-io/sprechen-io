@@ -164,7 +164,7 @@ public sealed class LanguageConfirmationStreamingSessionTests
     }
 
     [Fact]
-    public async Task StopAsync_WhenDisposedDuringStop_DoesNotFailBecauseSessionStateWasCleared()
+    public async Task StopAndDisposeAsync_WhenWaitIsCancelledAndDisposalOverlaps_StopAndDisposeOnce()
     {
         await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm)
         {
@@ -196,14 +196,26 @@ public sealed class LanguageConfirmationStreamingSessionTests
             supportedLanguages,
             CancellationToken.None);
 
+        Assert.Throws<InvalidOperationException>(() => { _ = session.GetResultAsync(CancellationToken.None); });
+        using var waitCancellation = new CancellationTokenSource();
+        var cancelledWait = session.StopAsync(waitCancellation.Token);
         var stopTask = session.StopAsync(CancellationToken.None);
-        await Task.Yield();
+        waitCancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelledWait);
+        Assert.False(stopTask.IsCompleted);
+        Assert.Throws<InvalidOperationException>(() => { _ = session.GetResultAsync(CancellationToken.None); });
 
         var disposeTask = session.DisposeAsync().AsTask();
+        Assert.Same(disposeTask, session.DisposeAsync().AsTask());
+        Assert.Throws<ObjectDisposedException>(() => { _ = session.StopAsync(CancellationToken.None); });
+        Assert.Throws<ObjectDisposedException>(() => { _ = session.GetResultAsync(CancellationToken.None); });
+        Assert.Equal(0, chunkSource.DisposeCallCount);
         chunkSource.Complete();
 
         await stopTask;
         await disposeTask;
+        Assert.Equal(1, chunkSource.StopCallCount);
+        Assert.Equal(1, chunkSource.DisposeCallCount);
     }
 
     private static SpeechConversationEventMessage CreateTranscriptUpdate(string text)

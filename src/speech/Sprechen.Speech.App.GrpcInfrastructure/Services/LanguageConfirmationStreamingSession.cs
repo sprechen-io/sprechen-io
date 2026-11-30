@@ -6,26 +6,18 @@ using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessag
 namespace Sprechen.Speech.App.GrpcInfrastructure.Services;
 
 /// <summary>
-/// Verbindet lokale Audioaufnahme und gRPC-Sende- und Empfangsschleifen zur
-/// Sprachbestätigung. Ein Ergebnis entsteht beim Stoppen nur mit vorhandenem Transkript.
+/// Steuert den einmaligen Stopp und die Freigabe der Sprachbestätigung.
+/// Ein Ergebnis ist nach erfolgreichem Stopp verfügbar.
 /// </summary>
 internal sealed class LanguageConfirmationStreamingSession : ILanguageConfirmationStreamingSession
 {
     private static readonly TimeSpan DefaultStopGrace = TimeSpan.FromSeconds(2);
 
     private readonly object _gate = new();
-    private readonly CancellationTokenSource _sessionCts;
     private readonly LanguageConfirmationConversationState _conversationState;
-    private readonly GrpcDuplexStreamTeardown _teardown;
-
-    private ISpeechAudioChunkSource? _audioSource;
-    private AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>? _speechCall;
-    private Task? _sendTask;
-    private Task? _receiveTask;
-    private Task? _stopTask;
+    private LanguageConfirmationDuplexStream? _stream;
+    private Task<LanguageConfirmationStreamingResult>? _stopTask;
     private Task? _disposeTask;
-    private Task<LanguageConfirmationStreamingResult>? _resultTask;
-    private bool _disposed;
 
     public LanguageConfirmationStreamingSession(
         ISpeechAudioChunkSource audioSource,
@@ -45,20 +37,13 @@ internal sealed class LanguageConfirmationStreamingSession : ILanguageConfirmati
         TimeSpan stopGrace,
         CancellationToken cancellationToken)
     {
-        _teardown = new GrpcDuplexStreamTeardown(stopGrace);
-        _audioSource = audioSource ?? throw new ArgumentNullException(nameof(audioSource));
-        _speechCall = speechCall ?? throw new ArgumentNullException(nameof(speechCall));
+        var teardown = new GrpcDuplexStreamTeardown(stopGrace);
+        ArgumentNullException.ThrowIfNull(audioSource);
+        ArgumentNullException.ThrowIfNull(speechCall);
 
         _conversationState = new LanguageConfirmationConversationState(supportedLanguages, languageCode);
-        _sessionCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-
-        _sendTask = new GrpcAudioChunkSendLoop().WriteAsync(
-            _audioSource.Chunks,
-            _speechCall.RequestStream,
-            new GrpcAudioChunkSendLoop.RequestOptions(_audioSource.MimeType, languageCode),
-            _sessionCts.Token);
-        _receiveTask = new LanguageConfirmationStreamingReceiveLoop(_conversationState, _sessionCts.Token)
-            .RunAsync(_speechCall.ResponseStream, _sessionCts.Token);
+        _stream = new LanguageConfirmationDuplexStream(
+            audioSource, speechCall, languageCode, _conversationState, teardown, cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
@@ -66,8 +51,8 @@ internal sealed class LanguageConfirmationStreamingSession : ILanguageConfirmati
         Task stopTask;
         lock (_gate)
         {
-            ThrowIfDisposed();
-            stopTask = _stopTask ??= StopCoreAsync();
+            var stream = _stream ?? throw new ObjectDisposedException(nameof(LanguageConfirmationStreamingSession));
+            stopTask = _stopTask ?? StartStop(stream);
         }
 
         return stopTask.WaitAsync(cancellationToken);
@@ -78,8 +63,17 @@ internal sealed class LanguageConfirmationStreamingSession : ILanguageConfirmati
         Task<LanguageConfirmationStreamingResult> resultTask;
         lock (_gate)
         {
-            ThrowIfDisposed();
-            resultTask = _resultTask ?? throw new InvalidOperationException("StopAsync must be called before GetResultAsync.");
+            if (_stream is null)
+            {
+                throw new ObjectDisposedException(nameof(LanguageConfirmationStreamingSession));
+            }
+
+            if (_stopTask is not { IsCompletedSuccessfully: true })
+            {
+                throw new InvalidOperationException("StopAsync must be called before GetResultAsync.");
+            }
+
+            resultTask = _stopTask;
         }
 
         return resultTask.WaitAsync(cancellationToken);
@@ -87,100 +81,56 @@ internal sealed class LanguageConfirmationStreamingSession : ILanguageConfirmati
 
     public ValueTask DisposeAsync()
     {
-        return new ValueTask(DisposeOnceAsync());
-    }
-
-    private Task DisposeOnceAsync()
-    {
         lock (_gate)
         {
             if (_disposeTask is not null)
             {
-                return _disposeTask;
+                return new ValueTask(_disposeTask);
             }
 
-            _disposed = true;
+            var stream = _stream!;
             var stopTask = _stopTask;
-            _disposeTask = stopTask is null ? CancelAndDisposeAsync() : DisposeAfterStopAsync(stopTask);
-            return _disposeTask;
+            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _disposeTask = completion.Task;
+            _stream = null;
+            _stopTask = null;
+            _ = CompleteDisposalAsync(stream, stopTask, completion);
+            return new ValueTask(completion.Task);
         }
     }
 
-    private async Task DisposeCoreAsync()
+    private Task<LanguageConfirmationStreamingResult> StartStop(LanguageConfirmationDuplexStream stream)
     {
-        if (_audioSource is not null)
-        {
-            try
-            {
-                await _audioSource.DisposeAsync().ConfigureAwait(false);
-            }
-            catch (Exception)
-            {
-                // Ein Fehler beim Freigeben der Audioquelle verhindert die weiteren Aufräumschritte nicht.
-            }
-            _audioSource = null;
-        }
-
-        _speechCall?.Dispose();
-        _speechCall = null;
-
-        // Vor dem Freigeben der Abbruchquelle beide Schleifen beobachten: Auch beim direkten
-        // Freigeben ohne vorherigen Stopp sollen ihre weitergeworfenen Fehler nicht unbeobachtet bleiben.
-        await GrpcDuplexStreamTeardown.ObserveAsync(_sendTask).ConfigureAwait(false);
-        await GrpcDuplexStreamTeardown.ObserveAsync(_receiveTask).ConfigureAwait(false);
-
-        _sendTask = null;
-        _receiveTask = null;
-        _stopTask = null;
-        _resultTask = null;
-        _sessionCts.Dispose();
+        var completion = new TaskCompletionSource<LanguageConfirmationStreamingResult>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _stopTask = completion.Task;
+        _ = CompleteStopAsync(stream, completion);
+        return completion.Task;
     }
 
-    private async Task CancelAndDisposeAsync()
+    private async Task CompleteStopAsync(
+        LanguageConfirmationDuplexStream stream,
+        TaskCompletionSource<LanguageConfirmationStreamingResult> completion)
     {
-        _sessionCts.Cancel();
-        await DisposeCoreAsync().ConfigureAwait(false);
+        var stopTask = StopCoreAsync(stream);
+        await ((Task)stopTask).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        completion.SetFromTask(stopTask);
     }
 
-    private async Task DisposeAfterStopAsync(Task stopTask)
+    private async Task<LanguageConfirmationStreamingResult> StopCoreAsync(LanguageConfirmationDuplexStream stream)
     {
-        await _teardown.AwaitInFlightStopWithGraceAsync(stopTask, _sessionCts).ConfigureAwait(false);
-        await DisposeCoreAsync().ConfigureAwait(false);
+        await stream.StopAsync().ConfigureAwait(false);
+        _conversationState.EnsureTranscriptPresent();
+        return _conversationState.BuildResult();
     }
 
-    private async Task StopCoreAsync()
+    private static async Task CompleteDisposalAsync(
+        LanguageConfirmationDuplexStream stream,
+        Task? stopTask,
+        TaskCompletionSource completion)
     {
-        var audioSource = _audioSource;
-
-        try
-        {
-            if (audioSource is not null)
-            {
-                await audioSource.StopAsync(CancellationToken.None).ConfigureAwait(false);
-            }
-
-            // Wie bei der Transkriptionssitzung folgt nach der Schonfrist ein Abbruchsignal.
-            // Anschließend wird weiter auf die Schleifen gewartet. Sie müssen auf den Abbruch reagieren.
-            await _teardown.AwaitSendReceiveWithGraceAsync(_sendTask, _receiveTask, _sessionCts).ConfigureAwait(false);
-
-            _conversationState.EnsureTranscriptPresent();
-
-            lock (_gate)
-            {
-                _resultTask ??= Task.FromResult(_conversationState.BuildResult());
-            }
-        }
-        catch (RpcException ex)
-        {
-            throw SpeechErrorExceptionFactory.Create(ex, _sessionCts.Token);
-        }
-    }
-
-    private void ThrowIfDisposed()
-    {
-        if (_disposed)
-        {
-            throw new ObjectDisposedException(nameof(LanguageConfirmationStreamingSession));
-        }
+        var disposal = stream.DisposeAsync(stopTask);
+        await disposal.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        completion.SetFromTask(disposal);
     }
 }

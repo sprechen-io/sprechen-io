@@ -45,13 +45,13 @@ internal sealed class ActiveCaptureTrace
         => utterance.Chunks.Count;
 
     internal void ObservePeakAmplitude(int peakAmplitude)
-        => _observations.ObservePeakAmplitude(peakAmplitude);
+        => _observations.Audio.ObservePeakAmplitude(peakAmplitude);
 
     internal void ObserveOnsetDecision(int estimatedFloor, int appliedOnsetThreshold)
-        => _observations.ObserveOnsetDecision(estimatedFloor, appliedOnsetThreshold);
+        => _observations.Audio.ObserveOnsetDecision(estimatedFloor, appliedOnsetThreshold);
 
     internal void ObserveArrivedFrames(int observedFrames)
-        => _observations.ObserveArrivedFrames(observedFrames);
+        => _observations.Audio.ObserveArrivedFrames(observedFrames);
 
     internal void ObserveLookbackBytes(int lookbackBytes)
         => _observations.ObserveLookbackBytes(lookbackBytes);
@@ -75,11 +75,11 @@ internal sealed class ActiveCaptureTrace
                     _observations.CaptureMode.ToString(),
                     _observations.StartContext.ToString(),
                     capturedChunks,
-                    _observations.PeakAmplitude,
+                    _observations.Audio.PeakAmplitude,
                     faultKind,
                     _observations.ToWindowObservation(),
-                    _observations.EstimatedFloor,
-                    _observations.AppliedOnsetThreshold,
+                    _observations.Audio.EstimatedFloor,
+                    _observations.Audio.AppliedOnsetThreshold,
                     TurnId),
                 CancellationToken.None);
             if (!report.IsCompletedSuccessfully)
@@ -162,7 +162,7 @@ internal sealed class ActiveCaptureTrace
         _browserDebugConsole.WriteOptional(
             "speech-capture",
             "record no-speech-detected");
-        await ReportAsync(_observations.ResolveNoSpeechOutcome(), _observations.ObservedFrames).ConfigureAwait(false);
+        await ReportAsync(_observations.Audio.ResolveNoSpeechOutcome(), _observations.Audio.ObservedFrames).ConfigureAwait(false);
     }
 
     internal async ValueTask RecordCancellationAsync()
@@ -170,7 +170,7 @@ internal sealed class ActiveCaptureTrace
         _browserDebugConsole.WriteOptional(
             "speech-capture",
             "record canceled by caller");
-        await ReportAsync("cancelled", _observations.ObservedFrames).ConfigureAwait(false);
+        await ReportAsync("cancelled", _observations.Audio.ObservedFrames).ConfigureAwait(false);
     }
 
     internal async ValueTask RecordFailureAsync(Exception exception)
@@ -183,6 +183,6 @@ internal sealed class ActiveCaptureTrace
             $"record failed {exception.GetType().Name}: {exception.Message}");
         // Der Bericht überträgt den Ausnahmetyp, damit die Fehlerart auch
         // ohne Zugriff auf die Browserkonsole am Server erkennbar bleibt.
-        await ReportAsync("failed", _observations.ObservedFrames, exception.GetType().Name).ConfigureAwait(false);
+        await ReportAsync("failed", _observations.Audio.ObservedFrames, exception.GetType().Name).ConfigureAwait(false);
     }
 }
