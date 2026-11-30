@@ -441,7 +441,7 @@ comparison confirms 111 existing test declarations and two new regression cases.
 
 ### Twenty-sixth follow-up batch
 
-The comparison base is `580dabe08f35f85202c7cb20a6e87602dc2d67d0`.
+The comparison base is `d5ad1f101851b3e2c1df8261e83e6ce480cea433`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
@@ -452,8 +452,8 @@ The comparison base is `580dabe08f35f85202c7cb20a6e87602dc2d67d0`.
 | T011 | `CM-6ab7b6c0b79aea7e`, `CM-de6bc188f142e252`, `CM-a525d59302eb98c2`, `CM-379e989fefcb66d0` | Proxy cases group request, response and error behavior. Voice resource tests separate localization and alignment. All 93 Web HostSupport and 11 Voice tests passed. |
 
 The count falls from 345 to 333, with zero new or worsened findings and zero
-parse errors. Duplicated lines fall from 49,271 of 233,603 (21.09%) to 48,857
-of 233,458 (20.93%). Clone groups fall from 3,826 to 3,806. The declaration
+parse errors. Duplicated lines fall from 49,271 of 233,617 (21.09%) to 48,857
+of 233,472 (20.93%). Clone groups fall from 3,826 to 3,806. The declaration
 comparison confirms 156 existing test declarations, parameters, and attributes.
 
 ### Open batches
