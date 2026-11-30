@@ -5,6 +5,7 @@ using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Web.SpeechComponents;
 using Sprechen.Voice.App.Tests.TestDoubles;
+using static Sprechen.Voice.App.Tests.Components.SessionSetupSettingsFixture;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
@@ -18,14 +19,10 @@ public sealed class SessionSetupSettingsTabTests : TestContext
         var userLanguageState = new UserLanguageState();
         var capturedSettings = new UserLanguageSettings(null, null);
 
-        var settingsStore = new Mock<IUserLanguageSettingsStore>(MockBehavior.Strict);
-        settingsStore
-            .Setup(store => store.SetAsync(It.IsAny<UserLanguageSettings>(), It.IsAny<CancellationToken>()))
-            .Callback<UserLanguageSettings, CancellationToken>((settings, _) => capturedSettings = settings)
-            .Returns(ValueTask.CompletedTask);
+        var settingsStore = RecordSettingsWrites(settings => capturedSettings = settings);
 
         Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ISessionSetupSettingsWorkflow>(CreateWorkflow(userLanguageState, settingsStore.Object));
+        Services.AddSingleton<ISessionSetupSettingsWorkflow>(CreateWorkflow(userLanguageState, settingsStore));
 
         var cut = Render<SessionSetupSettingsTab>();
 
@@ -86,12 +83,6 @@ public sealed class SessionSetupSettingsTabTests : TestContext
     private static string GetEndonym(string isoCode)
     {
         return LanguageCatalog.GetEndonym(LanguageCode.ParseIso6391(isoCode));
-    }
-
-    private static string ResolveResourceText(string resourceId, string isoCode)
-    {
-        Assert.True(VoiceInterfaceModelCatalog.Resources.TryGetResourceText(resourceId, isoCode, out var text));
-        return text;
     }
 
     private static string ResolveTemplate(string resourceId, string displayIsoCode, string placeholder, string replacement)

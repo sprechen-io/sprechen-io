@@ -10,7 +10,7 @@ public sealed class FormTranscriptApplicatorTests
     [Fact]
     public async Task TryApplyTranscript_WhenTranscriptBlank_DoesNotCaptureOrMutate()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateRequiredContract(), "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter(CreateRequiredContract());
 
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyTranscript(" ");
 
@@ -22,7 +22,7 @@ public sealed class FormTranscriptApplicatorTests
     [Fact]
     public async Task TryApplyTranscript_WhenCaptureSucceeds_StoresCanonicalValue()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateRequiredContract(), "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter(CreateRequiredContract());
 
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyTranscript("Max");
 
@@ -34,10 +34,7 @@ public sealed class FormTranscriptApplicatorTests
     [Fact]
     public async Task TryApplyComposedValue_WhenTextField_CommitsComposedValue()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"string"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter(CreateRequiredContract("""{"kind":"string"}"""));
 
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("Max");
 
@@ -50,10 +47,7 @@ public sealed class FormTranscriptApplicatorTests
     {
         // Auch ein zusammengesetzter Buchstabier- oder Ziffernwert muss zum Feldtyp passen.
         // „vielleicht“ darf hier nicht als boolescher Wert gespeichert werden.
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"boolean"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter(CreateRequiredContract("""{"kind":"boolean"}"""));
 
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("vielleicht");
 
@@ -64,10 +58,7 @@ public sealed class FormTranscriptApplicatorTests
     [Fact]
     public async Task TryApplyComposedValue_WhenNumberFieldAndNonNumericValue_DoesNotCapture()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"integer"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter(CreateRequiredContract("""{"kind":"integer"}"""));
 
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("abc");
 
@@ -78,16 +69,16 @@ public sealed class FormTranscriptApplicatorTests
     [Fact]
     public async Task TryApplyComposedValue_WhenDateFieldAndNonDateValue_DoesNotCapture()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"date"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter(CreateRequiredContract("""{"kind":"date"}"""));
 
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("bald");
 
         Assert.False(result.ValueCaptured);
         Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
+
+    private static FormInterpreterRuntimeOwner CreateInterpreter(FormContract contract) =>
+        new(contract, "de", ImmutableDictionary<string, string>.Empty);
 
     private static FormContract CreateRequiredContract(string valueTypeJson = """{"kind":"string"}""")
     {

@@ -14,14 +14,9 @@ public sealed class IndexModelTests
         var contract = CreateContract();
         var expectedFields = CreateEmailFields();
 
-        var model = new IndexModel(CreateRuntime(
-            catalog,
-            contract,
-            (_, _, _) => CreateReferenceForm(expectedFields)))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+        var model = CreateGermanModel(
+            CreateRuntime(catalog, contract, (_, _, _) => CreateReferenceForm(expectedFields)),
+            "sample.checkout");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -40,9 +35,7 @@ public sealed class IndexModelTests
     [Fact]
     public async Task OnGetAsync_WithNoApplicationId_OnlySetsLanguageAndApplications()
     {
-        var catalog = CreateCatalog();
-
-        var model = CreateGermanModel(CreateRuntime(catalog));
+        var model = CreateGermanModel(CreateRuntime(CreateCatalog()));
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -56,11 +49,7 @@ public sealed class IndexModelTests
     {
         var catalog = CreateCatalog();
 
-        var model = new IndexModel(CreateRuntime(catalog))
-        {
-            Language = "de",
-            ApplicationId = "nonexistent.app"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog), "nonexistent.app");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -72,11 +61,7 @@ public sealed class IndexModelTests
     {
         var catalog = CreateCatalogWithMultipleForms();
 
-        var model = new IndexModel(CreateRuntime(catalog))
-        {
-            Language = "de",
-            ApplicationId = "sample.multi"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog), "sample.multi");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -91,12 +76,7 @@ public sealed class IndexModelTests
         var catalog = CreateCatalogWithMultipleForms();
         var contract = CreateContract("sample.multi", "form2");
 
-        var model = new IndexModel(CreateRuntime(catalog, contract))
-        {
-            Language = "de",
-            ApplicationId = "sample.multi",
-            FormId = "form2"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog, contract), "sample.multi", "form2");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -153,12 +133,7 @@ public sealed class IndexModelTests
     {
         var catalog = CreateCatalog();
 
-        var model = new IndexModel(CreateRuntime(catalog))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout",
-            FormId = "nonexistent-form"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog), "sample.checkout", "nonexistent-form");
 
         await model.OnGetAsync(CancellationToken.None);
 

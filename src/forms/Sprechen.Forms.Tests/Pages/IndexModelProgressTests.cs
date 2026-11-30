@@ -1,4 +1,3 @@
-using Sprechen.Forms.Pages;
 using static Sprechen.Forms.Tests.Pages.IndexModelTestData;
 using static Sprechen.Forms.Tests.Pages.IndexModelTestRuntime;
 
@@ -13,12 +12,7 @@ public sealed class IndexModelProgressTests
         var catalog = CreateCatalogWithMultipleForms();
         var contract = CreateContract("sample.multi", "form1");
 
-        var model = new IndexModel(CreateRuntime(catalog, contract))
-        {
-            Language = "de",
-            ApplicationId = "sample.multi",
-            FormId = "form1"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog, contract), "sample.multi", "form1");
 
         await model.OnGetAsync(CancellationToken.None);
 

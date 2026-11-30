@@ -41,9 +41,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
         Services.AddSingleton(supportedLanguagesClient.Object);
         Services.AddSingleton(client.Object);
 
-        var cut = Render<LanguageTesterSpeechToTextTab>();
-
-        cut.WaitForAssertion(() => Assert.Contains("Using:", cut.Markup, StringComparison.Ordinal));
+        var cut = RenderReadyToStream();
         cut.Find("button.btn").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("boom", cut.Markup, StringComparison.Ordinal));
@@ -52,9 +50,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void OnInitializedAsync_WhenLanguageLoadTimesOut_ShowsErrorAndFallbackLanguage()
     {
-        RegisterFailingLanguageLoad(new OperationCanceledException("timeout"));
-
-        var cut = Render<LanguageTesterSpeechToTextTab>();
+        var cut = RenderWithFailingLanguageLoad(new OperationCanceledException("timeout"));
 
         cut.WaitForAssertion(() =>
         {
@@ -66,9 +62,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void OnInitializedAsync_WhenLanguageLoadFails_ShowsErrorAndFallbackLanguage()
     {
-        RegisterFailingLanguageLoad(new InvalidOperationException("boom"));
-
-        var cut = Render<LanguageTesterSpeechToTextTab>();
+        var cut = RenderWithFailingLanguageLoad(new InvalidOperationException("boom"));
 
         cut.WaitForAssertion(() =>
         {
@@ -134,14 +128,19 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
 
     private IRenderedComponent<LanguageTesterSpeechToTextTab> StartStreamingAndRequestStop()
     {
-        var cut = Render<LanguageTesterSpeechToTextTab>();
-
-        cut.WaitForAssertion(() => Assert.Contains("Using:", cut.Markup, StringComparison.Ordinal));
+        var cut = RenderReadyToStream();
 
         cut.Find("button.btn").Click();
         cut.WaitForAssertion(() => Assert.Contains("Stop", cut.Find("button.btn").TextContent, StringComparison.Ordinal));
 
         cut.Find("button.btn").Click();
+        return cut;
+    }
+
+    private IRenderedComponent<LanguageTesterSpeechToTextTab> RenderReadyToStream()
+    {
+        var cut = Render<LanguageTesterSpeechToTextTab>();
+        cut.WaitForAssertion(() => Assert.Contains("Using:", cut.Markup, StringComparison.Ordinal));
         return cut;
     }
 
@@ -179,10 +178,11 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
         return (client, session);
     }
 
-    private void RegisterFailingLanguageLoad(Exception exception)
+    private IRenderedComponent<LanguageTesterSpeechToTextTab> RenderWithFailingLanguageLoad(Exception exception)
     {
         Services.AddSingleton(CreateFailingSupportedLanguagesClient(exception).Object);
         Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
+        return Render<LanguageTesterSpeechToTextTab>();
     }
 
     private static Mock<ISupportedLanguagesClient> CreateGermanSupportedLanguagesClient()
