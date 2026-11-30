@@ -1,3 +1,5 @@
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SpeechAssistantPausedVoiceCommandTestState;
+
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 [Collection(nameof(SpeechAssistantReducerTests))]
@@ -16,16 +18,7 @@ public sealed class SpeechAssistantReducerSilentInputEditingTests
             SelectedApplicationId = "app",
             SelectedFormId = "form"
         });
-        var paused = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            ActiveDialog = SpeechAssistantDialogKind.VoiceCommand,
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "app",
-            SelectedFormId = "form",
-            CorrelationId = "corr",
-            PauseSnapshot = snapshot
-        };
+        var paused = CreatePausedVoiceCommandState(snapshot);
 
         var update = reducer.Reduce(
             paused,

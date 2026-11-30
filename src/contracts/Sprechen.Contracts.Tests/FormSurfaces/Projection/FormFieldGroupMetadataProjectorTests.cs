@@ -40,4 +40,27 @@ public sealed class FormFieldGroupMetadataProjectorTests
             "de",
             PolitenessLevel.Formal));
     }
+
+    [Fact]
+    public void FieldAndGroupTextProjection_ValidateLanguageBeforePoliteness()
+    {
+        var contract = _factory.CreateContractShell();
+        var field = _factory.CreateField("email", "emailVar", "E-Mail");
+        var fieldGroup = new FieldGroupDefinition { FieldGroupId = FieldGroupId.From("entry") };
+        var selector = new FormAccessibilityLabelSelector();
+        var projector = new FormFieldGroupMetadataProjector();
+        Action<string, PolitenessLevel>[] projections =
+        [
+            (language, politeness) => selector.SelectLabel(contract, field, language, politeness),
+            (language, politeness) => projector.Project(contract, fieldGroup, language, politeness)
+        ];
+
+        var invalidPoliteness = (PolitenessLevel)99;
+        foreach (var project in projections)
+        {
+            Assert.Throws<ArgumentException>("requestedLanguage", () => project(" ", invalidPoliteness));
+            var error = Assert.Throws<ArgumentOutOfRangeException>("politenessLevel", () => project("de", invalidPoliteness));
+            Assert.Equal(invalidPoliteness, error.ActualValue);
+        }
+    }
 }

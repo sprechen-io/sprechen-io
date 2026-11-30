@@ -9,12 +9,9 @@ public sealed class EarconPlayerTests : TestContext
     [Fact]
     public async Task PlayAsync_WhenInvoked_CallsJsWithEarconName()
     {
-        JSInterop.SetupVoid("earcons.play", "FlowAck").SetVoidResult();
+        var messageBus = ArrangeFlowAck();
 
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus.Setup(bus => bus.PublishAsync(It.IsAny<EarconFamilyChanged>())).Returns(ValueTask.CompletedTask);
-
-        var player = new EarconPlayer(JSInterop.JSRuntime, SpeechInteractionSignalsTestFactory.Create(messageBus.Object), Mock.Of<IEarconPlaybackState>());
+        var player = CreatePlayer(messageBus.Object);
 
         await player.PlayAsync(EarconId.FlowAck, CancellationToken.None);
 
@@ -30,19 +27,12 @@ public sealed class EarconPlayerTests : TestContext
     [Fact]
     public async Task PlayAsync_WhenDebugConsoleEnabled_TracesEarconId()
     {
-        JSInterop.SetupVoid("earcons.play", "FlowAck").SetVoidResult();
-
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus.Setup(bus => bus.PublishAsync(It.IsAny<EarconFamilyChanged>())).Returns(ValueTask.CompletedTask);
+        var messageBus = ArrangeFlowAck();
 
         var console = new InMemoryBrowserDebugConsole();
         await console.SetEnabledAsync(true, CancellationToken.None);
 
-        var player = new EarconPlayer(
-            JSInterop.JSRuntime,
-            SpeechInteractionSignalsTestFactory.Create(messageBus.Object),
-            Mock.Of<IEarconPlaybackState>(),
-            console);
+        var player = CreatePlayer(messageBus.Object, console);
 
         await player.PlayAsync(EarconId.FlowAck, CancellationToken.None);
 
@@ -53,15 +43,9 @@ public sealed class EarconPlayerTests : TestContext
     [Fact]
     public async Task PlayAsync_WhenDebugConsoleAbsent_StillPlays()
     {
-        JSInterop.SetupVoid("earcons.play", "FlowAck").SetVoidResult();
+        var messageBus = ArrangeFlowAck();
 
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus.Setup(bus => bus.PublishAsync(It.IsAny<EarconFamilyChanged>())).Returns(ValueTask.CompletedTask);
-
-        var player = new EarconPlayer(
-            JSInterop.JSRuntime,
-            SpeechInteractionSignalsTestFactory.Create(messageBus.Object),
-            Mock.Of<IEarconPlaybackState>());
+        var player = CreatePlayer(messageBus.Object);
 
         await player.PlayAsync(EarconId.FlowAck, CancellationToken.None);
 
@@ -73,10 +57,9 @@ public sealed class EarconPlayerTests : TestContext
     {
         JSInterop.SetupVoid("earcons.preview", "StructureBoundary").SetVoidResult();
 
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus.Setup(bus => bus.PublishAsync(It.IsAny<EarconFamilyChanged>())).Returns(ValueTask.CompletedTask);
+        var messageBus = CreateFamilyMessageBus();
 
-        var player = new EarconPlayer(JSInterop.JSRuntime, SpeechInteractionSignalsTestFactory.Create(messageBus.Object), Mock.Of<IEarconPlaybackState>());
+        var player = CreatePlayer(messageBus.Object);
 
         await player.PreviewAsync(EarconId.StructureBoundary, CancellationToken.None);
 
@@ -94,8 +77,7 @@ public sealed class EarconPlayerTests : TestContext
     {
         JSInterop.SetupVoid("earcons.stopAll").SetVoidResult();
 
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus.Setup(bus => bus.PublishAsync(It.IsAny<EarconFamilyChanged>())).Returns(ValueTask.CompletedTask);
+        var messageBus = CreateFamilyMessageBus();
         var signals = new ClientMessageBusSpeechInteractionSignals(messageBus.Object);
         await signals.SetActiveFamilyAsync(EarconFamily.Flow);
         messageBus.Invocations.Clear();
@@ -116,12 +98,32 @@ public sealed class EarconPlayerTests : TestContext
     {
         JSInterop.SetupVoid("earcons.warmup").SetVoidResult();
 
-        var player = new EarconPlayer(JSInterop.JSRuntime, SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()), Mock.Of<IEarconPlaybackState>());
+        var player = CreatePlayer(Mock.Of<IClientMessageBus>());
 
         await player.WarmupAsync(CancellationToken.None);
 
         JSInterop.VerifyInvoke("earcons.warmup");
     }
+
+    private Mock<IClientMessageBus> ArrangeFlowAck()
+    {
+        JSInterop.SetupVoid("earcons.play", "FlowAck").SetVoidResult();
+        return CreateFamilyMessageBus();
+    }
+
+    private static Mock<IClientMessageBus> CreateFamilyMessageBus()
+    {
+        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
+        messageBus.Setup(bus => bus.PublishAsync(It.IsAny<EarconFamilyChanged>())).Returns(ValueTask.CompletedTask);
+        return messageBus;
+    }
+
+    private EarconPlayer CreatePlayer(IClientMessageBus messageBus, IBrowserDebugConsole? debugConsole = null)
+        => new(
+            JSInterop.JSRuntime,
+            SpeechInteractionSignalsTestFactory.Create(messageBus),
+            Mock.Of<IEarconPlaybackState>(),
+            debugConsole);
 }
 
 

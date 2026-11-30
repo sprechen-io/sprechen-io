@@ -11,8 +11,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorLiteralModeTests
     [Fact]
     public async Task OrchestrateAsync_WhenLiteralModeAndParsedNonOffCommand_ReturnsTranscriptForApplyWithoutExecuting()
     {
-        var speechService = CreateSpeechServiceWithFieldTranscript("weiter");
-        var scenario = new FormVoiceCommandFieldTranscriptTestScenario(speechService.Object);
+        var scenario = CreateScenario("weiter");
 
         var result = await scenario.RunAsync("session-literal-capture", InputMode.Literal);
 
@@ -28,8 +27,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorLiteralModeTests
     [Fact]
     public async Task OrchestrateAsync_WhenLiteralModeAndHelpUtterance_CapturesAsValueWithoutSpeakingHelp()
     {
-        var speechService = CreateSpeechServiceWithFieldTranscript("hilfe");
-        var scenario = new FormVoiceCommandFieldTranscriptTestScenario(speechService.Object);
+        var scenario = CreateScenario("hilfe");
 
         var result = await scenario.RunAsync("session-literal-help", InputMode.Literal);
 
@@ -48,8 +46,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorLiteralModeTests
     public async Task OrchestrateAsync_WhenLiteralModeAndLiteralOffCommand_ExecutesModeSwitch(
         string literalOffUtterance)
     {
-        var speechService = CreateSpeechServiceWithFieldTranscript(literalOffUtterance);
-        var scenario = new FormVoiceCommandFieldTranscriptTestScenario(speechService.Object);
+        var scenario = CreateScenario(literalOffUtterance);
 
         var expectedDialogResult = CreateBackToSelectionResult();
         SetupCommand(scenario.Router, GlobalCommandIds.InputModeLiteralOff, expectedDialogResult);
@@ -60,4 +57,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorLiteralModeTests
         Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);
         scenario.Router.VerifyAll();
     }
+
+    private static FormVoiceCommandFieldTranscriptTestScenario CreateScenario(string transcript)
+        => new(CreateSpeechServiceWithFieldTranscript(transcript).Object);
 }

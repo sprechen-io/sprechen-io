@@ -76,6 +76,9 @@ internal static class SelectionDialogSpeechTurnRunnerTestFactory
     internal static ValueTask EnqueueEmptyPcmRecordingAsync(SpeechInputScript script)
         => script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
 
+    internal static ValueTask EnqueueNoSpeechRecordingAsync(SpeechInputScript script)
+        => script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+
     internal static async Task EnqueueRecordedTranscriptAsync(SpeechInputScript script, string transcript)
     {
         await EnqueueEmptyPcmRecordingAsync(script);

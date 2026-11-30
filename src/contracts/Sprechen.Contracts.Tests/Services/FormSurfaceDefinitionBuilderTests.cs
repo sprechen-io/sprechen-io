@@ -103,6 +103,46 @@ public sealed class FormSurfaceDefinitionBuilderTests
         Assert.Equal("Gib deine Kontaktdaten an.", formProjection.FieldGroupsById["entry"].VoiceSummary);
     }
 
+    [Theory]
+    [InlineData(false, "Bezeichnung", "Abschnitt", "Beschreibung")]
+    [InlineData(true, "email", "entry", null)]
+    public void BuildFormSurfaceDefinition_UsesContractFallbackForFieldAndGroupText(
+        bool strictLocalization, string expectedLabel, string expectedTitle, string? expectedDescription)
+    {
+        var contract = CreateContract();
+        contract.StrictLocalization = strictLocalization;
+        var field = contract.Fields[0];
+        field.Label = new LocalizedText { ["de"] = "Standard", ["de@formal"] = " Bezeichnung " };
+        field.HelpText = new LocalizedText { ["en"] = "  ", ["de"] = "Hilfe" };
+        field.Placeholder = null;
+        field.Examples = [null!, new LocalizedText { ["en"] = " " }, new LocalizedText { ["en"] = " Example " }];
+        field.Projections = new FieldProjections
+        {
+            Html = new FieldHtmlProjection
+            {
+                AccessibleName = new LocalizedText { ["en"] = "Alternative name" },
+                AccessibleDescription = new LocalizedText { ["en@formal"] = " Accessible description " }
+            }
+        };
+        var group = contract.FieldGroups[0];
+        group.Title = new LocalizedText { ["de@formal"] = " Abschnitt " };
+        group.Description = new LocalizedText { ["de"] = " Beschreibung " };
+        group.VoiceSummary = null;
+
+        var surface = _builder.BuildFormSurfaceDefinition(contract, "en-GB", PolitenessLevel.Formal);
+
+        var projectedField = surface.Fields[0];
+        Assert.Equal(expectedLabel, projectedField.Label);
+        Assert.Null(projectedField.HelpText);
+        Assert.Null(projectedField.Placeholder);
+        Assert.Equal(["Example"], projectedField.Examples);
+        Assert.Equal("Accessible description", projectedField.AccessibleDescription);
+        var projectedGroup = surface.FieldGroupsById["entry"];
+        Assert.Equal(expectedTitle, projectedGroup.Title);
+        Assert.Equal(expectedDescription, projectedGroup.Description);
+        Assert.Null(projectedGroup.VoiceSummary);
+    }
+
     [Fact]
     public void BuildFormSurfaceDefinition_WhenFieldGroupReferencesMissingField_ThrowsInvalidOperationException()
     {

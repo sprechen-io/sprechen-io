@@ -1556,6 +1556,28 @@ and zero parse errors. All 93 affected declarations and 7,451 discovered
 case names remain. All 7,478 affected tests pass with one existing Behavior
 skip.
 
+### Eighty-sixth follow-up batch
+
+The comparison base is `a68b4eee9782917c58f4983f3334572a3e653215`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-SURFACE-LOCALIZED-PROJECTION-OWNERSHIP` | Share localized form text resolution and validation for accessible fields and group metadata. Keep validation order, fallback, trimming, field/group identities and output. Three additional cases exercise the original contracts at their integration points. |
+| T012 | `DUP-SELECTION-CONFIRMATION-STATE-UPDATE-OWNERSHIP` | Use one evaluator for both follow-up stages. Preserve current stage, retained candidate, revision, confidence and budget behavior. Five new assertions strengthen the existing retry theory. |
+| T012 | `DUP-FORM-INPUT-ACCEPTED-CUE-AND-VOICE-INTERACTION-FIXTURES` | Share cue, literal input, relisten and pause/editing arrangements. Keep signal order, original timings and every outcome assertion. |
+| T012 | `DUP-LANGUAGE-CHANGE-CANDIDATE-NORMALIZATION-OWNERSHIP` | Retain separate leading, trailing and politeness vocabularies. The matches cover data declarations whose membership serves different positional rules. The isolated review confirmed the policy in 74 scoped cases and 18,188 argument observations across four cultures. The vocabulary source stays in the full measurement. |
+
+Duplicated lines fall from 16,973 of 220,923
+(7.683%) to 16,727 of 220,890
+(7.573%). Clone groups fall from 1,296 to 1,282.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 63 previous affected declarations and 7,221
+original discovered cases remain with three new Contracts cases. All 7,252
+affected tests pass. The scoped projection covers 100%
+of changed lines and 94.4% of changed branches. The
+scoped selection run covers 100% of changed lines with
+no applicable changed-branch obligation.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
