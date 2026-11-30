@@ -42,8 +42,7 @@ public sealed class MdaFormContractDataClientTests
         var fieldCatalogCalls = 0;
         var variableCatalogCalls = 0;
 
-        var handler = new DelegateContractsHttpMessageHandler(
-            _ => throw new InvalidOperationException("Catalog should not be requested."),
+        var handler = DelegateContractsHttpMessageHandler.ForFormContract(
             (_, _, _, _) =>
             {
                 formCalls++;
@@ -58,15 +57,7 @@ public sealed class MdaFormContractDataClientTests
             {
                 variableCatalogCalls++;
                 return Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(variableCatalogJson)));
-            },
-            (_, _, _) => throw new InvalidOperationException("Selection dialog model should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog profile should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."));
+            });
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();
@@ -104,19 +95,10 @@ public sealed class MdaFormContractDataClientTests
             supportedLanguages: ["de", "fr"],
             description: new LocalizedText { ["de"] = "Name", ["fr"] = "Nom" });
 
-        var handler = new DelegateContractsHttpMessageHandler(
-            _ => throw new InvalidOperationException("Catalog should not be requested."),
+        var handler = DelegateContractsHttpMessageHandler.ForFormContract(
             (_, _, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(contractDocument)))),
             (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(fieldCatalog)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog model should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog profile should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."));
+            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))));
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();
@@ -166,21 +148,11 @@ public sealed class MdaFormContractDataClientTests
             SpeechRate = 1.0
         };
 
-        var handler = new DelegateContractsHttpMessageHandler(
-            _ => throw new InvalidOperationException("Catalog should not be requested."),
+        var handler = DelegateContractsHttpMessageHandler.ForFormContract(
             (_, _, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(contractDocument)))),
             (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(fieldCatalog)))),
             (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(formVoiceProfile)))),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog model should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog profile should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."));
+            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(formVoiceProfile)))));
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();
@@ -229,19 +201,10 @@ public sealed class MdaFormContractDataClientTests
             name: "email",
             valueTypeJson: """{"kind":"string"}""");
 
-        var handler = new DelegateContractsHttpMessageHandler(
-            _ => throw new InvalidOperationException("Catalog should not be requested."),
+        var handler = DelegateContractsHttpMessageHandler.ForFormContract(
             (_, _, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(contractDocument)))),
             (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(fieldCatalog)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog model should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog profile should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."),
-            _ => throw new InvalidOperationException("Schema should not be requested."));
+            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))));
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();

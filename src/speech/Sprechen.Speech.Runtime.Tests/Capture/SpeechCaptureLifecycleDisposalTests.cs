@@ -32,22 +32,38 @@ public sealed class SpeechCaptureLifecycleDisposalTests
     [Fact]
     public async Task DisposeAsync_DuringPendingBrowserAcquisition_TimesOutWhileOwnerCleanupContinues()
     {
+        var watchdog = TimeSpan.FromSeconds(7);
         var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
-        var recorder = MicrophoneTestRecorder.Create(jsRuntime);
+        jsRuntime.HoldBrowserRelease();
+        var recorder = MicrophoneTestRecorder.CreateWithPausedBrowserClock(jsRuntime);
         var lifecycle = CreateLifecycle(recorder, TimeSpan.FromSeconds(30));
         var access = lifecycle.RequestMicrophoneAccessAsync(CancellationToken.None);
-        await jsRuntime.WaitForAcquisitionAsync();
 
-        await Assert.ThrowsAsync<TimeoutException>(() =>
-            lifecycle.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(7)));
+        try
+        {
+            await jsRuntime.WaitForAcquisitionAsync().WaitAsync(watchdog);
+            var timeout = await Assert.ThrowsAsync<TimeoutException>(() =>
+                lifecycle.DisposeAsync().AsTask().WaitAsync(watchdog));
+            Assert.Equal("Microphone lifecycle disposal timed out while cleanup continues.", timeout.Message);
+            Assert.IsAssignableFrom<OperationCanceledException>(timeout.InnerException);
+            Assert.Equal(0, jsRuntime.ReleaseCallCount);
 
-        jsRuntime.CompleteAcquisition();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => access);
-        await WaitUntilAsync(
-            () => jsRuntime.ReleaseCallCount == 1,
-            TimeSpan.FromSeconds(2));
-        await lifecycle.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
-        Assert.Equal(1, jsRuntime.ReleaseCallCount);
+            jsRuntime.CompleteAcquisition();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => access.WaitAsync(watchdog));
+            await jsRuntime.WaitForBrowserReleaseAsync().WaitAsync(watchdog);
+
+            var retry = lifecycle.DisposeAsync().AsTask();
+            Assert.False(retry.IsCompleted);
+            jsRuntime.CompleteBrowserRelease();
+
+            await retry.WaitAsync(watchdog);
+            Assert.Equal(1, jsRuntime.ReleaseCallCount);
+        }
+        finally
+        {
+            jsRuntime.CompleteAcquisition();
+            jsRuntime.CompleteBrowserRelease();
+        }
     }
 
     [Fact]

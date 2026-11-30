@@ -35,8 +35,7 @@ internal sealed class FormsCatalogRuntimeOutcomeHandlersFactory
                         state,
                         intentHandler,
                         transcript,
-                        candidates,
-                        lastPrompt,
+                        new FormsCatalogDialogTurnSelection(candidates, lastPrompt),
                         ct)
                     .ConfigureAwait(false),
             onConfirmInputAsync: (confirmTranscript, ct) =>
@@ -66,8 +65,7 @@ internal sealed class FormsCatalogRuntimeOutcomeHandlersFactory
         FormsCatalogDialogRuntimeState state,
         SelectionDialogCommonIntentHandler<ApplicationInfo> intentHandler,
         string transcript,
-        SelectionDialogTurnSnapshot<ApplicationInfo> candidates,
-        SelectionDialogPrompt? lastPrompt,
+        FormsCatalogDialogTurnSelection selection,
         CancellationToken cancellationToken)
     {
         var intentHandling = await _listeningInputRoute
@@ -77,8 +75,7 @@ internal sealed class FormsCatalogRuntimeOutcomeHandlersFactory
                 state,
                 intentHandler,
                 transcript,
-                candidates,
-                lastPrompt,
+                selection,
                 cancellationToken)
             .ConfigureAwait(false);
 

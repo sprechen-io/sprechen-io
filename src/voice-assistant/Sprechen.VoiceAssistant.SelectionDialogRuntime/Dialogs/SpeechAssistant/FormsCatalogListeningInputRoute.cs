@@ -24,24 +24,21 @@ internal sealed class FormsCatalogListeningInputRoute
         FormsCatalogDialogRuntimeState state,
         SelectionDialogCommonIntentHandler<ApplicationInfo> intentHandler,
         string transcript,
-        SelectionDialogTurnSnapshot<ApplicationInfo> candidates,
-        SelectionDialogPrompt? lastPrompt,
+        FormsCatalogDialogTurnSelection selection,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentException.ThrowIfNullOrWhiteSpace(correlationId);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(intentHandler);
-        ArgumentNullException.ThrowIfNull(candidates);
+        ArgumentNullException.ThrowIfNull(selection);
         ArgumentException.ThrowIfNullOrWhiteSpace(transcript);
 
         var turnContext = new FormsCatalogDialogTurnContext(
             intentHandler,
             session.Catalog,
             correlationId,
-            new FormsCatalogDialogTurnSelection(
-                candidates,
-                lastPrompt),
+            selection,
             session.PromptRuntime);
 
         if (state.AwaitingLanguageTarget)

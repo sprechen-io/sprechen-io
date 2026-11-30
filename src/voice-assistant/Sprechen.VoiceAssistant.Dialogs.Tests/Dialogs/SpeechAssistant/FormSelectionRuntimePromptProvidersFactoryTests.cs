@@ -104,12 +104,13 @@ public sealed class FormSelectionRuntimePromptProvidersFactoryTests
         => new(
             promptContext.Catalog,
             [],
-            promptContext,
-            new SelectionDialogInteractionSettings(1.0, 0, AllowBargeIn: true, 85, 65),
-            PolitenessLevel.Formal,
-            "en",
-            noInputTimeoutMs: 0,
-            maxRetries: 0,
+            new FormsCatalogDialogPromptRuntime(
+                promptContext,
+                new SelectionDialogInteractionSettings(1.0, 0, AllowBargeIn: true, 85, 65),
+                PolitenessLevel.Formal,
+                "en",
+                noInputTimeoutMs: 0,
+                maxRetries: 0),
             new FormSelectionTransitionContext(
                 ConfirmationPolicy.Always,
                 new HashSet<string>(StringComparer.Ordinal),

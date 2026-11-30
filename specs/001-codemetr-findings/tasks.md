@@ -245,15 +245,31 @@ The count falls from 471 to 467, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 54,398 of 235,624 (23.09%) to 54,350
 of 235,610 (23.07%). Clone groups fall from 4,240 to 4,239.
 
+### Fifteenth follow-up batch
+
+The comparison base is `12a3ec1b0fae0e80c36cde457c645fe02c84fc46`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-d1cf1c7f5535dffc`, `CM-31069d09ad3bef45`, `CM-3afda1963da8e86d` | Form selection receives its existing prompt runtime, with 4 rather than 9 constructor arguments. The catalog route and outcome handlers pass the existing turn selection, so both receive 7 instead of 8 arguments. All 4,908 Dialogs and 2,162 Speech Runtime cases passed. Behavior passed 155 cases with one existing skip. |
+| T011 | `CM-966c92b8b96b5a7d`, `CM-2035cb5fa35107de`, `CM-9cda970ca731890c`, `CM-fdda8c516ad873f8` | The Forms HTTP fixture uses two explicit endpoint groups. Constructor parameters and fields fall from 14 to 2, replacing both long constructors. All 342 Forms tests passed. The harness confirmed 200 baseline comparisons for routing precedence, status and content, request cancellation, and response stream disposal. |
+| T010 | `CI-MICROPHONE-DISPOSAL-TIMERS` | The disposal test pauses the recorder package clock while the app shutdown runs on its own timer. It checks the origin of the first timeout and confirms that retry waits for exactly one browser release. The [first hosted run](https://github.com/sprechen-io/sprechen-io/actions/runs/46411738352) timed out on retry, and the same failure was reproduced locally. The revised case passed six targeted runs and all 2,162 Speech Runtime cases. |
+
+The count falls from 467 to 460, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 54,350 of 235,610 (23.07%) to 54,269
+of 235,546 (23.04%). Clone groups fall from 4,239 to 4,230.
+
 ### Open batches
 
-- T010 has 402 original findings open. Continue the selection routes
-  (`CM-d1cf1c7f5535dffc`, `CM-31069d09ad3bef45`, `CM-3afda1963da8e86d`).
-  Use the dialog fixture dependency map for a bounded split of
-  `FormVoiceCommandDialogTests`. Preserve complete xUnit coverage and the
-  original ordering of form, privacy and telemetry assertions.
-- T011 has 65 original findings open. Continue the Forms HTTP test handler
-  (`CM-966c92b8b96b5a7d`, `CM-2035cb5fa35107de`, `CM-9cda970ca731890c`,
-  `CM-fdda8c516ad873f8`) with the full Forms suite. Keep the original public
-  streaming, capture and form-surface signatures callable while evaluating
-  compatible resolutions for the remaining signature findings.
+- T010 has 399 original findings open. Start the bounded multiselect fixture
+  extraction from `FormVoiceCommandDialogTests`
+  (`CM-8de56e08ca083504`, `CM-29bdb6ed00a30dd8`, `CM-a9b143747f9eab92`,
+  `CM-3b34d806d6651ee9`). Keep all original cases and use the dependency
+  map for common dialog fixtures. Run Speech Runtime and compare the
+  declaration and theory data inventory.
+- T011 has 61 original findings open. Verify the gRPC error fixtures
+  (`CM-073135e114f8d40a`, `CM-ef39162b3c3c2e00`, `CM-3f7ab49b632c40c7`)
+  and the catalog preflight validation fixtures
+  (`CM-1cc6491b7371f124`, `CM-5292666c65aa172f`, `CM-47cd3116aaf75231`).
+  Run Service and MDA Contracts tests. Keep the public signature rows open
+  pending a measured compatible resolution or an explicit maintainer decision.
