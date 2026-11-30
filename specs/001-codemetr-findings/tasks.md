@@ -439,15 +439,33 @@ parse errors. Duplicated lines fall from 49,690 of 233,683 (21.26%) to 49,271
 of 233,617 (21.09%). Clone groups fall from 3,869 to 3,826. The declaration
 comparison confirms 111 existing test declarations and two new regression cases.
 
+### Twenty-sixth follow-up batch
+
+The comparison base is `d5ad1f101851b3e2c1df8261e83e6ce480cea433`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-84bdde5ebafc9fdf`, `DUP-WAKE-SETUP-AND-STITCHING` | Wake tests share common enrollment and utterance cycle setup. The original timings, transcript order, and expected audio and activation outcomes are preserved. The stitching fixture has an accessible constructor within its file-local type. All 2,163 Speech Runtime tests passed after that correction. |
+| T010 | `CM-82dc2d247bb5188e`, `CM-8aeedc976142ddac`, `CM-f57c7e92bc0ea77a` | Transcript parser fixtures group numeric, spelling, locale, choice, and normalization behavior. All 80 declarations and 145 theory data rows matched. All 4,909 Dialogs tests passed. |
+| T010 | `DUP-SELECTION-PROMPT-RELISTEN` | The two selection builders use the existing catalog composer for the common re-listen composition with separate modeled IDs. All 111 focused cases passed before and after, and 32 snapshots matched. The 145-token clone shrank to 133 tokens. |
+| T011 | `CM-2cd8d4784d33c7a8`, `CM-8424aff767b8ec45`, `CM-f9a0d4d2e4dc5366`, `CM-04817611b766ec21` | Preflight fixtures group binding, privacy, input mode and validator behavior. All 44 declarations and 16 theory rows matched with the same contract data and diagnostic order. All 634 MDA Contracts tests passed. |
+| T011 | `CM-6ab7b6c0b79aea7e`, `CM-de6bc188f142e252`, `CM-a525d59302eb98c2`, `CM-379e989fefcb66d0` | Proxy cases group request, response and error behavior. Voice resource tests separate localization and alignment. All 93 Web HostSupport and 11 Voice tests passed. |
+
+The count falls from 345 to 333, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 49,271 of 233,617 (21.09%) to 48,857
+of 233,472 (20.93%). Clone groups fall from 3,826 to 3,806. The declaration
+comparison confirms 156 existing test declarations, parameters, and attributes.
+
 ### Open batches
 
-- T010 has 328 original findings open. Verify wake setup and stitching
-  (`CM-84bdde5ebafc9fdf`), transcript parser fixtures
-  (`CM-82dc2d247bb5188e`, `CM-8aeedc976142ddac`, `CM-f57c7e92bc0ea77a`),
-  selection re-listen composition and the residual form dialog ownership.
-- T011 has 17 original findings open. Verify MDA preflight fixtures
-  (`CM-2cd8d4784d33c7a8`, `CM-8424aff767b8ec45`, `CM-f9a0d4d2e4dc5366`,
-  `CM-04817611b766ec21`) and web proxy and resource fixtures
-  (`CM-6ab7b6c0b79aea7e`, `CM-de6bc188f142e252`, `CM-a525d59302eb98c2`,
-  `CM-379e989fefcb66d0`). Keep public signatures open pending compatible
-  source changes or explicit maintainer disposition.
+- T010 has 324 original findings open. Verify constraint rule fixtures
+  (`CM-f1c752217f50c3fc`, `CM-235a5de10999daad`, `CM-98632c6702de014c`),
+  residual dialog composition and assistant setup and playback dependency
+  ownership (`CM-ba2c064729a17a78`, `CM-0a048f6c5d485065`,
+  `CM-b98950d4f940796e`, `CM-d51df076cf73695a`).
+- T011 has nine original findings open. Verify Forms host composition
+  (`CM-e734026a416e918f`), gRPC start metadata (`CM-89259e1601368816`),
+  and the Deepgram live and prerecorded schema fixtures
+  (`CM-0b9c231e959d77b1`, `CM-5ab3f116831e8152`).
+  Keep public signature findings open pending compatible source changes or
+  explicit maintainer disposition.
