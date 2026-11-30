@@ -1,7 +1,6 @@
 using Moq;
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
@@ -15,17 +14,12 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
     [Fact]
     public async Task OrchestrateAsync_WhenKeyboardModeActive_CompletesWithoutInvokingCapture()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = CreateSpeechServiceWithFieldTranscript("Max");
         SetupCommandCapture(speechService, "Max");
-
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
+        var scenario = new FormVoiceCommandFieldTranscriptTestScenario(speechService.Object);
 
         var contract = CreateMinimalContract();
-        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-keyboard-precapture", contract);
-
-        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Keyboard);
+        var result = await scenario.RunAsync("session-keyboard-precapture", InputMode.Keyboard, contract);
 
         Assert.True(result.HasFinalResult);
         speechService.VerifyValueCapture(Times.Never());
@@ -43,13 +37,10 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
     [Fact]
     public async Task OrchestrateAsync_WhenVoiceInputForbiddenByPrivacyPolicy_CompletesWithoutInvokingCapture()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         AllowGermanFeedback(speechService);
         SetupCommandCapture(speechService, "Max");
-
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
+        var scenario = new FormVoiceCommandFieldTranscriptTestScenario(speechService.Object);
 
         var contract = CreateMinimalContract(
             privacyClass: PrivacyClass.Secret,
@@ -58,9 +49,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
                 VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputForbidden,
                 SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
             });
-        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-forbidden-precapture", contract);
-
-        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
+        var result = await scenario.RunAsync("session-forbidden-precapture", InputMode.Voice, contract);
 
         Assert.True(result.HasFinalResult);
         speechService.VerifyValueCapture(Times.Never());
@@ -88,31 +77,18 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
     [Fact]
     public async Task OrchestrateAsync_WhenKeyboardModeActive_ParkTurnExecutesModeCommand()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         SetupCommandCapture(speechService, "befehl spracheingabe");
+        var scenario = new FormVoiceCommandFieldTranscriptTestScenario(speechService.Object);
 
-        var expectedDialogResult = VoiceCommandDialogResult.BackToFormSelection(
-            "app",
-            "current",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        router
-            .Setup(r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.InputModeVoice),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(expectedDialogResult);
+        var expectedDialogResult = CreateBackToSelectionResult();
+        SetupCommand(scenario.Router, GlobalCommandIds.InputModeVoice, expectedDialogResult);
 
-        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
-
-        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-keyboard-park-command");
-
-        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Keyboard);
+        var result = await scenario.RunAsync("session-keyboard-park-command", InputMode.Keyboard);
 
         Assert.True(result.HasFinalResult);
         Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);
-        router.VerifyAll();
+        scenario.Router.VerifyAll();
         speechService.VerifyValueCapture(Times.Never());
     }
 
@@ -120,21 +96,16 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
     [Fact]
     public async Task OrchestrateAsync_WhenKeyboardModeActiveAndParkTurnSilent_AdvancesFocusWithoutReasking()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         SetupGermanCommandCapture(speechService).ThrowsAsync(new NoSpeechDetectedException());
+        var scenario = new FormVoiceCommandFieldTranscriptTestScenario(speechService.Object);
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
-
-        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-keyboard-park-silence");
-
-        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Keyboard);
+        var result = await scenario.RunAsync("session-keyboard-park-silence", InputMode.Keyboard);
 
         // Der Vertrag enthält kein Folgefeld; geprüft wird die Fortsetzung nach genau einer Befehlsaufnahme.
         Assert.True(result.HasFinalResult);
         Assert.True(result.FinalResult!.ShouldContinue);
-        router.VerifyNoOtherCalls();
+        scenario.Router.VerifyNoOtherCalls();
         speechService.Verify(
             s => s.CaptureConfirmationTranscriptAsync(
                 It.IsAny<string>(),

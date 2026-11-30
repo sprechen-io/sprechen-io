@@ -1,7 +1,6 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
-using Sprechen.Speech.TestDoubles;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionHandlerFactory;
@@ -42,18 +41,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
 
-        SetupFieldEntryTelemetry(telemetry, session, "name");
-        telemetry
-            .Setup(t => t.TrackGlobalCommand(session, GlobalCommandIds.Next));
-        telemetry
-            .Setup(t => t.TrackAmbiguityResolved(
-                session,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                CommandSignalClass.Clear,
-                It.IsAny<string>(),
-                "name",
-                GlobalCommandIds.Next));
+        SetupClearFieldCommandTelemetry(telemetry, session, "name", GlobalCommandIds.Next);
 
         await AssertRoutesToFormSelectionAsync(telemetry, session, "okay weiter", GlobalCommandIds.Next);
     }
@@ -102,17 +90,11 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
         string transcript,
         string commandId)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService.ForwardConfirmationCaptureToValueCapture();
+        var speechService = CreateStrictSpeechWithConfirmationForwarding();
         SetupValueCapture(speechService, transcript);
 
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
         var router = CreateBackToSelectionRouter(commandId);
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateFieldInteractionHandler(telemetry.Object, speechService.Object, router.Object);
         var context = CreateGermanCommandContext(CreateMinimalContract());
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
 
@@ -121,10 +103,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
         Assert.NotNull(result.DialogResult);
         Assert.Equal(VoiceCommandNavigationKind.BackToFormSelection, result.DialogResult.Navigation);
 
-        router.Verify(r => r.TryHandleAsync(
-            CommandId.From(commandId),
-            It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-            It.IsAny<CancellationToken>()), Times.Once);
+        router.Verify(RoutedCommand(commandId), Times.Once);
     }
 
     private static async Task AssertCapturesAndSubmitsValueAsync(
@@ -133,8 +112,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
         FormVoiceCommandContext context,
         string transcript)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService.ForwardConfirmationCaptureToValueCapture();
+        var speechService = CreateStrictSpeechWithConfirmationForwarding();
         // Die simulierten Antworten liefern zuerst den Feldwert und bestätigen anschließend dessen Übernahme.
         var transcripts = new Queue<string?>([transcript, "übernehmen"]);
         SetupQueuedValueCapture(speechService, transcripts);

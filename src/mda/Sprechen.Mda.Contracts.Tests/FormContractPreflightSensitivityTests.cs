@@ -19,11 +19,7 @@ public sealed class FormContractPreflightSensitivityTests
     [Fact]
     public void Validate_WhenUnknownPrivacyClassIsPresent_ReturnsPrivacyGuardrailViolation()
     {
-        var contract = CreateStrictBindingContract(
-            variableId: "name",
-            fieldId: "nameField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = PrivacyClass.Unknown;
+        var contract = CreateStrictNameBindingContract(PrivacyClass.Unknown);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -85,11 +81,7 @@ public sealed class FormContractPreflightSensitivityTests
     {
         // Für geheime Daten ist die Kombination aus verbotener Spracheingabe
         // und ausgeschlossener Wiedergabe zulässig.
-        var contract = CreateStrictBindingContract(
-            variableId: "pin",
-            fieldId: "pinField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
+        var contract = CreateStrictSecretPinBindingContract();
         SetConfirmationStyle(contract.Fields[0], "default");
         contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy
         {

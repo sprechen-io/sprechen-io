@@ -7,7 +7,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
     public void Reduce_WhenArmedAndWakeWordDetectedWithoutCommand_OpensFormsCatalogAnnouncement()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = reducer.Reduce(state, new SpeechAssistantWakeWordDetectedEvent("Okay"));
 
@@ -23,7 +23,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
     public void Reduce_WhenArmedAndWakeWordDetectedWithCommand_StartsFormsCatalogDialog()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = reducer.Reduce(state, new SpeechAssistantWakeWordDetectedEvent("Okay Alpha", "Alpha"));
 
@@ -38,7 +38,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
     public void Reduce_WhenArmedAndAcousticWakeWordDetected_OpensFormsCatalogAnnouncement()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
         var wakeEvent = SpeechAssistantWakeWordDetectedEvent.FromAcousticEvidence(
             new AcousticWakeWordEvidence("acoustic.okay", 0.91d, new SampleCursor(42)),
             correlationId: "corr");
@@ -65,7 +65,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
     public void Reduce_WhenCompletedAndLateWakeRuntimeEvent_ReducesAsNoOp(SpeechAssistantEvent wakeEvent)
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Completed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.InPhase(SpeechAssistantPhase.Completed, "de");
 
         var update = reducer.Reduce(state, wakeEvent);
 
@@ -78,7 +78,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
     public void Reduce_WhenPausedAndLateWakeRuntimeEvent_ReducesAsNoOp(SpeechAssistantEvent wakeEvent)
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Paused, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.InPhase(SpeechAssistantPhase.Paused, "de");
 
         var update = reducer.Reduce(state, wakeEvent);
 
@@ -90,7 +90,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
     public void Reduce_WhenArmedAndWakeWordListenerFailed_CompletesAndQueuesReturnToArmed()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = reducer.Reduce(state, new SpeechAssistantWakeWordListenerFailedEvent());
 
@@ -106,7 +106,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
     public void Reduce_WhenArmedAndWakeWordMissed_KeepsStateAndProducesNoEffect()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = reducer.Reduce(
             state,

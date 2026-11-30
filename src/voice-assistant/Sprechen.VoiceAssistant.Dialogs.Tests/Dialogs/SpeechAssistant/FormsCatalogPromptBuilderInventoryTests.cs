@@ -1,5 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogListPromptFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogPromptBuilderCandidates;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -38,15 +39,8 @@ public sealed class FormsCatalogPromptBuilderInventoryTests
     [Fact]
     public void GetListPrompt_UsesTemplateParametersFromModel()
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(CatalogDialogPromptIds.AppListIntro, ("en", "intro {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListItem, ("en", "item {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")));
-        var applications = new[]
-        {
-            CreateCandidate("alpha", "Alpha", 1),
-            CreateCandidate("beta", "Beta", 2)
-        };
+        var promptContext = CreateInventoryListPromptContext();
+        var applications = CreateAlphaAndBetaCandidates();
 
         var result = FormsCatalogPromptBuilder.GetListPrompt(
             promptContext,
@@ -63,10 +57,7 @@ public sealed class FormsCatalogPromptBuilderInventoryTests
     [Fact]
     public void GetListPrompt_WithCandidates_PreservesStableGappedNumbersAndFullNames()
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(CatalogDialogPromptIds.AppListIntro, ("en", "intro {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListItem, ("en", "item {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")));
+        var promptContext = CreateInventoryListPromptContext();
         var candidates = new[]
         {
             CreateCandidate("alpha", "Alpha Application", 2),
@@ -95,7 +86,7 @@ public sealed class FormsCatalogPromptBuilderInventoryTests
     {
         var promptContext = CreatePromptContext(
             CreatePrompt(CatalogDialogPromptIds.AppListIntro, (isoCode, "intro {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListItem, (isoCode, "item {{number}} {{name}}")),
+            CreateInventoryItemPrompt(isoCode),
             CreatePrompt(
                 CatalogDialogPromptIds.AppListSelectPrompt,
                 (isoCode, "FORMAL"),
@@ -119,13 +110,9 @@ public sealed class FormsCatalogPromptBuilderInventoryTests
     {
         var promptContext = CreatePromptContext(
             CreatePrompt(CatalogDialogPromptIds.AppAnnouncingMultiple, ("en", "there are {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListItem, ("en", "item {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")));
-        var applications = new[]
-        {
-            CreateCandidate("alpha", "Alpha", 1),
-            CreateCandidate("beta", "Beta", 2)
-        };
+            CreateInventoryItemPrompt("en"),
+            CreateListSelectionPrompt());
+        var applications = CreateAlphaAndBetaCandidates();
 
         var result = FormsCatalogPromptBuilder.GetAnnouncingPrompt(
             promptContext,

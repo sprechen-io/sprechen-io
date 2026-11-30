@@ -37,7 +37,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
     public void Reduce_WhenCompletedAndReturnToArmed_PlaysListeningCueBeforeWakeWordListening()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Completed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.InPhase(SpeechAssistantPhase.Completed, "de");
 
         var update = reducer.Reduce(state, new SpeechAssistantReturnToArmedEvent());
 
@@ -53,7 +53,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
     public void Reduce_WhenCompletedAndLanguageSelected_InterruptsReturnToArmed()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Completed, SelectedIsoCode = "en" };
+        var state = SpeechAssistantReducerTestState.InPhase(SpeechAssistantPhase.Completed, "en");
 
         var update = reducer.Reduce(state, new SpeechAssistantLanguageSelectedEvent("de-DE"));
 
@@ -69,7 +69,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
     public void Reduce_WhenArmedAndLanguageSelected_CompletesAndQueuesReturnToArmed()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "en" };
+        var state = SpeechAssistantReducerTestState.Armed("en");
 
         var update = reducer.Reduce(state, new SpeechAssistantLanguageSelectedEvent("de-DE"));
 
@@ -112,7 +112,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
     public void Reduce_WhenArmedAndPressed_CompletesAndQueuesReturnToArmed()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = reducer.Reduce(state, new SpeechAssistantPressedEvent());
 
@@ -128,7 +128,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
     public void Reduce_WhenPausedAndStartupLanguageSelected_ReducesAsNoOp()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Paused, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.InPhase(SpeechAssistantPhase.Paused, "de");
 
         var update = reducer.Reduce(state, new SpeechAssistantLanguageSelectedEvent("en"));
 
@@ -143,14 +143,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
     public void Reduce_WhenEngagedAndStartupLanguageSelected_ReducesAsNoOp(SpeechAssistantDialogKind dialog)
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Engaged,
-            ActiveDialog = dialog,
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "app",
-            SelectedFormId = "form"
-        };
+        var state = SpeechAssistantReducerTestState.EngagedWithSelectedForm(dialog) with { SelectedIsoCode = "de" };
 
         var update = reducer.Reduce(state, new SpeechAssistantLanguageSelectedEvent("en"));
 

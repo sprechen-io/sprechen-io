@@ -1,5 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogListPromptFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogPromptBuilderCandidates;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -10,15 +11,8 @@ public sealed class FormsCatalogPromptBuilderSearchTests
     [Fact]
     public void GetSearchResultsPrompt_UsesQueryAndCountFromModel()
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(CatalogDialogPromptIds.AppSearchResultsIntro, ("en", "found {{count}} for {{query}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppSearchResultsItem, ("en", "result {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")));
-        var applications = new[]
-        {
-            CreateCandidate("alpha", "Alpha", 1),
-            CreateCandidate("beta", "Beta", 2)
-        };
+        var promptContext = CreateSearchResultsPromptContext();
+        var applications = CreateAlphaAndBetaCandidates();
 
         var result = FormsCatalogPromptBuilder.GetSearchResultsPrompt(
             promptContext,
@@ -36,10 +30,7 @@ public sealed class FormsCatalogPromptBuilderSearchTests
     [Fact]
     public void GetSearchResultsPrompt_WithCandidate_PreservesStableNumberAndEndsWithSelectionPrompt()
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(CatalogDialogPromptIds.AppSearchResultsIntro, ("en", "found {{count}} for {{query}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppSearchResultsItem, ("en", "result {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")));
+        var promptContext = CreateSearchResultsPromptContext();
         var candidates = new[]
         {
             CreateCandidate("beta", "Beta Application Extended", 4)

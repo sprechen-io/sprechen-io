@@ -1,6 +1,7 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -30,19 +31,6 @@ internal static class ParsedCommandBranchTestFixture
         Mock<IFormVoiceCommandGlobalCommandRouter> router,
         VoiceCommandDialogResult? result)
         => SetupCommand(router, GlobalCommandIds.Next, result);
-
-    internal static void SetupCommand(
-        Mock<IFormVoiceCommandGlobalCommandRouter> router,
-        string commandId,
-        VoiceCommandDialogResult? result)
-    {
-        router
-            .Setup(r => r.TryHandleAsync(
-                CommandId.From(commandId),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(result);
-    }
 
     internal static IFormTranscriptParser CreateYesNoParser(bool parsedValue)
     {

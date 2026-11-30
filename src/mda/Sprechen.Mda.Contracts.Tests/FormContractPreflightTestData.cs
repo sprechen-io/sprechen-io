@@ -33,6 +33,20 @@ internal static class FormContractPreflightTestData
         return contract;
     }
 
+    internal static FormContract CreateStrictNameBindingContract(PrivacyClass privacyClass)
+    {
+        var contract = CreateStrictBindingContract("name", "nameField", StringValueType);
+        contract.Variables[0].PrivacyClass = privacyClass;
+        return contract;
+    }
+
+    internal static FormContract CreateStrictSecretPinBindingContract()
+    {
+        var contract = CreateStrictBindingContract("pin", "pinField", StringValueType);
+        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
+        return contract;
+    }
+
     internal static void SetConfirmationStyle(FieldDefinition field, string confirmationStyle)
     {
         field.Projections = new FieldProjections

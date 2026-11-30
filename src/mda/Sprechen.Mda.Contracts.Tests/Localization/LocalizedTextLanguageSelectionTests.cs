@@ -1,5 +1,4 @@
 using Sprechen.Mda.Contracts.V1.Localization;
-using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.Mda.Contracts.Tests.Localization;
 
@@ -15,15 +14,9 @@ public sealed class LocalizedTextLanguageSelectionTests
     [Fact]
     public void Resolve_ReturnsExactMatch_WhenRequestedLanguageIsPresent()
     {
-        var text = LocalizedTextTestData.GermanAndEnglishGreetings();
+        var fixture = LocalizedTextTestData.GermanAndEnglishGreetings(requestedLanguage: "en");
 
-        var result = LocalizedTextResolver.Resolve(
-            text,
-            requestedLanguage: "en",
-            defaultLanguage: "de",
-            supportedLanguages: ["de", "en"],
-            strictLocalization: false,
-            politenessLevel: PolitenessLevel.Formal);
+        var result = fixture.Resolve();
 
         Assert.Equal("Hello", result);
     }
@@ -31,15 +24,9 @@ public sealed class LocalizedTextLanguageSelectionTests
     [Fact]
     public void Resolve_FallsBackToBaseLanguage_WhenRequestedLanguageHasRegion()
     {
-        var text = GermanGreeting();
+        var fixture = LocalizedTextTestData.SwissGermanRequest(strictLocalization: false);
 
-        var result = LocalizedTextResolver.Resolve(
-            text,
-            requestedLanguage: "de-CH",
-            defaultLanguage: "en",
-            supportedLanguages: ["de", "en"],
-            strictLocalization: false,
-            politenessLevel: PolitenessLevel.Formal);
+        var result = fixture.Resolve();
 
         Assert.Equal("Hallo", result);
     }
@@ -47,21 +34,11 @@ public sealed class LocalizedTextLanguageSelectionTests
     [Fact]
     public void TryResolve_StrictLocalization_AllowsBaseLanguageFallback()
     {
-        var text = GermanGreeting();
+        var fixture = LocalizedTextTestData.SwissGermanRequest(strictLocalization: true);
 
-        var ok = LocalizedTextResolver.TryResolve(
-            text,
-            requestedLanguage: "de-CH",
-            defaultLanguage: "en",
-            supportedLanguages: ["de", "en"],
-            strictLocalization: true,
-            politenessLevel: PolitenessLevel.Formal,
-            out var resolved);
+        var ok = fixture.TryResolve(LocalizedTextResolver.TryResolve, out var resolved);
 
         Assert.True(ok);
         Assert.Equal("Hallo", resolved);
     }
-
-    private static Dictionary<string, string> GermanGreeting()
-        => new() { ["de"] = "Hallo" };
 }

@@ -28,6 +28,24 @@ internal static class FormVoiceCommandFieldInteractionTestTelemetry
             "name",
             It.IsAny<string?>()));
 
+    internal static void SetupClearFieldCommandTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession session,
+        string fieldId,
+        string commandId)
+    {
+        SetupFieldEntryTelemetry(telemetry, session, fieldId);
+        telemetry.Setup(t => t.TrackGlobalCommand(session, commandId));
+        telemetry.Setup(t => t.TrackAmbiguityResolved(
+            session,
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            CommandSignalClass.Clear,
+            It.IsAny<string>(),
+            fieldId,
+            commandId));
+    }
+
     internal static void SetupFieldEntryTelemetry(
         Mock<IEvaluationTelemetry> telemetry,
         EvaluationSession session,

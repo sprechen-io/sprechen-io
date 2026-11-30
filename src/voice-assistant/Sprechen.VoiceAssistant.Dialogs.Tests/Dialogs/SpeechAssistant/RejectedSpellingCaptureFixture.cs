@@ -53,16 +53,13 @@ internal sealed class RejectedSpellingCaptureFixture
     {
         var service = CreateService(Telemetry.Object, _speechService.Object, Router.Object, _submissionService.Object, EarconPlayer.Object);
         PrepareTrackerForApply(StateTracker, Field.FieldGroupId);
-        var turnContext = new FormVoiceCommandFieldTurnContext(
+        var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             _context,
             Interpreter.Object,
             Field,
             _session,
             StateTracker,
-            new FormVoiceCommandFieldFeedback(
-                autoHelp ?? CreateAutoHelpTracker(Interpreter.Object),
-                new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
-            Interpreter.As<IFormDialogPrivacyReadbackPolicy>().Object);
+            autoHelp ?? CreateAutoHelpTracker(Interpreter.Object));
 
         return service.ApplyAsync(
             turnContext,
