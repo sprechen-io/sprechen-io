@@ -28,6 +28,8 @@ public static class SpeechCaptureRuntimeServiceCollectionExtensions
         services.TryAddScoped<InMemorySpeechSampleRing>();
         services.TryAddScoped<SpeechSampleRing>(sp => sp.GetRequiredService<InMemorySpeechSampleRing>());
         services.TryAddScoped<SpeechCaptureSessionCoordinator>();
+        services.TryAddScoped<ActiveCaptureTrace>();
+        services.TryAddScoped<ActiveCaptureRuntimeGraph>();
         services.TryAddScoped<SpeechCaptureActiveCaptureCoordinator>();
         services.TryAddScoped<SpeechCaptureChunkDispatcher>();
         services.TryAddScoped<SpeechCaptureLocalSessionLifecycle>();

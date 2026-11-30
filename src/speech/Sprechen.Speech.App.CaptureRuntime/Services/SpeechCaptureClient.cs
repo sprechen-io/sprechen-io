@@ -176,17 +176,16 @@ internal sealed class SpeechCaptureClient : ISpeechCaptureClient, IModeAwareSpee
             // Ein expliziter Cursor hat Vorrang. Andernfalls kann der Koordinator nach
             // Wiedergabe einen früheren Cursor liefern, damit Audio aus der Abklingzeit erhalten bleibt.
             var effectiveStartCursor = startCursor ?? resolution.PlaybackSettleLookbackCursor;
+            var settings = new CaptureAttemptSettings(
+                sessionLease.MimeType,
+                silenceDebounceMs,
+                resolution.Context,
+                behavior,
+                initialSilenceTimeout,
+                effectiveStartCursor);
 
             return await _activeCaptureCoordinator
-                .CaptureAdmittedAsync(
-                    admission,
-                    sessionLease.MimeType,
-                    silenceDebounceMs,
-                    resolution.Context,
-                    behavior,
-                    initialSilenceTimeout,
-                    effectiveStartCursor,
-                    operationToken)
+                .CaptureAdmittedAsync(admission, settings, operationToken)
                 .ConfigureAwait(false);
         }
         catch (SpeechCaptureStreamStalledException)

@@ -99,9 +99,8 @@ public sealed class SpeechCaptureLocalSessionChunkSourceFactoryTests
                     TailSilence = TimeSpan.FromMilliseconds(80),
                     MaxInitialSilence = TimeSpan.FromSeconds(5),
                 })));
-        var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,

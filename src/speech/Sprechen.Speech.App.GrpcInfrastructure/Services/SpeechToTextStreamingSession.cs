@@ -60,9 +60,8 @@ internal sealed class SpeechToTextStreamingSession : ISpeechToTextStreamingSessi
         _sendTask = new GrpcAudioChunkSendLoop().WriteAsync(
             _audioSource.Chunks,
             _call.RequestStream,
-            _audioSource.MimeType,
-            _sessionCts.Token,
-            languageCode: normalizedLanguageCode);
+            new GrpcAudioChunkSendLoop.RequestOptions(_audioSource.MimeType, normalizedLanguageCode),
+            _sessionCts.Token);
 
         var receiveLoop = new SpeechToTextStreamingReceiveLoop(_events, _trace, _sessionCts.Token);
         _receiveTask = receiveLoop.RunAsync(_call.ResponseStream, _sessionCts.Token);

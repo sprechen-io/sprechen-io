@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Sprechen.Speech.Runtime.Tests.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
@@ -92,9 +91,8 @@ public sealed class SpeechCaptureDrainCancellationTests
                 MaxInitialSilence = TimeSpan.FromSeconds(10),
             }));
         var segmenterFactory = new SpeechCaptureSegmenterFactory(optionsFactory);
-        var coordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,

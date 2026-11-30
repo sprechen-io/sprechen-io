@@ -13,18 +13,14 @@ internal sealed class GrpcAudioChunkSendLoop
     public async Task WriteAsync(
         IReadOnlyList<byte[]> chunks,
         IClientStreamWriter<AudioChunk> requestStream,
-        SpeechAudioMimeType mimeType,
-        CancellationToken cancellationToken,
-        string? languageCode = null,
-        AppRecognitionProfile recognitionProfile = AppRecognitionProfile.Conversational,
-        SpeechKeyterms? keyterms = null,
-        bool isDiagnostic = false)
+        RequestOptions options,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(chunks);
         await WriteCoreAsync(
                 chunks,
                 requestStream,
-                new GrpcAudioChunkMessageFactory(mimeType, languageCode, recognitionProfile, keyterms, isDiagnostic),
+                CreateMessageFactory(options),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -32,17 +28,13 @@ internal sealed class GrpcAudioChunkSendLoop
     public async Task WriteAsync(
         IAsyncEnumerable<byte[]> chunks,
         IClientStreamWriter<AudioChunk> requestStream,
-        SpeechAudioMimeType mimeType,
-        CancellationToken cancellationToken,
-        string? languageCode = null,
-        AppRecognitionProfile recognitionProfile = AppRecognitionProfile.Conversational,
-        SpeechKeyterms? keyterms = null,
-        bool isDiagnostic = false)
+        RequestOptions options,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(chunks);
         ArgumentNullException.ThrowIfNull(requestStream);
 
-        var messageFactory = new GrpcAudioChunkMessageFactory(mimeType, languageCode, recognitionProfile, keyterms, isDiagnostic);
+        var messageFactory = CreateMessageFactory(options);
         try
         {
             await foreach (var chunk in chunks.WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -58,6 +50,9 @@ internal sealed class GrpcAudioChunkSendLoop
 
         await requestStream.CompleteAsync().ConfigureAwait(false);
     }
+
+    private static GrpcAudioChunkMessageFactory CreateMessageFactory(RequestOptions options) =>
+        new(options.MimeType, options.LanguageCode, options.RecognitionProfile, options.Keyterms, options.IsDiagnostic);
 
     private static async Task WriteCoreAsync(
         IReadOnlyList<byte[]> chunks,
@@ -109,4 +104,11 @@ internal sealed class GrpcAudioChunkSendLoop
             // Ein Fehler beim Schließen soll den ursprünglichen Sendefehler nicht ersetzen.
         }
     }
+
+    internal readonly record struct RequestOptions(
+        SpeechAudioMimeType MimeType,
+        string? LanguageCode = null,
+        AppRecognitionProfile RecognitionProfile = AppRecognitionProfile.Conversational,
+        SpeechKeyterms? Keyterms = null,
+        bool IsDiagnostic = false);
 }

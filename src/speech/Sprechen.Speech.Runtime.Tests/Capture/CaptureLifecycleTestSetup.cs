@@ -18,9 +18,8 @@ internal static class CaptureLifecycleTestSetup
             LocalSessionIdleTimeout = idleTimeout,
         };
         var segmenterFactory = CreateSegmenterFactory(captureOptions);
-        var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,

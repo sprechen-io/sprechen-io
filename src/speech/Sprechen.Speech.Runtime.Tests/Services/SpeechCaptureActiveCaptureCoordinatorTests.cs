@@ -68,9 +68,8 @@ public sealed class SpeechCaptureActiveCaptureCoordinatorTests : TestContext
             Options.Create(new PcmSpeechCaptureSegmenterOptions()));
         var factory = new SpeechCaptureSegmenterFactory(optionsFactory);
         var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        using var coordinator = new SpeechCaptureActiveCaptureCoordinator(
+        using var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
             bargeInHandler.Object,
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             browserDebugConsole,
             factory,
             ring,
@@ -384,14 +383,15 @@ public sealed class SpeechCaptureActiveCaptureCoordinatorTests : TestContext
             Options.Create(CreateFastSegmenterOptions()));
         var factory = new SpeechCaptureSegmenterFactory(optionsFactory);
         var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        using var coordinator = new SpeechCaptureActiveCaptureCoordinator(
+        using var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict).Object,
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
-            browserDebugConsole,
+            new ActiveCaptureTrace(
+                browserDebugConsole,
+                NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
+                reporter),
             factory,
             ring,
-            TestMicGateInfrastructure.NoOpState(),
-            reporter);
+            TestMicGateInfrastructure.NoOpState());
 
         var capture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
         await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedCount: 1);
@@ -455,9 +455,8 @@ public sealed class SpeechCaptureActiveCaptureCoordinatorTests : TestContext
             Options.Create(segmenterOptions));
         var factory = new SpeechCaptureSegmenterFactory(optionsFactory);
         ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        return new SpeechCaptureActiveCaptureCoordinator(
+        return ActiveCaptureCoordinatorTestFactory.Create(
             new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict).Object,
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             browserDebugConsole,
             factory,
             ring,

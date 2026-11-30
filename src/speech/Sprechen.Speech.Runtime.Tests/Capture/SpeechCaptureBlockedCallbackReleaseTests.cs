@@ -18,9 +18,8 @@ public sealed class SpeechCaptureBlockedCallbackReleaseTests
         {
             LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
         };
-        using var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        using var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             CreateSegmenterFactory(captureOptions),
             ring,
@@ -98,9 +97,8 @@ public sealed class SpeechCaptureBlockedCallbackReleaseTests
         {
             LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
         };
-        using var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        using var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             CreateSegmenterFactory(captureOptions),
             ring,

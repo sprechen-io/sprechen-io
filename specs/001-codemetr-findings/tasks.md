@@ -216,19 +216,34 @@ The count falls from 486 to 482, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 54,962 of 235,942 (23.29%) to 54,881
 of 235,918 (23.26%). Clone groups fall from 4,262 to 4,260.
 
+### Thirteenth follow-up batch
+
+The comparison base is `5496a3f3cdb35af3952d531cf959148234793b87`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-0c7a98ecb0d893e2`, `CM-6ff3cf7b0f3ac00f`, `CM-38e820a75f417e56` | Active capture shares its scoped graph and accepts the existing typed attempt settings after admission. The internal coordinator takes 2 instead of 9 constructor arguments and the admitted call takes 3 instead of 8. The coordinator retains shutdown ownership. |
+| T010 | `CM-1dca02e4596e1e1d`, `CM-ff26beb6afe7da02`, `CM-a76b0ecbe352b837` | Both internal gRPC send overloads take 4 rather than 8 arguments. The redundant forwarding method is removed. The first-chunk test exercises both send overloads with an additional theory row. All 2,162 Speech Runtime tests passed. |
+| T010 | `CM-2b7f1619175b6314`, `CM-a1b2e2be188ceb3a`, `CM-6ca53bef24bd217f`, `CM-4527c39c212b0a15` | Status prompts share their template input, and the projection builder uses the existing form definition state and scope resolver with 2 rather than 8 constructor arguments. |
+| T010 | `DUP-AMBIGUITY-TEST-FIXTURE`, `DUP-LANGUAGE-SWITCH-TEST-FIXTURE` | Common ambiguity scenarios reuse consistent test context, removing the 427- and 425-token clones. English and Italian switching reuse ordered setup and keep their separate prompt and state assertions, removing a 436-token clone. All 4,908 Dialogs tests passed. Behavior passed 155 tests with one existing skip. |
+| T011 | `CM-a93616ac3d19f549` | The internal transcription orchestrator receives 3 instead of 8 arguments. The public service and provider entry points remain callable. Provider routing tests assert effective language, profile and options. All 54 Service Core and 202 Deepgram tests passed. |
+
+The count falls from 482 to 471, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 54,881 of 235,918 (23.26%) to 54,398
+of 235,624 (23.09%). Clone groups fall from 4,260 to 4,240.
+
 ### Open batches
 
-- T010 has 416 original findings open. Continue the active capture
-  admission and coordinator constructor findings (`CM-0c7a98ecb0d893e2`,
-  `CM-6ff3cf7b0f3ac00f`, `CM-38e820a75f417e56`), the internal gRPC send
-  helpers (`CM-1dca02e4596e1e1d`, `CM-ff26beb6afe7da02`, `CM-a76b0ecbe352b837`),
-  and the form status projection and prompts
-  (`CM-2b7f1619175b6314`, `CM-a1b2e2be188ceb3a`, `CM-6ca53bef24bd217f`,
-  `CM-4527c39c212b0a15`). Review the common ambiguity fixtures and the two
-  language-switch scenarios. Run Speech Runtime, Dialogs and Behavior tests
-  with the corresponding exact changes.
-- T011 has 66 original findings open. Verify the internal speech transcription
-  orchestrator (`CM-a93616ac3d19f549`) with Service Core and Deepgram suites.
-  Preserve the existing service and provider interfaces and the form-surface
-  contracts. Measured findings on retained callable signatures stay open
-  until a compatible resolution or an explicit maintainer disposition.
+- T010 has 406 original findings open. Verify the scoped spelling workflow
+  (`CM-249c9522ec430923`, `CM-9dc4131c3f22712d`, `CM-d19cd366e161b4cc`,
+  `CM-e3f759db44cd265e`) with the original spelling privacy scenarios.
+  Continue the selection routes
+  (`CM-d1cf1c7f5535dffc`, `CM-31069d09ad3bef45`, `CM-3afda1963da8e86d`)
+  and use the dialog fixture dependency map for the next bounded split.
+- T011 has 65 original findings open. Verify shared Chrome text source and
+  the same internal type in Forms and Voice App. Check that the duplicate
+  declaration warnings disappear from unfiltered Codemetr. Review the Forms
+  HTTP test handler (`CM-966c92b8b96b5a7d`, `CM-2035cb5fa35107de`,
+  `CM-9cda970ca731890c`, `CM-fdda8c516ad873f8`) with the Forms suite.
+  Keep public streaming, capture and form-surface signatures in the
+  inventory pending measured resolution or an explicit maintainer decision.

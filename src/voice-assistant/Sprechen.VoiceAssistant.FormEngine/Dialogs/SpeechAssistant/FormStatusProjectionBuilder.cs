@@ -1,6 +1,4 @@
 using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
@@ -16,26 +14,19 @@ internal sealed class FormStatusProjectionBuilder
     private readonly FormOpenRequiredFieldSelector openRequiredFieldSelector;
 
     public FormStatusProjectionBuilder(
-        ImmutableArray<string> orderedFieldIds,
-        ImmutableDictionary<FieldId, FieldDefinition> fieldsById,
-        ImmutableDictionary<FieldId, string> fieldToFieldGroupId,
-        ImmutableDictionary<FieldId, string> fieldToVariableId,
-        ImmutableDictionary<VariableId, VariableDefinition> variablesById,
-        ImmutableArray<ConstraintDefinition> constraints,
-        FormLocalizationResolver localizationResolver,
+        FormDialogDefinitionState definitionState,
         FormDialogProjectionScopeResolver projectionScopeResolver)
     {
-        _ = orderedFieldIds;
-        ArgumentNullException.ThrowIfNull(localizationResolver);
+        ArgumentNullException.ThrowIfNull(definitionState);
 
         var fieldCompletionService = new FormFieldCompletionPolicy(
-            fieldsById,
-            fieldToVariableId,
-            variablesById,
-            constraints);
+            definitionState.FieldsById,
+            definitionState.FieldToVariableId,
+            definitionState.VariablesById,
+            definitionState.Constraints);
         var fieldGroupCompletionService = new FormFieldGroupCompletionService(
-            fieldToFieldGroupId,
-            constraints,
+            definitionState.FieldToFieldGroupId,
+            definitionState.Constraints,
             fieldCompletionService);
         var errorViolationFilter = new FormErrorViolationFilter();
 
@@ -45,7 +36,7 @@ internal sealed class FormStatusProjectionBuilder
             fieldGroupCompletionService,
             errorViolationFilter);
         detailedStatusSnapshotProjectionBuilder = new FormDetailedStatusSnapshotProjectionBuilder(
-            fieldToFieldGroupId,
+            definitionState.FieldToFieldGroupId,
             projectionScopeResolver,
             fieldCompletionService,
             fieldGroupCompletionService,
