@@ -319,7 +319,7 @@ internal static class DateComponentEntryWorkflowTestScenario
         var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             SpellingWorkflowTestFactory.CreateContext(iso),
             interpreter,
-            DateComponentEntryTestField.Create(),
+            DateComponentEntryWorkflowTestFixture.CreateBirthdateField("Birthdate"),
             session,
             stateTracker,
             autoHelp);
@@ -338,23 +338,4 @@ internal static class DateComponentEntryWorkflowTestScenario
         tracker.BeginListening();
         return tracker;
     }
-}
-
-internal static class DateComponentEntryTestField
-{
-    internal static FormFieldSnapshot Create()
-        => new(
-            Identity: new FormFieldIdentitySnapshot(FieldId: "birthdate", VariableId: "birthdate", FieldGroupId: "main"),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Birthdate",
-                HelpText: null,
-                Examples: [],
-                Options: []),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Digits,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.Date,
-                SpeakValueInConfirmation: true));
 }

@@ -1,11 +1,10 @@
-using System.Text;
-using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
 using Sprechen.Forms.Services;
 using Sprechen.Forms.Tests.TestDoubles;
 using Xunit;
 using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
+using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Forms.Tests.Services;
 
@@ -55,22 +54,5 @@ public sealed class FormsCatalogDataClientTests
         Assert.NotEmpty(first.SelectionDialog.Prompts);
         Assert.NotEmpty(first.SelectionDialog.Intents);
         Assert.NotEmpty(first.SelectionDialog.NumberWords);
-    }
-
-    private static MemoryStream SerializeToStream<T>(T value)
-    {
-        return new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
-    }
-
-    private static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)
-    {
-        var services = new ServiceCollection();
-        services.AddContractsApiClient(
-            "ContractsHttp",
-            (_, httpClient) => httpClient.BaseAddress = new Uri("https://contracts.test", UriKind.Absolute));
-        services
-            .AddHttpClient("ContractsHttp")
-            .ConfigurePrimaryHttpMessageHandler(() => handler);
-        return services.BuildServiceProvider(validateScopes: true);
     }
 }

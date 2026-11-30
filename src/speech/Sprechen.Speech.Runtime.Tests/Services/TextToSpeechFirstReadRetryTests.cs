@@ -1,7 +1,5 @@
-using Grpc.Core;
-using Sprechen.Proto;
 using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechFaultPhaseTestSetup;
-using Sprechen.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechPlaybackTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -12,25 +10,16 @@ public sealed class TextToSpeechFirstReadRetryTests
     public async Task SpeakAsync_WhenFirstStreamReadFailsWithMeasuredInternalNetworkError_RetriesOnceThenRethrows()
     {
         var enqueueCalls = 0;
-        var streamCalls = 0;
         var setup = CreateFaultPhaseSetup(enqueueCalls: () => enqueueCalls++);
-        setup.SetUpStreamCall()
-            .Returns(() =>
-            {
-                streamCalls++;
-                return CreateCall(
-                    SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
-                        Array.Empty<AudioResponse>(),
-                        new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))));
-            });
-        var sut = setup.CreatePlayer(new BargeInCoordinator());
+        setup.SetUpCountedStreamCall(_ => CreateReadCall([], CreateObservedTransportFault()));
+        var sut = setup.CreatePlayer();
 
         var exception = await Assert.ThrowsAsync<SpeechErrorException>(
-            () => sut.SpeakAsync("Hallo", "de", CancellationToken.None));
+            () => SpeakAsync(sut));
 
         Assert.Equal(SpeechErrorCode.Unspecified, exception.ErrorCode);
         Assert.Equal(ObservedTransportFaultDetail, exception.Message);
-        Assert.Equal(2, streamCalls);
+        Assert.Equal(2, setup.StreamCalls);
         Assert.Equal(0, enqueueCalls);
     }
 
@@ -65,20 +54,15 @@ public sealed class TextToSpeechFirstReadRetryTests
 
                 if (streamCalls == 1)
                 {
-                    return CreateCall(
-                        SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
-                            Array.Empty<AudioResponse>(),
-                            new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))),
+                    return CreateReadCall([], CreateObservedTransportFault(),
                         onDispose: () => disposedCalls++);
                 }
 
-                return CreateCall(
-                    SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation([CreateChunk()]),
-                    onDispose: () => disposedCalls++);
+                return CreateReadCall([CreateAlignedPcmChunk()], onDispose: () => disposedCalls++);
             });
-        var sut = setup.CreatePlayer(new BargeInCoordinator());
+        var sut = setup.CreatePlayer();
 
-        await sut.SpeakAsync("Hallo", "de", CancellationToken.None);
+        await SpeakAsync(sut);
 
         Assert.Equal(2, streamCalls);
         Assert.Equal(1, enqueueCalls);
@@ -91,25 +75,13 @@ public sealed class TextToSpeechFirstReadRetryTests
     public async Task SpeakAsync_RetryKeepsOneLogicalPlaybackIdAcrossPhysicalAttempts()
     {
         var logger = new RecordingLogger<TextToSpeechPlaybackRunner>();
-        var streamCalls = 0;
         var setup = CreateFaultPhaseSetup();
-        setup.SetUpStreamCall()
-            .Returns(() =>
-            {
-                streamCalls++;
-                if (streamCalls == 1)
-                {
-                    return CreateCall(
-                        SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(
-                            Array.Empty<AudioResponse>(),
-                            new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))));
-                }
-
-                return CreateCall(SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation([CreateChunk()]));
-            });
+        setup.SetUpCountedStreamCall(call => call == 1
+            ? CreateReadCall([], CreateObservedTransportFault())
+            : CreateReadCall([CreateAlignedPcmChunk()]));
         var sut = setup.CreatePlayer(new BargeInCoordinator(), logger: logger);
 
-        await sut.SpeakAsync("Hallo", "de", CancellationToken.None);
+        await SpeakAsync(sut);
 
         var started = logger.Entries.Where(entry => entry.EventId.Id == 4001).ToArray();
         var attempts = logger.Entries.Where(entry => entry.EventId.Id == 4002).ToArray();

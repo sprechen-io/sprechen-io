@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Fields;
@@ -7,6 +6,7 @@ using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Variables;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -183,10 +183,5 @@ internal sealed class MdaFormContractResponses
     {
         using var doc = JsonDocument.Parse($"{{\"kind\":\"{kind}\"}}");
         return doc.RootElement.Clone();
-    }
-
-    private static MemoryStream SerializeToStream<T>(T value)
-    {
-        return new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
     }
 }

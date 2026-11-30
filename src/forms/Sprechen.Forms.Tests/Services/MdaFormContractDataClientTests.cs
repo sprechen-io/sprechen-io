@@ -12,6 +12,7 @@ using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Xunit;
 using static Sprechen.Forms.Tests.Services.MdaFormContractDataClientTestDocuments;
+using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Forms.Tests.Services;
 
@@ -81,10 +82,7 @@ public sealed class MdaFormContractDataClientTests
             valueTypeJson: """{"kind":"string"}""",
             description: new LocalizedText { ["de"] = "Name", ["fr"] = "Nom" });
 
-        var handler = DelegateContractsHttpMessageHandler.ForFormContract(
-            (_, _, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(contractDocument)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(fieldCatalog)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))));
+        var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog);
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();
@@ -128,11 +126,7 @@ public sealed class MdaFormContractDataClientTests
             SpeechRate = 1.0
         };
 
-        var handler = DelegateContractsHttpMessageHandler.ForFormContract(
-            (_, _, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(contractDocument)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(fieldCatalog)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(formVoiceProfile)))));
+        var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog, formVoiceProfile);
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();
@@ -175,10 +169,7 @@ public sealed class MdaFormContractDataClientTests
             name: "email",
             valueTypeJson: """{"kind":"string"}""");
 
-        var handler = DelegateContractsHttpMessageHandler.ForFormContract(
-            (_, _, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(contractDocument)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(fieldCatalog)))),
-            (_, _, _) => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(variableCatalog)))));
+        var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog);
 
         using var provider = CreateContractsApiClientProvider(handler);
         using var scope = provider.CreateScope();
@@ -191,17 +182,5 @@ public sealed class MdaFormContractDataClientTests
             issue.Code == PreflightCodes.ErrorSettingsInvalid
             && issue.Path == "$.constraints[0].pattern"
             && issue.Id == "invalid-pattern");
-    }
-
-    private static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)
-    {
-        var services = new ServiceCollection();
-        services.AddContractsApiClient(
-            "ContractsHttp",
-            (_, httpClient) => httpClient.BaseAddress = new Uri("https://contracts.test", UriKind.Absolute));
-        services
-            .AddHttpClient("ContractsHttp")
-            .ConfigurePrimaryHttpMessageHandler(() => handler);
-        return services.BuildServiceProvider(validateScopes: true);
     }
 }
