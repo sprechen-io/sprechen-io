@@ -2,6 +2,7 @@ using Bunit;
 using Moq;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Voice.App.Pages;
+using static Sprechen.Voice.App.Tests.Pages.LanguageTesterFixture;
 
 namespace Sprechen.Voice.App.Tests.Pages;
 
@@ -10,9 +11,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void ToggleAsync_WhenStartedAndStopped_StreamsTranscriptsAndSendsLanguageCodeOnce()
     {
-        var supportedLanguagesClient = CreateSupportedLanguagesClient(
-            new SupportedLanguage("de", "Deutsch"),
-            new SupportedLanguage("en", "English"));
+        var supportedLanguagesClient = CreateGermanAndEnglishSupportedLanguagesClient("de");
 
         var (client, session) = SetUpStreamingSession(
             supportedLanguagesClient.Object,
@@ -32,7 +31,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void ToggleAsync_WhenStartFails_ShowsError()
     {
-        var supportedLanguagesClient = CreateSupportedLanguagesClient(new SupportedLanguage("de", "Deutsch"));
+        var supportedLanguagesClient = CreateGermanSupportedLanguagesClient();
 
         var client = new Mock<ISpeechToTextStreamingClient>(MockBehavior.Strict);
         client
@@ -53,13 +52,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void OnInitializedAsync_WhenLanguageLoadTimesOut_ShowsErrorAndFallbackLanguage()
     {
-        var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
-        supportedLanguagesClient
-            .Setup(client => client.GetAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new OperationCanceledException("timeout"));
-
-        Services.AddSingleton(supportedLanguagesClient.Object);
-        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
+        RegisterFailingLanguageLoad(new OperationCanceledException("timeout"));
 
         var cut = Render<LanguageTesterSpeechToTextTab>();
 
@@ -73,13 +66,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void OnInitializedAsync_WhenLanguageLoadFails_ShowsErrorAndFallbackLanguage()
     {
-        var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
-        supportedLanguagesClient
-            .Setup(client => client.GetAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("boom"));
-
-        Services.AddSingleton(supportedLanguagesClient.Object);
-        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
+        RegisterFailingLanguageLoad(new InvalidOperationException("boom"));
 
         var cut = Render<LanguageTesterSpeechToTextTab>();
 
@@ -93,7 +80,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void ToggleAsync_WhenStopIsCancelled_DoesNotShowError()
     {
-        var supportedLanguagesClient = CreateSupportedLanguagesClient(new SupportedLanguage("de", "Deutsch"));
+        var supportedLanguagesClient = CreateGermanSupportedLanguagesClient();
         SetUpStreamingSession(supportedLanguagesClient.Object, [], new OperationCanceledException("cancelled"));
 
         var cut = StartStreamingAndRequestStop();
@@ -103,7 +90,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void ToggleAsync_WhenStopFails_ShowsError()
     {
-        var supportedLanguagesClient = CreateSupportedLanguagesClient(new SupportedLanguage("de", "Deutsch"));
+        var supportedLanguagesClient = CreateGermanSupportedLanguagesClient();
         SetUpStreamingSession(supportedLanguagesClient.Object, [], new InvalidOperationException("send failed"));
 
         var cut = StartStreamingAndRequestStop();
@@ -113,7 +100,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void ToggleAsync_WhenServerReturnsNoTranscript_CompletesWithoutError()
     {
-        var supportedLanguagesClient = CreateSupportedLanguagesClient(new SupportedLanguage("de", "Deutsch"));
+        var supportedLanguagesClient = CreateGermanSupportedLanguagesClient();
         SetUpStreamingSession(supportedLanguagesClient.Object, []);
 
         var cut = StartStreamingAndRequestStop();
@@ -127,7 +114,7 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     [Fact]
     public void ToggleAsync_WhenMultipleTurnsArrive_AccumulatesTranscriptAcrossTurns()
     {
-        var supportedLanguagesClient = CreateSupportedLanguagesClient(new SupportedLanguage("de", "Deutsch"));
+        var supportedLanguagesClient = CreateGermanSupportedLanguagesClient();
 
         SetUpStreamingSession(
             supportedLanguagesClient.Object,
@@ -192,14 +179,15 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
         return (client, session);
     }
 
-    private static Mock<ISupportedLanguagesClient> CreateSupportedLanguagesClient(params SupportedLanguage[] languages)
+    private void RegisterFailingLanguageLoad(Exception exception)
     {
-        var client = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
-        client
-            .Setup(service => service.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SupportedLanguages("de", languages));
+        Services.AddSingleton(CreateFailingSupportedLanguagesClient(exception).Object);
+        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
+    }
 
-        return client;
+    private static Mock<ISupportedLanguagesClient> CreateGermanSupportedLanguagesClient()
+    {
+        return CreateSupportedLanguagesClient("de", new SupportedLanguage("de", "Deutsch"));
     }
 
     private static async IAsyncEnumerable<SpeechConversationEvent> CreateEvents(params SpeechConversationEvent[] values)

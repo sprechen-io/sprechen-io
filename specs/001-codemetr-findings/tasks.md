@@ -949,6 +949,25 @@ unchanged and the scan has zero parse errors. All 188 affected declarations and
 7,545 discovered case names match. All 2,162 Speech Runtime, 4,912 Dialogs,
 343 Forms and 155 Behavior tests pass, with one existing Behavior skip.
 
+### Fifty-third follow-up batch
+
+The comparison base is `6b4b9418eaca235af923928c4b28e722d827ed6d`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-VALUE-PARSER-AND-RULE-SETUP`, `DUP-MDA-PREFLIGHT-MODELS-AND-WIRE-ASSERTIONS` | Form values and rules reuse fresh parsers and engines with the original inputs. Preflight and resolver tests share contract builders and ordinal enum assertions. The independent trace matched 112 records, including invalid source JSON and serialized model values. |
+| T012 | `DUP-VOICE-APP-SETTINGS-AND-DISPOSAL-SETUP`, `DUP-BROWSER-DIAGNOSTICS-TEST-STATE` | App tests share registration and mock setup. The console test doubles share capture, polling, and validation, with each test project retaining its diagnostic-session and admission behavior. The Runtime trace cases still verify the original strict writes, failure handling and cancellation. |
+| T012 | `DUP-GRPC-RECOGNITION-STREAM-SETUP`, `DUP-DIAGNOSTICS-ALLOWLIST-CHECK`, `TEST-GRPC-RECOGNITION-FIXTURE-RESPONSIBILITY`, `TEST-DIAGNOSTICS-ALLOWLIST-CALLER` | Endpoint builders and stream fixtures have separate owners. Original PCM wire data, cancellation and ordered event feeds match. Every allowlist assertion calls the shared comparison in the original direction and retains its exact message and field list. |
+| T012 | `DUP-SELECTION-AND-FIELD-APPLY-SCENARIOS`, `TEST-FIELD-APPLY-SPEECH-FIXTURE-RESPONSIBILITY` | Selection tests reuse their two-candidate invocation. The field apply scenario supplies German prompt mocks with the same strict matchers and completed playback. The service construction fixture keeps its original responsibilities, and the inputs, thresholds and call sequence match. |
+
+Duplicated lines fall from 38,329 of 229,151
+(16.73%) to 35,973 of 228,214
+(15.76%). Clone groups fall from 2,955 to 2,795.
+The 28 inherited findings remain and the scan has zero new or worsened findings
+and zero parse errors. All 270 affected declarations and 8,231 discovered
+case names match. All 2,162 Speech Runtime, 4,912 Dialogs, 636 MDA Contracts,
+347 Voice App, 147 Service and 93 Web HostSupport tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

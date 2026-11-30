@@ -65,15 +65,7 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
         var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
         using var meterListener = EmptyTranscriptMeterListener.Start(measurements);
 
-        var requestStream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>(new[]
-        {
-            new SprechenProto.AudioChunk
-            {
-                Data = ByteString.CopyFrom(new byte[] { 0x1 }),
-                MimeType = SprechenProto.AudioMimeType.AudioPcm,
-                LanguageCode = "de"
-            }
-        });
+        var requestStream = GrpcRecognitionStreamTestData.CreatePcmRequestStream();
 
         var responseWriter = new RecordingServerStreamWriter<SprechenProto.SpeechTranscript>();
 

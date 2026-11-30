@@ -131,14 +131,7 @@ public sealed class FormsCatalogPreflightNegativeTests
         DefaultLanguage = "de",
         Forms =
         [
-            new FormDescriptor
-            {
-                FormId = FormId.From(formId),
-                DisplayName = new LocalizedText { ["de"] = "Form" },
-                Description = new LocalizedText { ["de"] = "Desc" },
-                LatestContractVersion = "1",
-                AvailableContractVersions = ["1"]
-            }
+            CreateGermanFormDescriptor(FormId.From(formId), "Form", "Desc")
         ]
     };
 }

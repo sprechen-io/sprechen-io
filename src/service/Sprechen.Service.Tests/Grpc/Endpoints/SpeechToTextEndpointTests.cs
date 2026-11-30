@@ -1,8 +1,6 @@
 using Grpc.Core;
-using Grpc.Core.Testing;
 using Moq;
 using Sprechen.Proto.Transport;
-using Sprechen.Service.Grpc;
 using Xunit;
 using SprechenProto = Sprechen.Proto;
 
@@ -23,10 +21,10 @@ public sealed class SpeechToTextEndpointTests
                 It.IsAny<SpeechKeyterms?>(),
                 It.IsAny<string?>()))
             .ReturnsAsync(new SpeechTranscript("hallo", 82));
-        var endpoint = CreateEndpoint(language.Object);
+        var endpoint = GrpcRecognitionEndpointTestFactory.CreateTextEndpoint(language.Object);
 
         var response = await endpoint.HandleAsync(
-            GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
+            GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
             GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
         Assert.Equal("hallo", response.Text);
@@ -46,7 +44,7 @@ public sealed class SpeechToTextEndpointTests
     {
         // Der gRPC-Endpunkt muss die Eingabe vor einem Aufruf des Sprachdienstes ablehnen.
         var language = new Mock<ISpeechToTextService>(MockBehavior.Strict);
-        var endpoint = CreateEndpoint(language.Object);
+        var endpoint = GrpcRecognitionEndpointTestFactory.CreateTextEndpoint(language.Object);
 
         var ex = await Assert.ThrowsAsync<RpcException>(async () =>
             await endpoint.HandleAsync(
@@ -73,11 +71,11 @@ public sealed class SpeechToTextEndpointTests
                 It.IsAny<string?>()))
             .ThrowsAsync(new InvalidOperationException(
                 "Deepgram live transcription failed."));
-        var endpoint = CreateEndpoint(language.Object);
+        var endpoint = GrpcRecognitionEndpointTestFactory.CreateTextEndpoint(language.Object);
 
         var ex = await Assert.ThrowsAsync<RpcException>(async () =>
             await endpoint.HandleAsync(
-                GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
+                GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
                 GrpcEndpointTestFactory.CreateContext("SpeechToText")));
 
         Assert.True(SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out var errorCode));
@@ -98,21 +96,13 @@ public sealed class SpeechToTextEndpointTests
                 It.IsAny<SpeechKeyterms?>(),
                 "turn-abc123"))
             .ReturnsAsync(new SpeechTranscript("hallo", 82));
-        var endpoint = CreateEndpoint(language.Object);
-        var context = TestServerCallContext.Create(
+        var endpoint = GrpcRecognitionEndpointTestFactory.CreateTextEndpoint(language.Object);
+        var context = GrpcEndpointTestFactory.CreateContext(
             "SpeechToText",
-            null,
-            DateTime.UtcNow.AddMinutes(1),
-            new Metadata { { SprechenGrpcCorrelationMetadata.CorrelationIdHeaderName, "turn-abc123" } },
             CancellationToken.None,
-            "127.0.0.1",
-            null,
-            null,
-            _ => Task.CompletedTask,
-            static () => new WriteOptions(),
-            static _ => { });
+            new Metadata { { SprechenGrpcCorrelationMetadata.CorrelationIdHeaderName, "turn-abc123" } });
 
-        var response = await endpoint.HandleAsync(GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(), context);
+        var response = await endpoint.HandleAsync(GrpcRecognitionStreamTestData.CreatePcmRequestStream(), context);
 
         Assert.Equal("hallo", response.Text);
         language.VerifyAll();
@@ -133,7 +123,7 @@ public sealed class SpeechToTextEndpointTests
                 It.IsAny<string?>(),
                 true))
             .ReturnsAsync(new SpeechTranscript("hallo", 82));
-        var endpoint = CreateEndpoint(language.Object);
+        var endpoint = GrpcRecognitionEndpointTestFactory.CreateTextEndpoint(language.Object);
 
         await endpoint.HandleAsync(
             CreateRequestStream(SprechenProto.AudioMimeType.AudioPcm, "de", diagnosticSession: true),
@@ -156,24 +146,13 @@ public sealed class SpeechToTextEndpointTests
                 It.IsAny<string?>(),
                 false))
             .ReturnsAsync(new SpeechTranscript("hallo", 82));
-        var endpoint = CreateEndpoint(language.Object);
+        var endpoint = GrpcRecognitionEndpointTestFactory.CreateTextEndpoint(language.Object);
 
         await endpoint.HandleAsync(
-            GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
+            GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
             GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
         language.VerifyAll();
-    }
-
-    private static SpeechToTextEndpoint CreateEndpoint(ISpeechToTextService speechToText)
-    {
-        var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
-        return new SpeechToTextEndpoint(
-            GrpcRecognitionEndpointTestFactory.CreateTranscribeSpeechDispatcher(speechToText),
-            GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
-            GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
-            GrpcEndpointTestFactory.CreateExceptionMapper(),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);
     }
 
     private static SequenceAsyncStreamReader<SprechenProto.AudioChunk> CreateRequestStream(

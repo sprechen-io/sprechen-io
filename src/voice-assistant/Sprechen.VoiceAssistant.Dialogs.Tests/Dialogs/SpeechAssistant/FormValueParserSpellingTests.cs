@@ -8,136 +8,68 @@ public sealed class FormValueParserSpellingTests
     [Fact]
     public void TryParseInput_WithSpellingPreferredMode_ParsesLetterByLetter()
     {
-        var parser = CreateParser("de");
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.String,
-            "a wie anton b wie berta drei",
-            [],
-            [InputModes.Spelling],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("ab3", value);
+        AssertSpellingParse("a wie anton b wie berta drei", "ab3");
     }
 
     [Fact]
     public void TryParseInput_WithSpellingPreferredModeAndCode_NormalizesCode()
     {
-        var parser = CreateParser("de");
-
-        var result = parser.TryParseInput(
-            true,
-            ValueTypeKinds.String,
-            "alpha bindestrich bravo drei",
-            [],
-            [InputModes.Spelling],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("ab3", value);
+        AssertSpellingParse("alpha bindestrich bravo drei", "ab3", codeStyle: true);
     }
 
     [Fact]
     public void TryParseInput_WithPreferAsciiDiacriticsStrategy_ConvertsSpellingOutput()
     {
-        var parser = CreateParser("de", DiacriticsStrategies.PreferAscii);
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.String,
-            "o mit umlaut",
-            [],
-            [InputModes.Spelling],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("oe", value);
+        AssertSpellingParse("o mit umlaut", "oe", DiacriticsStrategies.PreferAscii);
     }
 
     [Fact]
     public void TryParseInput_WithPreferDiacriticsStrategy_ConvertsAeToUmlaut()
     {
-        var parser = CreateParser("de", DiacriticsStrategies.PreferDiacritics);
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.String,
-            "a e",
-            [],
-            [InputModes.Spelling],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("\u00E4", value);
+        AssertSpellingParse("a e", "\u00E4", DiacriticsStrategies.PreferDiacritics);
     }
 
     [Fact]
     public void TryParseInput_WithPreferDiacriticsStrategy_ConvertsMuellerToMuellerWithUmlaut()
     {
-        var parser = CreateParser("de", DiacriticsStrategies.PreferDiacritics);
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.String,
-            "m u e l l e r",
-            [],
-            [InputModes.Spelling],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("m\u00FCller", value);
+        AssertSpellingParse("m u e l l e r", "m\u00FCller", DiacriticsStrategies.PreferDiacritics);
     }
 
     [Fact]
     public void TryParseInput_WithPreferDiacriticsStrategy_ConvertsSchroederToOeWithUmlaut()
     {
-        var parser = CreateParser("de", DiacriticsStrategies.PreferDiacritics);
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.String,
-            "s c h r o e d e r",
-            [],
-            [InputModes.Spelling],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("schr\u00F6der", value);
+        AssertSpellingParse("s c h r o e d e r", "schr\u00F6der", DiacriticsStrategies.PreferDiacritics);
     }
 
     [Fact]
     public void TryParseInput_WithPreferDiacriticsStrategy_PreservesQueue()
     {
-        var parser = CreateParser("de", DiacriticsStrategies.PreferDiacritics);
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.String,
-            "q u e u e",
-            [],
-            [InputModes.Spelling],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("queue", value);
+        AssertSpellingParse("q u e u e", "queue", DiacriticsStrategies.PreferDiacritics);
     }
 
     [Fact]
     public void TryParseInput_WithPreferDiacriticsStrategy_PreservesBoeing()
     {
-        var parser = CreateParser("de", DiacriticsStrategies.PreferDiacritics);
+        AssertSpellingParse("b o e i n g", "boeing", DiacriticsStrategies.PreferDiacritics);
+    }
+
+    private static void AssertSpellingParse(
+        string transcript,
+        string expected,
+        string diacriticsStrategy = DiacriticsStrategies.Preserve,
+        bool codeStyle = false)
+    {
+        var parser = CreateParser("de", diacriticsStrategy);
 
         var result = parser.TryParseInput(
-            false,
+            codeStyle,
             ValueTypeKinds.String,
-            "b o e i n g",
+            transcript,
             [],
             [InputModes.Spelling],
             out var value);
 
         Assert.True(result);
-        Assert.Equal("boeing", value);
+        Assert.Equal(expected, value);
     }
 }

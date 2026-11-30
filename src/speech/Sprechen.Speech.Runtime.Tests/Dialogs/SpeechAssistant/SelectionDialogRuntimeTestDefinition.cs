@@ -4,6 +4,17 @@ internal static class SelectionDialogRuntimeTestDefinition
 {
     internal static readonly SelectionDialogInteractionSettings DefaultInteractionSettings = new(1.0d, 0, false, 85, 65);
 
+    internal static Task<string> ExecuteTwoCandidateDialogAsync(
+        SelectionDialogSpeechTurnRunner speech,
+        SelectionDialogOutcomeHandlers<string, string> outcomes,
+        SelectionDialogPromptProviders<string>? prompts = null,
+        SpeechAssistantTraceContext? trace = null)
+    {
+        var runtime = new SelectionDialogRuntime<string, string>(
+            CreateDefinition(speech, ["eins", "zwei"], outcomes, prompts, trace: trace));
+        return runtime.ExecuteAsync(CancellationToken.None);
+    }
+
     internal static SelectionDialogExecutionDefinition<string, string> CreateDefinition(
         SelectionDialogSpeechTurnRunner speech,
         IReadOnlyList<string> items,

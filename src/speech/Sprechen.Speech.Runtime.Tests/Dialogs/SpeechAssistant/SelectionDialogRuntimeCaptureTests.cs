@@ -23,14 +23,10 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ThrowsAsync(new InvalidOperationException("synthetic failure"))
             .ReturnsAsync(new SpeechTranscript("eins", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(worker, textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()),
-                trace: CreateTrace(trace, "selection-test")));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()),
+            trace: CreateTrace(trace, "selection-test"));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -60,14 +56,10 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ThrowsAsync(new InvalidOperationException("synthetic failure"))
             .ReturnsAsync(new SpeechTranscript("eins", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(worker, textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()),
-                prompts: CreatePrompts(recoverableFailurePromptText: cooperativeCopy)));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()),
+            prompts: CreatePrompts(recoverableFailurePromptText: cooperativeCopy));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -97,13 +89,9 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ThrowsAsync(new InvalidOperationException("synthetic failure"))
             .ReturnsAsync(new SpeechTranscript("eins", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(worker, textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch())));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -121,27 +109,22 @@ public sealed class SelectionDialogRuntimeCaptureTests
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         await using var worker = capture.CreateWorker();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("weiter", 98),
             new SpeechTranscript("eins", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(worker, textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: (transcript, snapshot, _, _) => Task.FromResult(
-                        string.Equals(transcript, "weiter", StringComparison.OrdinalIgnoreCase)
-                            ? new SelectionDialogIntentStep<string>(
-                                SelectionDialogPhase.Listening,
-                                SelectionDialogCandidateTransition<string>.RetainAmbiguity(
-                                    snapshot.VisibleCandidates),
-                                spokenPrompt: null)
-                            : CreateSelectionStep(SelectionDialogPhase.Launch, snapshot, transcript, spokenPrompt: null)),
-                    selectedLaunch: CreateLaunch())));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: (transcript, snapshot, _, _) => Task.FromResult(
+                    string.Equals(transcript, "weiter", StringComparison.OrdinalIgnoreCase)
+                        ? new SelectionDialogIntentStep<string>(
+                            SelectionDialogPhase.Listening,
+                            SelectionDialogCandidateTransition<string>.RetainAmbiguity(
+                                snapshot.VisibleCandidates),
+                            spokenPrompt: null)
+                        : CreateSelectionStep(SelectionDialogPhase.Launch, snapshot, transcript, spokenPrompt: null)),
+                selectedLaunch: CreateLaunch()));
 
         Assert.Equal("selected:eins", result);
         var spoken = textToSpeechPlayer.Calls.Select(static call => call.Text).ToArray();
@@ -165,25 +148,21 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ThrowsAsync(new InvalidOperationException("synthetic failure"))
             .ThrowsAsync(new InvalidOperationException("synthetic failure"));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(worker, textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: (_, snapshot, _, _) => Task.FromResult(
-                        new SelectionDialogIntentStep<string>(
-                            SelectionDialogPhase.Listening,
-                            SelectionDialogCandidateTransition<string>.RetainAmbiguity(
-                                snapshot.VisibleCandidates),
-                            SelectionDialogPrompt.FromText("ambiguous"))),
-                    createCancelledResult: (reason, snapshot) =>
-                    {
-                        terminalSnapshot = snapshot;
-                        return $"cancelled:{reason}";
-                    }),
-                trace: CreateTrace(trace, "capture-terminal")));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: (_, snapshot, _, _) => Task.FromResult(
+                    new SelectionDialogIntentStep<string>(
+                        SelectionDialogPhase.Listening,
+                        SelectionDialogCandidateTransition<string>.RetainAmbiguity(
+                            snapshot.VisibleCandidates),
+                        SelectionDialogPrompt.FromText("ambiguous"))),
+                createCancelledResult: (reason, snapshot) =>
+                {
+                    terminalSnapshot = snapshot;
+                    return $"cancelled:{reason}";
+                }),
+            trace: CreateTrace(trace, "capture-terminal"));
 
         // MaxRetries 2 begrenzt hier technische Fehler: Nach dem zweiten folgt der Fehlerabschluss.
         // Stille eröffnet ein neues Aufnahmefenster und verbraucht dieses Budget nicht.
@@ -227,19 +206,15 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ThrowsAsync(new InvalidOperationException("synthetic failure"))
             .ThrowsAsync(new InvalidOperationException("synthetic failure"));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(worker, textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: ConfirmRecognizedCandidateAsync,
-                    createCancelledResult: (reason, snapshot) =>
-                    {
-                        terminalSnapshot = snapshot;
-                        return $"cancelled:{reason}";
-                    })));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: ConfirmRecognizedCandidateAsync,
+                createCancelledResult: (reason, snapshot) =>
+                {
+                    terminalSnapshot = snapshot;
+                    return $"cancelled:{reason}";
+                }));
 
         // Auch während der Bestätigung muss der zweite technische Fehler das begrenzte Fehlerbudget beenden.
         Assert.Equal("cancelled:CaptureFaultBudgetExhausted", result);
@@ -265,24 +240,20 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ThrowsAsync(new InvalidOperationException("synthetic failure"))
             .ReturnsAsync(new SpeechTranscript("eins", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(worker, textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: (transcript, snapshot, _, _) => string.Equals(transcript, "ack", StringComparison.Ordinal)
-                        ? Task.FromResult(new SelectionDialogIntentStep<string>(
-                            SelectionDialogPhase.Listening,
-                            SelectionDialogCandidateTransition<string>.Preserve(),
-                            SelectionDialogPrompt.FromText("ack-prompt")))
-                        : Task.FromResult(CreateSelectionStep(
-                            SelectionDialogPhase.Launch,
-                            snapshot,
-                            transcript,
-                            spokenPrompt: null)),
-                    selectedLaunch: CreateLaunch())));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: (transcript, snapshot, _, _) => string.Equals(transcript, "ack", StringComparison.Ordinal)
+                    ? Task.FromResult(new SelectionDialogIntentStep<string>(
+                        SelectionDialogPhase.Listening,
+                        SelectionDialogCandidateTransition<string>.Preserve(),
+                        SelectionDialogPrompt.FromText("ack-prompt")))
+                    : Task.FromResult(CreateSelectionStep(
+                        SelectionDialogPhase.Launch,
+                        snapshot,
+                        transcript,
+                        spokenPrompt: null)),
+                selectedLaunch: CreateLaunch()));
 
         // Ein brauchbares Transkript zwischen technischen Fehlern setzt deren Zähler zurück;
         // der zweite einzelne Fehler darf deshalb noch keinen Fehlerabschluss erzeugen.
@@ -308,13 +279,9 @@ public sealed class SelectionDialogRuntimeCaptureTests
         capture.SetupRecognition()
             .ReturnsAsync(new SpeechTranscript("eins", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch())));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(

@@ -1,6 +1,6 @@
-using System.Reflection;
 using Sprechen.Web.HostSupport.Endpoints;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Endpoints.DiagnosticsFieldCoverage;
 
 namespace Sprechen.Web.HostSupport.Tests.Endpoints;
 
@@ -21,52 +21,30 @@ public sealed class WakeDiagnosticsFieldCoverageTests
         "confidencePercent",
         "activationForms",
         "recognitionOnlyActivationForms",
-        "sessionId",
-        "clientCorrelationId",
-        "operatingMode",
+        ..DiagnosticModeFields,
     ];
-
-    private static readonly string[] SentOnlyInDiagnosticMode =
-    [
-        "sessionId",
-        "clientCorrelationId",
-        "operatingMode",
-    ];
-
-    private static string[] LoggableFields()
-    {
-        var field = typeof(WakeDiagnosticsEndpoint)
-            .GetField("LoggableFields", BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(field);
-        return Assert.IsType<string[]>(field!.GetValue(null));
-    }
 
     [Fact]
     public void EverySentFieldIsDecidedAbout()
     {
-        var allowed = LoggableFields();
-        var dropped = SentByTheClient.Where(name => !allowed.Contains(name)).ToList();
-        Assert.True(
-            dropped.Count == 0,
-            "The wake reporter sends fields the host drops: " + string.Join(", ", dropped));
+        AssertAllSentFieldsAreLoggable(
+            typeof(WakeDiagnosticsEndpoint),
+            SentByTheClient,
+            "The wake reporter sends fields the host drops: ");
     }
 
     [Fact]
     public void SessionModeAndRunAreLoggable_BecauseAFieldTheListDoesNotKnowIsDropped()
     {
-        var allowed = LoggableFields();
-        foreach (var field in SentOnlyInDiagnosticMode)
-        {
-            Assert.Contains(field, allowed);
-        }
+        AssertDiagnosticModeFieldsAreLoggable(typeof(WakeDiagnosticsEndpoint));
     }
 
     [Fact]
     public void TheAllowListNamesNothingTheClientDoesNotSend()
     {
-        var orphaned = LoggableFields().Where(name => !SentByTheClient.Contains(name)).ToList();
-        Assert.True(
-            orphaned.Count == 0,
-            "Allow-list names fields nobody sends: " + string.Join(", ", orphaned));
+        AssertAllLoggableFieldsAreSent(
+            typeof(WakeDiagnosticsEndpoint),
+            SentByTheClient,
+            "Allow-list names fields nobody sends: ");
     }
 }

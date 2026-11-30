@@ -27,6 +27,12 @@ internal sealed class SelectionDialogRuntimeTestCapture
     internal ISetupSequentialResult<Task<SpeechTranscript>> SetupRecognitionSequence()
         => Recognition.SetupSequence(RecognizeUtterance);
 
+    internal void SetupRecordedTranscripts(params SpeechTranscript[] transcripts)
+    {
+        SetupRecording();
+        SetupTranscripts(transcripts);
+    }
+
     internal void SetupTranscripts(params SpeechTranscript[] transcripts)
     {
         var sequence = SetupRecognitionSequence();

@@ -8,52 +8,19 @@ public sealed class FormValueParserDigitsModeTests
     [Fact]
     public void TryParseInput_WithDigitsPreferredMode_String_ReturnsDigits()
     {
-        var parser = CreateParser("de");
-
-        var result = parser.TryParseInput(
-            true,
-            ValueTypeKinds.String,
-            "eins zwei drei",
-            [],
-            [InputModes.Digits],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("123", value);
+        AssertDigitsParse("de", ValueTypeKinds.String, "eins zwei drei", "123", codeStyle: true);
     }
 
     [Fact]
     public void TryParseInput_WithDigitsPreferredMode_Integer_ReturnsIntegerText()
     {
-        var parser = CreateParser("de");
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.Integer,
-            "eins zwei drei",
-            [],
-            [InputModes.Digits],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("123", value);
+        AssertDigitsParse("de", ValueTypeKinds.Integer, "eins zwei drei", "123");
     }
 
     [Fact]
     public void TryParseInput_WithDigitsPreferredMode_EnglishDigitWords_ReturnsIntegerText()
     {
-        var parser = CreateParser("en");
-
-        var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.Integer,
-            "nine eight seven",
-            [],
-            [InputModes.Digits],
-            out var value);
-
-        Assert.True(result);
-        Assert.Equal("987", value);
+        AssertDigitsParse("en", ValueTypeKinds.Integer, "nine eight seven", "987");
     }
 
     [Theory]
@@ -101,17 +68,27 @@ public sealed class FormValueParserDigitsModeTests
     [Fact]
     public void TryParseInput_WithDigitsPreferredMode_IntegerField_StillReturnsIntegerText()
     {
-        var parser = CreateParser("de");
+        AssertDigitsParse("de", ValueTypeKinds.Integer, "eins zwei drei", "123");
+    }
+
+    private static void AssertDigitsParse(
+        string requestedIsoCode,
+        string valueTypeKind,
+        string transcript,
+        string expected,
+        bool codeStyle = false)
+    {
+        var parser = CreateParser(requestedIsoCode);
 
         var result = parser.TryParseInput(
-            false,
-            ValueTypeKinds.Integer,
-            "eins zwei drei",
+            codeStyle,
+            valueTypeKind,
+            transcript,
             [],
             [InputModes.Digits],
             out var value);
 
         Assert.True(result);
-        Assert.Equal("123", value);
+        Assert.Equal(expected, value);
     }
 }

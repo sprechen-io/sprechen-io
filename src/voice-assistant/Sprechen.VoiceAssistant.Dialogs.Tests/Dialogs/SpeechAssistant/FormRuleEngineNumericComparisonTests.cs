@@ -12,18 +12,17 @@ public sealed class FormRuleEngineNumericComparisonTests
         {
             ["age"] = FormValue.FromInteger(42)
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "compare",
                 "operator": "gt",
                 "left": { "kind": "var", "variableId": "age" },
                 "right": { "kind": "const", "value": 18 }
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
@@ -33,18 +32,17 @@ public sealed class FormRuleEngineNumericComparisonTests
         {
             ["age"] = FormValue.FromInteger(42)
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "compare",
                 "operator": "lt",
                 "left": { "kind": "var", "variableId": "age" },
                 "right": { "kind": "const", "value": 18 }
             }
-            """);
+            """, values);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
@@ -54,18 +52,17 @@ public sealed class FormRuleEngineNumericComparisonTests
         {
             ["age"] = FormValue.FromInteger(42)
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "compare",
                 "operator": "gte",
                 "left": { "kind": "var", "variableId": "age" },
                 "right": { "kind": "const", "value": 42 }
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
@@ -75,17 +72,16 @@ public sealed class FormRuleEngineNumericComparisonTests
         {
             ["name"] = FormValue.FromString("Max")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "compare",
                 "operator": "eq",
                 "left": { "kind": "var", "variableId": "name" },
                 "right": { "kind": "const", "value": "Max" }
             }
-            """);
+            """, values);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 }

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
@@ -19,124 +18,77 @@ public sealed class FormContractPreflightRuleExpressionReferenceTests
             ParseJsonElement("""{"kind":"setVisible","fieldId":"nameField","visible":true}"""));
         contract.StrictLocalization = true;
 
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.Contains(result.Warnings, w =>
-            w.Code == PreflightCodes.WarnExprVarUnknown
-            && w.Id == "nonExistentVar");
+        AssertUnknownVariableWarning(contract);
     }
 
     [Fact]
     public void Validate_WhenNotEqualsExpressionReferencesUnknownVariable_WarnsExprVarUnknown()
     {
-        var whenExpression = ParseJsonElement("""
+        AssertUnknownVariableWarningForValueChangedRule("""
             {"kind":"notEquals","left":{"kind":"var","variableId":"nonExistentVar"},"right":{"kind":"const","value":"x"}}
             """);
-
-        var contract = CreateValueChangedContractWithCondition(whenExpression);
-
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.Contains(result.Warnings, w =>
-            w.Code == PreflightCodes.WarnExprVarUnknown
-            && w.Id == "nonExistentVar");
     }
 
     [Fact]
     public void Validate_WhenCompareExpressionReferencesUnknownVariable_WarnsExprVarUnknown()
     {
-        var whenExpression = ParseJsonElement("""
+        AssertUnknownVariableWarningForValueChangedRule("""
             {"kind":"compare","left":{"kind":"var","variableId":"nonExistentVar"},"right":{"kind":"const","value":10},"operator":"gt"}
             """);
-
-        var contract = CreateValueChangedContractWithCondition(whenExpression);
-
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.Contains(result.Warnings, w =>
-            w.Code == PreflightCodes.WarnExprVarUnknown
-            && w.Id == "nonExistentVar");
     }
 
     [Fact]
     public void Validate_WhenInExpressionReferencesUnknownVariable_WarnsExprVarUnknown()
     {
-        var whenExpression = ParseJsonElement("""
+        AssertUnknownVariableWarningForValueChangedRule("""
             {"kind":"in","value":{"kind":"var","variableId":"nonExistentVar"},"set":[{"kind":"const","value":"a"}]}
             """);
-
-        var contract = CreateValueChangedContractWithCondition(whenExpression);
-
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.Contains(result.Warnings, w =>
-            w.Code == PreflightCodes.WarnExprVarUnknown
-            && w.Id == "nonExistentVar");
     }
 
     [Fact]
     public void Validate_WhenContainsExpressionReferencesUnknownVariable_WarnsExprVarUnknown()
     {
-        var whenExpression = ParseJsonElement("""
+        AssertUnknownVariableWarningForValueChangedRule("""
             {"kind":"contains","text":{"kind":"var","variableId":"nonExistentVar"},"substring":{"kind":"const","value":"test"}}
             """);
-
-        var contract = CreateValueChangedContractWithCondition(whenExpression);
-
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.Contains(result.Warnings, w =>
-            w.Code == PreflightCodes.WarnExprVarUnknown
-            && w.Id == "nonExistentVar");
     }
 
     [Fact]
     public void Validate_WhenStartsWithExpressionReferencesUnknownVariable_WarnsExprVarUnknown()
     {
-        var whenExpression = ParseJsonElement("""
+        AssertUnknownVariableWarningForValueChangedRule("""
             {"kind":"startsWith","text":{"kind":"var","variableId":"nonExistentVar"},"prefix":{"kind":"const","value":"pre"}}
             """);
-
-        var contract = CreateValueChangedContractWithCondition(whenExpression);
-
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.Contains(result.Warnings, w =>
-            w.Code == PreflightCodes.WarnExprVarUnknown
-            && w.Id == "nonExistentVar");
     }
 
     [Fact]
     public void Validate_WhenIsEmptyExpressionReferencesUnknownVariable_WarnsExprVarUnknown()
     {
-        var whenExpression = ParseJsonElement("""{"kind":"isEmpty","variableId":"nonExistentVar"}""");
-
-        var contract = CreateValueChangedContractWithCondition(whenExpression);
-
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.Contains(result.Warnings, w =>
-            w.Code == PreflightCodes.WarnExprVarUnknown
-            && w.Id == "nonExistentVar");
+        AssertUnknownVariableWarningForValueChangedRule("""{"kind":"isEmpty","variableId":"nonExistentVar"}""");
     }
 
     [Fact]
     public void Validate_WhenIsNotEmptyExpressionReferencesUnknownVariable_WarnsExprVarUnknown()
     {
-        var whenExpression = ParseJsonElement("""{"kind":"isNotEmpty","variableId":"nonExistentVar"}""");
+        AssertUnknownVariableWarningForValueChangedRule("""{"kind":"isNotEmpty","variableId":"nonExistentVar"}""");
+    }
 
-        var contract = CreateValueChangedContractWithCondition(whenExpression);
+    private static void AssertUnknownVariableWarningForValueChangedRule(string expressionJson)
+    {
+        var contract = CreateRuleContract(
+            "onValueChanged",
+            ParseJsonElement(expressionJson),
+            ParseJsonElement("""{"kind":"setVisible","target":{"kind":"field","fieldId":"nameField"},"visible":true}"""));
 
+        AssertUnknownVariableWarning(contract);
+    }
+
+    private static void AssertUnknownVariableWarning(FormContract contract)
+    {
         var result = FormContractPreflight.Validate(contract);
 
         Assert.Contains(result.Warnings, w =>
             w.Code == PreflightCodes.WarnExprVarUnknown
             && w.Id == "nonExistentVar");
     }
-
-    private static FormContract CreateValueChangedContractWithCondition(JsonElement whenExpression) =>
-        CreateRuleContract(
-            "onValueChanged",
-            whenExpression,
-            ParseJsonElement("""{"kind":"setVisible","target":{"kind":"field","fieldId":"nameField"},"visible":true}"""));
 }

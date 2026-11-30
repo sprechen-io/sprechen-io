@@ -2,7 +2,6 @@ using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldApplyFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldConfirmationCaptureFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.NameFieldFormTestFixture;
 
@@ -60,28 +59,17 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var speechService = CreateSpeechWithoutConfirmation();
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario(sessionId, telemetry.Object, speechService.Object);
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot();
-        var session = new EvaluationSession(sessionId, EvaluationChannel.Voice, "app", "app/current");
 
-        ExpectUnansweredConfirmation(telemetry, session, field.FieldId, confidencePercent);
+        ExpectUnansweredConfirmation(telemetry, apply.Session, field.FieldId, confidencePercent);
 
         var interpreter = CreateCapturedValueInterpreter("max mustermann", MockBehavior.Strict);
 
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "max mustermann",
-            sttConfidencePercent: confidencePercent,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "max mustermann", sttConfidencePercent: confidencePercent);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
@@ -90,8 +78,8 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
         interpreter.VerifyAll();
         telemetry.VerifyAll();
         speechService.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -120,13 +108,10 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
                     return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("ja", null));
                 });
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario($"session-freetext-{iso}", telemetry.Object, speechService.Object);
 
         var context = SpellingWorkflowTestFactory.CreateContext(iso);
         var field = CreateFieldSnapshot();
-        var session = new EvaluationSession($"session-freetext-{iso}", EvaluationChannel.Voice, "app", "app/current");
 
         var interpreter = CreateCapturedValueInterpreter("hallo", MockBehavior.Loose);
         interpreter
@@ -136,16 +121,8 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
             .Setup(i => i.GetFocusedFieldAsync())
             .ReturnsAsync(field);
 
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "hallo",
-            sttConfidencePercent: 50,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "hallo", sttConfidencePercent: 50);
 
         Assert.True(result.ShouldContinue);
         interpreter.Verify(i => i.TryApplyTranscriptAsync("hallo"), Times.Once);

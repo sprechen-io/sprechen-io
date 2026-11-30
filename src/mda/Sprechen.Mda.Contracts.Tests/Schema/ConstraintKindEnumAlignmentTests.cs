@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
@@ -25,35 +24,17 @@ public sealed class ConstraintKindEnumAlignmentTests
     [MemberData(nameof(KnownKinds))]
     public void EnumValue_SerializesAsItsWireToken_AndRoundTrips(ConstraintKind kind)
     {
-        var wire = kind.ToWireToken();
-
-        // Verwendet den am Enum registrierten JsonConverter ohne zusätzliche Testoptionen.
-        Assert.Equal($"\"{wire}\"", JsonSerializer.Serialize(kind));
-        Assert.Equal(kind, JsonSerializer.Deserialize<ConstraintKind>($"\"{wire}\""));
-
-        // Der übertragene Wert muss aus ConstraintKinds stammen; frei erfundene Werte sind unzulässig.
-        Assert.Contains(wire, ConstraintKindsConstants());
+        EnumWireAssertions.AssertRoundTrip(kind, kind.ToWireToken(), typeof(ConstraintKinds));
     }
 
     [Fact]
     public void EnumWireValues_AreBidirectionallyAligned_WithConstraintKindsConstants()
     {
-        var enumWireValues = Enum.GetValues<ConstraintKind>()
-            .Where(k => k != ConstraintKind.Unknown)
-            .Select(k => k.ToWireToken())
-            .ToHashSet(StringComparer.Ordinal);
-        var constants = ConstraintKindsConstants();
-
-        Assert.True(enumWireValues.SetEquals(constants),
-            $"ConstraintKind wire values [{string.Join(", ", enumWireValues.OrderBy(v => v))}] " +
-            $"must equal ConstraintKinds constants [{string.Join(", ", constants.OrderBy(v => v))}].");
-
-        foreach (var constant in constants)
-        {
-            Assert.True(ConstraintKindExtensions.TryFromWireToken(constant, out var kind),
-                $"ConstraintKinds constant '{constant}' must map back to a ConstraintKind.");
-            Assert.Equal(constant, kind.ToWireToken());
-        }
+        EnumWireAssertions.AssertBidirectionalAlignment(
+            Enum.GetValues<ConstraintKind>().Where(value => value != ConstraintKind.Unknown),
+            typeof(ConstraintKinds),
+            value => value.ToWireToken(),
+            ConstraintKindExtensions.TryFromWireToken);
     }
 
     [Theory]
@@ -84,11 +65,4 @@ public sealed class ConstraintKindEnumAlignmentTests
         Assert.False(ConstraintKindExtensions.TryFromWireToken(wire, out var kind));
         Assert.Equal(ConstraintKind.Unknown, kind);
     }
-
-    private static HashSet<string> ConstraintKindsConstants()
-        => typeof(ConstraintKinds)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))
-            .Select(f => (string)f.GetRawConstantValue()!)
-            .ToHashSet(StringComparer.Ordinal);
 }

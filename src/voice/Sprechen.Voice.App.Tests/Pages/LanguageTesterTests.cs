@@ -2,49 +2,19 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Moq;
 using Sprechen.Voice.App.Pages;
+using static Sprechen.Voice.App.Tests.Pages.LanguageTesterFixture;
 
 namespace Sprechen.Voice.App.Tests.Pages;
 
 public sealed class LanguageTesterTests : TestContext
 {
-    private void RegisterTablistServices()
-    {
-        var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
-        supportedLanguagesClient
-            .Setup(client => client.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SupportedLanguages(
-                "en",
-                [
-                    new SupportedLanguage("de", "Deutsch"),
-                    new SupportedLanguage("en", "English")
-                ]));
-
-        Services.AddSingleton(supportedLanguagesClient.Object);
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-    }
-
     [Fact]
     public void Heading_RendersLocalizedTitleUnderGermanLanguageState()
     {
         var languageState = new UserLanguageState();
         languageState.SetSelectedIsoCode("de");
 
-        var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
-        supportedLanguagesClient
-            .Setup(client => client.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SupportedLanguages(
-                "en",
-                [
-                    new SupportedLanguage("de", "Deutsch"),
-                    new SupportedLanguage("en", "English")
-                ]));
-
-        Services.AddSingleton(supportedLanguagesClient.Object);
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
-        Services.AddSingleton<IUserLanguageState>(languageState);
+        RegisterLanguageTesterServices(languageState);
 
         var cut = Render<LanguageTester>();
 
@@ -59,20 +29,7 @@ public sealed class LanguageTesterTests : TestContext
         var languageState = new UserLanguageState();
         languageState.SetSelectedIsoCode("de");
 
-        var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
-        supportedLanguagesClient
-            .Setup(client => client.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SupportedLanguages(
-                "en",
-                [
-                    new SupportedLanguage("de", "Deutsch"),
-                    new SupportedLanguage("en", "English")
-                ]));
-
-        Services.AddSingleton(supportedLanguagesClient.Object);
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
-        Services.AddSingleton<IUserLanguageState>(languageState);
+        RegisterLanguageTesterServices(languageState);
 
         var cut = Render<LanguageTester>();
         Assert.Equal("Sprachtester", cut.Find("h1").TextContent);
@@ -86,7 +43,7 @@ public sealed class LanguageTesterTests : TestContext
     [Fact]
     public void Tablist_HasAccessibleTabAttributesAtParityWithSettings()
     {
-        RegisterTablistServices();
+        RegisterLanguageTesterServices();
 
         var cut = Render<LanguageTester>();
 
@@ -111,7 +68,7 @@ public sealed class LanguageTesterTests : TestContext
     public void Tablist_ArrowAndHomeKeys_SwitchTabsAndUpdateRovingTabindex()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        RegisterTablistServices();
+        RegisterLanguageTesterServices();
 
         var cut = Render<LanguageTester>();
 
@@ -141,20 +98,7 @@ public sealed class LanguageTesterTests : TestContext
     [Fact]
     public void WhenSwitchingTabs_RendersEachTab()
     {
-        var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
-        supportedLanguagesClient
-            .Setup(client => client.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SupportedLanguages(
-                "en",
-                [
-                    new SupportedLanguage("de", "Deutsch"),
-                    new SupportedLanguage("en", "English")
-                ]));
-
-        Services.AddSingleton(supportedLanguagesClient.Object);
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
+        var supportedLanguagesClient = RegisterLanguageTesterServices();
 
         var cut = Render<LanguageTester>();
 
@@ -164,5 +108,15 @@ public sealed class LanguageTesterTests : TestContext
         cut.WaitForAssertion(() => Assert.Contains("Speech To Text", cut.Markup, StringComparison.Ordinal));
 
         supportedLanguagesClient.Verify(client => client.GetAsync(It.IsAny<CancellationToken>()), Times.AtLeastOnce);
+    }
+
+    private Mock<ISupportedLanguagesClient> RegisterLanguageTesterServices(IUserLanguageState? languageState = null)
+    {
+        var supportedLanguagesClient = CreateGermanAndEnglishSupportedLanguagesClient("en");
+        Services.AddSingleton(supportedLanguagesClient.Object);
+        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
+        Services.AddSingleton(Mock.Of<ISpeechToTextStreamingClient>());
+        Services.AddSingleton<IUserLanguageState>(languageState ?? new UserLanguageState());
+        return supportedLanguagesClient;
     }
 }

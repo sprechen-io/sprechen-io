@@ -15,4 +15,10 @@ internal static class FormRuleEngineTestFixture
         return new FormRuleEngine(variableId =>
             values.TryGetValue(variableId, out var value) ? value : null);
     }
+
+    internal static bool EvaluateExpression(string json, Dictionary<string, FormValue>? values = null)
+    {
+        var engine = CreateEngine(values);
+        return engine.EvaluateExpression(ParseJson(json));
+    }
 }

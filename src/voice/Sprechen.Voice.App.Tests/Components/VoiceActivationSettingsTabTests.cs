@@ -13,11 +13,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         var userLanguageState = new UserLanguageState();
         var settings = new InMemoryVoiceActivationSettings();
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
-
-        var cut = Render<VoiceActivationSettingsTab>();
+        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
 
         cut.WaitForAssertion(() =>
         {
@@ -37,11 +33,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         var userLanguageState = new UserLanguageState();
         var settings = new InMemoryVoiceActivationSettings();
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
-
-        var cut = Render<VoiceActivationSettingsTab>();
+        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
 
         cut.WaitForAssertion(() =>
         {
@@ -69,11 +61,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         var userLanguageState = new UserLanguageState();
         var settings = new InMemoryVoiceActivationSettings();
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
-
-        var cut = Render<VoiceActivationSettingsTab>();
+        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
 
         cut.WaitForAssertion(() =>
         {
@@ -107,9 +95,9 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         voiceSettings.Setup(settings => settings.SetWakeWordActivationFormsOverrideAsync(It.IsAny<string[]>(), It.IsAny<CancellationToken>()))
             .Returns(ValueTask.FromException(new InvalidOperationException("boom")));
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, voiceSettings.Object));
+        RegisterLanguageServices(userLanguageState);
+        Services.AddSingleton<IWakeWordSettingsWorkflow>(
+            new InMemoryWakeWordSettingsWorkflow(userLanguageState, voiceSettings.Object));
 
         var cut = Render<VoiceActivationSettingsTab>();
 
@@ -143,12 +131,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
                     .ConfigureAwait(false);
             };
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(
-            CreateWorkflow(userLanguageState, voiceActivationSettings, runSpeechSetupAsync));
-
-        var cut = Render<VoiceActivationSettingsTab>();
+        var cut = RenderWithWakeWordSettings(userLanguageState, voiceActivationSettings, runSpeechSetupAsync);
 
         cut.WaitForAssertion(() =>
         {
@@ -177,11 +160,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         userLanguageState.SetSelectedIsoCode("en");
         var settings = new InMemoryVoiceActivationSettings();
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
-
-        var cut = Render<VoiceActivationSettingsTab>();
+        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
 
         cut.WaitForAssertion(() =>
         {
@@ -192,14 +171,20 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         });
     }
 
-    private static IWakeWordSettingsWorkflow CreateWorkflow(
+    private void RegisterLanguageServices(IUserLanguageState userLanguageState)
+    {
+        Services.AddSingleton<IUserLanguageState>(userLanguageState);
+        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
+    }
+
+    private IRenderedComponent<VoiceActivationSettingsTab> RenderWithWakeWordSettings(
         IUserLanguageState userLanguageState,
         IVoiceActivationSettings voiceActivationSettings,
         Func<string, CancellationToken, ValueTask>? runSpeechSetupAsync = null)
     {
-        return new InMemoryWakeWordSettingsWorkflow(
-            userLanguageState,
-            voiceActivationSettings,
-            runSpeechSetupAsync);
+        RegisterLanguageServices(userLanguageState);
+        Services.AddSingleton<IWakeWordSettingsWorkflow>(
+            new InMemoryWakeWordSettingsWorkflow(userLanguageState, voiceActivationSettings, runSpeechSetupAsync));
+        return Render<VoiceActivationSettingsTab>();
     }
 }

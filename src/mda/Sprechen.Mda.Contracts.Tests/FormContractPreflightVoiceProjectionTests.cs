@@ -59,14 +59,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
     public void Validate_RepeatBackConfirmationStyle_AcceptsOnlyPublicAndPersonal(string privacyClassToken, bool expectedOk)
     {
         Assert.True(PrivacyClassExtensions.TryFromWireToken(privacyClassToken, out var privacyClass));
-        var contract = CreateStrictBindingContract(
-            variableId: "name",
-            fieldId: "nameField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = privacyClass;
-        SetConfirmationStyle(contract.Fields[0], "repeatBack");
-
-        var result = FormContractPreflight.Validate(contract);
+        var result = ValidateNameFieldConfirmationStyle(privacyClass, "repeatBack");
 
         Assert.Equal(expectedOk, result.Ok);
     }
@@ -77,14 +70,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
     public void Validate_SpellOutConfirmationStyle_AcceptsPublicAndPersonal(string privacyClassToken)
     {
         Assert.True(PrivacyClassExtensions.TryFromWireToken(privacyClassToken, out var privacyClass));
-        var contract = CreateStrictBindingContract(
-            variableId: "name",
-            fieldId: "nameField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = privacyClass;
-        SetConfirmationStyle(contract.Fields[0], "spellOut");
-
-        var result = FormContractPreflight.Validate(contract);
+        var result = ValidateNameFieldConfirmationStyle(privacyClass, "spellOut");
 
         Assert.True(result.Ok);
     }
@@ -118,14 +104,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
         // Der Standardstil wird für alle Datenschutzklassen akzeptiert; die Regeln für
         // Spracheingabe und Wiedergabe werden unabhängig davon geprüft.
         Assert.True(PrivacyClassExtensions.TryFromWireToken(privacyClassToken, out var privacyClass));
-        var contract = CreateStrictBindingContract(
-            variableId: "name",
-            fieldId: "nameField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = privacyClass;
-        SetConfirmationStyle(contract.Fields[0], "default");
-
-        var result = FormContractPreflight.Validate(contract);
+        var result = ValidateNameFieldConfirmationStyle(privacyClass, "default");
 
         Assert.True(result.Ok);
     }
@@ -135,15 +114,20 @@ public sealed class FormContractPreflightVoiceProjectionTests
     [InlineData("summarize")]
     public void Validate_NoneAndSummarizeConfirmationStyles_AreNotPrivacyRestricted(string confirmationStyle)
     {
+        var result = ValidateNameFieldConfirmationStyle(PrivacyClass.Sensitive, confirmationStyle);
+
+        Assert.True(result.Ok);
+    }
+
+    private static PreflightResult ValidateNameFieldConfirmationStyle(PrivacyClass privacyClass, string confirmationStyle)
+    {
         var contract = CreateStrictBindingContract(
             variableId: "name",
             fieldId: "nameField",
             valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
+        contract.Variables[0].PrivacyClass = privacyClass;
         SetConfirmationStyle(contract.Fields[0], confirmationStyle);
 
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.True(result.Ok);
+        return FormContractPreflight.Validate(contract);
     }
 }

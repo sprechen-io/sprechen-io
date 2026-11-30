@@ -29,7 +29,7 @@ public sealed class SpeechGrpcServiceTranscriptionTests
             supportedLanguages.Object);
 
         var response = await service.SpeechToText(
-            CreateSpeechToTextRequestStream(),
+            GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
             GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
         Assert.Equal("hallo", response.Text);
@@ -58,7 +58,7 @@ public sealed class SpeechGrpcServiceTranscriptionTests
             supportedLanguages.Object);
 
         var response = await service.SpeechToText(
-            CreateSpeechToTextRequestStream(),
+            GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
             GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
         Assert.Equal("hallo", response.Text);
@@ -75,7 +75,7 @@ public sealed class SpeechGrpcServiceTranscriptionTests
                 AudioMimeType.Pcm,
                 It.IsAny<CancellationToken>(),
                 "de"))
-            .Returns(StreamConversationResults(
+            .Returns(GrpcRecognitionStreamTestData.StreamConversationResults(
                 new SpeechConversationTranscriptUpdateEvent("eins", 61, null),
                 new SpeechConversationTranscriptFinalizedEvent("zwei", null, null),
                 new SpeechConversationTranscriptFinalizedEvent(" ", 99, null)));
@@ -87,7 +87,7 @@ public sealed class SpeechGrpcServiceTranscriptionTests
         var writer = new RecordingServerStreamWriter<SprechenProto.SpeechTranscript>();
 
         await service.SpeechToTextStream(
-            CreateSpeechToTextRequestStream(),
+            GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
             writer,
             GrpcEndpointTestFactory.CreateContext("SpeechToTextStream"));
 
@@ -109,7 +109,7 @@ public sealed class SpeechGrpcServiceTranscriptionTests
                 AudioMimeType.Pcm,
                 It.IsAny<CancellationToken>(),
                 "de"))
-            .Returns(StreamConversationResults(
+            .Returns(GrpcRecognitionStreamTestData.StreamConversationResults(
                 new SpeechConversationTurnStartedEvent(1),
                 new SpeechConversationLanguageDetectedEvent(["de"], 1),
                 new SpeechConversationTranscriptUpdateEvent("eins", 61, 1),
@@ -123,7 +123,7 @@ public sealed class SpeechGrpcServiceTranscriptionTests
         var writer = new RecordingServerStreamWriter<SprechenProto.SpeechTranscript>();
 
         await service.SpeechToTextStream(
-            CreateSpeechToTextRequestStream(),
+            GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
             writer,
             GrpcEndpointTestFactory.CreateContext("SpeechToTextStream"));
 
@@ -156,24 +156,12 @@ public sealed class SpeechGrpcServiceTranscriptionTests
             logger);
 
         var response = await service.SpeechToText(
-            CreateSpeechToTextRequestStream(),
+            GrpcRecognitionStreamTestData.CreatePcmRequestStream(),
             GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
         Assert.Equal("okay luma anwendungskatalog oeffnen", response.Text);
         VerifyLogDoesNotContain(logger, "okay luma anwendungskatalog oeffnen");
         language.VerifyAll();
-    }
-
-    private static SequenceAsyncStreamReader<SprechenProto.AudioChunk> CreateSpeechToTextRequestStream()
-        => GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream();
-
-    private static async IAsyncEnumerable<SpeechConversationEvent> StreamConversationResults(params SpeechConversationEvent[] results)
-    {
-        foreach (var result in results)
-        {
-            await Task.Yield();
-            yield return result;
-        }
     }
 
     private static void VerifyLogDoesNotContain(

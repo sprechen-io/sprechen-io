@@ -12,17 +12,9 @@ public sealed class FormsCatalogFormPreflightTests
     [Fact]
     public void Validate_WhenLatestNotInAvailable_ReturnsError()
     {
-        var catalog = CreateCatalogWithForms(
-        [
-            new FormDescriptor
-            {
-                FormId = FormId.From("form1"),
-                DisplayName = new LocalizedText { ["de"] = "Form" },
-                Description = new LocalizedText { ["de"] = "Desc" },
-                LatestContractVersion = "2",
-                AvailableContractVersions = ["1"]
-            }
-        ]);
+        var form = CreateGermanFormDescriptor(FormId.From("form1"), "Form", "Desc");
+        form.LatestContractVersion = "2";
+        var catalog = CreateCatalogWithForms([form]);
 
         var result = FormsCatalogPreflight.Validate(catalog);
 
@@ -33,18 +25,9 @@ public sealed class FormsCatalogFormPreflightTests
     [Fact]
     public void Validate_WhenPrerequisiteFormMissing_ReturnsError()
     {
-        var catalog = CreateCatalogWithForms(
-        [
-            new FormDescriptor
-            {
-                FormId = FormId.From("form1"),
-                DisplayName = new LocalizedText { ["de"] = "Form" },
-                Description = new LocalizedText { ["de"] = "Desc" },
-                LatestContractVersion = "1",
-                AvailableContractVersions = ["1"],
-                PrerequisiteForms = ["nonexistent"]
-            }
-        ]);
+        var form = CreateGermanFormDescriptor(FormId.From("form1"), "Form", "Desc");
+        form.PrerequisiteForms = ["nonexistent"];
+        var catalog = CreateCatalogWithForms([form]);
 
         var result = FormsCatalogPreflight.Validate(catalog);
 
@@ -55,27 +38,11 @@ public sealed class FormsCatalogFormPreflightTests
     [Fact]
     public void Validate_WhenPrerequisiteCycleExists_ReturnsError()
     {
-        var catalog = CreateCatalogWithForms(
-        [
-            new FormDescriptor
-            {
-                FormId = FormId.From("formA"),
-                DisplayName = new LocalizedText { ["de"] = "Form A" },
-                Description = new LocalizedText { ["de"] = "Desc" },
-                LatestContractVersion = "1",
-                AvailableContractVersions = ["1"],
-                PrerequisiteForms = ["formB"]
-            },
-            new FormDescriptor
-            {
-                FormId = FormId.From("formB"),
-                DisplayName = new LocalizedText { ["de"] = "Form B" },
-                Description = new LocalizedText { ["de"] = "Desc" },
-                LatestContractVersion = "1",
-                AvailableContractVersions = ["1"],
-                PrerequisiteForms = ["formA"]
-            }
-        ]);
+        var firstForm = CreateGermanFormDescriptor(FormId.From("formA"), "Form A", "Desc");
+        firstForm.PrerequisiteForms = ["formB"];
+        var secondForm = CreateGermanFormDescriptor(FormId.From("formB"), "Form B", "Desc");
+        secondForm.PrerequisiteForms = ["formA"];
+        var catalog = CreateCatalogWithForms([firstForm, secondForm]);
 
         var result = FormsCatalogPreflight.Validate(catalog);
 

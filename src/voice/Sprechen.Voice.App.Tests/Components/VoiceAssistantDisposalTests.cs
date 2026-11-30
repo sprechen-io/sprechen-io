@@ -16,17 +16,7 @@ public sealed class VoiceAssistantDisposalTests : VoiceAssistantTestContext
         speechAssistantSessionController.Setup(service => service.StopAsync(CancellationToken.None))
             .Returns(ValueTask.CompletedTask);
 
-        var speechCaptureSurfaceController = new Mock<ISpeechCaptureSurfacePressController>();
-        var logger = new RecordingLogger<VoiceAssistantComponent>();
-        var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
-        _ = Services.AddSpeechInteractionSignals(messageBus);
-
-        Services.AddSingleton(speechAssistantSessionController.Object);
-        Services.AddSingleton(speechCaptureSurfaceController.Object);
-        Services.AddSingleton<ILogger<VoiceAssistantComponent>>(logger);
-        Services.AddSingleton<IOperationalProbeSession>(new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
-        Services.AddSingleton(Moq.Mock.Of<IOperationalProbeBootstrapClient>());
-        Services.AddSingleton<IStudyTelemetryContext>(new StudyTelemetryContext());
+        RegisterDisposalServices(speechAssistantSessionController);
 
         var cut = Render<VoiceAssistantComponent>();
 
@@ -42,6 +32,21 @@ public sealed class VoiceAssistantDisposalTests : VoiceAssistantTestContext
         speechAssistantSessionController.Setup(service => service.StopAsync(CancellationToken.None))
             .Returns(() => new ValueTask(Task.FromException(new InvalidOperationException("boom"))));
 
+        var logger = RegisterDisposalServices(speechAssistantSessionController);
+
+        var cut = Render<VoiceAssistantComponent>();
+
+        await cut.Instance.DisposeAsync();
+
+        Assert.Contains(
+            logger.Entries,
+            entry => entry.Level == LogLevel.Debug &&
+                     entry.Message.Contains("Stopping the speech assistant failed.", StringComparison.Ordinal));
+    }
+
+    private RecordingLogger<VoiceAssistantComponent> RegisterDisposalServices(
+        Mock<ISpeechAssistantSessionController> speechAssistantSessionController)
+    {
         var speechCaptureSurfaceController = new Mock<ISpeechCaptureSurfacePressController>();
         var logger = new RecordingLogger<VoiceAssistantComponent>();
         var messageBus = new ClientMessageBus(new RecordingLogger<ClientMessageBus>());
@@ -54,13 +59,6 @@ public sealed class VoiceAssistantDisposalTests : VoiceAssistantTestContext
         Services.AddSingleton(Moq.Mock.Of<IOperationalProbeBootstrapClient>());
         Services.AddSingleton<IStudyTelemetryContext>(new StudyTelemetryContext());
 
-        var cut = Render<VoiceAssistantComponent>();
-
-        await cut.Instance.DisposeAsync();
-
-        Assert.Contains(
-            logger.Entries,
-            entry => entry.Level == LogLevel.Debug &&
-                     entry.Message.Contains("Stopping the speech assistant failed.", StringComparison.Ordinal));
+        return logger;
     }
 }

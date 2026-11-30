@@ -94,14 +94,7 @@ internal static class FormsCatalogPreflightTestData
                 Tags = ["test", "sample"],
                 Forms =
                 [
-                    new FormDescriptor
-                    {
-                        FormId = FormId.From("form1"),
-                        DisplayName = new LocalizedText { ["de"] = "Form 1" },
-                        Description = new LocalizedText { ["de"] = "Form Description" },
-                        LatestContractVersion = "1",
-                        AvailableContractVersions = ["1"]
-                    }
+                    CreateGermanFormDescriptor(FormId.From("form1"), "Form 1", "Form Description")
                 ]
             }
         ]
@@ -112,5 +105,14 @@ internal static class FormsCatalogPreflightTestData
         SchemaVersion = "1",
         CatalogVersion = "1",
         Applications = [application]
+    };
+
+    internal static FormDescriptor CreateGermanFormDescriptor(FormId formId, string name, string description) => new()
+    {
+        FormId = formId,
+        DisplayName = new LocalizedText { ["de"] = name },
+        Description = new LocalizedText { ["de"] = description },
+        LatestContractVersion = "1",
+        AvailableContractVersions = ["1"]
     };
 }

@@ -17,13 +17,7 @@ public sealed class SettingsTests
     public void RendersTabsAndSwitchesActiveTab()
     {
         using var ctx = new TestContext();
-        ctx.ComponentFactories.AddStub<AudioSettingsTab>();
-        ctx.ComponentFactories.AddStub<SessionSetupSettingsTab>("<div id=\"stub-session-setup\"></div>");
-        ctx.ComponentFactories.AddStub<EarconSettingsTab>("<div id=\"stub-earcon-settings\"></div>");
-        ctx.ComponentFactories.AddStub<VoiceDialogSettingsTab>();
-        ctx.ComponentFactories.AddStub<VoiceActivationSettingsTab>();
-        ctx.ComponentFactories.AddStub<SpeechCaptureSettingsTab>();
-        ctx.Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
+        StubSettingsTabs(ctx);
 
         var cut = ctx.Render<Settings>();
 
@@ -48,13 +42,7 @@ public sealed class SettingsTests
     {
         using var ctx = new TestContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-        ctx.ComponentFactories.AddStub<AudioSettingsTab>();
-        ctx.ComponentFactories.AddStub<SessionSetupSettingsTab>("<div id=\"stub-session-setup\"></div>");
-        ctx.ComponentFactories.AddStub<EarconSettingsTab>("<div id=\"stub-earcon-settings\"></div>");
-        ctx.ComponentFactories.AddStub<VoiceDialogSettingsTab>();
-        ctx.ComponentFactories.AddStub<VoiceActivationSettingsTab>();
-        ctx.ComponentFactories.AddStub<SpeechCaptureSettingsTab>();
-        ctx.Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
+        StubSettingsTabs(ctx);
 
         var cut = ctx.Render<Settings>();
         var tablist = cut.Find("ul.nav-tabs");
@@ -150,6 +138,17 @@ public sealed class SettingsTests
                 StringComparison.Ordinal);
             Assert.Contains(englishIntro, cut.Markup, StringComparison.Ordinal);
         });
+    }
+
+    private static void StubSettingsTabs(TestContext ctx)
+    {
+        ctx.ComponentFactories.AddStub<AudioSettingsTab>();
+        ctx.ComponentFactories.AddStub<SessionSetupSettingsTab>("<div id=\"stub-session-setup\"></div>");
+        ctx.ComponentFactories.AddStub<EarconSettingsTab>("<div id=\"stub-earcon-settings\"></div>");
+        ctx.ComponentFactories.AddStub<VoiceDialogSettingsTab>();
+        ctx.ComponentFactories.AddStub<VoiceActivationSettingsTab>();
+        ctx.ComponentFactories.AddStub<SpeechCaptureSettingsTab>();
+        ctx.Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
     }
 
     private static string ResolveResourceText(string resourceId, string isoCode)
