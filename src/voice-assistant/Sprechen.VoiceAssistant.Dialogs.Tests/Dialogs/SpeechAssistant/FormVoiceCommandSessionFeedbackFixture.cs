@@ -66,7 +66,6 @@ internal sealed class FormVoiceCommandSessionFeedbackFixture
         TerminalFeedbackOwner = new FormVoiceCommandTerminalFeedbackOwner(
             TerminalSpeech.Object,
             Earcon.Object,
-            SurfacePublisher,
             new FormVoiceCommandTerminalWorkLifetime());
     }
 }
