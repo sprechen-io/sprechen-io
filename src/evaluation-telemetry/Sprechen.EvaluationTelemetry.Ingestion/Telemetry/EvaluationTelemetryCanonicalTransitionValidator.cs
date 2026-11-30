@@ -40,37 +40,14 @@ internal sealed class EvaluationTelemetryCanonicalTransitionValidator
         {
             // Bereits übernommene Übergänge können in der Aufzeichnung fehlen.
             // Jeder verbleibende Eintrag muss in derselben Reihenfolge aus dem Ereignis ableitbar sein.
-            var projectedTransitions = ProjectExpectedTransitions(eventName, dataElement, recordedTransitions);
+            var payload = TelemetryCanonicalTransitionProjection.ToProjectionPayload(dataElement, recordedTransitions);
+            var projectedTransitions = TelemetryCanonicalTransitionProjection.ForEvent(eventName, payload);
             return IsOrderedSubset(recordedTransitions, projectedTransitions);
         }
         catch (ArgumentException)
         {
             return false;
         }
-    }
-
-    private static ImmutableArray<TelemetryCanonicalTransition> ProjectExpectedTransitions(
-        string eventName,
-        JsonElement data,
-        IReadOnlyList<TelemetryCanonicalTransition> recordedTransitions)
-    {
-        var payload = new Dictionary<string, object?>(StringComparer.Ordinal);
-        foreach (var property in data.EnumerateObject())
-        {
-            payload[property.Name] = property.Value.ValueKind switch
-            {
-                JsonValueKind.String => property.Value.GetString(),
-                JsonValueKind.True => true,
-                JsonValueKind.False => false,
-                JsonValueKind.Number when property.Value.TryGetInt32(out var integer) => integer,
-                JsonValueKind.Null => null,
-                _ => property.Value,
-            };
-        }
-
-        payload[TelemetryPayloadProperties.CanonicalTransitions] =
-            recordedTransitions.Cast<object?>().ToArray();
-        return TelemetryCanonicalTransitionProjection.ForEvent(eventName, payload);
     }
 
     private static bool IsOrderedSubset(

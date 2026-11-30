@@ -517,12 +517,32 @@ its combined input, while the existing runner cases verify all three sources
 individually. The 2,161 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347
 Voice App tests pass. One existing Behavior test remains skipped.
 
+### Thirtieth follow-up batch
+
+The comparison base is `a738ee536056fce7ceacb566ab57960ac47484bb`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `DUP-OPTIONAL-BROWSER-INTEROP`, `DUP-TELEMETRY-PROJECTION-PAYLOAD` | The three browser services share the same optional invocation policy with preserved identifiers, arguments and fallbacks. Ingestion and checkpoint validation share JSON conversion for canonical transition projection. The 130- and 131-token matches are gone. Two payload tests cover scalar conversion, property case, replacement order and preserved JSON element lifetimes. |
+| T010 | `CM-5af15d3d283599ca`, `DUP-SET-CONSTRAINT-READING` | The equality and one-of evaluators use the same JSON set reader. All 12 one-of test declarations and existing behavior remain covered. The 121-token match is gone. |
+| T010 | `CM-4279322a31169c15`, `DUP-ADDITIONAL-FIELD-PROPOSAL-MODEL` | Preparation and lifecycle tests share the base proposal form while retaining separate editability, privacy and rule settings. All 15 declarations and bodies match. All 74 serialized contract comparisons matched byte for byte and covered independent snapshots. The 308-token match is gone. |
+| T010 | `CM-96b659524e5ca113`, `CM-3c00cb5f5f212de4`, `CM-2caea8a9fb6ae6ee`, `CM-eaec7686f55c3aac` | Read-only navigation tests group jump, input, and field group behaviors. All 16 declarations retain their inputs, including the restricted readback example. The shared setup match with the adjacent interaction fixture falls from 285 to 59 tokens. |
+| T010 | `CM-7f5aeae40e480c09`, `CM-a3b35087e03b4875`, `CM-df555482fdce5ee9`, `CM-bc736f8ab37f9e08`, `CM-7c153417e06cf5c4` | All 29 set tests remain in one serial collection. The capture branch uses the shared set capture fixture and keeps branch-specific assertions. All 42 focused cases passed, and the 283-token match is gone. |
+| T010 | `CM-3f142f50bbcba6c3`, `CM-d1acc9f2e3201887`, `CM-91914ffd7d0d9941`, `CM-968ab1709a76dad7` | The spelling scenarios cover discovery, confidence, terminators and capture feedback with the same 22 declarations, five theory rows and 40 assertions. The scenario helper has five arguments. |
+| T010 | `CM-38de06574dc73c75`, `CM-ad39a1fb478635e5`, `CM-496c887b86288a09`, `CM-431a6c50f2365c53` | Catalog utterance theories reuse ordered command and language sources. All 870 rows matched byte for byte and passed before and after. |
+
+The count falls from 270 to 251, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 47,091 of 232,965 (20.21%) to 46,319
+of 232,578 (19.92%). Clone groups fall from 3,701 to 3,650. The declaration
+comparison confirms 104 original declarations and two new payload tests.
+All 636 MDA Contracts, 24 telemetry store, 343 Forms, 2,161 Speech Runtime,
+4,909 Dialogs and 155 Behavior tests passed. One existing Behavior test
+remains skipped.
+
 ### Open batches
 
-- T010 has 265 original findings open. The next batch covers shared form
-  constraint values, additional-field proposal and read-only navigation
-  fixtures, catalog utterance data, optional browser calls and telemetry
-  projection data.
-- T011 has five original findings open. The compatibility findings remain
-  traceable to consumer-visible constructor and interface signatures. Keep
-  them open for a compatible change or a source-backed maintainer disposition.
+- T010 has 246 original findings open. Continue the shared speech test
+  signal adapters, prompt owner delegation, value parser, candidate matcher
+  and confirmation transition fixtures.
+- T011 has five original findings open. Keep the public contract findings
+  open for a compatible change or a source-backed maintainer disposition.
