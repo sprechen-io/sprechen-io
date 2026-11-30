@@ -122,6 +122,15 @@ internal sealed class SpeechAssistantEndToEndFixture
         return assistant.ToggleVoiceInputAsync(CancellationToken.None);
     }
 
+    internal Task WaitForSpokenAsync(
+        RecordingTextToSpeechPlayer player,
+        string text,
+        TimeSpan timeout,
+        string? languageCode = null)
+        => WaitUntilAsync(
+            () => player.Calls.Any(call => call.Text == text && (languageCode is null || call.LanguageCode == languageCode)),
+            timeout);
+
     internal async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
     {
         ArgumentNullException.ThrowIfNull(condition);

@@ -25,16 +25,11 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerInteractionDataTests
     [Fact]
     public void AcceptAndLog_ValueChange_WithSttConfidencePercent_Logs()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "value_change",
-            Data = ParseJson("""{"field_id":"f1","stt_confidence":85,"canonical_transitions":[{"canonical_class":"confirmed_field_value_changed","scope":"field","object_id":"f1","resulting_state":"confirmed_changed"}]}"""),
-        };
+        var payload = CreatePayloadWithData(
+            "value_change",
+            """{"field_id":"f1","stt_confidence":85,"canonical_transitions":[{"canonical_class":"confirmed_field_value_changed","scope":"field","object_id":"f1","resulting_state":"confirmed_changed"}]}""");
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("\"stt_confidence\":85", entry);
     }
 
@@ -81,16 +76,11 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerInteractionDataTests
     [Fact]
     public void AcceptAndLog_InputModeChanged_WithValidData_Logs()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "input_mode_changed",
-            Data = ParseJson("""{"from_mode":"voice","to_mode":"keyboard","field_id":"f1","trigger":"explicit_command","canonical_transitions":[]}"""),
-        };
+        var payload = CreatePayloadWithData(
+            "input_mode_changed",
+            """{"from_mode":"voice","to_mode":"keyboard","field_id":"f1","trigger":"explicit_command","canonical_transitions":[]}""");
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("input_mode_changed", entry);
         Assert.Contains("\"trigger\":\"explicit_command\"", entry);
     }

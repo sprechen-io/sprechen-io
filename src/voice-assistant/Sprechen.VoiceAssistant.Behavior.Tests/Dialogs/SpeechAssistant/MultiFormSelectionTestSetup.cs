@@ -3,15 +3,44 @@ using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
-internal static class MultiFormSelectionTestSetup
+internal sealed class MultiFormSelectionTestSetup
 {
-    internal static SpeechAssistantService Create(
+    private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan SimulatedUserResponseDelay = TimeSpan.FromMilliseconds(50);
+
+    private readonly SpeechAssistantEndToEndFixture fixture;
+    private readonly string catalogLanguage;
+
+    internal MultiFormSelectionTestSetup(
         SpeechAssistantEndToEndFixture fixture,
-        UserLanguageState userLanguageState,
-        QueuedSpeechInputClient speechInputClient,
-        RecordingTextToSpeechPlayer textToSpeechPlayer,
         string catalogLanguage,
-        params (string FormId, string DisplayName)[] forms)
+        PolitenessLevel? initialPoliteness = null)
+    {
+        this.fixture = fixture;
+        this.catalogLanguage = catalogLanguage;
+        UserLanguageState.SetSelectedIsoCode(catalogLanguage);
+        if (initialPoliteness is { } politeness)
+        {
+            UserLanguageState.SetSelectedPolitenessLevel(politeness);
+        }
+    }
+
+    internal QueuedSpeechInputClient SpeechInputClient { get; } = new(SimulatedUserResponseDelay);
+    internal RecordingTextToSpeechPlayer TextToSpeechPlayer { get; } = new();
+    internal UserLanguageState UserLanguageState { get; } = new();
+
+    internal async Task EnqueueSessionEntryAndUtterancesAsync(
+        int recordingCount,
+        params (string Text, int? ConfidencePercent)[] transcripts)
+    {
+        await fixture.EnqueueKeptSessionEntryLanguageAsync(SpeechInputClient, UserLanguageState);
+        await fixture.EnqueueUtterancesAsync(SpeechInputClient, recordingCount, transcripts);
+    }
+
+    internal Task WaitForEchoAsync(string text)
+        => fixture.WaitForSpokenAsync(TextToSpeechPlayer, text, EndToEndTimeout, catalogLanguage);
+
+    internal SpeechAssistantService CreateAssistant(params (string FormId, string DisplayName)[] forms)
     {
         const string applicationId = "test-app";
         var catalog = fixture.CreateMultiFormCatalog(applicationId, catalogLanguage, new VoiceDialogSettings(), forms);
@@ -21,23 +50,23 @@ internal static class MultiFormSelectionTestSetup
         var formSelectionDialog = FormSelectionDialogTestFactory.Create(
             new FormSelectionDialogTestSpeech(
                 interactionSignals,
-                speechInputClient,
-                textToSpeechPlayer),
+                SpeechInputClient,
+                TextToSpeechPlayer),
             new FixedFormsCatalogDataClient(catalog),
             CatalogIntentParserFixtures.CreateParser(),
             new FormSelectionMatcher(),
-            userLanguageState);
+            UserLanguageState);
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
-            new(speechInputClient),
-            new(textToSpeechPlayer, new NoOpEarconPlayer()),
+            SpeechAssistantContextTestFactory.CreateSetup(UserLanguageState),
+            new(SpeechInputClient),
+            new(TextToSpeechPlayer, new NoOpEarconPlayer()),
             new FixedWakeWordProvider(["Okay"]),
             SpeechAssistantContextTestFactory.CreateDialogs(
                 new FixedFormsCatalogDialog(applicationId, "Test Application", forms.Length, forms[0].FormId),
                 formSelectionDialog,
-                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
+                new EchoVoiceCommandDialog(SpeechInputClient, TextToSpeechPlayer)),
             new RecordingLogger<SpeechAssistantService>());
 
         return new SpeechAssistantService(assistantContext);

@@ -13,10 +13,7 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTaskAndNavigationDataT
     {
         var payload = CreateValidPayload();
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("task_start", entry);
         Assert.Contains("P001", entry);
         Assert.Contains("sample.checkout", entry);
@@ -67,10 +64,7 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTaskAndNavigationDataT
     {
         var payload = CreatePayloadForEvent("navigation_changed");
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("navigation_changed", entry);
         Assert.Contains("navigation_total", entry);
     }

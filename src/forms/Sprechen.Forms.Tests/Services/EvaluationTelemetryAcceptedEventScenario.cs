@@ -20,13 +20,17 @@ internal sealed class EvaluationTelemetryAcceptedEventScenario
 
     internal List<string> LogEntries => _logger.LogEntries;
 
+    internal string LogSingleAcceptedEvent(TelemetryEventPayload payload)
+    {
+        var accepted = AcceptAndLog(payload);
+
+        Assert.True(accepted);
+        return Assert.Single(LogEntries);
+    }
+
     internal void AssertRejectedWithoutLogging(string eventName, string? dataJson)
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = eventName,
-            Data = dataJson is null ? null : ParseJson(dataJson),
-        };
+        var payload = CreatePayloadWithData(eventName, dataJson);
 
         Assert.False(AcceptAndLog(payload));
         Assert.Empty(LogEntries);

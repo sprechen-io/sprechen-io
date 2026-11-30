@@ -85,12 +85,12 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
         await WaitForSpokenAsync(
             fixture,
             textToSpeechPlayer,
-            SpeechAssistantPostWakeTestCatalog.HelpPrompt,
+            SpeechAssistantApplicationCatalogBuilder.HelpPrompt,
             "Repeated wake did not route only 'Hilfe' into the catalog.");
 
         Assert.Contains(
             textToSpeechPlayer.Calls,
-            call => call.LanguageCode == "de" && call.Text == SpeechAssistantPostWakeTestCatalog.HelpPrompt);
+            call => call.LanguageCode == "de" && call.Text == SpeechAssistantApplicationCatalogBuilder.HelpPrompt);
         Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text == GenericInvitation);
         Assert.DoesNotContain(
             textToSpeechPlayer.Calls,

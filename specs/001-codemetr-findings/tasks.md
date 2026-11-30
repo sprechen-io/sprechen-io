@@ -1323,6 +1323,26 @@ worsened findings and zero parse errors. All 38 affected declarations and
 Contracts, 2,168 Speech Runtime and 4,912 Dialogs tests pass. The scoped
 release coverage check measures 100% on changed MDA lines and branches.
 
+### Seventy-fourth follow-up batch
+
+The comparison base is `a23eca64b58f862194207ac5e0876eb4961de3fe`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-CAPTURE-TERMINAL-SLOT-COMPLETION-OWNERSHIP` | Both slot owners share terminal completion. Continuous capture still faults on pause, segment capture still cancels with the supplied token, and drain returns exact buffered audio. The tests verify first terminal wins, callback ordering, and stale and replacement slots. The original pause test keeps its discovery identity. |
+| T012 | `DUP-ACCUMULATION-WORKFLOW-GLOBAL-COMMAND-RESOLUTION` | Share global command parsing and isolated-command detection for digit, set and spelling workflows. Local routing, fallback outputs and the existing per-mode mappings remain distinct. |
+| T012 | `DUP-FORMS-ACCEPTED-EVENT-AND-STUDY-LINK-ARRANGEMENTS` | Share accepted-event telemetry and Forms test arrangements. Exact evaluation data and study routes remain covered. |
+| T012 | `DUP-BEHAVIOR-CATALOG-AND-FORM-SELECTION-FIXTURES` | Share compatible catalog data and spoken prompt setup across selection, ambiguity and post-wake scenarios. The original language, options and recorded behavior match. |
+
+Duplicated lines fall from 22,394 of 222,802 (10.051%) to 21,887 of 222,609
+(9.832%). Clone groups fall from 1,695 to 1,664. The scan reports zero new or
+worsened findings and zero parse errors. All 97 existing affected declarations
+and 7,552 discovered names match, with six additional capture cases. In the
+four affected projects, 7,585 tests pass and one pre-existing skip remains.
+Scoped changed-line coverage is 100% in both production areas. Changed-branch
+coverage is 95.8% in capture completion and 100% in command resolution. The
+existing active segment cancellation case still reaches the relocated lines.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

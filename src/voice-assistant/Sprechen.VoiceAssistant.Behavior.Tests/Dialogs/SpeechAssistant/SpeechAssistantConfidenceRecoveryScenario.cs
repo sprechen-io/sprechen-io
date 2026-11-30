@@ -143,7 +143,7 @@ internal sealed class SpeechAssistantConfidenceRecoveryScenario
     }
 
     internal string[] ReadSpokenPrompts()
-        => textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        => SpeechAssistantSpokenPrompts.Snapshot(textToSpeechPlayer);
 
     internal static VoiceDialogSettings CreateVoiceDialogSettings(ConfirmationPolicy confirmationPolicy)
     {

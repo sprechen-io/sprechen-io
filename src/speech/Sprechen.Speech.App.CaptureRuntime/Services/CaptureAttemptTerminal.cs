@@ -1,21 +1,21 @@
 namespace Sprechen.Speech.App.CaptureRuntime.Services;
 
 /// <summary>
-/// Bewahrt Fehler oder Abbruch eines noch nicht aktivierten Aufnahmeversuchs,
-/// damit dessen späterer Aufnahmeplatz keinen bereits beendeten Versuch wiederbelebt.
+/// Bewahrt Fehler oder Abbruch eines Aufnahmeversuchs, bis sein Platz abgeschlossen
+/// oder der Ungültigkeitsgrund seiner Zulassung ausgelöst werden kann.
 /// </summary>
-internal sealed class PendingCaptureAttemptTerminal
+internal sealed class CaptureAttemptTerminal
 {
     private readonly Exception? _failure;
     private readonly CaptureCancellationKind _cancellationKind;
     private readonly CancellationToken _cancellationToken;
 
-    private PendingCaptureAttemptTerminal(Exception failure)
+    private CaptureAttemptTerminal(Exception exception)
     {
-        _failure = failure ?? throw new ArgumentNullException(nameof(failure));
+        _failure = exception ?? throw new ArgumentNullException(nameof(exception));
     }
 
-    private PendingCaptureAttemptTerminal(
+    private CaptureAttemptTerminal(
         CaptureCancellationKind cancellationKind,
         CancellationToken cancellationToken)
     {
@@ -23,15 +23,18 @@ internal sealed class PendingCaptureAttemptTerminal
         _cancellationToken = cancellationToken;
     }
 
-    internal static PendingCaptureAttemptTerminal Failure(Exception failure) => new(failure);
+    internal static CaptureAttemptTerminal Failure(Exception exception) => new(exception);
 
-    internal static PendingCaptureAttemptTerminal Cancellation(
+    internal static CaptureAttemptTerminal Cancellation(
         CaptureCancellationKind cancellationKind,
         CancellationToken cancellationToken) => new(cancellationKind, cancellationToken);
 
-    internal void Complete(ActiveCaptureSlot slot)
+    internal void Complete(CaptureSlot? slot)
     {
-        ArgumentNullException.ThrowIfNull(slot);
+        if (slot is null)
+        {
+            return;
+        }
 
         if (_failure is not null)
         {
@@ -42,29 +45,6 @@ internal sealed class PendingCaptureAttemptTerminal
         if (_cancellationKind == CaptureCancellationKind.Paused)
         {
             slot.TryFail(new VoiceInputPausedException());
-            return;
-        }
-
-        if (_cancellationKind == CaptureCancellationKind.Drain)
-        {
-            var partial = slot.FlushPartial();
-            if (partial is not null)
-            {
-                slot.TryComplete(partial);
-                return;
-            }
-        }
-
-        slot.TryCancel(_cancellationToken);
-    }
-
-    internal void Complete(ActiveSegmentSlot slot)
-    {
-        ArgumentNullException.ThrowIfNull(slot);
-
-        if (_failure is not null)
-        {
-            slot.TryFail(_failure);
             return;
         }
 

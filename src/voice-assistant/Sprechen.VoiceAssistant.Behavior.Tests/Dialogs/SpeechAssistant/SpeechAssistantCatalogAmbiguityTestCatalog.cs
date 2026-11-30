@@ -17,20 +17,22 @@ internal static class SpeechAssistantCatalogAmbiguityTestCatalog
     internal static FormsCatalog CreateCatalog(
         ConfirmationPolicy confirmationPolicy,
         params ApplicationDescriptor[] applications)
-    {
-        return new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            VoiceDialogSettings = new VoiceDialogSettings
+        => SpeechAssistantApplicationCatalogBuilder.CreateCatalog(
+            new VoiceDialogSettings
             {
                 ConfirmationPolicy = confirmationPolicy,
                 PauseBetweenItemsMs = 0
             },
-            SelectionDialog = CreateSelectionDialog(),
-            Applications = applications.ToList()
-        };
-    }
+            CreateSelectionDialog(),
+            applications);
+
+    internal static FormsCatalog CreateTravelCatalog(ConfirmationPolicy confirmationPolicy)
+        => CreateCatalog(
+            confirmationPolicy,
+            CreateApplication("reise-alpha", "Reise Alpha"),
+            CreateApplication("reise-beta", "Reise Beta"),
+            CreateApplication("reise-gamma", "Reise Gamma"),
+            CreateApplication("werkzeuge", "Werkzeuge"));
 
     internal static ApplicationDescriptor CreateApplication(string id, string displayName)
         => CreateApplicationWithForms(id, displayName, ("main-form", "Hauptformular"));

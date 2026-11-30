@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestCatalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestInteraction;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantSpokenPrompts;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -32,7 +33,7 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
         Assert.False(result.WasCancelled);
         Assert.Equal("team-echo", result.SelectedApplicationId);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = Snapshot(textToSpeechPlayer);
         var refineIndex = FindIndex(spoken, "Ich habe 6 passende Anwendungen gefunden. Nennen Sie einen genaueren Teil des Namens, sagen Sie „alle Anwendungen“ für die vollständige Liste oder „abbrechen“.");
         var listIntroIndex = FindIndex(spoken, "Verfügbare Anwendungen: 6.", refineIndex + 1);
         var firstIndex = FindIndex(spoken, "Nummer 1: Alpha Team.", listIntroIndex + 1);
@@ -78,18 +79,17 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
         Assert.False(result.WasCancelled);
         Assert.Equal("duplicate-gamma", result.SelectedApplicationId);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = Snapshot(textToSpeechPlayer);
         var ambiguityIndex = FindIndex(spoken, "Ich habe 3 passende Anwendungen gefunden.");
-        var firstIndex = FindIndex(spoken, "Nummer 1: Gemeinsam.", ambiguityIndex + 1);
-        var secondIndex = FindIndex(spoken, "Nummer 2: Gemeinsam.", firstIndex + 1);
-        var thirdIndex = FindIndex(spoken, "Nummer 3: Gemeinsam.", secondIndex + 1);
+        var thirdIndex = AssertNumberedOptions(
+            spoken,
+            ambiguityIndex,
+            "Nummer 1: Gemeinsam.",
+            "Nummer 2: Gemeinsam.",
+            "Nummer 3: Gemeinsam.");
         var confirmationIndex = FindIndex(spoken, "Gemeinsam. Ist das richtig?", thirdIndex + 1);
         var launchIndex = FindIndex(spoken, "Starte Gemeinsam.", confirmationIndex + 1);
 
-        Assert.True(ambiguityIndex >= 0, DescribeCalls(spoken));
-        Assert.True(firstIndex > ambiguityIndex, DescribeCalls(spoken));
-        Assert.True(secondIndex > firstIndex, DescribeCalls(spoken));
-        Assert.True(thirdIndex > secondIndex, DescribeCalls(spoken));
         Assert.True(confirmationIndex > thirdIndex, DescribeCalls(spoken));
         Assert.True(launchIndex > confirmationIndex, DescribeCalls(spoken));
         Assert.DoesNotContain(
@@ -101,12 +101,7 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
     public async Task CatalogDialog_AmbiguousDescribeNumber_SpeaksDescriptionWithoutLaunchingAndResetsSelection()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var catalog = CreateCatalog(
-            ConfirmationPolicy.Never,
-            CreateApplication("reise-alpha", "Reise Alpha"),
-            CreateApplication("reise-beta", "Reise Beta"),
-            CreateApplication("reise-gamma", "Reise Gamma"),
-            CreateApplication("werkzeuge", "Werkzeuge"));
+        var catalog = CreateTravelCatalog(ConfirmationPolicy.Never);
         var (dialog, textToSpeechPlayer) = await PrepareCatalogDialogAsync(
             fixture, catalog, 3, ("beschreibe Reise", 95), ("zwei", 95), ("vier", 95));
 
@@ -116,18 +111,17 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
         Assert.False(result.WasCancelled);
         Assert.Equal("werkzeuge", result.SelectedApplicationId);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = Snapshot(textToSpeechPlayer);
         var ambiguityIndex = FindIndex(spoken, "Ich habe 3 passende Anwendungen gefunden.");
-        var firstIndex = FindIndex(spoken, "Nummer 1: Reise Alpha.", ambiguityIndex + 1);
-        var secondIndex = FindIndex(spoken, "Nummer 2: Reise Beta.", firstIndex + 1);
-        var thirdIndex = FindIndex(spoken, "Nummer 3: Reise Gamma.", secondIndex + 1);
+        var thirdIndex = AssertNumberedOptions(
+            spoken,
+            ambiguityIndex,
+            "Nummer 1: Reise Alpha.",
+            "Nummer 2: Reise Beta.",
+            "Nummer 3: Reise Gamma.");
         var descriptionIndex = FindIndex(spoken, "Beschreibung für Reise Beta", thirdIndex + 1);
         var laterLaunchIndex = FindIndex(spoken, "Starte Werkzeuge.", descriptionIndex + 1);
 
-        Assert.True(ambiguityIndex >= 0, DescribeCalls(spoken));
-        Assert.True(firstIndex > ambiguityIndex, DescribeCalls(spoken));
-        Assert.True(secondIndex > firstIndex, DescribeCalls(spoken));
-        Assert.True(thirdIndex > secondIndex, DescribeCalls(spoken));
         Assert.True(descriptionIndex > thirdIndex, DescribeCalls(spoken));
         Assert.True(laterLaunchIndex > descriptionIndex, DescribeCalls(spoken));
         Assert.DoesNotContain(spoken, text => text == "Starte Reise Beta.");
