@@ -78,7 +78,6 @@ internal static class FormRuntimeCompositionFactory
         var eventStore = new InMemoryEventStore();
         var navigationExecutor = new CqrsFormNavigationExecutor(
             stateAdapter,
-            stateAdapter,
             eventStore,
             services.JumpTargetResolver,
             validationErrorFocus,

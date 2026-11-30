@@ -13,6 +13,39 @@ internal static class FormVoiceCommandFieldTranscriptBranchTestTurn
         IFormDialogRuntime? interpreter = null)
         => Create(telemetry, interpreter ?? CreateInterpreter(), readyForInterpretation: true);
 
+    internal static FormVoiceCommandFieldTurnContext CreateForCharacterAccumulation(
+        string isoCode,
+        Func<Mock<IFormDialogPrivacyReadbackPolicy>>? createPrivacy = null)
+    {
+        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
+        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object;
+        var privacy = createPrivacy?.Invoke();
+
+        return new FormVoiceCommandFieldTurnContext(
+            SpellingWorkflowTestFactory.CreateContext(isoCode),
+            interpreter,
+            SpellingWorkflowTestFactory.CreateField(),
+            session,
+            ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
+            new FormVoiceCommandAutoHelpTracker(
+                new VoiceDialogSettings(),
+                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
+                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
+                interpreter,
+                isoCode),
+            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            (privacy ?? new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose)).Object);
+    }
+
+    private static FormVoiceCommandStateTracker ArmInterpretedFieldLoop(FormVoiceCommandStateTracker tracker)
+    {
+        tracker.BeginFieldPrompt("main");
+        tracker.BeginListening();
+        tracker.BeginInterpretation();
+        return tracker;
+    }
+
     private static FormVoiceCommandFieldTurnContext Create(
         IEvaluationTelemetry telemetry,
         IFormDialogRuntime interpreter,

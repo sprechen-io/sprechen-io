@@ -32,9 +32,7 @@ internal sealed class FormNavigator
             _state.OrderedFieldIds,
             _state.IsFieldInputAvailable,
             _state.TryGetFieldIndex,
-            _state.SetCurrentFocus,
-            out _,
-            out _);
+            _state.SetCurrentFocus).TargetFieldId.HasValue;
     }
 
     /// <summary>
@@ -48,9 +46,7 @@ internal sealed class FormNavigator
             _state.OrderedFieldIds,
             _state.IsFieldInputAvailable,
             _state.TryGetFieldIndex,
-            _state.SetCurrentFocus,
-            out _,
-            out _);
+            _state.SetCurrentFocus).TargetFieldId.HasValue;
     }
 
     /// <summary>
