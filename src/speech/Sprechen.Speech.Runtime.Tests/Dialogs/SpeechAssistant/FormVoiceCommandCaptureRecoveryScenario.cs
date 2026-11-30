@@ -66,6 +66,30 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
         => Script.EnqueueRecordStepAsync(_ => Task.FromResult(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
 
+    internal async Task EnqueueInputModeRecoveryScriptAsync(
+        string recoverableCaptureFailureKind,
+        string[] fieldTranscripts,
+        string closingTranscript)
+    {
+        var recoverableFaultStep = CreateRecoverableCaptureFaultStep(recoverableCaptureFailureKind);
+
+        await EnqueuePcmRecordingAsync();
+        await EnqueuePcmRecordingAsync();
+        await Script.EnqueueRecordStepAsync(recoverableFaultStep);
+        await Script.EnqueueRecordStepAsync(recoverableFaultStep);
+        await EnqueuePcmRecordingAsync();
+        await EnqueuePcmRecordingAsync();
+        await EnqueuePcmRecordingAsync();
+
+        foreach (var transcript in fieldTranscripts)
+        {
+            Script.EnqueueTranscript(transcript);
+        }
+
+        await EnqueuePcmRecordingAsync();
+        Script.EnqueueTranscript(closingTranscript);
+    }
+
     internal async Task EnqueueNameAndConfirmationAsync()
     {
         await Script.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }])));

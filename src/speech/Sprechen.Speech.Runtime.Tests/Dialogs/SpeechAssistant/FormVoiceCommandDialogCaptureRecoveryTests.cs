@@ -187,29 +187,20 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         string recoverableCaptureFailureKind)
     {
         var scenario = FormVoiceCommandCaptureRecoveryScenario.CreateForDigits();
-        var script = scenario.Script;
         var tts = scenario.TextToSpeech;
         var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateRecordingTelemetry();
 
-        var recoverableFaultStep = CreateRecoverableCaptureFaultStep(recoverableCaptureFailureKind);
-
         // Die Fehler verbrauchen Wiederholungsversuche, aber nicht die einmalige Nachfrage bei tatsächlicher Pause.
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-        await script.EnqueueRecordStepAsync(recoverableFaultStep);
-        await script.EnqueueRecordStepAsync(recoverableFaultStep);
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-
-        script.EnqueueTranscript("befehl ziffernmodus");
-        script.EnqueueTranscript("eins zwei drei");
-        script.EnqueueTranscript("vier funf sechs");
-        script.EnqueueTranscript("weiter");
-        script.EnqueueTranscript("übernehmen");
-
-        await scenario.EnqueuePcmRecordingAsync();
-        script.EnqueueTranscript("absenden");
+        await scenario.EnqueueInputModeRecoveryScriptAsync(
+            recoverableCaptureFailureKind,
+            [
+                "befehl ziffernmodus",
+                "eins zwei drei",
+                "vier funf sechs",
+                "weiter",
+                "übernehmen"
+            ],
+            closingTranscript: "absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry, "Digits-capture recoverable-fault");
 
@@ -224,28 +215,19 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         string recoverableCaptureFailureKind)
     {
         var scenario = FormVoiceCommandCaptureRecoveryScenario.CreateForSpelling();
-        var script = scenario.Script;
         var tts = scenario.TextToSpeech;
         var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateRecordingTelemetry();
 
-        var recoverableFaultStep = CreateRecoverableCaptureFaultStep(recoverableCaptureFailureKind);
-
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-        await script.EnqueueRecordStepAsync(recoverableFaultStep);
-        await script.EnqueueRecordStepAsync(recoverableFaultStep);
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-
-        script.EnqueueTranscript("befehl buchstabieren an");
-        script.EnqueueTranscript("a wie anton b wie berta drei");
-        script.EnqueueTranscript("c wie caesar");
-        script.EnqueueTranscript("fertig");
-        script.EnqueueTranscript("übernehmen");
-
-        await scenario.EnqueuePcmRecordingAsync();
-        script.EnqueueTranscript("absenden");
+        await scenario.EnqueueInputModeRecoveryScriptAsync(
+            recoverableCaptureFailureKind,
+            [
+                "befehl buchstabieren an",
+                "a wie anton b wie berta drei",
+                "c wie caesar",
+                "fertig",
+                "übernehmen"
+            ],
+            closingTranscript: "absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry, "Spelling-capture recoverable-fault");
 

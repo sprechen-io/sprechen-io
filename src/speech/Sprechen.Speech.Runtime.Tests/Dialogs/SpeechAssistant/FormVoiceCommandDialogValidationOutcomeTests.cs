@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSingleFieldConstraintFixture;
@@ -34,22 +35,11 @@ public sealed class FormVoiceCommandDialogValidationOutcomeTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            contract.ApplicationId,
-            formId: contract.FormId,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException($"Parser-negative dialog timed out. Prompts={prompts}");
-        }
-
-        var result = await executionTask;
+        var result = await RunDialogWithTimeoutAsync(
+            dialog,
+            contract,
+            tts,
+            prompts => $"Parser-negative dialog timed out. Prompts={prompts}");
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("5", result.ValuesByVariableId["guests"]);

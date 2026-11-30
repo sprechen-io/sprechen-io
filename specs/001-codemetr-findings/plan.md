@@ -54,3 +54,24 @@ starting reference for the autonomous follow-up to SC-005 through SC-007.
   and choose the next batches from the current inventory. Where a public contract or a
   measured external constraint blocks a safe change, retain the finding and record the
   precise decision or missing evidence before assessing the final criteria.
+
+
+## Full-corpus duplication target
+
+The maintainer set a strict target below 6% under SC-006. The verified baseline
+for this workstream is `3459d8741400a8b6c6b78fc12d3a7cc96550f257` with 41,704
+duplicated lines out of 231,185 eligible lines (18.04%). Dialogs Tests contributes
+15,288 duplicated lines and Speech Runtime Tests contributes 11,949.
+
+Prioritize repeated form contracts, capture stubs and workflow fixtures by
+their measured contribution across occurrences. Reuse focused builders when
+tests construct the same contract or execute the same scenario steps. Keep
+the concrete data, behavior, failure checks and lifetime boundaries of each
+test case. Use the existing shared test fixtures along their project-reference
+boundaries. Review large residual groups for genuine shared responsibilities.
+
+Compare exact archived trees with the released 0.4.1 analyzer, its default
+50-token threshold and the same tracked C# selection. Check both the absolute
+duplicated line count and the unrounded ratio. The final integration passes the
+target when `100 * duplicatedLines < 6 * eligibleLines`. Verify the final
+candidate with the existing test, Chromium and Codacy checks.

@@ -901,13 +901,32 @@ test names and parameters match, with the three existing catalog data sources
 moved together. All 2,162 Speech Runtime, 4,912 Dialogs, 155 Behavior and 347
 Voice App tests passed. One existing Behavior case remains skipped.
 
+### Fiftieth follow-up batch
+
+The comparison base is `3459d8741400a8b6c6b78fc12d3a7cc96550f257`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `DUP-FORM-DIALOG-SELECTION-SETUP`, `DUP-CHARACTER-CAPTURE-RECOVERY`, `DUP-BOUNDED-FORM-DIALOG-EXECUTION`, `TEST-DIALOG-EXECUTION-FIXTURE-COUPLING` | Selection tests share dialog setup, digit and spelling tests retain their exact fault and recording order, and a dedicated execution fixture owns the same timeout and diagnostics. The 201-, 197-, 199- and 198-token groups are gone. All 42 focused cases passed on both versions. |
+| T010 | `DUP-FRESH-NAME-FIELD-CONTRACT`, `DUP-EMPTY-TRANSCRIPT-METER`, `TEST-AFFIRMATIVE-APPLY-FIXTURE-COUPLING` | Independent workflows share their identical fresh contract. Active projected and multi-slot data retain their original owners after removing a projection builder with no callers. Affirmative apply shares strict confirmation and verification setup while preserving the exact relisten sequence. All three empty-transcript tests subscribe and dispose separately through one identical listener. Its 194-token group is gone. |
+
+The scan retains 28 inherited contract findings with zero new or worsened
+findings and zero parse errors. Duplicated lines fall from 41,704 of 231,185
+(18.04%) to 41,370 of 230,942 (17.91%). Clone groups fall from 3,321 to 3,268.
+All 28 affected test declarations match. All 2,162 Speech Runtime, 4,912 Dialogs,
+129 Contracts and 147 Service tests pass.
+
 ### Open batches
 
-- T010 has 23 original findings on existing runtime contracts. T011 has five
-  more. The maintainer assigned all 28 to a separate breaking API migration.
-  The migration's Spec Kit work specifies the replacement APIs, coordinated
-  cutover and checks. Each entry remains open for that work.
-- T010 continues review and reduction of the largest common test setup spans.
+- T010 has 23 original runtime contract findings and T011 has five. All 28
+  remain open in the [breaking runtime contract migration](../002-versioned-runtime-contracts/spec.md).
+  Its [findings mapping](../002-versioned-runtime-contracts/findings.md) assigns
+  every entry to a source-backed task, its owner and an acceptance check.
+- **T012** continues under Alexander Bleissem until the full tracked C# source
+  measures strictly below 6% duplicated lines. Start with common dialog and
+  speech test setup, then re-rank remaining clone occurrences by duplicated
+  lines. Keep all test code in scope. Complete with the SC-006 ratio and
+  verified exact integration gates.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms
