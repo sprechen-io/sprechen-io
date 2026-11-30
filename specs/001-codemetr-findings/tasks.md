@@ -383,18 +383,41 @@ parse errors. Duplicated lines fall from 52,002 of 234,878 (22.14%) to 51,298
 of 234,459 (21.88%). Clone groups fall from 4,042 to 4,020. The declaration
 comparison confirms 54 existing test declarations, parameters and attributes.
 
+### Twenty-third follow-up batch
+
+The comparison base is `ea7ecf13ff6543c2432097f5c1caed60ef8ad84f`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-be0e09f09f69112e`, `CM-cd79f683c91ff38b`, `CM-16142d823104d29c`, `CM-571397868e493620` | The 18 field transcript declarations group capture, permission and keyboard input, literal mode, parsed commands, and ambiguity. All theory data and 87 assertion and verification calls matched. |
+| T010 | `CM-7819282d6720e1f5`, `CM-ac7b8568bc8417ce`, `CM-274b8d829a2f922e`, `CM-9d6530e9065644df` | Nine event-family fixtures preserve the 54 telemetry declarations and 10 theory data rows, with the same payload, emission and privacy assertions. |
+| T010 | `CM-e09b5b2affbbc84f`, `CM-8ca7728db4364440`, `CM-732c40c4e8b22236`, `CM-0bb8e468ddc9c6e6`, `DUP-FORM-RUNTIME-CONDITIONAL-VALIDATION` | Form runtime tests group editing, navigation, privacy and conditional validation. Shared contract setup removes the 368-token clone. The original 27 declarations across both fixtures and all 10 serialized contract snapshots match. |
+| T010 | `DUP-FORM-DISCOVERY-FIXTURE` | The projection and voice handler tests share a factory for fresh instances of the same discovery contract. The 402-token clone is gone, and all three original case bodies match. All 4,908 Dialogs tests passed. |
+| T010 | `DUP-FORM-DIALOG-PRIVACY-SCENARIOS` | Six voice-access and readback scenarios use a focused fixture and keep one serial collection with the existing dialog cases. Both telemetry and structured-log privacy assertions and all 25 declarations match. All 2,162 Speech Runtime tests passed. |
+| T011 | `CM-692ae4fc2c41c9cf`, `CM-54db92d3f08d6954`, `CM-2e2483898b0a730d`, `CM-6d63e342442d6af8` | Page and navigation fixtures group routing, loading, language, study links, progress and validation with the same cases. All 342 Forms tests passed. |
+
+The count falls from 381 to 365, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 51,298 of 234,459 (21.88%) to 50,380
+of 233,947 (21.53%). Clone groups fall from 4,020 to 3,933. The declaration
+comparison confirms 179 existing test declarations, parameters and attributes.
+
 ### Open batches
 
-- T010 has 351 original findings open. Verify remaining transcript
-  fixtures (`CM-be0e09f09f69112e`, `CM-cd79f683c91ff38b`, `CM-16142d823104d29c`,
-  `CM-571397868e493620`), event telemetry fixtures
-  (`CM-7819282d6720e1f5`, `CM-ac7b8568bc8417ce`, `CM-274b8d829a2f922e`,
-  `CM-9d6530e9065644df`), discovery model duplication, and runtime validation
-  fixtures (`CM-e09b5b2affbbc84f`, `CM-8ca7728db4364440`, `CM-732c40c4e8b22236`,
-  `CM-0bb8e468ddc9c6e6`). Continue the residual field interaction and
-  full dialog fixture findings.
-- T011 has 30 original findings open. Verify Forms index and navigation
-  fixtures (`CM-692ae4fc2c41c9cf`, `CM-54db92d3f08d6954`,
-  `CM-2e2483898b0a730d`, `CM-6d63e342442d6af8`) with full Forms tests.
+- T010 has 339 original findings open. Continue the residual field interaction
+  and full dialog fixtures. For `DUP-FIELD-JUMP-SCAN`, share the ordered field
+  scan and run the precedence and audibility tests. For the selection prompts
+  and accumulation strategies, check whether re-listen composition and
+  next-turn capture classification respectively can share their ownership
+  while keeping distinct model IDs, buffers and confidence rules.
+- T011 has 26 original findings open. Verify Voice App navigation and copy
+  fixtures (`CM-36d4d8ebf8338523`, `CM-b85bb4f4725bb8f6`, `CM-f6c98b813d1804fe`).
+  For `DUP-DIAGNOSTICS-REQUEST-FLOW`, verify the request parser and projection
+  with the route-specific allowlists, metadata and logs. For
+  `DUP-DEEPGRAM-KEYTERM-LANGUAGE-MAP`, verify normalized key collisions and
+  ordered lookup with the existing provider tests. For
+  `DUP-LANGUAGE-CODE-NORMALIZATION`, review pure normalization sharing with
+  both record identities and all public signatures preserved. The schema
+  catalog entries specify distinct schema files, model areas and descriptions.
+  Their existing lookup and production-mode tests establish the data boundary.
   Keep public signature findings open pending compatible resolution or
   explicit maintainer disposition.
