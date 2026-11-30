@@ -826,9 +826,34 @@ comparison confirms 160 original declarations, parameters and attributes.
 All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
 App tests passed. One existing Behavior test remains skipped.
 
+### Forty-sixth follow-up batch
+
+The comparison base is `0324176a7d7d84f8e26e848a3ce0ef819ac8460f`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-085d39317f941acf`, `CM-5990722719166b12`, `CM-9eb71fa70bc8b3b6` | Pacing signal details share a payload type. The existing field telemetry contract carries the short overload. A scoped listening owner coordinates attempt counters and pending values. Both serializers match across 2,100 cases. Focus, command and cleanup sequences retain their original order. |
+| T010 | `CM-0d8ad333ea9b549a`, `CM-c424f1b501e67ae8`, `CM-a7fb31320cc0cd1b` | Catalog matching uses seven phrase operations and five prefix or number operations. Classifiers consume the matching role they need. The parser's intent priority and scope remain. Language, candidate and intent results match across 9,400 cases. The router tests use the shared parser fixture, which also clears their coupling finding. |
+| T010 | `CM-21d198ed617c9948`, `CM-dc920d59ed86cdf5`, `CM-7329d6a3c4ee9f9a`, `CM-088102597ef68bae`, `CM-88274c1e7f2ee53d` | Navigation, value constraints, confirmation, submission and shared variable scenarios use their own test groups. All 76 declarations and bodies, 52 theory rows and 122 assertions match. All 112 focused cases passed on both versions. |
+| T010 | `DUP-NEXT-BACK-STATE`, `DUP-SELECTION-PROMPT-CATALOG-FIXTURE` | Forward and backward navigation share the identical field-state implementation. Prompt-provider tests use the existing catalog model fixture with their 14 original prompt IDs in order. Both serialized models match. The 215- and 213-token clone groups are gone. All 41 focused cases passed on both versions. |
+| T010 | `CODE-OUTBOX-COMMIT-LEASE-RELEASE` | A completed cleanup keeps its receipt available until the local owner releases its lease. Starts for that identity receive the existing busy result during release. The commit completes after cleanup and release, and a failed release preserves the durable commit outcome. The controlled release reproduced two cache lookup failures in the prior implementation. Both release outcomes and the restored committed receipt pass after the fix. |
+
+The count falls from 73 to 62, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 42,849 of 231,303 (18.53%) to 42,707
+of 231,402 (18.46%). Clone groups fall from 3,425 to 3,420. All 144 original
+test declarations, parameters and attributes match. Two new declarations
+provide three regression cases. All 4,912 Dialogs, 2,162 Speech Runtime and
+155 Behavior tests passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 68 original findings open. Continue compatible telemetry and
-  catalog matching roles and the remaining form command test scenarios.
+- T010 has 57 original findings open. Continue the capture and playback test
+  scenarios, speech input test scripts and form runtime contracts.
+- T010 also tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem.
+  The Italian session-entry timing case measured 738 ms on attempt 1 of
+  GitHub run 46466685683 and passed on attempt 2 at the same source.
+  Reproduce under controlled scheduling and verify whether the test can
+  distinguish scheduler delay from a deliberately introduced 500 ms
+  application delay while preserving the existing behavior and bound.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

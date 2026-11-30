@@ -244,11 +244,11 @@ internal sealed partial class EvaluationTelemetryOutboxState
         signal?.TrySetResult();
     }
 
-    internal EvaluationTelemetryTaskOwner[] SnapshotTaskOwners()
+    internal EvaluationTelemetryTaskOwner[] SnapshotTaskOwnersAwaitingCleanup()
     {
         lock (_gate)
         {
-            return [.. _taskOwners.Values];
+            return [.. _taskOwners.Values.Where(static owner => !owner.CheckpointCleared)];
         }
     }
 
@@ -259,6 +259,11 @@ internal sealed partial class EvaluationTelemetryOutboxState
             if (_taskOwners.TryGetValue(owner.LeaseKey, out var currentOwner)
                 && ReferenceEquals(currentOwner, owner))
             {
+                if (owner.CheckpointCleared)
+                {
+                    _checkpoints.Remove(owner.StorageKey);
+                }
+
                 _taskOwners.Remove(owner.LeaseKey);
             }
         }
@@ -269,7 +274,8 @@ internal sealed partial class EvaluationTelemetryOutboxState
         lock (_gate)
         {
             _checkpointStorage.Delete(owner.StorageKey);
-            _checkpoints.Remove(owner.StorageKey);
+            // Keep the accepted receipt available to commit callers until the owner releases its lease.
+            owner.CheckpointCleared = true;
             _checkpointSignals.Remove(owner.StorageKey);
             _eventFactory.ForgetClientOffsetClock(owner.SessionId);
         }

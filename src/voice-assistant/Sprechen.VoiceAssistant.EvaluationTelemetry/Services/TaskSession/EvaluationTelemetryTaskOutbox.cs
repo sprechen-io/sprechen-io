@@ -49,6 +49,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         var retainLease = false;
         try
         {
+            _state.EnsureTaskOwnerReleased(leaseKey);
             if (!ShouldCaptureCurrentRun(identity))
             {
                 throw new InvalidOperationException("The task capture context changed while acquiring its lease.");
@@ -78,7 +79,11 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                     lease,
                     restoredTerminalAdoptionAvailable: true);
                 retainLease = true;
-                StartTaskOwner(restoredOwner);
+                if (restoredCheckpoint.Phase != EvaluationTelemetryOutboxPhases.Committed)
+                {
+                    StartTaskOwner(restoredOwner);
+                }
+
                 return _state.AdoptRestoredTerminal(proposedSession, restoredOwner, restoredCheckpoint);
             }
 

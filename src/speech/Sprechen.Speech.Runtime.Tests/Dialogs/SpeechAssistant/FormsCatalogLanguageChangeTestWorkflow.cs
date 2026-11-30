@@ -34,5 +34,5 @@ internal static class FormsCatalogLanguageChangeTestWorkflow
             new LanguageChangeTargetResolver(VoiceInterfaceLanguageCatalog.CreateDefault()));
 
     internal static FormsCatalogIntentParser CreateIntentParser()
-        => new(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog);
+        => CatalogIntentParserFixtures.CreateParser();
 }

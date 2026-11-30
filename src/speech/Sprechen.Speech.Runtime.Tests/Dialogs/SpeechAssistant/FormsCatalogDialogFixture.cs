@@ -19,10 +19,7 @@ internal sealed class FormsCatalogDialogFixture<TSpeechClient>(TSpeechClient spe
         => new(
             SelectionDialogTestSpeech.CreateTurnRunner(SpeechClient, SpeechClient, SpeechClient, Tts),
             catalogClient,
-            new FormsCatalogIntentParser(
-                new FormsCatalogIntentMatcher(),
-                CatalogIntentParserFixtures.LanguageTargets,
-                CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             new FormsCatalogLanguageChangeWorkflow(
                 new UserLanguageSettingsWorkflow(
                     LanguageState,

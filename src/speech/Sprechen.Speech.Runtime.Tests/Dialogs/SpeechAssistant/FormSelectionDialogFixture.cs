@@ -28,10 +28,7 @@ internal sealed class FormSelectionDialogFixture
         => new(
             turnRunner,
             new FixedFormsCatalogDataClient(catalog),
-            new FormsCatalogIntentParser(
-                new FormsCatalogIntentMatcher(),
-                CatalogIntentParserFixtures.LanguageTargets,
-                CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             new FormSelectionMatcher(),
             languageState,
             trace ?? NullSpeechAssistantTrace.Instance);

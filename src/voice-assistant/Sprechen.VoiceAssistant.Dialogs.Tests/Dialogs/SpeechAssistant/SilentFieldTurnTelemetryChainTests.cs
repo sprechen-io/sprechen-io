@@ -83,11 +83,12 @@ public sealed class SilentFieldTurnTelemetryChainTests
     {
         var context = new TestStudyTelemetryContext("P123");
         var outbox = EvaluationTelemetryTestOutboxFactory.Create(context, logger);
-        var sessionStateStore = new EvaluationTelemetrySessionStateStore();
+        var listeningAttempts = new EvaluationTelemetryListeningAttempts();
+        var sessionStateStore = new EvaluationTelemetrySessionStateStore(listeningAttempts);
         var envelopeEmitter = new EvaluationTelemetryEnvelopeEmitter(context, outbox, new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
         var statusPayloads = new EvaluationStatusTelemetryPayloads();
         var pacingTelemetry = new EvaluationConversationalPacingTelemetry(
-            sessionStateStore,
+            listeningAttempts,
             envelopeEmitter,
             new EvaluationConversationalPacingTelemetryPayloads(),
             context);

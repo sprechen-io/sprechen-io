@@ -16,7 +16,8 @@ internal static class EvaluationTelemetryTestFixture
         ArgumentNullException.ThrowIfNull(logger);
 
         var context = studyTelemetryContext ?? new TestStudyTelemetryContext(null);
-        var sessionStateStore = new EvaluationTelemetrySessionStateStore();
+        var listeningAttempts = new EvaluationTelemetryListeningAttempts();
+        var sessionStateStore = new EvaluationTelemetrySessionStateStore(listeningAttempts);
         var envelopeEmitter = new EvaluationTelemetryEnvelopeEmitter(
             context,
             taskOutbox ?? EvaluationTelemetryTestOutboxFactory.Create(context, logger), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
@@ -26,7 +27,7 @@ internal static class EvaluationTelemetryTestFixture
         var commandPayloads = new EvaluationCommandTelemetryPayloads();
         var pacingPayloads = new EvaluationConversationalPacingTelemetryPayloads();
         var pacingTelemetry = new EvaluationConversationalPacingTelemetry(
-            sessionStateStore,
+            listeningAttempts,
             envelopeEmitter,
             pacingPayloads,
             context);

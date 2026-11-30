@@ -12,6 +12,7 @@ internal sealed class EvaluationTelemetryTaskOwner(
     bool restoredTerminalAdoptionAvailable)
 {
     private bool _restoredTerminalAdoptionAvailable = restoredTerminalAdoptionAvailable;
+    private int _pumpStarted;
 
     internal string LeaseKey { get; } = leaseKey;
 
@@ -26,6 +27,10 @@ internal sealed class EvaluationTelemetryTaskOwner(
 
     internal TaskCompletionSource LocalCommit { get; } =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    internal bool CheckpointCleared { get; set; }
+
+    internal bool TryStartPump() => Interlocked.Exchange(ref _pumpStarted, 1) == 0;
 
     internal bool TryConsumeRestoredTerminalAdoption()
     {

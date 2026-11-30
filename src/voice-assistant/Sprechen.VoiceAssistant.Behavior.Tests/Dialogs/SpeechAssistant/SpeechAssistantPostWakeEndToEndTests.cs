@@ -232,7 +232,7 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
             speechInputClient,
             textToSpeechPlayer,
             mdaCatalog,
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             userLanguageState);
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(

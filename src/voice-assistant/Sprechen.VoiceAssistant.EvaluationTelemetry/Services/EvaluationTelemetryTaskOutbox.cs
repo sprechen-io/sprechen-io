@@ -37,7 +37,8 @@ internal sealed partial class EvaluationTelemetryTaskOutbox : IDisposable
     public void Dispose()
     {
         // Cancellation can release an owner before the waiting caller is notified.
-        var owners = _state.SnapshotTaskOwners();
+        // Owners whose commit has cleared the checkpoint finish their own release.
+        var owners = _state.SnapshotTaskOwnersAwaitingCleanup();
         _shutdown.Cancel();
         foreach (var owner in owners)
         {

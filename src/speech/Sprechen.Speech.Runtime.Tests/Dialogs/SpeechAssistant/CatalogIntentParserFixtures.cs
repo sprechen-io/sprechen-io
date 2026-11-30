@@ -17,4 +17,7 @@ internal static class CatalogIntentParserFixtures
     internal static IReadOnlyList<string> SupportedIsoCodes { get; } = LanguageCatalog.SupportedLanguages
         .Select(static language => language.Value)
         .ToArray();
+
+    internal static FormsCatalogIntentParser CreateParser()
+        => new(new FormsCatalogPhraseMatcher(), new FormsCatalogValueMatcher(), LanguageTargets, LanguageCatalog);
 }

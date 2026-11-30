@@ -11,7 +11,8 @@ public sealed class FormsCatalogIntentRoutingTests
     {
         var catalog = FormsCatalogIntentTestCatalog.Create();
         var classifier = new FormsCatalogLanguageIntentClassifier(
-            new FormsCatalogIntentMatcher(),
+            new FormsCatalogPhraseMatcher(),
+            new FormsCatalogValueMatcher(),
             CatalogIntentParserFixtures.LanguageTargets,
             CatalogIntentParserFixtures.SupportedIsoCodes);
 

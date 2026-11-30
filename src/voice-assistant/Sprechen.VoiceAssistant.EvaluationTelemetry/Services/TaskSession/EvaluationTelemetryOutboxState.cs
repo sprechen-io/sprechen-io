@@ -27,9 +27,25 @@ internal sealed partial class EvaluationTelemetryOutboxState
                 return null;
             }
 
+            if (owner.CheckpointCleared)
+            {
+                throw new EvaluationSessionAlreadyActiveException();
+            }
+
             var checkpoint = _checkpoints[owner.StorageKey];
             EnsureSessionBoundary(checkpoint, identity, canRestoreIdentity);
             return ConsumeRestoredTerminal(proposedSession, owner, checkpoint);
+        }
+    }
+
+    internal void EnsureTaskOwnerReleased(string leaseKey)
+    {
+        lock (_gate)
+        {
+            if (_taskOwners.ContainsKey(leaseKey))
+            {
+                throw new EvaluationSessionAlreadyActiveException();
+            }
         }
     }
 

@@ -67,10 +67,7 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
 
     internal static FormsCatalogIntentParser CreateCatalogIntentParser()
     {
-        return new FormsCatalogIntentParser(
-            new FormsCatalogIntentMatcher(),
-            CatalogIntentParserFixtures.LanguageTargets,
-            CatalogIntentParserFixtures.LanguageCatalog);
+        return CatalogIntentParserFixtures.CreateParser();
     }
 
     internal static ApplicationSelectionDialog CreateSelectionDialog(

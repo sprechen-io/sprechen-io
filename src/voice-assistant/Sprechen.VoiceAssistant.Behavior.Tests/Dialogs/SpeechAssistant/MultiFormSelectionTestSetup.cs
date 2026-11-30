@@ -24,7 +24,7 @@ internal static class MultiFormSelectionTestSetup
                 speechInputClient,
                 textToSpeechPlayer),
             new FixedFormsCatalogDataClient(catalog),
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
+            CatalogIntentParserFixtures.CreateParser(),
             new FormSelectionMatcher(),
             userLanguageState);
 

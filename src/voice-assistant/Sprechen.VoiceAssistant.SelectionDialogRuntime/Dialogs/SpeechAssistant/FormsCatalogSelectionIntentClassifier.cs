@@ -9,9 +9,9 @@ namespace Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant
 /// </summary>
 internal sealed class FormsCatalogSelectionIntentClassifier
 {
-    private readonly IFormsCatalogIntentMatcher _matcher;
+    private readonly IFormsCatalogValueMatcher _matcher;
 
-    public FormsCatalogSelectionIntentClassifier(IFormsCatalogIntentMatcher matcher)
+    public FormsCatalogSelectionIntentClassifier(IFormsCatalogValueMatcher matcher)
     {
         _matcher = matcher ?? throw new ArgumentNullException(nameof(matcher));
     }

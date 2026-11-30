@@ -9,32 +9,23 @@ internal sealed class EvaluationConversationalPacingTelemetryPayloads
 {
     internal object Create(
         string signalType,
-        string? fieldId = null,
-        string? commandId = null,
-        string? failureReason = null,
-        string? repairMode = null,
-        string? inputMode = null,
-        bool? success = null,
-        int? attemptNumber = null,
-        int? responseLatencyMs = null,
-        int? sttConfidencePercent = null,
-        string? interruptedPromptId = null)
+        EvaluationConversationalPacingSignalData signalData)
     {
         var data = new Dictionary<string, object?>
         {
             [TelemetryPayloadProperties.SignalType] = signalType,
         };
 
-        AddReported(data, TelemetryPayloadProperties.FieldId, fieldId);
-        AddReported(data, TelemetryPayloadProperties.CommandId, commandId);
-        AddReported(data, TelemetryPayloadProperties.FailureReason, failureReason);
-        AddReported(data, TelemetryPayloadProperties.RepairMode, repairMode);
-        AddReported(data, TelemetryPayloadProperties.InputMode, inputMode);
-        AddValue(data, TelemetryPayloadProperties.Success, success);
-        AddPositive(data, TelemetryPayloadProperties.AttemptNumber, attemptNumber);
-        AddNonNegative(data, TelemetryPayloadProperties.ResponseLatencyMs, responseLatencyMs);
-        AddConfidence(data, sttConfidencePercent);
-        AddReported(data, TelemetryPayloadProperties.InterruptedPromptId, interruptedPromptId);
+        AddReported(data, TelemetryPayloadProperties.FieldId, signalData.FieldId);
+        AddReported(data, TelemetryPayloadProperties.CommandId, signalData.CommandId);
+        AddReported(data, TelemetryPayloadProperties.FailureReason, signalData.FailureReason);
+        AddReported(data, TelemetryPayloadProperties.RepairMode, signalData.RepairMode);
+        AddReported(data, TelemetryPayloadProperties.InputMode, signalData.InputMode);
+        AddValue(data, TelemetryPayloadProperties.Success, signalData.Success);
+        AddPositive(data, TelemetryPayloadProperties.AttemptNumber, signalData.AttemptNumber);
+        AddNonNegative(data, TelemetryPayloadProperties.ResponseLatencyMs, signalData.ResponseLatencyMs);
+        AddConfidence(data, signalData.SttConfidencePercent);
+        AddReported(data, TelemetryPayloadProperties.InterruptedPromptId, signalData.InterruptedPromptId);
 
         return data;
     }
