@@ -18,15 +18,7 @@ public sealed class FormVoiceCommandDialogSubmissionTests
         var telemetry = CreateVoiceSessionTelemetry(evaluationSession, "short-form", "short-form");
         ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
         ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
-        telemetry
-            .Setup(t => t.TrackAmbiguityResolved(
-                evaluationSession,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                CommandSignalClass.NoCommand,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string?>()));
+        ConfigureNoCommandAmbiguityTelemetry(telemetry, evaluationSession);
 
         var (dialog, speechClient, tts, _, _) = await ArrangeShortFormDialogAsync(
             telemetry.Object,

@@ -3,7 +3,6 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Speech.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -14,14 +13,14 @@ internal static class FormVoiceCommandDialogSingleFieldConstraintFixture
         string violatingValue,
         string validValue)
     {
-        var (dialog, speechClient, tts, telemetry, _) = await ArrangeContractDialogAsync(
-            contract, 7, violatingValue, validValue, "übernehmen", "absenden");
-
-        var result = await RunDialogWithTimeoutAsync(
-            dialog,
+        var (result, tts, telemetry) = await RunContractDialogWithTimeoutAsync(
             contract,
-            tts,
-            prompts => $"Reject-then-accept dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
+            "Reject-then-accept",
+            7,
+            (violatingValue, null),
+            (validValue, null),
+            ("übernehmen", null),
+            ("absenden", null));
         return new FormVoiceCommandRejectThenAcceptResult(result, telemetry, tts);
     }
 
@@ -36,11 +35,8 @@ internal static class FormVoiceCommandDialogSingleFieldConstraintFixture
                 ConstraintKind.Range,
                 "form.range.invalid",
                 "Die Personenzahl muss zwischen 1 und 10 liegen.",
-                new Dictionary<string, JsonElement>
-                {
-                    [ConstraintPropertyNames.Min] = JsonDocument.Parse("1").RootElement,
-                    [ConstraintPropertyNames.Max] = JsonDocument.Parse("10").RootElement
-                }));
+                (ConstraintPropertyNames.Min, JsonDocument.Parse("1").RootElement),
+                (ConstraintPropertyNames.Max, JsonDocument.Parse("10").RootElement)));
 
     internal static FormContract CreateSingleConstraintStringContract(
         string formId,

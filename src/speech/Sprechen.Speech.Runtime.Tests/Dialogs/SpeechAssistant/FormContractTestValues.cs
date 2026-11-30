@@ -60,6 +60,17 @@ internal static class FormContractTestValues
         ConstraintKind kind,
         string code,
         string message,
+        params (string Name, JsonElement Value)[] properties)
+        => CreateGermanFieldErrorConstraint(
+            constraintId, fieldId, kind, code, message,
+            properties.ToDictionary(property => property.Name, property => property.Value));
+
+    internal static ConstraintDefinition CreateGermanFieldErrorConstraint(
+        string constraintId,
+        FieldId fieldId,
+        ConstraintKind kind,
+        string code,
+        string message,
         Dictionary<string, JsonElement> additionalProperties)
         => new()
         {

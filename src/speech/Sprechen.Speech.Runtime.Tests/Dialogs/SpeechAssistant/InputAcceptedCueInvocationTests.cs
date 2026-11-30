@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.InputAcceptedCueTestData;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogSpeechTurnRunnerTestFactory;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -73,20 +74,6 @@ public sealed class InputAcceptedCueInvocationTests
 
         Assert.Equal("eins", result.Transcript);
         Assert.Empty(speechClient.StartCursors);
-    }
-
-    private static SelectionDialogListeningTurn CreateListeningTurn(
-        ISpeechCaptureRecordingIndicator indicator,
-        ScriptedSpeechInputClient speechClient)
-    {
-        var transcriber = new SelectionDialogSpeechTranscriber(new SpeechRecognitionWorker(speechClient));
-        var failureMapper = new SelectionDialogRecoverableSpeechFailureMapper(NullLogger.Instance);
-        return new SelectionDialogListeningTurn(
-            indicator,
-            speechClient,
-            transcriber,
-            failureMapper,
-            NullLogger.Instance);
     }
 
     [Fact]

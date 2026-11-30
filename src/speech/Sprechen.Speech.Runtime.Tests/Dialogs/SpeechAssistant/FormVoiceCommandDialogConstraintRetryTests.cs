@@ -19,10 +19,7 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
             ConstraintKind.OneOf,
             "form.oneOf.invalid",
             "Diese Farbe ist nicht zulässig.",
-            new Dictionary<string, JsonElement>
-            {
-                ["values"] = JsonDocument.Parse("[\"rotes Auto\",\"blaues Auto\"]").RootElement
-            });
+            ("values", JsonDocument.Parse("[\"rotes Auto\",\"blaues Auto\"]").RootElement));
         constraint.Remediation = new LocalizedText { ["de"] = "Bitte rotes Auto oder blaues Auto nennen." };
         var contract = CreateSingleConstraintStringContract("oneOfForm", "favoriteColor", "Lieblingsfarbe", constraint);
 
@@ -62,10 +59,7 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 ConstraintKind.Max,
                 "form.max.invalid",
                 "Das Alter darf höchstens 120 sein.",
-                new Dictionary<string, JsonElement>
-                {
-                    [ConstraintPropertyNames.Max] = JsonDocument.Parse("120").RootElement
-                }));
+                (ConstraintPropertyNames.Max, JsonDocument.Parse("120").RootElement)));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -89,10 +83,7 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 ConstraintKind.MinLength,
                 "form.minLength.invalid",
                 "Der Kommentar ist zu kurz.",
-                new Dictionary<string, JsonElement>
-                {
-                    ["minLength"] = JsonDocument.Parse("10").RootElement
-                }));
+                ("minLength", JsonDocument.Parse("10").RootElement)));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -116,10 +107,7 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 ConstraintKind.MaxLength,
                 "form.maxLength.invalid",
                 "Der Spitzname ist zu lang.",
-                new Dictionary<string, JsonElement>
-                {
-                    ["maxLength"] = JsonDocument.Parse("8").RootElement
-                }));
+                ("maxLength", JsonDocument.Parse("8").RootElement)));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -143,10 +131,7 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 ConstraintKind.Pattern,
                 "form.pattern.invalid",
                 "Die Postleitzahl ist ungültig.",
-                new Dictionary<string, JsonElement>
-                {
-                    ["pattern"] = JsonSerializer.SerializeToDocument("^[0-9]{5}$").RootElement
-                }));
+                ("pattern", JsonSerializer.SerializeToDocument("^[0-9]{5}$").RootElement)));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -173,11 +158,8 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 ConstraintKind.Range,
                 "form.range.invalid",
                 "Die Anzahl ist ungültig.",
-                new Dictionary<string, JsonElement>
-                {
-                    ["min"] = JsonDocument.Parse("3").RootElement,
-                    ["max"] = JsonDocument.Parse("3").RootElement
-                }));
+                ("min", JsonDocument.Parse("3").RootElement),
+                ("max", JsonDocument.Parse("3").RootElement)));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,

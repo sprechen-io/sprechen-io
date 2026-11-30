@@ -17,8 +17,7 @@ public sealed class SpeechCaptureErrorEarconSubscriberTests
         using var ctx = new TestContext();
 
         var messageBusLogger = new RecordingLogger<ClientMessageBus>();
-        var messageBus = new ClientMessageBus(messageBusLogger);
-        ctx.Services.AddSpeechInteractionSignals(messageBus);
+        var (messageBus, _) = ctx.Services.RegisterSpeechInteractionSignals(messageBusLogger);
 
         var earconPlayer = RegisterErrorEarconPlayer(ctx.Services);
 
@@ -37,8 +36,7 @@ public sealed class SpeechCaptureErrorEarconSubscriberTests
     {
         using var ctx = new TestContext();
 
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        ctx.Services.AddSpeechInteractionSignals(messageBus);
+        var (messageBus, _) = ctx.Services.RegisterSpeechInteractionSignals();
 
         RegisterErrorEarconPlayer(ctx.Services, new InvalidOperationException("boom"));
 
@@ -60,8 +58,7 @@ public sealed class SpeechCaptureErrorEarconSubscriberTests
     {
         using var ctx = new TestContext();
 
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        ctx.Services.AddSpeechInteractionSignals(messageBus);
+        var (messageBus, _) = ctx.Services.RegisterSpeechInteractionSignals();
 
         var earconPlayer = RegisterErrorEarconPlayer(ctx.Services);
 

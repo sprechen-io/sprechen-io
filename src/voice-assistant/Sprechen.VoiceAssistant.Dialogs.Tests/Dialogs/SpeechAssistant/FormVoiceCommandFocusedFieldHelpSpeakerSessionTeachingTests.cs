@@ -10,7 +10,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerSessionTeachingTests
     {
         var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
         var stateTracker = new TestFormVoiceCommandDialogStateTracker();
-        var runtime = CreateRuntime(() => CreateField(), index: 3, total: 7);
+        var runtime = CreateRuntime(CreateField(), index: 3, total: 7);
 
         await help.SpeakAsync(runtime, stateTracker);
         await help.SpeakAsync(runtime, stateTracker);
@@ -31,8 +31,8 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerSessionTeachingTests
     {
         var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
         var stateTracker = new TestFormVoiceCommandDialogStateTracker();
-        var firstRuntime = CreateRuntime(() => CreateFieldWithoutHelp(fieldId: "firstField"), index: 1, total: 2);
-        var secondRuntime = CreateRuntime(() => CreateFieldWithoutHelp(fieldId: "secondField"), index: 2, total: 2);
+        var firstRuntime = CreateRuntime(CreateFieldWithoutHelp(fieldId: "firstField"), index: 1, total: 2);
+        var secondRuntime = CreateRuntime(CreateFieldWithoutHelp(fieldId: "secondField"), index: 2, total: 2);
 
         await help.SpeakAsync(firstRuntime, stateTracker);
         await help.SpeakAsync(secondRuntime, stateTracker);
@@ -49,7 +49,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerSessionTeachingTests
     public async Task SpeakAsync_WithFreshSessionTracker_TeachesBoilerplateAgain()
     {
         var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
-        var runtime = CreateRuntime(() => CreateFieldWithoutHelp(), index: 1, total: 2);
+        var runtime = CreateRuntime(CreateFieldWithoutHelp(), index: 1, total: 2);
 
         await help.SpeakAsync(runtime);
         await help.SpeakAsync(runtime);
@@ -65,7 +65,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerSessionTeachingTests
     {
         var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
         var stateTracker = new TestFormVoiceCommandDialogStateTracker();
-        var runtime = CreateRuntime(() => CreateField(), index: 3, total: 7);
+        var runtime = CreateRuntime(CreateField(), index: 3, total: 7);
 
         await help.SpeakAsync(runtime, stateTracker);
         await help.SpeakAsync(runtime, stateTracker);
@@ -80,7 +80,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerSessionTeachingTests
     public async Task SpeakAsync_WhenFocusedFieldIdIsWhitespace_Throws()
     {
         var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
-        var runtime = CreateRuntime(() => CreateField(fieldId: " "), index: 3, total: 7);
+        var runtime = CreateRuntime(CreateField(fieldId: " "), index: 3, total: 7);
 
         // Ohne gültige Feldkennung lassen sich die einmaligen Hinweise keinem Feld zuordnen; der Aufruf bricht daher vor der Ansage ab.
         await Assert.ThrowsAsync<InvalidOperationException>(

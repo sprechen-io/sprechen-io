@@ -42,12 +42,10 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 
         await assistant.StartAsync(CancellationToken.None);
 
-        await WaitForSpokenAsync(fixture, tts, $"Es gibt eine Anwendung: {AppName}");
-        var cursor = fixture.GetFeedbackCursor(readFeedback);
-        await WaitForSpokenAsync(fixture, tts, UnrecognizedPromptText);
-        await fixture.AssertFeedbackProducedAfterAsync(readFeedback, cursor, EndToEndTimeout, "unhandled catalog intent");
+        await fixture.WaitForSpokenFragmentAsync(tts, $"Es gibt eine Anwendung: {AppName}", EndToEndTimeout);
+        await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, UnrecognizedPromptText, EndToEndTimeout, "unhandled catalog intent");
 
-        await WaitForSpokenAsync(fixture, tts, "fertig");
+        await fixture.WaitForSpokenFragmentAsync(tts, "fertig", EndToEndTimeout);
         var calls = tts.Calls.Select(call => call.Text).ToArray();
         var unrecognizedIndex = Array.FindIndex(calls, text => text.Contains(UnrecognizedPromptText, StringComparison.Ordinal));
         var launchIndex = Array.FindIndex(calls, text => text.Contains($"Starte {AppName}", StringComparison.Ordinal));
@@ -73,12 +71,10 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 
         await assistant.StartAsync(CancellationToken.None);
 
-        await WaitForSpokenAsync(fixture, tts, LanguageConfirmationFragment);
-        var cursor = fixture.GetFeedbackCursor(readFeedback);
-        await WaitForSpokenAsync(fixture, tts, LanguageKeptFragment);
-        await fixture.AssertFeedbackProducedAfterAsync(readFeedback, cursor, EndToEndTimeout, "declined language change");
+        await fixture.WaitForSpokenFragmentAsync(tts, LanguageConfirmationFragment, EndToEndTimeout);
+        await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, LanguageKeptFragment, EndToEndTimeout, "declined language change");
 
-        await WaitForSpokenAsync(fixture, tts, "fertig");
+        await fixture.WaitForSpokenFragmentAsync(tts, "fertig", EndToEndTimeout);
         Assert.Equal("de", harness.UserLanguageState.SelectedIsoCode);
         Assert.Contains(tts.Calls, call => call.Text.Contains(LanguageKeptFragment, StringComparison.Ordinal));
     }
@@ -99,10 +95,8 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 
         await assistant.StartAsync(CancellationToken.None);
 
-        await WaitForSpokenAsync(fixture, tts, LanguageConfirmationFragment);
-        var cursor = fixture.GetFeedbackCursor(readFeedback);
-        await WaitForSpokenAsync(fixture, tts, AppCancelledText);
-        await fixture.AssertFeedbackProducedAfterAsync(readFeedback, cursor, EndToEndTimeout, "cancelled language change");
+        await fixture.WaitForSpokenFragmentAsync(tts, LanguageConfirmationFragment, EndToEndTimeout);
+        await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, AppCancelledText, EndToEndTimeout, "cancelled language change");
 
         Assert.Equal("de", harness.UserLanguageState.SelectedIsoCode);
         Assert.Contains(tts.Calls, call => call.Text.Contains(AppCancelledText, StringComparison.Ordinal));
@@ -150,10 +144,8 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 
         await assistant.StartAsync(CancellationToken.None);
 
-        await WaitForSpokenAsync(fixture, tts, "Ist das richtig");
-        var cursor = fixture.GetFeedbackCursor(recorders.ReadFeedback);
-        await WaitForSpokenAsync(fixture, tts, FormCancelledText);
-        await fixture.AssertFeedbackProducedAfterAsync(recorders.ReadFeedback, cursor, EndToEndTimeout, "cancel in confirming phase");
+        await fixture.WaitForSpokenFragmentAsync(tts, "Ist das richtig", EndToEndTimeout);
+        await fixture.AssertSpokenFeedbackAfterAsync(tts, recorders.ReadFeedback, FormCancelledText, EndToEndTimeout, "cancel in confirming phase");
 
         Assert.Contains(tts.Calls, call => call.Text.Contains("Form Eins", StringComparison.Ordinal) && call.Text.Contains("Ist das richtig", StringComparison.Ordinal));
         Assert.Contains(tts.Calls, call => call.Text.Contains(FormCancelledText, StringComparison.Ordinal));
@@ -179,13 +171,11 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 
         await assistant.StartAsync(CancellationToken.None);
 
-        await WaitForSpokenAsync(fixture, tts, $"Es gibt eine Anwendung: {AppName}");
-        var cursor = fixture.GetFeedbackCursor(readFeedback);
-        await WaitForSpokenAsync(fixture, tts, RecoverableFailureFragment);
-        await fixture.AssertFeedbackProducedAfterAsync(readFeedback, cursor, EndToEndTimeout, "recoverable capture failure");
+        await fixture.WaitForSpokenFragmentAsync(tts, $"Es gibt eine Anwendung: {AppName}", EndToEndTimeout);
+        await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, RecoverableFailureFragment, EndToEndTimeout, "recoverable capture failure");
 
         // Die nachfolgende Testeingabe muss weiterhin ausgegeben werden.
-        await WaitForSpokenAsync(fixture, tts, "fertig");
+        await fixture.WaitForSpokenFragmentAsync(tts, "fertig", EndToEndTimeout);
         Assert.Contains(tts.Calls, call => call.Text.Contains(RecoverableFailureFragment, StringComparison.Ordinal));
     }
 
@@ -207,13 +197,11 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 
         await assistant.StartAsync(CancellationToken.None);
 
-        await WaitForSpokenAsync(fixture, tts, LanguageConfirmationFragment);
-        var cursor = fixture.GetFeedbackCursor(readFeedback);
+        await fixture.WaitForSpokenFragmentAsync(tts, LanguageConfirmationFragment, EndToEndTimeout);
         // Nach dem Neustart muss der Folgedialog seine Ankündigung in der neuen Sprache erzeugen.
-        await WaitForSpokenAsync(fixture, tts, EnglishAnnounceFragment);
-        await fixture.AssertFeedbackProducedAfterAsync(readFeedback, cursor, EndToEndTimeout, "restart-requested stage");
+        await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, EnglishAnnounceFragment, EndToEndTimeout, "restart-requested stage");
 
-        await WaitForSpokenAsync(fixture, tts, "done");
+        await fixture.WaitForSpokenFragmentAsync(tts, "done", EndToEndTimeout);
         Assert.Equal("en", harness.UserLanguageState.SelectedIsoCode);
         Assert.Contains(tts.Calls, call => call.Text.Contains(EnglishAnnounceFragment, StringComparison.Ordinal) && call.LanguageCode == "en");
     }
@@ -235,27 +223,10 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         await assistant.StartAsync(CancellationToken.None);
 
         // Nach der Startmeldung des Auswahldialogs muss der anschließende Testdialog eine Ausgabe erzeugen.
-        await WaitForSpokenAsync(fixture, tts, $"Starte {AppName}");
-        var cursor = fixture.GetFeedbackCursor(readFeedback);
-        await WaitForSpokenAsync(fixture, tts, "fertig");
-        await fixture.AssertFeedbackProducedAfterAsync(readFeedback, cursor, EndToEndTimeout, "launch hand-off stage");
+        await fixture.WaitForSpokenFragmentAsync(tts, $"Starte {AppName}", EndToEndTimeout);
+        await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, "fertig", EndToEndTimeout, "launch hand-off stage");
 
         Assert.Contains(tts.Calls, call => call.Text == "fertig");
-    }
-
-    private static async Task WaitForSpokenAsync(SpeechAssistantEndToEndFixture fixture, RecordingTextToSpeechPlayer tts, string fragment)
-    {
-        try
-        {
-            await fixture.WaitUntilAsync(
-                () => tts.Calls.Any(call => call.Text.Contains(fragment, StringComparison.Ordinal)),
-                EndToEndTimeout);
-        }
-        catch (TimeoutException ex)
-        {
-            var spoken = string.Join(" | ", tts.Calls.Select(call => $"{call.LanguageCode}:{call.Text}"));
-            throw new TimeoutException($"Expected spoken feedback containing '{fragment}'. Spoken=[{spoken}]", ex);
-        }
     }
 
     private static (SpeechAssistantSelectionEndToEndHarness Harness, RecordingTextToSpeechPlayer Tts, Func<IReadOnlyList<string>> ReadFeedback, SpeechAssistantContext Context) CreateCatalogHarness(

@@ -65,6 +65,18 @@ internal sealed class SpeechAssistantEndToEndFixture
             $"Expected TTS or earcon feedback after {windowName}. Recorded feedback: {string.Join(" | ", feedback)}");
     }
 
+    internal async Task AssertSpokenFeedbackAfterAsync(
+        RecordingTextToSpeechPlayer player,
+        Func<IReadOnlyList<string>> readFeedback,
+        string fragment,
+        TimeSpan timeout,
+        string windowName)
+    {
+        var cursor = GetFeedbackCursor(readFeedback);
+        await WaitForSpokenFragmentAsync(player, fragment, timeout);
+        await AssertFeedbackProducedAfterAsync(readFeedback, cursor, timeout, windowName);
+    }
+
     /// <summary>
     /// Bereitet eine Aufnahme und den Namen der eingestellten Sprache als Zustimmung zum ersten Sprachangebot vor.
     /// Beim Start von SpeechAssistantService läuft diese Entscheidung vor dem Aktivierungsdialog.
@@ -130,6 +142,24 @@ internal sealed class SpeechAssistantEndToEndFixture
         => WaitUntilAsync(
             () => player.Calls.Any(call => call.Text == text && (languageCode is null || call.LanguageCode == languageCode)),
             timeout);
+
+    internal async Task WaitForSpokenFragmentAsync(
+        RecordingTextToSpeechPlayer player,
+        string fragment,
+        TimeSpan timeout)
+    {
+        try
+        {
+            await WaitUntilAsync(
+                () => player.Calls.Any(call => call.Text.Contains(fragment, StringComparison.Ordinal)),
+                timeout);
+        }
+        catch (TimeoutException ex)
+        {
+            var spoken = string.Join(" | ", player.Calls.Select(call => $"{call.LanguageCode}:{call.Text}"));
+            throw new TimeoutException($"Expected spoken feedback containing '{fragment}'. Spoken=[{spoken}]", ex);
+        }
+    }
 
     internal async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
     {

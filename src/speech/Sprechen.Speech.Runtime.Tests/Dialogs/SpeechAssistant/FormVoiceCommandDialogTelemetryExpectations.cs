@@ -76,12 +76,10 @@ internal static class FormVoiceCommandDialogTelemetryExpectations
             .Returns(Task.CompletedTask);
     }
 
-    internal static Mock<IEvaluationTelemetry> CreateSingleFieldRepairTelemetry(EvaluationSession evaluationSession)
+    internal static void ConfigureNoCommandAmbiguityTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession evaluationSession)
     {
-        var telemetry = CreateVoiceSessionTelemetry(evaluationSession, "one-field", "one-field");
-        ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
-        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
-        ConfigureRepairTelemetry(telemetry, evaluationSession);
         telemetry
             .Setup(t => t.TrackAmbiguityResolved(
                 evaluationSession,
@@ -91,6 +89,15 @@ internal static class FormVoiceCommandDialogTelemetryExpectations
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<string?>()));
+    }
+
+    internal static Mock<IEvaluationTelemetry> CreateSingleFieldRepairTelemetry(EvaluationSession evaluationSession)
+    {
+        var telemetry = CreateVoiceSessionTelemetry(evaluationSession, "one-field", "one-field");
+        ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
+        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
+        ConfigureRepairTelemetry(telemetry, evaluationSession);
+        ConfigureNoCommandAmbiguityTelemetry(telemetry, evaluationSession);
 
         return telemetry;
     }

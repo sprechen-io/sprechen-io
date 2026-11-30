@@ -18,11 +18,7 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
     public void Render_WhenNoSnapshotAvailable_ShowsOwnerEmptyState()
     {
         var state = new SpeechAssistantFormSurfaceStore();
-        Services.AddSingleton<IFormSurfacePresenter, FormSurfacePresenter>();
-        Services.AddSingleton<ISpeechAssistantFormSurfaceState>(state);
-        Services.AddSingleton<ISpeechAssistantSilentInputController>(Mock.Of<ISpeechAssistantSilentInputController>());
-
-        var cut = Render<SpeechAssistantFormSurface>();
+        var cut = RenderFormSurface(state);
 
         Assert.Contains(Copy.EmptyState.Kicker, cut.Markup, StringComparison.Ordinal);
         Assert.Contains(Copy.EmptyState.Title, cut.Markup, StringComparison.Ordinal);
@@ -45,11 +41,7 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
                 ["seatClass"] = new(FormSurfaceFieldValueKind.PublicValue, "business")
             }));
 
-        Services.AddSingleton<IFormSurfacePresenter, FormSurfacePresenter>();
-        Services.AddSingleton<ISpeechAssistantFormSurfaceState>(state);
-        Services.AddSingleton<ISpeechAssistantSilentInputController>(Mock.Of<ISpeechAssistantSilentInputController>());
-
-        var cut = Render<SpeechAssistantFormSurface>();
+        var cut = RenderFormSurface(state);
 
         Assert.Contains(Copy.Language.GetSummary("en"), cut.Markup, StringComparison.Ordinal);
         Assert.Contains(Copy.Language.GetFocusedFieldSummary("Seat class", "en"), cut.Markup, StringComparison.Ordinal);
@@ -70,11 +62,7 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
             fieldGroupStatus: new FormSurfaceFieldGroupStatus("main", relevant: false, completed: false, []),
             fieldValuesById: new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)));
 
-        Services.AddSingleton<IFormSurfacePresenter, FormSurfacePresenter>();
-        Services.AddSingleton<ISpeechAssistantFormSurfaceState>(state);
-        Services.AddSingleton<ISpeechAssistantSilentInputController>(Mock.Of<ISpeechAssistantSilentInputController>());
-
-        var cut = Render<SpeechAssistantFormSurface>();
+        var cut = RenderFormSurface(state);
         var expectedStatus = Copy.Fields.GetStatusLabel(
             FormSurfaceStage.Active,
             CreatePresentationField("firstName", required: true, isFocused: false, status: new FormSurfaceFieldStatus("firstName", "main", relevant: false, required: true, completed: false, []), displayValue: null),
@@ -99,11 +87,7 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
             fieldGroupStatus: new FormSurfaceFieldGroupStatus("main", relevant: true, completed: true, []),
             fieldValuesById: new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)));
 
-        Services.AddSingleton<IFormSurfacePresenter, FormSurfacePresenter>();
-        Services.AddSingleton<ISpeechAssistantFormSurfaceState>(state);
-        Services.AddSingleton<ISpeechAssistantSilentInputController>(Mock.Of<ISpeechAssistantSilentInputController>());
-
-        var cut = Render<SpeechAssistantFormSurface>();
+        var cut = RenderFormSurface(state);
 
         Assert.Contains($">{Copy.Stages.GetLabel(FormSurfaceStage.Submitted, "en")}<", cut.Markup, StringComparison.Ordinal);
         Assert.Contains(
@@ -142,15 +126,20 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
                     "passenger-details",
                     "firstName"))));
 
-        Services.AddSingleton<IFormSurfacePresenter, FormSurfacePresenter>();
-        Services.AddSingleton<ISpeechAssistantFormSurfaceState>(state);
-        Services.AddSingleton<ISpeechAssistantSilentInputController>(Mock.Of<ISpeechAssistantSilentInputController>());
-
-        var cut = Render<SpeechAssistantFormSurface>();
+        var cut = RenderFormSurface(state);
 
         Assert.Contains("data-silent-input=\"editing\"", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("id=\"silent-input-control\"", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("type=\"text\"", cut.Markup, StringComparison.Ordinal);
+    }
+
+    private IRenderedComponent<SpeechAssistantFormSurface> RenderFormSurface(SpeechAssistantFormSurfaceStore state)
+    {
+        Services.AddSingleton<IFormSurfacePresenter, FormSurfacePresenter>();
+        Services.AddSingleton<ISpeechAssistantFormSurfaceState>(state);
+        Services.AddSingleton<ISpeechAssistantSilentInputController>(Mock.Of<ISpeechAssistantSilentInputController>());
+
+        return Render<SpeechAssistantFormSurface>();
     }
 
     private static void Publish(SpeechAssistantFormSurfaceStore store, FormSurfaceSnapshot snapshot)

@@ -27,12 +27,22 @@ internal sealed class FormVoiceCommandFocusedFieldHelpSpeakerTestFixture
             new VoiceDialogSettings(),
             CancellationToken.None);
 
-    internal static Mock<IFormDialogRuntime> CreateRuntime(Func<FormFieldSnapshot> createField, int index, int total)
+    internal static async Task<IReadOnlyList<(string Text, string IsoCode, double SpeechRate)>> SpeakFieldHelpAsync(
+        FormFieldSnapshot field,
+        int index,
+        int total)
+    {
+        var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
+        await help.SpeakAsync(CreateRuntime(field, index, total));
+        return help.Calls;
+    }
+
+    internal static Mock<IFormDialogRuntime> CreateRuntime(FormFieldSnapshot field, int index, int total)
     {
         var runtime = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
         runtime.SetupGet(item => item.Contract).Returns(CreateContract());
         runtime.SetupGet(item => item.PolitenessLevel).Returns(PolitenessLevel.Formal);
-        runtime.Setup(item => item.GetFocusedFieldAsync()).ReturnsAsync(createField());
+        runtime.Setup(item => item.GetFocusedFieldAsync()).ReturnsAsync(field);
         runtime.Setup(item => item.GetStatusSnapshotAsync()).ReturnsAsync(CreateStatusSnapshot(index, total));
         return runtime;
     }
@@ -60,80 +70,34 @@ internal sealed class FormVoiceCommandFocusedFieldHelpSpeakerTestFixture
     }
 
     internal static FormFieldSnapshot CreateField(string fieldId = "field")
-    {
-        return new FormFieldSnapshot(
-            new FormFieldIdentitySnapshot(fieldId, "variable", "main"),
-            new FormFieldPresentationSnapshot(
-                "Main",
-                "Feld",
-                "Hilfetext",
-                ImmutableArray.Create("Beispielwert", " "),
-                ImmutableArray.Create(
-                    new FormChoiceOption("a", "Alpha"),
-                    new FormChoiceOption("b", "Beta"))),
-            new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.String,
-                SpeakValueInConfirmation: true));
-    }
+        => CreateField(fieldId, "Hilfetext", ["Beispielwert", " "], CreateChoiceOptions());
 
     internal static FormFieldSnapshot CreateFieldWithoutHelp(string fieldId = "field")
-    {
-        return new FormFieldSnapshot(
-            new FormFieldIdentitySnapshot(fieldId, "variable", "main"),
-            new FormFieldPresentationSnapshot(
-                "Main",
-                "Feld",
-                HelpText: null,
-                ImmutableArray<string>.Empty,
-                ImmutableArray<FormChoiceOption>.Empty),
-            new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.String,
-                SpeakValueInConfirmation: true));
-    }
+        => CreateField(fieldId, helpText: null, [], []);
 
-    internal static FormFieldSnapshot CreateFieldWithWhitespaceHelp(string fieldId = "field")
-    {
-        return new FormFieldSnapshot(
-            new FormFieldIdentitySnapshot(fieldId, "variable", "main"),
-            new FormFieldPresentationSnapshot(
-                "Main",
-                "Feld",
-                HelpText: "   ",
-                ImmutableArray<string>.Empty,
-                ImmutableArray<FormChoiceOption>.Empty),
-            new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.String,
-                SpeakValueInConfirmation: true));
-    }
+    internal static FormFieldSnapshot CreateFieldWithWhitespaceHelp()
+        => CreateField("field", "   ", [], []);
 
-    internal static FormFieldSnapshot CreateFieldWithOptionsButNoHelp(string fieldId = "field")
-    {
-        return new FormFieldSnapshot(
+    internal static FormFieldSnapshot CreateFieldWithOptionsButNoHelp()
+        => CreateField("field", helpText: null, [], CreateChoiceOptions());
+
+    private static ImmutableArray<FormChoiceOption> CreateChoiceOptions()
+        => [new("a", "Alpha"), new("b", "Beta")];
+
+    private static FormFieldSnapshot CreateField(
+        string fieldId,
+        string? helpText,
+        ImmutableArray<string> examples,
+        ImmutableArray<FormChoiceOption> options)
+        => new(
             new FormFieldIdentitySnapshot(fieldId, "variable", "main"),
-            new FormFieldPresentationSnapshot(
-                "Main",
-                "Feld",
-                HelpText: null,
-                ImmutableArray<string>.Empty,
-                ImmutableArray.Create(
-                    new FormChoiceOption("a", "Alpha"),
-                    new FormChoiceOption("b", "Beta"))),
+            new FormFieldPresentationSnapshot("Main", "Feld", helpText, examples, options),
             new FormFieldInteractionSnapshot(
                 CodeStyle: false,
                 InputMode: InputMode.Voice,
                 Editability: EditabilityModes.UserEditable,
                 ValueTypeKind: ValueTypeKinds.String,
                 SpeakValueInConfirmation: true));
-    }
 
     private static FormContract CreateContract()
     {

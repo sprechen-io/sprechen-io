@@ -1415,6 +1415,27 @@ and zero parse errors. All 26 affected declarations and 7,059
 discovered case names match. All 2,174 Speech Runtime and 4,913 Dialogs tests
 pass. The focused run passes all 17 effect cases.
 
+### Seventy-ninth follow-up batch
+
+The comparison base is `8e9d659ab4f1d889fd683e7845217e231155c92f`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SPEECH-CAPTURE-CLIENT-OPERATION-TEST-ARRANGEMENTS` | Share capture client and recovery test registration while preserving lifecycle, cancellation and pending operation outcomes. |
+| T012 | `DUP-FORM-MULTISELECT-CONSTRAINT-RETRY-AND-SUBMISSION-ARRANGEMENTS` | Reuse form values, timed contract execution and telemetry expectations. Keep the existing session fixture boundary and the original submission, retry and confidence inputs. |
+| T012 | `DUP-FORM-STATUS-PROMPT-AND-HELP-ARRANGEMENTS` | Share typed status, field help and shared variable prompt setup. Preserve localized prompts, help order, identities and existing assertions. |
+| T012 | `DUP-ASSISTANT-FEEDBACK-INVARIANT-AND-FORM-SURFACE-FIXTURES` | Reuse test-specific feedback waits, form rendering, event registration and runtime cue setup while preserving recording order and visible state. |
+| T012 | `DUP-RUNTIME-PLAYBACK-ACTIVITY-OWNERSHIP` | Earcon and text-to-speech state share playback counts, completion timestamps and cooldown queries. Two new cases exercise the distinct clock and idle-waiter ordering behavior. |
+
+Duplicated lines fall from 20,299 of 221,913
+(9.147%) to 19,835 of 221,720
+(8.946%). Clone groups fall from 1,527 to 1,500.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 105 previous affected declarations and 7,563
+discovered case names match, with two new playback cases. All 7,592 tests pass
+across Speech Runtime, Dialogs, Voice App and Behavior. The existing Behavior
+skip remains.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1426,6 +1447,19 @@ pass. The focused run passes all 17 effect cases.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
+- T012 tracks `TEST-TELEMETRY-DURABLE-FOCUS-ACK-WALL-CLOCK` in the
+  eighty-first follow-up batch under Alexander Bleissem. The local
+  seventy-ninth preview Dialogs run failed the `adoption` row of
+  `CorruptRestoredDurableAdoption_FailsClosedBeforeTransport` when its
+  precondition timed out in `CreatePersistedFocusCheckpointAsync`.
+  The fixture and production source match the comparison base. The focused
+  retry passed all 10 cases and the subsequent full candidate passed all
+  4,913 Dialogs tests. The assigned follow-up observes durable checkpoint
+  writes and waiter wakeup separately to locate the delay. Keep the existing
+  timeout and corruption assertions. If the evidence supports an event-driven
+  helper, verify that it still fails when a required acknowledgement is
+  missing and that all original cases pass.
+
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

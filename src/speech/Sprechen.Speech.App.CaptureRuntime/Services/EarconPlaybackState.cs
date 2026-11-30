@@ -6,48 +6,20 @@ namespace Sprechen.Speech.App.CaptureRuntime.Services;
 /// </summary>
 internal sealed class EarconPlaybackState : IEarconPlaybackState
 {
-    private readonly object _gate = new();
+    private readonly PlaybackActivity _activity = new(TimeProvider.System);
     private TaskCompletionSource _idleSignal = CreateCompletedSignal();
-    private int _activeCount;
-    private DateTimeOffset? _lastPlaybackCompletedUtc;
 
     public event Action? PlaybackStateChanged;
 
-    public bool IsPlaying
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _activeCount > 0;
-            }
-        }
-    }
+    public bool IsPlaying => _activity.IsPlaying;
 
-    public bool IsPlayingOrRecentlyCompleted(TimeSpan cooldown)
-    {
-        if (cooldown < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(cooldown), cooldown, "Cooldown must be non-negative.");
-        }
-
-        lock (_gate)
-        {
-            if (_activeCount > 0)
-            {
-                return true;
-            }
-
-            return _lastPlaybackCompletedUtc.HasValue
-                && DateTimeOffset.UtcNow - _lastPlaybackCompletedUtc.Value <= cooldown;
-        }
-    }
+    public bool IsPlayingOrRecentlyCompleted(TimeSpan cooldown) => _activity.IsPlayingOrRecentlyCompleted(cooldown);
 
     public Task WaitForIdleAsync(CancellationToken cancellationToken)
     {
         Task task;
 
-        lock (_gate)
+        lock (_activity.Gate)
         {
             task = _idleSignal.Task;
         }
@@ -58,14 +30,14 @@ internal sealed class EarconPlaybackState : IEarconPlaybackState
     public void NotifyPlaybackStarted()
     {
         Action? handler;
-        lock (_gate)
+        lock (_activity.Gate)
         {
-            if (_activeCount == 0)
+            if (_activity.IsIdle)
             {
                 _idleSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             }
 
-            _activeCount++;
+            _activity.Start();
             handler = PlaybackStateChanged;
         }
 
@@ -77,24 +49,15 @@ internal sealed class EarconPlaybackState : IEarconPlaybackState
         TaskCompletionSource? idleSignal = null;
         Action? handler;
 
-        lock (_gate)
+        lock (_activity.Gate)
         {
-            if (_activeCount == 0)
+            if (_activity.CompleteActivePlayback())
             {
-                handler = PlaybackStateChanged;
+                _activity.RecordCompletion();
+                idleSignal = _idleSignal;
             }
-            else
-            {
-                _activeCount--;
 
-                if (_activeCount == 0)
-                {
-                    _lastPlaybackCompletedUtc = DateTimeOffset.UtcNow;
-                    idleSignal = _idleSignal;
-                }
-
-                handler = PlaybackStateChanged;
-            }
+            handler = PlaybackStateChanged;
         }
 
         handler?.Invoke();

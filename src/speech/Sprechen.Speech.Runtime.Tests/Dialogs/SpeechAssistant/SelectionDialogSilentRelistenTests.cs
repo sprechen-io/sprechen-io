@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Sprechen.VoiceAssistant.SelectionRuntime.Dialogs.SpeechAssistant.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.InputAcceptedCueTestData;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogSpeechTurnRunnerTestFactory;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -15,41 +15,6 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 public sealed class SelectionDialogSilentRelistenTests
 {
-    private static Mock<ISpeechCaptureRecordingIndicator> CreateRecordingIndicatorSpy()
-    {
-        var indicator = new Mock<ISpeechCaptureRecordingIndicator>();
-        indicator
-            .Setup(i => i.BeginRecordingAsync())
-            .Returns(new ValueTask<IAsyncDisposable>(Mock.Of<IAsyncDisposable>()));
-        indicator
-            .Setup(i => i.EnsureStoppedAsync())
-            .Returns(ValueTask.CompletedTask);
-        indicator
-            .Setup(i => i.PlayInputAcceptedCueAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        return indicator;
-    }
-
-    private static SelectionDialogListeningTurn CreateListeningTurn(
-        ISpeechCaptureRecordingIndicator indicator,
-        ScriptedSpeechInputClient speechClient)
-        => CreateListeningTurn(indicator, speechClient, NullLogger.Instance);
-
-    private static SelectionDialogListeningTurn CreateListeningTurn(
-        ISpeechCaptureRecordingIndicator indicator,
-        ScriptedSpeechInputClient speechClient,
-        ILogger logger)
-    {
-        var transcriber = new SelectionDialogSpeechTranscriber(new SpeechRecognitionWorker(speechClient));
-        var failureMapper = new SelectionDialogRecoverableSpeechFailureMapper(NullLogger.Instance);
-        return new SelectionDialogListeningTurn(
-            indicator,
-            speechClient,
-            transcriber,
-            failureMapper,
-            logger);
-    }
-
     [Fact]
     public async Task ListenAsync_CapturedButEmptyThenSpeech_SilentlyRelistensWithoutNewListeningCue()
     {
