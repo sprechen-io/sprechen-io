@@ -571,7 +571,6 @@ The comparison base is `e33c16508d7ea92d663e88deef024524f21e4b2a`.
 | T010 | `CM-7a414e88f317267d`, `CM-0174d4673e2fdf73`, `CM-9cf072277e209963` | All 44 prompt category declarations, bodies and 49 inline data rows match in one serial collection grouped by behavior. |
 | T010 | `CM-c71ff02d26a45581`, `CM-62a2d6b512cf18c8`, `CM-89dc47e39053a8b4`, `CM-ed9d80a3427ac0bc` | Confirmed field completion tests group acknowledgment, progress, navigation and closing capture. All 11 declarations and cases are retained in one serial collection. |
 | T010 | `DUP-MULTIFORM-SELECTION-SETUP`, `DUP-UNDECIDED-CONFIRMATION-SCENARIO` | The two real selection workflows share their specific setup, and the two undecided confirmation cases share their scenario while keeping distinct confidence and session values. Their largest matches fall from 296 to 192 and from 288 to 189 tokens, with all seven declarations and eleven cases preserved. |
-
 | T010 | `TEST-FORM-AUTOMATIC-SUBMISSION-COVERAGE` | The coordinator test submits an already completed form. It verifies the real submit service applies rules before validation and submits once without a focused field. Cobertura records a hit on the extracted helper. |
 
 The count falls from 240 to 223, with zero new or worsened findings and zero
