@@ -56,7 +56,7 @@ public abstract class VoiceAssistantRouteTestContext : VoiceAssistantTestContext
         Mock<ISpeechAssistantSessionController> speechAssistantSessionController,
         StudyTelemetryContext studyTelemetryContext)
     {
-        Services.AddSingleton<NavigationManager>(new FixedNavigationManager("https://localhost/", url));
+        Services.AddSingleton<NavigationManager>(new FixedLocationNavigation("https://localhost/", url));
         Services.AddSingleton(speechAssistantSessionController.Object);
         Services.AddSingleton(new Mock<ISpeechCaptureSurfacePressController>().Object);
         Services.AddSingleton<ILogger<VoiceAssistantComponent>>(new RecordingLogger<VoiceAssistantComponent>());

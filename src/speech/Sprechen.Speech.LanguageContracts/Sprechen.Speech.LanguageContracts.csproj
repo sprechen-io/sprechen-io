@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\_shared\LanguageCodeShape.cs" Link="LanguageCodeShape.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Sprechen.Speech.TextNormalization\Sprechen.Speech.TextNormalization.csproj" />
     <ProjectReference Include="..\..\mda\Sprechen.Mda.Contracts\Sprechen.Mda.Contracts.csproj" />
   </ItemGroup>

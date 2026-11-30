@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.FormSurfaces;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -95,6 +96,43 @@ internal static class FormVoiceCommandFieldInteractionFixture
             Members = [new FieldGroupMember { Kind = "fieldGroup", FieldGroupId = FieldGroupId.From("name") }, new FieldGroupMember { Kind = "fieldGroup", FieldGroupId = FieldGroupId.From("nextGroup") }]
         });
         return contract;
+    }
+
+    internal static FormVoiceCommandContext CreateGuidedNamePairContext()
+    {
+        var contract = CreateGuidedNamePairContract();
+        return CreateContext(contract) with
+        {
+            FormProjection = new FormSurfaceDefinition(
+                "name",
+                new Dictionary<string, FormSurfaceFieldGroupInfo>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["name"] = new("name", title: "Schritt 1: Vorname")
+                },
+                [])
+        };
+    }
+
+    internal static FormVoiceCommandContext CreateGroupEntryContext(string? voiceSummary)
+    {
+        var contract = CreateMinimalContract();
+        return CreateContext(contract) with
+        {
+            FormProjection = CreateFormProjection(("main", voiceSummary))
+        };
+    }
+
+    private static FormSurfaceDefinition CreateFormProjection(params (string FieldGroupId, string? VoiceSummary)[] fieldGroups)
+    {
+        var fieldGroupsById = fieldGroups.ToDictionary(
+            fieldGroup => fieldGroup.FieldGroupId,
+            fieldGroup => new FormSurfaceFieldGroupInfo(
+                fieldGroup.FieldGroupId,
+                title: fieldGroup.FieldGroupId,
+                voiceSummary: fieldGroup.VoiceSummary),
+            StringComparer.OrdinalIgnoreCase);
+
+        return new FormSurfaceDefinition("main", fieldGroupsById, []);
     }
 
     internal static FormContract CreateMinimalContract(

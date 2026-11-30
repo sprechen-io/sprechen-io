@@ -31,7 +31,7 @@ public sealed class HomeMalformedStudyLinkCopyTests : TestContext
         _ = Services.AddSpeechInteractionSignals(messageBus);
 
         Services.AddSingleton<NavigationManager>(
-            new FixedNavigationManager("https://localhost/", "https://localhost/umfrage/sh0rt"));
+            new FixedLocationNavigation("https://localhost/", "https://localhost/umfrage/sh0rt"));
         Services.AddSingleton(speechAssistantSessionController.Object);
         Services.AddSingleton(new Mock<ISpeechCaptureSurfacePressController>().Object);
         Services.AddSingleton<ILogger<VoiceAssistantComponent>>(new RecordingLogger<VoiceAssistantComponent>());
@@ -58,7 +58,7 @@ public sealed class HomeMalformedStudyLinkCopyTests : TestContext
         _ = Services.AddSpeechInteractionSignals(messageBus);
 
         Services.AddSingleton<NavigationManager>(
-            new FixedNavigationManager("https://localhost/", "https://localhost/umfrage/x9jdln/variante/X"));
+            new FixedLocationNavigation("https://localhost/", "https://localhost/umfrage/x9jdln/variante/X"));
         Services.AddSingleton(speechAssistantSessionController.Object);
         Services.AddSingleton(new Mock<ISpeechCaptureSurfacePressController>().Object);
         Services.AddSingleton<ILogger<VoiceAssistantComponent>>(new RecordingLogger<VoiceAssistantComponent>());

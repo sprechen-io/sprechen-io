@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\_shared\LanguageCodeShape.cs" Link="LanguageCodeShape.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Sprechen.Contracts.Tests" />
     <InternalsVisibleTo Include="Sprechen.Contracts.FileSystem.Tests" />
   </ItemGroup>
