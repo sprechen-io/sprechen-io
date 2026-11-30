@@ -20,16 +20,7 @@ public sealed class SilentFieldTurnTelemetryChainTests
         var logger = new CapturingLogger<EvaluationTelemetryImpl>();
         var telemetry = CreateTelemetry(logger);
         var captureSpeech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        captureSpeech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
+        CaptureTurnFixture.SetupVoiceCapture(captureSpeech)
             .ThrowsAsync(new NoSpeechDetectedException());
 
         var session = await telemetry.StartSessionAsync(
@@ -50,16 +41,7 @@ public sealed class SilentFieldTurnTelemetryChainTests
         var logger = new CapturingLogger<EvaluationTelemetryImpl>();
         var telemetry = CreateTelemetry(logger);
         var captureSpeech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        captureSpeech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
+        CaptureTurnFixture.SetupVoiceCapture(captureSpeech)
             .ReturnsAsync(new SpeechCaptureResult(string.Empty, null));
 
         var session = await telemetry.StartSessionAsync(
@@ -79,16 +61,7 @@ public sealed class SilentFieldTurnTelemetryChainTests
         var logger = new CapturingLogger<EvaluationTelemetryImpl>();
         var telemetry = CreateTelemetry(logger);
         var captureSpeech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        captureSpeech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
+        CaptureTurnFixture.SetupVoiceCapture(captureSpeech)
             .ReturnsAsync(new SpeechCaptureResult(null, null, SpeechCaptureFailureCodes.CaptureInterrupted));
 
         var session = await telemetry.StartSessionAsync(

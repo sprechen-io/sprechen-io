@@ -419,13 +419,33 @@ parse errors. Duplicated lines fall from 50,380 of 233,947 (21.53%) to 49,690
 of 233,683 (21.26%). Clone groups fall from 3,933 to 3,869. The declaration
 comparison confirms 46 existing declarations and one new regression case.
 
+### Twenty-fifth follow-up batch
+
+The comparison base is `ae279d4964530261e33322ea805c62aa38927bbc`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-427e434a1353886f`, `CM-8167256f5cfdccce`, `CM-30f711aefe8ba3b4`, `CM-047db26c09ecc5d2`, `CM-bb0f6aae9bb160b2` | Capture, replay, silent field telemetry, and field error fixtures reuse their common form setup. Feedback and recovery keep their original strict calls and cases. All 4,909 Dialogs tests passed. |
+| T010 | `CM-a9b143747f9eab92` | Nine tests group spelling, literal input, digits and keyboard handoff in the original serial collection. The original fixture now has ten public test methods. Its coupling, maintainability and size findings remain open. |
+| T010 | `CM-cecad0502f1ad19b` | Playback subscription and gate transitions have dedicated owners. The same lock controls desired versions and browser acknowledgments. Fields drop from 13 to 8. One regression checks both unsubscribes and observer recreation. All 2,163 Speech Runtime tests passed. |
+| T010 | `DUP-ACCUMULATION-CAPTURE-RESULT` | Set and spelling capture reuse outcome classification. Their individual capture modes, readback and confidence updates keep their order. All 75 focused cases passed before and after. |
+| T011 | `CM-12fc395fb534d153`, `CM-dba9b05d0fb3b571` | Telemetry schema assembly and validation have focused owners, and ledger tests group canonical lines, envelope validation, and receipt time. All three generated TypeScript files match the tracked bytes. The checkpoint file retains SHA-256 `5c412bf1d3eb8e32ae1dc102b7d674e7958a1c01f45d8742ee59992b3a327759`. All 342 Forms and 24 JSONL Store tests passed. |
+| T011 | `CM-86dab4334da9351e`, `CM-e148b6f5f871f43b`, `CM-3a56860606c06c16`, `CM-cb89ff4a420db3e8` | MDA tests group sensitive policy defaults and validation, localization, and voice settings. All original declarations, data, and assertion bodies matched. All 634 MDA Contracts tests passed. |
+
+The count falls from 358 to 345, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 49,690 of 233,683 (21.26%) to 49,271
+of 233,603 (21.09%). Clone groups fall from 3,869 to 3,826. The declaration
+comparison confirms 109 existing test declarations and one new regression case.
+
 ### Open batches
 
-- T010 has 335 original findings open. Verify the remaining form dialog
-  input-mode fixtures and the microphone gate playback owner
-  (`CM-cecad0502f1ad19b`). Verify set and spelling capture classification
-  with independent confidence, readback and capture traces. Review catalog
-  re-listen composition against modeled form and application prompt IDs.
-- T011 has 23 original findings open. Continue remaining compiler and
-  telemetry findings, and verify the existing public signature findings
-  with compatible source changes or explicit maintainer disposition.
+- T010 has 328 original findings open. Verify wake setup and stitching
+  (`CM-84bdde5ebafc9fdf`), transcript parser fixtures
+  (`CM-82dc2d247bb5188e`, `CM-8aeedc976142ddac`, `CM-f57c7e92bc0ea77a`),
+  selection re-listen composition and the residual form dialog ownership.
+- T011 has 17 original findings open. Verify MDA preflight fixtures
+  (`CM-2cd8d4784d33c7a8`, `CM-8424aff767b8ec45`, `CM-f9a0d4d2e4dc5366`,
+  `CM-04817611b766ec21`) and web proxy and resource fixtures
+  (`CM-6ab7b6c0b79aea7e`, `CM-de6bc188f142e252`, `CM-a525d59302eb98c2`,
+  `CM-379e989fefcb66d0`). Keep public signatures open pending compatible
+  source changes or explicit maintainer disposition.

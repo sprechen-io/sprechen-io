@@ -15,16 +15,7 @@ public sealed class CaptureAutoReplayRoutingTests
     public async Task CaptureAsync_Silence_AutoReplaysTheCurrentFieldAnnouncementOnceAtTheTerminal()
     {
         var captureSpeech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        captureSpeech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
+        CaptureTurnFixture.SetupVoiceCapture(captureSpeech)
             .ThrowsAsync(new NoSpeechDetectedException());
 
         var (capture, recordingSpeech, buffer, field, turnContext) = CaptureTurnFixture.Create(captureSpeech.Object);
@@ -42,16 +33,7 @@ public sealed class CaptureAutoReplayRoutingTests
     public async Task CaptureAsync_NonEmptyTranscript_IsCapturedAndNeverAutoReplays()
     {
         var captureSpeech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        captureSpeech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
+        CaptureTurnFixture.SetupVoiceCapture(captureSpeech)
             .ReturnsAsync(new SpeechCaptureResult("dreizehnter mai", null));
 
         var (capture, recordingSpeech, buffer, field, turnContext) = CaptureTurnFixture.Create(captureSpeech.Object);
