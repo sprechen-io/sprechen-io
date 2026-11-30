@@ -128,377 +128,6 @@ public sealed class FormVoiceCommandDialogTests
         telemetry.Verify(t => t.TrackStateEntry(evaluationSession, "CONFIRMATION"), Times.Exactly(4));
     }
 
-    [Fact]
-    public async Task ExecuteAsync_WhenNoInputOnce_RepromptsAndEmitsRepairTelemetry()
-    {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var catalog = CreateCatalogWithSettings(new VoiceDialogSettings { MaxRetries = 0 }, CreateOneFieldApplication());
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateOneFieldContract());
-        var evaluationSession = new EvaluationSession("repair-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = CreateSingleFieldRepairTelemetry(evaluationSession);
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
-
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        Assert.True(result.WasSubmitted);
-        Assert.Equal(4, speechClient.RecordCallCount);
-        Assert.Equal(3, speechClient.SpeechToTextCallCount);
-
-        var calls = tts.Calls.ToArray();
-        Assert.StartsWith("Formular ", calls[0].Text);
-        calls = calls.Skip(1).ToArray();
-        Assert.Equal(6, calls.Length);
-        Assert.Equal("Feldgruppe Main.", calls[0].Text);
-        Assert.Equal("Feld 1 von 1 heißt Name. Oder sagen Sie buchstabieren.", calls[1].Text);
-        Assert.Equal("Feld 1 von 1 heißt Name.", calls[2].Text);
-        Assert.Equal("Name ist Max. Zum Übernehmen sagen Sie übernehmen. Zum Korrigieren sagen Sie ändern oder buchstabieren.", calls[3].Text);
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[4].Text);
-        Assert.Equal("Das Formular wurde abgesendet.", calls[5].Text);
-
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", false, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackConstraintViolation(
-            evaluationSession,
-            "name",
-            "no_speech_detected",
-            "warning",
-            TelemetryErrorTriggers.SystemRecognition), Times.Once);
-        telemetry.Verify(t => t.TrackRepairAttempt(evaluationSession, "name", "no_speech_detected"), Times.Once);
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", true, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackGlobalCommand(evaluationSession, It.Is<string>(c => c != "submit")), Times.Never);
-    }
-
-    // Die echte Sprachdienstkomposition mit eingespeisten Transkripten muss für Bestätigung ShortConfirmation, sonst Listening verwenden; der Test misst keine Mikrofonaufnahme.
-    [Fact]
-    public async Task ExecuteAsync_ValueReadbackConfirmTurn_ArmsShortConfirmationNotListening()
-    {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var catalog = CreateCatalogWithSettings(new VoiceDialogSettings { MaxRetries = 0 }, CreateOneFieldApplication());
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateOneFieldContract());
-        var evaluationSession = new EvaluationSession("confirm-mode-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        telemetry
-            .Setup(t => t.StartSessionAsync("one-field", "one-field", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(evaluationSession);
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("Max");
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("übernehmen");
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
-
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        Assert.True(result.WasSubmitted);
-        Assert.Equal(
-            [
-                SpeechCaptureMode.Listening,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.Listening,
-            ],
-            speechClient.RecordModes);
-    }
-
-    // Ein gestörter oder beendeter Audiostrom soll zur erneuten Feldabfrage führen, ohne das Formular aufzugeben.
-    // capture_interrupted beschreibt den technischen Fehler; daraus folgt nicht, dass die Person nichts gesprochen hat.
-    [Theory]
-    [InlineData("stream-stalled")]
-    [InlineData("session-ended")]
-    public async Task ExecuteAsync_WhenCaptureStreamStallsOrSessionEnds_StaysInFieldAndRepromptsWithoutAbandoning(
-        string recoverableCaptureFailureKind)
-    {
-        Exception recoverableCaptureFailure = recoverableCaptureFailureKind switch
-        {
-            "stream-stalled" => new SpeechCaptureStreamStalledException(),
-            "session-ended" => new SpeechCaptureSessionEndedException(),
-            _ => throw new ArgumentOutOfRangeException(nameof(recoverableCaptureFailureKind)),
-        };
-
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var catalog = CreateCatalogWithSettings(new VoiceDialogSettings { MaxRetries = 0 }, CreateOneFieldApplication());
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateOneFieldContract());
-        var evaluationSession = new EvaluationSession("stall-recovery-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = CreateSingleFieldRepairTelemetry(evaluationSession);
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(recoverableCaptureFailure));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
-
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        Assert.True(result.WasSubmitted);
-        Assert.Equal(4, speechClient.RecordCallCount);
-        Assert.Equal(3, speechClient.SpeechToTextCallCount);
-
-        var calls = tts.Calls.Skip(1).ToArray();
-        Assert.Equal(6, calls.Length);
-        Assert.Equal("Feld 1 von 1 heißt Name. Oder sagen Sie buchstabieren.", calls[1].Text);
-        Assert.Equal("Feld 1 von 1 heißt Name.", calls[2].Text);
-        Assert.Equal("Name ist Max. Zum Übernehmen sagen Sie übernehmen. Zum Korrigieren sagen Sie ändern oder buchstabieren.", calls[3].Text);
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[4].Text);
-        Assert.Equal("Das Formular wurde abgesendet.", calls[5].Text);
-
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", false, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackConstraintViolation(
-            evaluationSession,
-            "name",
-            "capture_interrupted",
-            "warning",
-            TelemetryErrorTriggers.SystemRecognition), Times.Once);
-        telemetry.Verify(t => t.TrackRepairAttempt(evaluationSession, "name", "capture_interrupted"), Times.Once);
-        telemetry.Verify(t => t.TrackNoSpeechDetected(evaluationSession, It.IsAny<string>()), Times.Never);
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", true, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackGlobalCommand(evaluationSession, It.Is<string>(c => c != "submit")), Times.Never);
-    }
-
-    // Ein Fehler bei der Bestätigung in Gruppe 2 darf weder den Wert aus Gruppe 1 noch den gerade erkannten Auswahlwert verlieren.
-    [Fact]
-    public async Task ExecuteAsync_WhenRecoverableFaultAtGroupBoundaryEnumConfirmation_StaysInFormAndPreservesCommittedGroup()
-    {
-        var contract = CreateTwoGroupEnumBoundaryContract();
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var catalog = CreateCatalogWithSettings(
-            new VoiceDialogSettings { MaxRetries = 0 },
-            CreateCatalogForContract(contract).Applications[0]);
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var mdaFormContracts = new MapMdaFormContractDataClient([contract]);
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        telemetry
-            .Setup(t => t.StartSessionAsync("boundary-form", "boundary-form", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new EvaluationSession("boundary-session", EvaluationChannel.Voice, "boundary-form", "form-1"));
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureStreamStalledException()));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-
-        speechClient.EnqueueTranscript("max@example.com");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("buch");
-        speechClient.EnqueueTranscript("übernehmen");
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            "boundary-form",
-            formId: "boundary-form",
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Boundary-enum dialog timed out. RecordCallCount={speechClient.RecordCallCount}, SpeechToTextCallCount={speechClient.SpeechToTextCallCount}, Prompts={prompts}");
-        }
-
-        var result = await executionTask;
-
-        Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
-        Assert.Equal("max@example.com", result.ValuesByVariableId["email"]);
-        Assert.Equal("buch", result.ValuesByVariableId["productCategory"]);
-    }
-
-    // Aufnahmefehler dürfen den Ziffernpuffer nicht vorzeitig abschließen. Nach der Wiederholung müssen auch die später genannten Ziffern enthalten sein.
-    [Theory]
-    [InlineData("stream-stalled")]
-    public async Task ExecuteAsync_WhenRecoverableFaultDuringDigitsCapture_StaysInFieldAndCommitsTheWholeValue(
-        string recoverableCaptureFailureKind)
-    {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateDigitFriendlyInputModeContract(InputModes.Voice, InputModes.Digits));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        var recoverableFaultStep = CreateRecoverableCaptureFaultStep(recoverableCaptureFailureKind);
-
-        // Die Fehler verbrauchen Wiederholungsversuche, aber nicht die einmalige Nachfrage bei tatsächlicher Pause.
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("eins zwei drei");
-        speechClient.EnqueueTranscript("vier funf sechs");
-        speechClient.EnqueueTranscript("weiter");
-        speechClient.EnqueueTranscript("übernehmen");
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Digits-capture recoverable-fault dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
-        }
-
-        var result = await executionTask;
-
-        Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
-        Assert.Equal("123456", result.ValuesByVariableId["name"]);
-    }
-
-    // Aufnahmefehler beim Buchstabieren müssen den bisherigen Puffer erhalten, bis weitere Zeichen und der ausdrückliche Abschluss folgen.
-    [Theory]
-    [InlineData("stream-stalled")]
-    public async Task ExecuteAsync_WhenRecoverableFaultDuringSpellingCapture_StaysInFieldAndCommitsTheWholeValue(
-        string recoverableCaptureFailureKind)
-    {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Spelling));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        var recoverableFaultStep = CreateRecoverableCaptureFaultStep(recoverableCaptureFailureKind);
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-
-        speechClient.EnqueueTranscript("befehl buchstabieren an");
-        speechClient.EnqueueTranscript("a wie anton b wie berta drei");
-        speechClient.EnqueueTranscript("c wie caesar");
-        speechClient.EnqueueTranscript("fertig");
-        speechClient.EnqueueTranscript("übernehmen");
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Spelling-capture recoverable-fault dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
-        }
-
-        var result = await executionTask;
-
-        Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
-        Assert.Equal("ab3c", result.ValuesByVariableId["name"]);
-    }
-
     // Verankerte Hilfe bleibt an einer Mehrdeutigkeitsfrage über den echten Router erreichbar; geprüft werden angeforderte Texte und Abschluss.
     [Fact]
     public async Task ExecuteAsync_WhenAnchoredHelpAnswersTheAmbiguousCommandQuestion_HelpSoundsAndTheFormCompletes()
@@ -588,84 +217,6 @@ public sealed class FormVoiceCommandDialogTests
         var helpIndex = spoken.FindIndex(escalationIndex + 1, text => text.Contains("welche Befehle", StringComparison.Ordinal));
         Assert.True(helpIndex > escalationIndex, $"help must follow the escalation readback. Prompts={joined}");
         Assert.DoesNotContain(spoken, text => text.Contains("nicht verstanden", StringComparison.Ordinal));
-    }
-
-    // Erschöpfte Aufnahmeversuche verwerfen den Ziffernteilwert. Die nächste Feldabfrage muss einen vollständigen neuen Wert erhalten.
-    [Fact]
-    public async Task ExecuteAsync_WhenRecognizerNeverRecoversDuringDigitsCapture_ReAsksTheFieldAndNeverCommitsThePartialValue()
-    {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateDigitFriendlyInputModeContract(InputModes.Voice, InputModes.Digits));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        var recoverableFaultStep = CreateRecoverableCaptureFaultStep("stream-stalled");
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        for (var i = 0; i < 6; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        }
-
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("eins zwei drei");
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("sieben acht neun");
-        speechClient.EnqueueTranscript("weiter");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Dead-recognizer digits dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
-        }
-
-        var result = await executionTask;
-
-        var spoken = string.Join(" || ", tts.Calls.Select(call => call.Text));
-        Assert.True(result.WasSubmitted, $"Prompts={spoken}");
-
-        Assert.DoesNotContain("Name ist 1 2 3", spoken, StringComparison.Ordinal);
-
-        // Vor dem Neustart muss der Zifferndienst eine technische Fehlermeldung anfordern, damit die Person nicht von einer Fortsetzung des verworfenen Puffers ausgeht.
-        Assert.Contains(
-            RecoverableCapturePromptTextResolver.GetRecognizerUnavailablePrompt("de", PolitenessLevel.Formal),
-            spoken,
-            StringComparison.Ordinal);
-        Assert.Equal("789", result.ValuesByVariableId["name"]);
-    }
-
-    internal static Func<CancellationToken, Task<CapturedSpeechAudio>> CreateRecoverableCaptureFaultStep(
-        string recoverableCaptureFailureKind)
-    {
-        return recoverableCaptureFailureKind switch
-        {
-            "stream-stalled" => _ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureStreamStalledException()),
-            "session-ended" => _ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureSessionEndedException()),
-            _ => throw new ArgumentOutOfRangeException(nameof(recoverableCaptureFailureKind)),
-        };
     }
 
     [Fact]
@@ -817,128 +368,6 @@ public sealed class FormVoiceCommandDialogTests
 
         telemetry.Verify(t => t.EndSessionAsync(evaluationSession, EvaluationOutcome.Submitted, It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()), Times.Once);
         telemetry.Verify(t => t.TrackGlobalCommand(evaluationSession, "next"), Times.Once);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_WhenCatalogMaxRetriesIsZero_DoesNotRetryRecordingAndReprompts()
-    {
-        var messageBus = new NoOpClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var catalog = CreateCatalogWithSettings(new VoiceDialogSettings { MaxRetries = 0 }, CreateOneFieldApplication());
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateOneFieldContract());
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } })));
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-
-        var evaluationSession = new EvaluationSession("retry-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = CreateSingleFieldRepairTelemetry(evaluationSession);
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
-
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        Assert.True(result.WasSubmitted);
-
-        Assert.Equal(4, speechClient.RecordCallCount);
-        Assert.Equal(3, speechClient.SpeechToTextCallCount);
-
-        var calls = tts.Calls.ToArray();
-        Assert.StartsWith("Formular ", calls[0].Text);
-        calls = calls.Skip(1).ToArray();
-        Assert.Equal(6, calls.Length);
-        Assert.Equal("Feldgruppe Main.", calls[0].Text);
-        Assert.Equal("Feld 1 von 1 heißt Name. Oder sagen Sie buchstabieren.", calls[1].Text);
-        Assert.Equal("Feld 1 von 1 heißt Name.", calls[2].Text);
-        Assert.Equal("Name ist Max. Zum Übernehmen sagen Sie übernehmen. Zum Korrigieren sagen Sie ändern oder buchstabieren.", calls[3].Text);
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[4].Text);
-        Assert.Equal("Das Formular wurde abgesendet.", calls[5].Text);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_WhenCatalogNoInputTimeoutReached_CancelsRecordingAndReprompts()
-    {
-        var messageBus = new NoOpClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-
-        var catalog = CreateCatalogWithSettings(
-            new VoiceDialogSettings
-            {
-                NoInputTimeoutMs = (int)SpeechInputTestTimeouts.SchedulerSafeNoInputTimeout.TotalMilliseconds,
-                MaxRetries = 0
-            },
-            CreateOneFieldApplication());
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateOneFieldContract());
-        // NoSpeechDetectedException simuliert die abgelaufene Anfangsstillefrist; der Test misst deren Dauer nicht.
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } })));
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-
-        var evaluationSession = new EvaluationSession("timeout-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = CreateSingleFieldRepairTelemetry(evaluationSession);
-
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        speechClient.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(
-            messageBus,
-            speechClient,
-            tts,
-            mdaCatalog,
-            mdaFormContracts,
-            telemetry.Object);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        Assert.Same(executionTask, completedTask);
-
-        var result = await executionTask;
-
-        Assert.True(result.WasSubmitted);
-
-        Assert.Equal(4, speechClient.RecordCallCount);
-        Assert.Equal(3, speechClient.SpeechToTextCallCount);
-
-        var calls = tts.Calls.ToArray();
-        Assert.StartsWith("Formular ", calls[0].Text);
-        calls = calls.Skip(1).ToArray();
-        Assert.Equal(6, calls.Length);
-        Assert.Equal("Feldgruppe Main.", calls[0].Text);
-        Assert.Equal("Feld 1 von 1 heißt Name. Oder sagen Sie buchstabieren.", calls[1].Text);
-        Assert.Equal("Feld 1 von 1 heißt Name.", calls[2].Text);
-        Assert.Equal("Name ist Max. Zum Übernehmen sagen Sie übernehmen. Zum Korrigieren sagen Sie ändern oder buchstabieren.", calls[3].Text);
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[4].Text);
-        Assert.Equal("Das Formular wurde abgesendet.", calls[5].Text);
     }
 
     [Fact]
@@ -1360,29 +789,7 @@ public sealed class FormVoiceCommandDialogTests
         Assert.Equal("process_submitted", taskEnd.GetProperty("end_state").GetString());
     }
 
-    private static Mock<IEvaluationTelemetry> CreateSingleFieldRepairTelemetry(EvaluationSession evaluationSession)
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.StartSessionAsync("one-field", "one-field", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(evaluationSession);
-        ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
-        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
-        ConfigureRepairTelemetry(telemetry, evaluationSession);
-        telemetry
-            .Setup(t => t.TrackAmbiguityResolved(
-                evaluationSession,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                CommandSignalClass.NoCommand,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string?>()));
-
-        return telemetry;
-    }
-
-    private static void ConfigureSubmittedSessionTelemetry(
+    internal static void ConfigureSubmittedSessionTelemetry(
         Mock<IEvaluationTelemetry> telemetry,
         EvaluationSession evaluationSession)
     {
@@ -1392,7 +799,7 @@ public sealed class FormVoiceCommandDialogTests
         ConfigureAcceptedTerminalCommit(telemetry, evaluationSession);
     }
 
-    private static void ConfigureFieldAndCommandTelemetry(
+    internal static void ConfigureFieldAndCommandTelemetry(
         Mock<IEvaluationTelemetry> telemetry,
         EvaluationSession evaluationSession)
     {
@@ -1414,7 +821,7 @@ public sealed class FormVoiceCommandDialogTests
             .Setup(t => t.TrackGlobalCommand(evaluationSession, It.IsAny<string>()));
     }
 
-    private static void ConfigureRepairTelemetry(
+    internal static void ConfigureRepairTelemetry(
         Mock<IEvaluationTelemetry> telemetry,
         EvaluationSession evaluationSession)
     {
@@ -1857,7 +1264,7 @@ public sealed class FormVoiceCommandDialogTests
         };
     }
 
-    private static FormContract CreateOneFieldContract()
+    internal static FormContract CreateOneFieldContract()
     {
         return new FormContract
         {
@@ -1895,82 +1302,6 @@ public sealed class FormVoiceCommandDialogTests
     }
 
     // Zwei aufeinanderfolgende Gruppen mit einer Auswahlbedingung im zweiten Feld machen den Erhalt über die Gruppengrenze prüfbar.
-    private static FormContract CreateTwoGroupEnumBoundaryContract()
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "boundary-form",
-            FormId = FormId.From("boundary-form"),
-            DisplayName = new LocalizedText { ["de"] = "Grenzformular" },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("root"),
-            StrictLocalization = true,
-            Variables =
-            [
-                CreateStringVariable("email"),
-                CreateStringVariable("productCategory")
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("email"),
-                    Label = new LocalizedText { ["de"] = "E-Mail" }
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("productCategory"),
-                    VariableId = VariableId.From("productCategory"),
-                    Label = new LocalizedText { ["de"] = "Produktkategorie" }
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("root"),
-                    Title = new LocalizedText { ["de"] = "Gesamtformular" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("contact") },
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("order") }
-                    ]
-                },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("contact"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("email") }]
-                },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("order"),
-                    Title = new LocalizedText { ["de"] = "Bestellung" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("productCategory") }]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "productCategoryOneOf",
-                    Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("productCategory") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.oneOf.invalid",
-                    Message = new LocalizedText { ["de"] = "Diese Kategorie ist nicht zulässig." },
-                    Kind = ConstraintKind.OneOf,
-                    AdditionalProperties = new Dictionary<string, JsonElement>
-                    {
-                        ["values"] = JsonDocument.Parse("[\"buch\",\"film\"]").RootElement
-                    }
-                }
-            ]
-        };
-    }
-
     private static FormContract CreateDiscoveryDemoContract()
     {
         return new FormContract
@@ -2103,7 +1434,7 @@ public sealed class FormVoiceCommandDialogTests
         };
     }
 
-    private static FormsCatalog CreateCatalogWithSettings(VoiceDialogSettings settings, params ApplicationDescriptor[] applications)
+    internal static FormsCatalog CreateCatalogWithSettings(VoiceDialogSettings settings, params ApplicationDescriptor[] applications)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
@@ -2117,7 +1448,7 @@ public sealed class FormVoiceCommandDialogTests
         };
     }
 
-    private static ApplicationDescriptor CreateOneFieldApplication()
+    internal static ApplicationDescriptor CreateOneFieldApplication()
     {
         return new ApplicationDescriptor
         {
@@ -2287,7 +1618,7 @@ public sealed class FormVoiceCommandDialogTests
         return doc.RootElement.Clone();
     }
 
-    private static VariableDefinition CreateStringVariable(string variableId, string? formatHint = null)
+    internal static VariableDefinition CreateStringVariable(string variableId, string? formatHint = null)
     {
         return new VariableDefinition
         {

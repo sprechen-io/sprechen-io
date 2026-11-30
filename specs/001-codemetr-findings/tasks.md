@@ -290,16 +290,36 @@ of 235,379 (22.81%). Clone groups fall from 4,199 to 4,175. The declaration
 comparison confirmed all 58 existing test cases with the same parameters and
 data attributes.
 
+### Eighteenth follow-up batch
+
+The comparison base is `d61f46dacf12a8e900183d1ce9b1021fb5915e9f`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `DUP-FORM-DIALOG-CAPTURE-RECOVERY` | Nine capture recovery tests have their own fixture and reuse the single-field repair script and exact prompt checks. The original dialog fixture falls from 4,198 to 3,529 lines, from 238 to 224 for coupling and from 56 to 47 public methods. Its four original findings stay open. |
+| T010 | `CM-64775661fe1f870b`, `CM-238b3d4d3041113e`, `CM-b0d34e1943fa0144`, `CM-f7ad0ccc97379707` | First PCM tests group timing, retry, playback timeout and consumer behavior. Each case uses fresh fixture state in one xUnit collection. All 2,162 Speech Runtime tests passed. |
+| T010 | `CM-95f471df9231cdc9`, `CM-a4ade5a0a2320917`, `CM-8cf40cd7a3229c4f` | The status executor delegates to the existing CQRS handlers and dedicated status and summary queries. Constructor arguments fall from 8 to 6 and fields from 10 to 6. Status and readback use the same mutable form state and policies. |
+| T010 | `CM-0a1d0390b30825b7`, `CM-8b65bf9622a6e683`, `CM-e3e2b5dba75ac524`, `CM-a549a5d83cae4104` | Additional-field proposal cases group eligibility, transactions, and prompt sequence. They retain approval, cancellation, and privacy assertions. All 4,908 Dialogs tests passed. Behavior passed 155 cases with one existing skip. |
+| T011 | `CM-143214942ec0bfb8`, `CM-c16bb607a4af1739`, `CM-d65c4154567198f5` | Form contract preflight tests group graph, variable, constraint, reference and localization semantics with the same invalid inputs and diagnostics. |
+| T011 | `CM-38e2966db4e641b8`, `CM-8bd87aa2e7de87d1` | Envelope schema tests group context, record, payload and event checks around shared data. All 634 MDA Contracts tests passed. |
+
+The count falls from 444 to 428, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 53,696 of 235,379 (22.81%) to 53,044
+of 235,145 (22.56%). Clone groups fall from 4,175 to 4,091. The declaration
+comparison confirmed all 143 existing test declarations, parameters and attributes.
+
 ### Open batches
 
-- T010 has 392 original findings open. Continue the dialog capture recovery
-  scenarios and the first PCM timeout fixture
-  (`CM-64775661fe1f870b`, `CM-238b3d4d3041113e`, `CM-b0d34e1943fa0144`,
-  `CM-f7ad0ccc97379707`). Verify the scoped form status executor
-  (`CM-95f471df9231cdc9`, `CM-a4ade5a0a2320917`, `CM-8cf40cd7a3229c4f`).
-  Preserve existing privacy and capture behavior and run Speech Runtime and
-  Dialogs tests.
-- T011 has 52 original findings open. Verify the graph and value preflight
-  fixtures (`CM-143214942ec0bfb8`, `CM-c16bb607a4af1739`, `CM-d65c4154567198f5`)
-  with MDA Contracts. Keep the public constructor and streaming signature
-  findings open pending a measured compatible resolution or maintainer decision.
+- T010 has 381 original findings open. Verify spelling accumulation
+  (`CM-36daaeeb1280fbdb`, `CM-228c151bfa9a3332`, `CM-d277423c448f4f8e`,
+  `CM-94a2d9c405c69641`) and confirmation-value presentation fixtures
+  (`CM-f57ce2c79e28df72`, `CM-71a803c5a92e6f47`, `CM-9c80cea2ca2e48aa`,
+  `CM-14dc665f8a3e49c3`). The next shared dialog fixture groups text command
+  routing. Preserve the original telemetry and readback constraints and test cases.
+- T011 has 47 original findings open. Verify the Forms contract-client
+  fixtures (`CM-f8a4aef593f051b2`, `CM-423dbb363696fcd3`, `CM-84bd18211c4a0f14`)
+  and the Service gRPC tests and endpoint fixtures
+  (`CM-7356e7c919e26aea`, `CM-82c264e93fcf34e8`, `CM-e8cb8bb5c8da7976`,
+  `CM-c68d3720aea61397`, `CM-27abec2a0020870b`). Run Forms and Service suites.
+  Keep public signature findings open pending compatible resolution or
+  explicit maintainer disposition.

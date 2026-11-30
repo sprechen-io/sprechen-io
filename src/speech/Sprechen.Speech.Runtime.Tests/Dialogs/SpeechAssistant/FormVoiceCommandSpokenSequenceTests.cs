@@ -27,7 +27,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
 
-        var fault = FormVoiceCommandDialogTests.CreateRecoverableCaptureFaultStep("stream-stalled");
+        var fault = FormVoiceCommandDialogSessionFixture.CreateRecoverableCaptureFaultStep("stream-stalled");
 
         const int FaultedTurns = 6;
         for (var i = 0; i < FaultedTurns; i++)
@@ -84,7 +84,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
 
-        var fault = FormVoiceCommandDialogTests.CreateRecoverableCaptureFaultStep("stream-stalled");
+        var fault = FormVoiceCommandDialogSessionFixture.CreateRecoverableCaptureFaultStep("stream-stalled");
         for (var i = 0; i < 4; i++)
         {
             await speechClient.EnqueueRecordStepAsync(fault);
