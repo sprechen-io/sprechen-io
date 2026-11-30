@@ -3,62 +3,11 @@ using Xunit;
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Prüft Formularauswahl und Formularanzahl in Assistentenzustand, Katalogergebnis und Auswahlereignis.
+/// Prüft Formularanzahl und Standardformular in Katalogergebnis und Auswahlereignis.
 /// </summary>
-public sealed class MultiFormNavigationTests
+[Collection(nameof(MultiFormNavigationStateTests))]
+public sealed class MultiFormNavigationApplicationSelectionTests
 {
-    #region SpeechAssistantState Tests
-
-    [Fact]
-    public void SpeechAssistantState_Initial_HasNoSelectedFormId()
-    {
-        var state = SpeechAssistantState.Initial;
-
-        Assert.Null(state.SelectedFormId);
-        Assert.False(state.HasSelectedForm);
-    }
-
-    [Fact]
-    public void SpeechAssistantState_WithSelectedFormId_TracksForm()
-    {
-        var state = SpeechAssistantState.Initial with
-        {
-            SelectedApplicationId = "test-app",
-            SelectedFormId = "basic-data"
-        };
-
-        Assert.Equal("basic-data", state.SelectedFormId);
-        Assert.True(state.HasSelectedForm);
-    }
-
-    [Fact]
-    public void SpeechAssistantState_HasSelectedForm_FalseWhenNull()
-    {
-        var state = SpeechAssistantState.Initial with
-        {
-            SelectedApplicationId = "test-app",
-            SelectedFormId = null
-        };
-
-        Assert.False(state.HasSelectedForm);
-    }
-
-    [Fact]
-    public void SpeechAssistantState_HasSelectedForm_FalseWhenWhitespace()
-    {
-        var state = SpeechAssistantState.Initial with
-        {
-            SelectedApplicationId = "test-app",
-            SelectedFormId = "   "
-        };
-
-        Assert.False(state.HasSelectedForm);
-    }
-
-    #endregion
-
-    #region FormsCatalogDialogResult Tests
-
     [Fact]
     public void FormsCatalogDialogResult_Selected_IncludesFormCountAndDefaultForm()
     {
@@ -124,10 +73,6 @@ public sealed class MultiFormNavigationTests
         Assert.False(result.HasMultipleForms);
     }
 
-    #endregion
-
-    #region SpeechAssistantApplicationSelectedEvent Tests
-
     [Fact]
     public void ApplicationSelectedEvent_SingleForm_HasMultipleFormsFalse()
     {
@@ -145,8 +90,4 @@ public sealed class MultiFormNavigationTests
         Assert.Equal(3, evt.FormCount);
         Assert.Equal("basic-data", evt.DefaultFormId);
     }
-
-    #endregion
 }
-
-

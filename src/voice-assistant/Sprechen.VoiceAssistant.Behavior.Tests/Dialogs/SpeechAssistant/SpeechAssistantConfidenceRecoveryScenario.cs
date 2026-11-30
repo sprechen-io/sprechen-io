@@ -43,9 +43,10 @@ internal sealed class SpeechAssistantConfidenceRecoveryScenario
             forms);
 
         return FormSelectionDialogTestFactory.Create(
-            interactionSignals,
-            SpeechInputClient,
-            textToSpeechPlayer,
+            new FormSelectionDialogTestSpeech(
+                interactionSignals,
+                SpeechInputClient,
+                textToSpeechPlayer),
             new FixedFormsCatalogDataClient(catalog),
             SpeechAssistantSelectionEndToEndHarness.CreateCatalogIntentParser(),
             new FormSelectionMatcher(),

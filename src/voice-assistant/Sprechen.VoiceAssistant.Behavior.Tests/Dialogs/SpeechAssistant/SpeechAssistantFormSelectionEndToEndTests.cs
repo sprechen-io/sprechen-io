@@ -25,9 +25,10 @@ public sealed class SpeechAssistantFormSelectionEndToEndTests
         var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var dialog = FormSelectionDialogTestFactory.Create(
-            interactionSignals,
-            speechInputClient,
-            textToSpeechPlayer,
+            new FormSelectionDialogTestSpeech(
+                interactionSignals,
+                speechInputClient,
+                textToSpeechPlayer),
             new FixedFormsCatalogDataClient(catalog),
             new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
             new FormSelectionMatcher(),

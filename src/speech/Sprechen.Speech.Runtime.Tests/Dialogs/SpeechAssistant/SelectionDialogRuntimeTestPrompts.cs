@@ -6,7 +6,8 @@ internal static class SelectionDialogRuntimeTestPrompts
         Action<SelectionDialogTurnSnapshot<string>>? onEmptyItemsPromptSnapshot = null,
         Action<SelectionDialogTurnSnapshot<string>>? onAnnouncingPromptSnapshot = null,
         Action<SelectionConfirmationPromptRequest<string>>? onConfirmationPromptRequest = null,
-        string recoverableFailurePromptText = "recoverable-failure")
+        string recoverableFailurePromptText = "recoverable-failure",
+        string? confirmationPromptText = null)
         => new(
             getEmptyItemsPromptAsync: (snapshot, _) =>
             {
@@ -25,7 +26,9 @@ internal static class SelectionDialogRuntimeTestPrompts
             getConfirmationPromptAsync: (request, _) =>
             {
                 onConfirmationPromptRequest?.Invoke(request);
-                return Task.FromResult(CreateConfirmationPrompt(request));
+                return Task.FromResult(confirmationPromptText is null
+                    ? CreateConfirmationPrompt(request)
+                    : SelectionDialogPrompt.FromText(confirmationPromptText));
             });
 
     private static SelectionDialogPrompt CreateConfirmationPrompt(

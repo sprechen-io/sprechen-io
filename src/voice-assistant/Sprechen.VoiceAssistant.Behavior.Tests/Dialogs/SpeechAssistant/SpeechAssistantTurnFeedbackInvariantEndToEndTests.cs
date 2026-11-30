@@ -129,9 +129,10 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
             ("form2", "Form Zwei"));
         var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
         var formSelectionDialog = FormSelectionDialogTestFactory.Create(
-            harness.InteractionSignals,
-            speechInputClient,
-            tts,
+            new FormSelectionDialogTestSpeech(
+                harness.InteractionSignals,
+                speechInputClient,
+                tts),
             mdaCatalog,
             SpeechAssistantSelectionEndToEndHarness.CreateCatalogIntentParser(),
             new FormSelectionMatcher(),

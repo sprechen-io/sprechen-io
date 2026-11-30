@@ -19,9 +19,10 @@ internal static class MultiFormSelectionTestSetup
         var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
 
         var formSelectionDialog = FormSelectionDialogTestFactory.Create(
-            interactionSignals,
-            speechInputClient,
-            textToSpeechPlayer,
+            new FormSelectionDialogTestSpeech(
+                interactionSignals,
+                speechInputClient,
+                textToSpeechPlayer),
             new FixedFormsCatalogDataClient(catalog),
             new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
             new FormSelectionMatcher(),

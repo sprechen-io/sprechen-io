@@ -2,33 +2,13 @@ using Moq;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.WakeWord.Contracts;
 
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeWordMissTestFixture;
+
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
-/// <summary>
-/// Prüft Wiederherstellungshinweise vor der ersten Aktivierung, Ersatz durch Hinweistöne
-/// und die Fehlerzählung. Ein zur Zusammenführung bewahrter Anfang erzeugt weder Ton
-/// noch Hilfe und erhöht den Zähler nicht. Ohne fällige oder verfügbare Hilfe sowie
-/// nach fehlgeschlagener Hilfeausgabe wird der Hinweiston verwendet.
-/// </summary>
-public sealed class WakeWordMissOutcomeHandlerTests
+[Collection(nameof(WakeWordMissOutcomeHandlerTestCollection))]
+public sealed class WakeWordMissGuidanceTests
 {
-    private const string CorrelationId = "corr-miss-1";
-    private static readonly DateTimeOffset T0 = DateTimeOffset.UnixEpoch;
-
-    private const string PrimaryHint = "Um zu starten, sagen Sie: Okay Alex.";
-    private const string AlternativesHint = "Um zu starten, sagen Sie: Okay Alex. Sie können auch Hey Alex oder Ok Alex sagen.";
-
-    private static WakeRecoveryGuidance Guidance(int missThreshold, int cooldownSeconds = 60, int maxCooldownSeconds = 300)
-        => new(PrimaryHint, AlternativesHint, "de", missThreshold, TimeSpan.FromSeconds(cooldownSeconds), TimeSpan.FromSeconds(maxCooldownSeconds));
-
-    private static WakeWordInventory Inventory()
-        => new(["Okay"], [], EarconId.WakeWordNotRecognized);
-
-    private static WakeArbitrationOutcomeMiss PlainMiss()
-        => new(
-            new WakeWordActivationEvaluation(WakeWordActivationStatus.MissingLeadingWakeWord, "noise", string.Empty, ConfidencePercent: 30),
-            stitchStartedTranscriptText: null);
-
     private static WakeArbitrationOutcomeMiss StitchStartedMiss()
         => new(
             new WakeWordActivationEvaluation(WakeWordActivationStatus.MissingLeadingWakeWord, "okay", string.Empty, ConfidencePercent: 40),
@@ -123,7 +103,11 @@ public sealed class WakeWordMissOutcomeHandlerTests
         Assert.Empty(tts.Calls);
         Assert.Equal(4, earcon.PlayedEarcons.Count);
     }
+}
 
+[Collection(nameof(WakeWordMissOutcomeHandlerTestCollection))]
+public sealed class WakeWordMissEarconFallbackTests
+{
     [Fact]
     public async Task HandleAsync_WhenGuidancePlaybackFails_DegradesToEarcon()
     {
@@ -152,8 +136,30 @@ public sealed class WakeWordMissOutcomeHandlerTests
         Assert.Empty(tts.Calls);
         Assert.Equal(3, earcon.PlayedEarcons.Count);
     }
+}
 
-    private static ValueTask<bool> HandleMissAsync(
+internal static class WakeWordMissTestFixture
+{
+    private const string CorrelationId = "corr-miss-1";
+
+    internal static readonly DateTimeOffset T0 = DateTimeOffset.UnixEpoch;
+
+    internal const string PrimaryHint = "Um zu starten, sagen Sie: Okay Alex.";
+
+    internal const string AlternativesHint = "Um zu starten, sagen Sie: Okay Alex. Sie können auch Hey Alex oder Ok Alex sagen.";
+
+    internal static WakeRecoveryGuidance Guidance(int missThreshold, int cooldownSeconds = 60, int maxCooldownSeconds = 300)
+        => new(PrimaryHint, AlternativesHint, "de", missThreshold, TimeSpan.FromSeconds(cooldownSeconds), TimeSpan.FromSeconds(maxCooldownSeconds));
+
+    private static WakeWordInventory Inventory()
+        => new(["Okay"], [], EarconId.WakeWordNotRecognized);
+
+    internal static WakeArbitrationOutcomeMiss PlainMiss()
+        => new(
+            new WakeWordActivationEvaluation(WakeWordActivationStatus.MissingLeadingWakeWord, "noise", string.Empty, ConfidencePercent: 30),
+            stitchStartedTranscriptText: null);
+
+    internal static ValueTask<bool> HandleMissAsync(
         WakeWordMissOutcomeHandler handler,
         WakeRuntimeContext context,
         WakeArbitrationOutcomeMiss miss)
@@ -166,7 +172,7 @@ public sealed class WakeWordMissOutcomeHandlerTests
             miss,
             CancellationToken.None);
 
-    private static (WakeWordMissOutcomeHandler Handler, WakeRuntimeContext Context) CreateHandler(
+    internal static (WakeWordMissOutcomeHandler Handler, WakeRuntimeContext Context) CreateHandler(
         IEarconPlayer earcon,
         ITextToSpeechPlayer tts,
         WakeRecoveryGuidance? recoveryGuidance)
@@ -177,7 +183,7 @@ public sealed class WakeWordMissOutcomeHandlerTests
         return (handler, context);
     }
 
-    private static WakeRuntimeContext CreateContext(
+    internal static WakeRuntimeContext CreateContext(
         IEarconPlayer earcon,
         ITextToSpeechPlayer tts,
         WakeRecoveryGuidance? recoveryGuidance)
@@ -216,3 +222,12 @@ public sealed class WakeWordMissOutcomeHandlerTests
         return sink.Object;
     }
 }
+
+/// <summary>
+/// Prüft Wiederherstellungshinweise vor der ersten Aktivierung, Ersatz durch Hinweistöne
+/// und die Fehlerzählung. Ein zur Zusammenführung bewahrter Anfang erzeugt weder Ton
+/// noch Hilfe und erhöht den Zähler nicht. Ohne fällige oder verfügbare Hilfe sowie
+/// nach fehlgeschlagener Hilfeausgabe wird der Hinweiston verwendet.
+/// </summary>
+[CollectionDefinition(nameof(WakeWordMissOutcomeHandlerTestCollection))]
+public sealed class WakeWordMissOutcomeHandlerTestCollection;

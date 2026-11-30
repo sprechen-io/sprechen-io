@@ -790,9 +790,26 @@ comparison confirms 147 original declarations, parameters and attributes.
 All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
 passed. One existing Behavior test remains skipped.
 
+### Forty-fourth follow-up batch
+
+The comparison base is `550a17bf373294eca36f034231e44aab5b238d8a`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-c1ad63189bde11cc`, `DUP-SPEECH-RECOGNITION-RPC-SETUP` | Registration checks reuse the validated scope and focus on service lifetime and identity. Coupling falls from 70 to 19. Strict speech recognition setup shares the real request and reply wiring. All 13 original cases and expectations match. The 214- and 205-token matches are gone. |
+| T010 | `CM-f87bfe75d00fdadd`, `CM-d9c6fdb59542f1f9`, `CM-182d8e6c4c74badf`, `CM-0aa66cdb33ec7e98` | Selection tests group no-input outcomes, prerequisites, confirmation, launch and navigation. The test factory takes six arguments and all four original trace defaults remain. The 21 declarations, eight theory rows and 70 scoped assertions match. |
+| T010 | `CM-837baef05058ed92`, `CM-31075ba3af8447d2`, `CM-0580b2558e852710`, `CM-433c14e23c690357`, `CM-def7b3689c12c509`, `CM-2298c3c0f92812d8` | Wake tests separate phrase and reason handling, stitching, arbitration and miss feedback. All 69 original declarations and bodies, 67 inline rows and 15 member-data rows match. Each family retains its serial collection. All 136 focused cases passed before and after. |
+
+The count falls from 98 to 87, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 43,248 of 231,405 (18.69%) to 42,964
+of 231,292 (18.58%). Clone groups fall from 3,447 to 3,426. The declaration
+comparison confirms 111 original declarations, parameters and attributes.
+All 2,162 Speech Runtime, 4,909 Dialogs and 155 Behavior tests passed. One
+existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 93 original findings open. Continue wake arbitration and
-  stitching, selection routing, and speech client registration and recognition.
+- T010 has 82 original findings open. Continue compatible private constructor
+  changes, spoken-value and localization scenarios, and catalog fixture models.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.
