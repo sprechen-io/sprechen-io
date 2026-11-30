@@ -274,15 +274,32 @@ parse errors. Duplicated lines fall from 54,269 of 235,546 (23.04%) to 53,939
 of 235,427 (22.91%). Clone groups fall from 4,230 to 4,199. A syntax comparison
 confirmed all 110 test declarations, arguments and attributes.
 
+### Seventeenth follow-up batch
+
+The comparison base is `6b6050a8624c62a476f9d87c21052106dd981ede`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-e05dc97547e6ab33`, `CM-c9516ac70db707b2`, `CM-489e4b106a1f319f` | Set capture and announcements have one speech owner using the current field options and selection buffer. Strategy coupling drops from 45 to 30, constructor arguments from 7 to 6, and fields from 10 to 7. All 4,908 Dialogs tests passed. |
+| T010 | `CM-50cc4460282e34ce`, `CM-0dc1b88b29450292`, `CM-a3af7a5907ee5b61`, `CM-4cd072190e4fe777` | Wake-word effect tests follow lexical activation, acoustic activation, setup, recovery and cancellation. The shared scenario helper takes 5 instead of 9 arguments. One xUnit collection keeps the cases serial. All 2,162 Speech Runtime tests passed. |
+| T011 | `CM-455658c0bf5da2ed`, `CM-146de5b71b656a2e`, `CM-79a4d1a7a8c61800` | Reference field builder cases follow identifiers, localization, editability, input type and validation. The fixtures share an xUnit collection. All 342 Forms tests passed. |
+
+The count falls from 454 to 444, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 53,939 of 235,427 (22.91%) to 53,696
+of 235,379 (22.81%). Clone groups fall from 4,199 to 4,175. The declaration
+comparison confirmed all 58 existing test cases with the same parameters and
+data attributes.
+
 ### Open batches
 
-- T010 has 399 original findings open. Continue the wake-effect test fixtures
-  (`CM-50cc4460282e34ce`, `CM-0dc1b88b29450292`, `CM-a3af7a5907ee5b61`,
-  `CM-4cd072190e4fe777`) and set accumulation
-  (`CM-e05dc97547e6ab33`, `CM-c9516ac70db707b2`, `CM-489e4b106a1f319f`).
-  The next large dialog scope is capture recovery. Keep the four dialog fixture
-  findings open and run Speech Runtime and Dialogs suites and declaration checks.
-- T011 has 55 original findings open. Continue the reference field builder
-  fixture (`CM-455658c0bf5da2ed`, `CM-146de5b71b656a2e`,
-  `CM-79a4d1a7a8c61800`) and verify all Forms cases. Keep public signature
-  findings open pending a measured compatible resolution or a maintainer decision.
+- T010 has 392 original findings open. Continue the dialog capture recovery
+  scenarios and the first PCM timeout fixture
+  (`CM-64775661fe1f870b`, `CM-238b3d4d3041113e`, `CM-b0d34e1943fa0144`,
+  `CM-f7ad0ccc97379707`). Verify the scoped form status executor
+  (`CM-95f471df9231cdc9`, `CM-a4ade5a0a2320917`, `CM-8cf40cd7a3229c4f`).
+  Preserve existing privacy and capture behavior and run Speech Runtime and
+  Dialogs tests.
+- T011 has 52 original findings open. Verify the graph and value preflight
+  fixtures (`CM-143214942ec0bfb8`, `CM-c16bb607a4af1739`, `CM-d65c4154567198f5`)
+  with MDA Contracts. Keep the public constructor and streaming signature
+  findings open pending a measured compatible resolution or maintainer decision.
