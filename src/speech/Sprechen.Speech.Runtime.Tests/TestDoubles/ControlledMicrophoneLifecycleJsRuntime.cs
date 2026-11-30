@@ -1,13 +1,13 @@
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class ControlledMicrophoneLifecycleJsRuntime : ForwardingJsRuntime
+internal sealed class ControlledMicrophoneLifecycleJsRuntime : MicrophoneJsRuntime
 {
     private readonly Acquisition _acquisition = new();
     private readonly BrowserRelease _browserRelease = new();
     private int _connectCallCount;
     private int _disconnectCallCount;
     private int _sessionLive = 1;
-    private readonly List<(string SessionId, bool Enabled)> _micGateCalls = [];
+    private readonly MicrophoneCallHistory<(string SessionId, bool Enabled)> _micGateCalls = new();
 
     public int AcquireCallCount => _acquisition.CallCount;
 
@@ -17,16 +17,7 @@ internal sealed class ControlledMicrophoneLifecycleJsRuntime : ForwardingJsRunti
 
     public int ReleaseCallCount => _browserRelease.CallCount;
 
-    public (string SessionId, bool Enabled)[] MicGateCalls
-    {
-        get
-        {
-            lock (_micGateCalls)
-            {
-                return [.. _micGateCalls];
-            }
-        }
-    }
+    public (string SessionId, bool Enabled)[] MicGateCalls => _micGateCalls.Snapshot();
 
     public Task WaitForAcquisitionAsync() => _acquisition.WaitForEntryAsync();
 
@@ -40,37 +31,26 @@ internal sealed class ControlledMicrophoneLifecycleJsRuntime : ForwardingJsRunti
 
     public void SetSessionLive(bool isLive) => Volatile.Write(ref _sessionLive, isLive ? 1 : 0);
 
-    public override ValueTask<TValue> InvokeAsync<TValue>(
-        string identifier,
-        CancellationToken cancellationToken,
-        object?[]? args)
-    {
-        return identifier switch
-        {
-            "micRecorder.acquire" => _acquisition.InvokeAsync<TValue>(cancellationToken),
-            "micRecorder.connect" => ConnectAsync<TValue>(),
-            "micRecorder.disconnect" => CompleteVoid<TValue>(ref _disconnectCallCount),
-            "micRecorder.release" => _browserRelease.InvokeAsync<TValue>(),
-            "micRecorder.setMicGate" => SetMicGate<TValue>(args),
-            "micRecorder.isLive" => ValueTask.FromResult(
-                (TValue)(object)(Volatile.Read(ref _sessionLive) == 1)),
-            _ => throw new InvalidOperationException($"Unexpected JS invocation '{identifier}'.")
-        };
-    }
+    protected override ValueTask<TValue> Acquire<TValue>(CancellationToken cancellationToken)
+        => _acquisition.InvokeAsync<TValue>(cancellationToken);
 
-    private ValueTask<TValue> ConnectAsync<TValue>()
+    protected override ValueTask<TValue> Disconnect<TValue>() => CompleteVoid<TValue>(ref _disconnectCallCount);
+
+    protected override ValueTask<TValue> Release<TValue>(object?[]? args)
+        => _browserRelease.InvokeAsync<TValue>();
+
+    protected override ValueTask<TValue> IsLive<TValue>()
+        => ValueTask.FromResult((TValue)(object)(Volatile.Read(ref _sessionLive) == 1));
+
+    protected override ValueTask<TValue> Connect<TValue>(object?[]? args)
     {
         Interlocked.Increment(ref _connectCallCount);
-        return ValueTask.FromResult((TValue)(object)"audio/pcm;rate=16000");
+        return ValueTask.FromResult((TValue)(object)PcmMimeType);
     }
 
-    private ValueTask<TValue> SetMicGate<TValue>(object?[]? args)
+    protected override ValueTask<TValue> SetMicGate<TValue>(object?[]? args, CancellationToken cancellationToken)
     {
-        lock (_micGateCalls)
-        {
-            _micGateCalls.Add(((string)args![0]!, (bool)args[1]!));
-        }
-
+        _micGateCalls.Add(((string)args![0]!, (bool)args[1]!));
         return ValueTask.FromResult(default(TValue)!);
     }
 

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
 namespace Sprechen.Web.HostSupport.Endpoints;
@@ -13,19 +12,15 @@ internal static class CaptureDiagnosticsEndpoint
 {
     internal static void MapCaptureDiagnosticsEndpoint(this WebApplication app)
     {
-        app.MapPost("/api/capture-diagnostics", (
-            HttpRequest request,
-            ILoggerFactory loggerFactory,
-            CancellationToken cancellationToken) =>
-            DiagnosticsRequestHandler.HandleAsync(
+        DiagnosticsRequestHandler.MapPost(app, "/api/capture-diagnostics",
+            (request, loggerFactory, cancellationToken) => DiagnosticsRequestHandler.HandleAsync(
                 request,
                 loggerFactory,
                 cancellationToken,
                 LoggableFields,
                 "E_CAPTURE_DIAGNOSTICS_PAYLOAD_INVALID",
                 "Sprechen.Voice.CaptureDiagnostics",
-                static (logger, report) => logger.LogInformation("capture_diagnostic {report}", report)))
-            .AllowAnonymous().DisableAntiforgery();
+                static (logger, report) => logger.LogInformation("capture_diagnostic {report}", report)));
     }
 
     /// <summary>

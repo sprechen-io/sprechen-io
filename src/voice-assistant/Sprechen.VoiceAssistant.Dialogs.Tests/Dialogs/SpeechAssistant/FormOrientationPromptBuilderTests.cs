@@ -1,8 +1,6 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Xunit;
+using static Sprechen.Speech.TestDoubles.GermanFormOrientationFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -11,7 +9,7 @@ public sealed class FormOrientationPromptBuilderTests
     [Fact]
     public void BuildOrientationPrompt_ComposesFrameThenGroupsThenProgressThenCommandsPointer()
     {
-        var application = CreateApplicationWithForm("main", "Hauptformular");
+        var application = CreateApplication();
         var form = application.Forms[0];
 
         var result = FormOrientationPromptBuilder.BuildOrientationPrompt(
@@ -37,7 +35,7 @@ public sealed class FormOrientationPromptBuilderTests
     [Fact]
     public void BuildOrientationSegments_SplitsStateFromCommandsPointer()
     {
-        var application = CreateApplicationWithForm("main", "Hauptformular");
+        var application = CreateApplication();
         var form = application.Forms[0];
 
         var segments = FormOrientationPromptBuilder.BuildOrientationSegments(
@@ -64,7 +62,7 @@ public sealed class FormOrientationPromptBuilderTests
     [Fact]
     public void BuildOrientationPrompt_ForcesAllFieldsProgress_EvenWhenSettingsConfigureFieldGroupBased()
     {
-        var application = CreateApplicationWithForm("main", "Hauptformular");
+        var application = CreateApplication();
         var form = application.Forms[0];
 
         var result = FormOrientationPromptBuilder.BuildOrientationPrompt(
@@ -83,7 +81,7 @@ public sealed class FormOrientationPromptBuilderTests
     [Fact]
     public void BuildOrientationPrompt_WhenStatusNull_ReturnsEmpty()
     {
-        var application = CreateApplicationWithForm("main", "Hauptformular");
+        var application = CreateApplication();
         var form = application.Forms[0];
 
         var result = FormOrientationPromptBuilder.BuildOrientationPrompt(
@@ -96,80 +94,5 @@ public sealed class FormOrientationPromptBuilderTests
             CreateVoiceSettings());
 
         Assert.Equal(string.Empty, result);
-    }
-
-    private static ApplicationDescriptor CreateApplicationWithForm(string formId, string name)
-    {
-        return new ApplicationDescriptor
-        {
-            ApplicationId = "test-app",
-            DefaultLanguage = "de",
-            SupportedLanguages = ["de", "en"],
-            Forms =
-            [
-                new FormDescriptor
-                {
-                    FormId = FormId.From(formId),
-                    DisplayName = new LocalizedText { ["de"] = name, ["en"] = name }
-                }
-            ]
-        };
-    }
-
-    private static FormContract CreateContract()
-    {
-        return new FormContract
-        {
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de"
-        };
-    }
-
-    private static FormDiscoverySnapshot CreateTwoGroupDiscovery()
-    {
-        return new FormDiscoverySnapshot(
-            CurrentFieldGroupId: "personal",
-            CurrentFieldGroupTitle: "Persönliche Daten",
-            FieldGroups:
-            [
-                new FormFieldGroupDiscoveryItem("personal", "Persönliche Daten", 1, IsCurrent: true),
-                new FormFieldGroupDiscoveryItem("address", "Adresse", 2, IsCurrent: false)
-            ],
-            CurrentFieldGroupFields:
-            [
-                new FormFieldDiscoveryItem("street", "personal", "Straße", 1, IsCurrent: true)
-            ]);
-    }
-
-    private static FormStatusSnapshot CreateEntryStatus(int allFilled, int allTotal, int groupFilled, int groupTotal)
-    {
-        return new FormStatusSnapshot(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "personal",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "street"),
-            Progress: new FormStatusCompletionProgress(
-                AllFields: new FormStatusProgressDimension(allFilled, allTotal),
-                RequiredFieldsOnly: new FormStatusProgressDimension(0, 0),
-                FieldGroupBased: new FormStatusProgressDimension(groupFilled, groupTotal)),
-            CurrentFieldLabel: "Straße",
-            CurrentFieldIndex: 1,
-            CurrentFieldGroupTitle: "Persönliche Daten",
-            OpenRequiredFieldCount: 0,
-            ValidationErrorCount: 0);
-    }
-
-    private static VoiceDialogSettings CreateVoiceSettings(
-        ProgressCalculationBasis progressBasis = ProgressCalculationBasis.AllFields)
-    {
-        return new VoiceDialogSettings
-        {
-            PolitenessLevel = PolitenessLevel.Formal,
-            ProgressCalculationBasis = progressBasis
-        };
     }
 }

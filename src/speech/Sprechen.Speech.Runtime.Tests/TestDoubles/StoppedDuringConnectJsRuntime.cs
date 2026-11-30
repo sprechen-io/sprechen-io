@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class StoppedDuringConnectJsRuntime : ForwardingJsRuntime
+internal sealed class StoppedDuringConnectJsRuntime : MicrophoneJsRuntime
 {
     private readonly TaskCompletionSource _connectEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -24,24 +24,15 @@ internal sealed class StoppedDuringConnectJsRuntime : ForwardingJsRuntime
 
     public void CompleteConnect() => _connectCompletion.TrySetResult();
 
-    public override ValueTask<TValue> InvokeAsync<TValue>(
-        string identifier,
-        CancellationToken cancellationToken,
-        object?[]? args)
-    {
-        return identifier switch
-        {
-            "micRecorder.acquire" => ValueTask.FromResult(
-                (TValue)(object)new MicrophoneAcquisitionDto { SessionId = "1" }),
-            "micRecorder.connect" => ConnectAsync<TValue>(args),
-            "micRecorder.disconnect" => Disconnect<TValue>(),
-            "micRecorder.isLive" => ValueTask.FromResult((TValue)(object)true),
-            "micRecorder.setMicGate" => ValueTask.FromResult(default(TValue)!),
-            _ => throw new InvalidOperationException($"Unexpected JS invocation '{identifier}'.")
-        };
-    }
+    protected override ValueTask<TValue> Acquire<TValue>(CancellationToken cancellationToken)
+        => AcquiredSession<TValue>("1");
 
-    private async ValueTask<TValue> ConnectAsync<TValue>(object?[]? args)
+    protected override ValueTask<TValue> IsLive<TValue>() => ValueTask.FromResult((TValue)(object)true);
+
+    protected override ValueTask<TValue> SetMicGate<TValue>(object?[]? args, CancellationToken cancellationToken)
+        => ValueTask.FromResult(default(TValue)!);
+
+    protected override async ValueTask<TValue> Connect<TValue>(object?[]? args)
     {
         var call = Interlocked.Increment(ref _connectCalls);
         _session = Assert.IsType<DotNetObjectReference<BrowserMicrophoneSession>>(args![1]).Value;
@@ -51,10 +42,10 @@ internal sealed class StoppedDuringConnectJsRuntime : ForwardingJsRuntime
             await _connectCompletion.Task.ConfigureAwait(false);
         }
 
-        return (TValue)(object)"audio/pcm;rate=16000";
+        return (TValue)(object)PcmMimeType;
     }
 
-    private ValueTask<TValue> Disconnect<TValue>()
+    protected override ValueTask<TValue> Disconnect<TValue>()
     {
         if (Interlocked.Increment(ref _disconnectCalls) == 1)
         {

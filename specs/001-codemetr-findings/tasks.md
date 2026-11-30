@@ -1057,6 +1057,26 @@ worsened findings and zero parse errors. All 41 affected declarations and 7,295
 discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs, 155 Behavior
 and 93 Web HostSupport tests pass, with one existing Behavior skip.
 
+### Fifty-ninth follow-up batch
+
+The comparison base is `0edb60063e7812e0d397c93d8313db0cf889812c`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-MICROPHONE-JS-GATE-FIXTURES` | Shared interop dispatch and call history preserve first-write gating, cancellation, release, reacquisition and each microphone double's original session lifecycle. |
+| T012 | `DUP-SELECTION-PROVIDER-AND-ORIENTATION-TEST-MODELS` | Application and form selection tests share confirmation model inputs. The typed German orientation fixture preserves original prompt IDs, lookup, locale and expected output. |
+| T012 | `DUP-DIAGNOSTICS-REGISTRATION` | Four diagnostics routes reuse the existing request handler for POST registration. Baseline and candidate route probes produce the same 60 records. Four additional in-process HTTP cases cover route metadata, invalid payload responses and allowlisted logging. |
+
+Duplicated lines fall from 31,178 of 226,129 (13.79%) to 30,832 of 225,926
+(13.65%). Clone groups fall from 2,358 to 2,345. The scan reports zero new or
+worsened findings and zero parse errors. The nine existing affected
+case declarations and 7,295 discovered test names match. Four additional route
+cases are discovered. All 2,162 Speech Runtime, 4,912 Dialogs, 155 Behavior and
+97 Web HostSupport tests pass, with one pre-existing Behavior skip. The local
+changed-line coverage check covers all 14 changed coverable lines in the five
+endpoint files using all 97 Web HostSupport tests. This check is scoped to the
+endpoint files and the Web HostSupport test project.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

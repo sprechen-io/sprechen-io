@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -6,6 +7,14 @@ namespace Sprechen.Web.HostSupport.Endpoints;
 
 internal static class DiagnosticsRequestHandler
 {
+    internal static void MapPost(
+        WebApplication app,
+        string pattern,
+        Func<HttpRequest, ILoggerFactory, CancellationToken, Task<IResult>> handler)
+    {
+        app.MapPost(pattern, handler).AllowAnonymous().DisableAntiforgery();
+    }
+
     internal static async Task<IResult> HandleAsync(
         HttpRequest request,
         ILoggerFactory loggerFactory,

@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
 namespace Sprechen.Web.HostSupport.Endpoints;
@@ -13,19 +12,15 @@ internal static class PlaybackDiagnosticsEndpoint
 {
     internal static void MapPlaybackDiagnosticsEndpoint(this WebApplication app)
     {
-        app.MapPost("/api/playback-diagnostics", (
-            HttpRequest request,
-            ILoggerFactory loggerFactory,
-            CancellationToken cancellationToken) =>
-            DiagnosticsRequestHandler.HandleAsync(
+        DiagnosticsRequestHandler.MapPost(app, "/api/playback-diagnostics",
+            (request, loggerFactory, cancellationToken) => DiagnosticsRequestHandler.HandleAsync(
                 request,
                 loggerFactory,
                 cancellationToken,
                 LoggableFields,
                 "E_PLAYBACK_DIAGNOSTICS_PAYLOAD_INVALID",
                 "Sprechen.Voice.PlaybackDiagnostics",
-                static (logger, report) => logger.LogInformation("playback_diagnostic {report}", report)))
-            .AllowAnonymous().DisableAntiforgery();
+                static (logger, report) => logger.LogInformation("playback_diagnostic {report}", report)));
     }
 
 

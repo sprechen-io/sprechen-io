@@ -1,50 +1,30 @@
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class CancellationAwareMicGateJsRuntime : ForwardingJsRuntime
+internal sealed class CancellationAwareMicGateJsRuntime : MicrophoneJsRuntime
 {
     private readonly TaskCompletionSource _closeEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _openApplied =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly List<bool> _gateWrites = [];
+    private readonly MicrophoneCallHistory<bool> _gateWrites = new();
 
-    public bool[] GateWrites
-    {
-        get
-        {
-            lock (_gateWrites)
-            {
-                return [.. _gateWrites];
-            }
-        }
-    }
+    public bool[] GateWrites => _gateWrites.Snapshot();
 
     public Task WaitForCloseAsync() => _closeEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
     public Task WaitForOpenAsync() => _openApplied.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-    public override ValueTask<TValue> InvokeAsync<TValue>(
-        string identifier,
-        CancellationToken cancellationToken,
-        object?[]? args)
-    {
-        return identifier switch
-        {
-            "micRecorder.acquire" => ValueTask.FromResult(
-                (TValue)(object)new MicrophoneAcquisitionDto { SessionId = "1" }),
-            "micRecorder.setMicGate" => SetMicGateAsync<TValue>((bool)args![1]!, cancellationToken),
-            _ => throw new InvalidOperationException($"Unexpected JS invocation '{identifier}'.")
-        };
-    }
+    protected override ValueTask<TValue> Acquire<TValue>(CancellationToken cancellationToken)
+        => AcquiredSession<TValue>("1");
+
+    protected override ValueTask<TValue> SetMicGate<TValue>(object?[]? args, CancellationToken cancellationToken)
+        => SetMicGateAsync<TValue>((bool)args![1]!, cancellationToken);
 
     private async ValueTask<TValue> SetMicGateAsync<TValue>(
         bool enabled,
         CancellationToken cancellationToken)
     {
-        lock (_gateWrites)
-        {
-            _gateWrites.Add(enabled);
-        }
+        _gateWrites.Add(enabled);
 
         if (!enabled)
         {

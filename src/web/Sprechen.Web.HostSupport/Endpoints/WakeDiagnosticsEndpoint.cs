@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
 namespace Sprechen.Web.HostSupport.Endpoints;
@@ -13,19 +12,15 @@ internal static class WakeDiagnosticsEndpoint
 {
     internal static void MapWakeDiagnosticsEndpoint(this WebApplication app)
     {
-        app.MapPost("/api/wake-diagnostics", (
-            HttpRequest request,
-            ILoggerFactory loggerFactory,
-            CancellationToken cancellationToken) =>
-            DiagnosticsRequestHandler.HandleAsync(
+        DiagnosticsRequestHandler.MapPost(app, "/api/wake-diagnostics",
+            (request, loggerFactory, cancellationToken) => DiagnosticsRequestHandler.HandleAsync(
                 request,
                 loggerFactory,
                 cancellationToken,
                 LoggableFields,
                 "E_WAKE_DIAGNOSTICS_PAYLOAD_INVALID",
                 "Sprechen.Voice.WakeDiagnostics",
-                static (logger, report) => logger.LogInformation("wake_miss_report {report}", report)))
-            .AllowAnonymous().DisableAntiforgery();
+                static (logger, report) => logger.LogInformation("wake_miss_report {report}", report)));
     }
 
     /// <summary>
