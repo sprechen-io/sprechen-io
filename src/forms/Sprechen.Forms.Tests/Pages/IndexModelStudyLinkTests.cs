@@ -38,10 +38,7 @@ public sealed class IndexModelStudyLinkTests
         var catalog = CreateStudyCatalog();
         var contract = CreateContract();
 
-        var model = new IndexModel(CreateRuntime(catalog, contract))
-        {
-            Language = "de"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog, contract));
         BindStudyLink(model, StudyLinkIdentity.Accepted("x9jdln"));
 
         await model.OnGetAsync(CancellationToken.None);
@@ -109,10 +106,7 @@ public sealed class IndexModelStudyLinkTests
     {
         var catalog = CreateStudyCatalog();
 
-        var model = new IndexModel(CreateRuntime(catalog))
-        {
-            Language = "de"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog));
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -127,14 +121,7 @@ public sealed class IndexModelStudyLinkTests
     [Fact]
     public async Task OnGetAsync_WithoutStudyParameters_DefaultsToEmptyOrA()
     {
-        var catalog = CreateCatalog();
-        var contract = CreateContract();
-
-        var model = new IndexModel(CreateRuntime(catalog, contract))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+        var model = CreateGermanCheckoutModel();
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -149,10 +136,7 @@ public sealed class IndexModelStudyLinkTests
         var catalog = CreateCatalog();
         var contract = CreateContract();
 
-        var model = new IndexModel(CreateRuntime(catalog, contract))
-        {
-            Language = "de"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog, contract));
         BindStudyLink(model, StudyLinkIdentity.Rejected("segments"));
 
         await model.OnGetAsync(CancellationToken.None);

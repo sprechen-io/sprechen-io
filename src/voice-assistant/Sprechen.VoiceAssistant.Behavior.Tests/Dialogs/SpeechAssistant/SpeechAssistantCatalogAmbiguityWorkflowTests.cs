@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestCatalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestInteraction;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantSpokenPrompts;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -12,12 +13,7 @@ public sealed class SpeechAssistantCatalogAmbiguityWorkflowTests
     public async Task Workflow_ThreeAmbiguousApplications_AnnouncesStableOrderAndLaunchesOnlyAfterUniqueNumber()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var catalog = CreateCatalog(
-            ConfirmationPolicy.Always,
-            CreateApplication("reise-alpha", "Reise Alpha"),
-            CreateApplication("reise-beta", "Reise Beta"),
-            CreateApplication("reise-gamma", "Reise Gamma"),
-            CreateApplication("werkzeuge", "Werkzeuge"));
+        var catalog = CreateTravelCatalog(ConfirmationPolicy.Always);
         var catalogClient = new FixedFormsCatalogDataClient(catalog);
         var userLanguageState = CreateGermanUserLanguageState();
         var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
@@ -56,23 +52,20 @@ public sealed class SpeechAssistantCatalogAmbiguityWorkflowTests
         await using var assistant = new SpeechAssistantService(assistantContext);
         await assistant.StartAsync(CancellationToken.None);
 
-        await fixture.WaitUntilAsync(
-            () => textToSpeechPlayer.Calls.Any(call => call.Text == "Nachfolger erreicht"),
-            EndToEndTimeout);
+        await fixture.WaitForSpokenAsync(textToSpeechPlayer, "Nachfolger erreicht", EndToEndTimeout);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = Snapshot(textToSpeechPlayer);
         var ambiguityIndex = FindIndex(spoken, "Ich habe 3 passende Anwendungen gefunden.");
-        var firstIndex = FindIndex(spoken, "Nummer 1: Reise Alpha.", ambiguityIndex + 1);
-        var secondIndex = FindIndex(spoken, "Nummer 2: Reise Beta.", firstIndex + 1);
-        var thirdIndex = FindIndex(spoken, "Nummer 3: Reise Gamma.", secondIndex + 1);
+        var thirdIndex = AssertNumberedOptions(
+            spoken,
+            ambiguityIndex,
+            "Nummer 1: Reise Alpha.",
+            "Nummer 2: Reise Beta.",
+            "Nummer 3: Reise Gamma.");
         var selectPromptIndex = FindIndex(spoken, ListSelectPrompt, thirdIndex + 1);
         var confirmationIndex = FindIndex(spoken, "Reise Beta. Ist das richtig?", selectPromptIndex + 1);
         var launchIndex = FindIndex(spoken, "Starte Reise Beta.", confirmationIndex + 1);
 
-        Assert.True(ambiguityIndex >= 0, DescribeCalls(spoken));
-        Assert.True(firstIndex > ambiguityIndex, DescribeCalls(spoken));
-        Assert.True(secondIndex > firstIndex, DescribeCalls(spoken));
-        Assert.True(thirdIndex > secondIndex, DescribeCalls(spoken));
         Assert.True(selectPromptIndex > thirdIndex, DescribeCalls(spoken));
         Assert.True(confirmationIndex > selectPromptIndex, DescribeCalls(spoken));
         Assert.True(launchIndex > confirmationIndex, DescribeCalls(spoken));

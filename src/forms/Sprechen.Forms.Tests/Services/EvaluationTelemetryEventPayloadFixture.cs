@@ -51,22 +51,31 @@ internal static class EvaluationTelemetryEventPayloadFixture
             throw new ArgumentOutOfRangeException(nameof(eventName), eventName, "Unsupported event for test.");
         }
 
-        return new TelemetryEventPayload
+        return CreatePayloadWithData(eventName, data);
+    }
+
+    internal static TelemetryEventPayload CreatePayloadWithData(string eventName, string? dataJson) =>
+        CreateTrialPayload() with
+        {
+            Event = eventName,
+            ClientOffsetMs = 0,
+            RecordReceivedAt = ReceiptTime,
+            Data = dataJson is null ? null : ParseJson(dataJson),
+        };
+
+    internal static TelemetryEventPayload CreateTrialPayload() =>
+        new()
         {
             EventId = "0123456789abcdef0123456789abcdef",
             SessionId = "abcdef0123456789abcdef0123456789",
-            ClientOffsetMs = 0,
             ParticipantId = "P001",
             Condition = "A",
             ApplicationId = "sample.checkout",
             TaskId = "T01",
             RecordProvenance = TelemetryRecordProvenances.Participant,
-            Event = eventName,
+            Event = "task_start",
             StateVersion = 0,
-            RecordReceivedAt = ReceiptTime,
-            Data = ParseJson(data),
         };
-    }
 
     internal static JsonElement ParseJson(string json)
     {

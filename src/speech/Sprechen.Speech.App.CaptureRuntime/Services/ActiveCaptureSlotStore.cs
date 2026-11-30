@@ -13,7 +13,7 @@ internal sealed class ActiveCaptureSlotStore
     private long _nextAttemptId;
     private long _activeAttemptId;
     private CaptureAttemptAdmission _currentAdmission = new();
-    private PendingCaptureAttemptTerminal? _pendingAttemptTerminal;
+    private CaptureAttemptTerminal? _pendingAttemptTerminal;
     private SampleCursor _nextCursor;
 
     internal ActiveCaptureSlotStore()
@@ -45,7 +45,7 @@ internal sealed class ActiveCaptureSlotStore
         long attemptId = 0)
     {
         var slot = new ActiveCaptureSlot(segmenter, behavior);
-        PendingCaptureAttemptTerminal? pendingTerminal = null;
+        CaptureAttemptTerminal? pendingTerminal = null;
 
         lock (_gate)
         {
@@ -126,7 +126,7 @@ internal sealed class ActiveCaptureSlotStore
     }
 
     private (ActiveCaptureSlot? Slot, CaptureAttemptAdmission AdmittedAttempts) BeginTerminal(
-        PendingCaptureAttemptTerminal terminal)
+        CaptureAttemptTerminal terminal)
     {
         lock (_gate)
         {
@@ -157,22 +157,11 @@ internal sealed class ActiveCaptureSlotStore
         }
     }
 
-    internal ActiveCaptureSlot? FailActiveOrPendingAttempt(Exception exception)
+    internal void ApplyTerminal(CaptureAttemptTerminal terminal)
     {
-        var terminal = PendingCaptureAttemptTerminal.Failure(exception);
         var (activeSlot, admittedAttempts) = BeginTerminal(terminal);
         admittedAttempts.Cancel();
-        return activeSlot;
-    }
-
-    internal ActiveCaptureSlot? CancelActiveOrPendingAttempt(
-        CaptureCancellationKind kind,
-        CancellationToken cancellationToken)
-    {
-        var terminal = PendingCaptureAttemptTerminal.Cancellation(kind, cancellationToken);
-        var (activeSlot, admittedAttempts) = BeginTerminal(terminal);
-        admittedAttempts.Cancel();
-        return activeSlot;
+        terminal.Complete(activeSlot);
     }
 
     internal ActiveCaptureChunkResult ProcessChunk(byte[] chunk)

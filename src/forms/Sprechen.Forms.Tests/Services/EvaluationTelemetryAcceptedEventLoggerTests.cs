@@ -20,10 +20,7 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
     {
         var payload = CreatePayloadForEvent("task_end") with { StateVersion = 10 };
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("task_end", entry);
         Assert.Contains("submitted", entry);
     }
@@ -31,16 +28,11 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
     [Fact]
     public void AcceptAndLog_ValidationErrorOpened_WithValidErrorData_Logs()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "validation_error_opened",
-            Data = ParseJson("""{"error_code":"D-VALIDATION","severity":"error","scope":"field_group","field_group_id":"g1","trigger":"user_input","canonical_transitions":[]}"""),
-        };
+        var payload = CreatePayloadWithData(
+            "validation_error_opened",
+            """{"error_code":"D-VALIDATION","severity":"error","scope":"field_group","field_group_id":"g1","trigger":"user_input","canonical_transitions":[]}""");
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("validation_error_opened", entry);
         Assert.Contains("field_group", entry);
     }
@@ -48,16 +40,11 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
     [Fact]
     public void AcceptAndLog_DestructiveCommandResolved_WithValidData_Logs()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "destructive_command_resolved",
-            Data = ParseJson("""{"command_id":"cancel","confirmed":true,"refractory_blocked":false,"canonical_transitions":[]}"""),
-        };
+        var payload = CreatePayloadWithData(
+            "destructive_command_resolved",
+            """{"command_id":"cancel","confirmed":true,"refractory_blocked":false,"canonical_transitions":[]}""");
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("destructive_command_resolved", entry);
         Assert.Contains("\"command_id\":\"cancel\"", entry);
     }
@@ -65,16 +52,11 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
     [Fact]
     public void AcceptAndLog_BargeIn_WithValidData_Logs()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "barge_in",
-            Data = ParseJson("""{"field_id":"f1","interrupted_prompt_id":"dialog.status","canonical_transitions":[]}"""),
-        };
+        var payload = CreatePayloadWithData(
+            "barge_in",
+            """{"field_id":"f1","interrupted_prompt_id":"dialog.status","canonical_transitions":[]}""");
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("barge_in", entry);
         Assert.Contains("\"interrupted_prompt_id\":\"dialog.status\"", entry);
     }

@@ -5,44 +5,26 @@ namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 [Collection(SpeechAssistantEndToEndTestCollection.Name)]
 public sealed class SpeechAssistantFormSelectionLanguageSwitchEndToEndTests
 {
-    private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan SimulatedUserResponseDelay = TimeSpan.FromMilliseconds(50);
-
     [Fact]
     public async Task Workflow_SessionConfiguredEnglish_UsesEnglishFormSelectionPrompts()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("en");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
+        var setup = new MultiFormSelectionTestSetup(fixture, "en", PolitenessLevel.Formal);
+        await setup.EnqueueSessionEntryAndUtterancesAsync(
+            4,
+            ("Okay please open application catalog", null),
+            ("one", 95),
+            ("yes", 95),
+            ("hello world", null));
 
-        // Die Zustimmung zur Sprache wird vor den Eingaben für die Formularauswahl eingereiht.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 4);
-        speechInputClient.Queue.EnqueueTranscript("Okay please open application catalog");
-        speechInputClient.Queue.EnqueueTranscript("one", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("yes", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("hello world");
-
-        await using var assistant = MultiFormSelectionTestSetup.Create(
-            fixture,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            "en",
-            (FormId: "form1", DisplayName: "Form One"),
-            (FormId: "form2", DisplayName: "Form Two"));
-
+        await using var assistant = setup.CreateAssistant(("form1", "Form One"), ("form2", "Form Two"));
         await assistant.StartAsync(CancellationToken.None);
+        await setup.WaitForEchoAsync("hello world");
 
-        await fixture.WaitUntilAsync(
-            () => textToSpeechPlayer.Calls.Any(call => call.Text == "hello world" && call.LanguageCode == "en"),
-            EndToEndTimeout);
+        var textToSpeechPlayer = setup.TextToSpeechPlayer;
 
-        Assert.Equal("en", userLanguageState.SelectedIsoCode);
-        Assert.Equal(PolitenessLevel.Formal, userLanguageState.SelectedPolitenessLevel);
+        Assert.Equal("en", setup.UserLanguageState.SelectedIsoCode);
+        Assert.Equal(PolitenessLevel.Formal, setup.UserLanguageState.SelectedPolitenessLevel);
         fixture.AssertNoPromptsWithPrefixes(
             textToSpeechPlayer,
             "ENTRY-COMMAND(",

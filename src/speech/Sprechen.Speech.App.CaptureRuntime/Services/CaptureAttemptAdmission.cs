@@ -7,11 +7,11 @@ namespace Sprechen.Speech.App.CaptureRuntime.Services;
 internal sealed class CaptureAttemptAdmission : IDisposable
 {
     private readonly CancellationTokenSource _terminalCancellation = new();
-    private PendingCaptureAttemptTerminal? _terminal;
+    private CaptureAttemptTerminal? _terminal;
 
     internal CancellationToken TerminalCancellation => _terminalCancellation.Token;
 
-    internal void Invalidate(PendingCaptureAttemptTerminal terminal)
+    internal void Invalidate(CaptureAttemptTerminal terminal)
     {
         ArgumentNullException.ThrowIfNull(terminal);
         Interlocked.CompareExchange(ref _terminal, terminal, comparand: null);

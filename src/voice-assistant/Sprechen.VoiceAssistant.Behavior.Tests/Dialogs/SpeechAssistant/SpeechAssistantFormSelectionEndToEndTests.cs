@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestCatalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestInteraction;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantSpokenPrompts;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -48,18 +49,17 @@ public sealed class SpeechAssistantFormSelectionEndToEndTests
         Assert.False(result.WasCancelled);
         Assert.Equal("form-beta", result.SelectedFormId);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = Snapshot(textToSpeechPlayer);
         var announcementIndex = FindIndex(spoken, "Diese Anwendung hat 3 Formulare. Sagen Sie alle Formulare für eine Liste.");
-        var firstIndex = FindIndex(spoken, "Nummer 1: Antrag Alpha.", announcementIndex + 1);
-        var secondIndex = FindIndex(spoken, "Nummer 2: Antrag Beta.", firstIndex + 1);
-        var thirdIndex = FindIndex(spoken, "Nummer 3: Antrag Gamma.", secondIndex + 1);
+        var thirdIndex = AssertNumberedOptions(
+            spoken,
+            announcementIndex,
+            "Nummer 1: Antrag Alpha.",
+            "Nummer 2: Antrag Beta.",
+            "Nummer 3: Antrag Gamma.");
         var selectPromptIndex = FindIndex(spoken, "Sagen Sie die Nummer, den Namen oder „abbrechen“.", thirdIndex + 1);
         var launchIndex = FindIndex(spoken, "Starte Antrag Beta.", selectPromptIndex + 1);
 
-        Assert.True(announcementIndex >= 0, DescribeCalls(spoken));
-        Assert.True(firstIndex > announcementIndex, DescribeCalls(spoken));
-        Assert.True(secondIndex > firstIndex, DescribeCalls(spoken));
-        Assert.True(thirdIndex > secondIndex, DescribeCalls(spoken));
         Assert.True(selectPromptIndex > thirdIndex, DescribeCalls(spoken));
         Assert.True(launchIndex > selectPromptIndex, DescribeCalls(spoken));
         Assert.DoesNotContain(

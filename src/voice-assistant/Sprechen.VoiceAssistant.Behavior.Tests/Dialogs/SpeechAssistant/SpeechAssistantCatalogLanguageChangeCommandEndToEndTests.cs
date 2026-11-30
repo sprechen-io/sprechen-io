@@ -1,7 +1,7 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantApplicationCatalogBuilder;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -31,6 +31,7 @@ public sealed class SpeechAssistantCatalogLanguageChangeCommandEndToEndTests
 
         var catalog = CreateCatalog(
             new VoiceDialogSettings { ConfirmationPolicy = ConfirmationPolicy.Never },
+            CreateSelectionDialog(),
             CreateApplication("test-app", supportedLanguages: ["de", "en"]));
         var assistantContext = harness.CreateCatalogContext(catalog, textToSpeechPlayer, earconPlayer);
 
@@ -38,9 +39,7 @@ public sealed class SpeechAssistantCatalogLanguageChangeCommandEndToEndTests
 
         await assistant.StartAsync(CancellationToken.None);
 
-        await fixture.WaitUntilAsync(
-            () => textToSpeechPlayer.Calls.Any(call => call.Text == "hello world" && call.LanguageCode == "en"),
-            EndToEndTimeout);
+        await fixture.WaitForSpokenAsync(textToSpeechPlayer, "hello world", EndToEndTimeout, "en");
 
         Assert.Equal("en", userLanguageState.SelectedIsoCode);
         Assert.Equal(PolitenessLevel.Formal, userLanguageState.SelectedPolitenessLevel);
@@ -57,18 +56,6 @@ public sealed class SpeechAssistantCatalogLanguageChangeCommandEndToEndTests
         Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("WAKE-PROMPT(", StringComparison.Ordinal));
         Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("CONFIRM(", StringComparison.Ordinal));
         Assert.Contains(textToSpeechPlayer.Calls, call => call.LanguageCode == "en" && call.Text.Contains("There is one application", StringComparison.Ordinal));
-    }
-
-    private static FormsCatalog CreateCatalog(VoiceDialogSettings settings, params ApplicationDescriptor[] applications)
-    {
-        return new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            VoiceDialogSettings = settings,
-            SelectionDialog = CreateSelectionDialog(),
-            Applications = applications.ToList()
-        };
     }
 
     private static ApplicationDescriptor CreateApplication(string id, string[] supportedLanguages)
@@ -88,25 +75,7 @@ public sealed class SpeechAssistantCatalogLanguageChangeCommandEndToEndTests
             },
             SupportedLanguages = supportedLanguages.ToList(),
             DefaultLanguage = "de",
-            Forms =
-            [
-                new FormDescriptor
-                {
-                    FormId = FormId.From("main-form"),
-                    DisplayName = new LocalizedText
-                    {
-                        ["de"] = "Hauptformular",
-                        ["en"] = "Main form"
-                    },
-                    Description = new LocalizedText
-                    {
-                        ["de"] = "Hauptformular",
-                        ["en"] = "Main form"
-                    },
-                    LatestContractVersion = "1",
-                    AvailableContractVersions = ["1"]
-                }
-            ]
+            Forms = [CreateMainForm(bilingual: true)]
         };
     }
 

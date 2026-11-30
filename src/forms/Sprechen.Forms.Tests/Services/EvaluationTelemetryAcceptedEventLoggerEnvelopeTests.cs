@@ -69,10 +69,7 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerEnvelopeTests
     {
         var payload = CreateValidPayload();
 
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.True(accepted);
-        var entry = Assert.Single(_scenario.LogEntries);
+        var entry = _scenario.LogSingleAcceptedEvent(payload);
         Assert.Contains("participant", entry);
     }
 

@@ -1,4 +1,5 @@
 using Sprechen.Speech.Runtime.Tests.Services;
+using static Sprechen.Speech.Runtime.Tests.Capture.CaptureTerminalTestSetup;
 using static Sprechen.Speech.Runtime.Tests.Services.ActiveCaptureCoordinatorTestSetup;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureClientTestSetup;
 
@@ -44,6 +45,45 @@ public sealed class SpeechCaptureDrainCancellationTests
         coordinator.CancelActiveCapture(CaptureCancellationKind.Abort, abortCts.Token);
 
         await Assert.ThrowsAsync<TaskCanceledException>(() => captureTask.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Drain_PreservesExactBufferedAudioAndCancelsEmptySlot(bool segmentCapture)
+    {
+        var segmenter = CreateSlotSegmenter();
+        var firstChunk = CreatePcmChunk(durationMs: 64, sampleValue: 0x5555);
+        var secondChunk = CreatePcmChunk(durationMs: 64, sampleValue: 0x4444);
+        segmenter.ProcessChunk(firstChunk);
+        segmenter.ProcessChunk(secondChunk);
+        using var cancellation = new CancellationTokenSource();
+        await cancellation.CancelAsync();
+
+        var captureStore = new ActiveCaptureSlotStore();
+        var segmentStore = new ActiveSegmentSlotStore();
+        using CaptureSlot slot = segmentCapture
+            ? segmentStore.Arm(segmenter)
+            : captureStore.Arm(segmenter, SpeechCaptureModeBehavior.For(SpeechCaptureMode.Listening));
+        Action<CaptureCancellationKind, CancellationToken> cancel = segmentCapture
+            ? new ActiveSegmentTerminalSignal(segmentStore).CancelActiveCapture
+            : new ActiveCaptureTerminalSignal(captureStore).CancelActiveCapture;
+
+        cancel(CaptureCancellationKind.Drain, cancellation.Token);
+
+        var partial = await slot.CaptureTask.WaitAsync(TerminalWait);
+        Assert.Equal(SpeechAudioMimeType.Pcm, partial.MimeType);
+        Assert.Collection(partial.Chunks, chunk => Assert.Equal(firstChunk, chunk), chunk => Assert.Equal(secondChunk, chunk));
+        Assert.Null(captureStore.Clear());
+        Assert.Null(segmentStore.Clear());
+
+        using CaptureSlot empty = segmentCapture ? segmentStore.Arm(CreateSlotSegmenter()) : ArmListeningSlot(captureStore);
+        cancel(CaptureCancellationKind.Drain, cancellation.Token);
+
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => WaitForSlotTerminalAsync(empty));
+        Assert.Equal(cancellation.Token, error.CancellationToken);
+        Assert.Null(captureStore.Clear());
+        Assert.Null(segmentStore.Clear());
     }
 
     private static async Task FeedSpeechAfterStartupDelayAsync(

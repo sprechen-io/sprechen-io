@@ -5,45 +5,29 @@ namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 [Collection(SpeechAssistantEndToEndTestCollection.Name)]
 public sealed class SpeechAssistantFormSelectionConfirmEndToEndTests
 {
-    private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan SimulatedUserResponseDelay = TimeSpan.FromMilliseconds(50);
-
     [Fact]
     public async Task Workflow_MultiFormConfirmNoThenYes_RepeatsSelection()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
+        var setup = new MultiFormSelectionTestSetup(fixture, "de");
+        await setup.EnqueueSessionEntryAndUtterancesAsync(
+            6,
+            ("Okay bitte Anwendungskatalog öffnen", null),
+            ("eins", 95),
+            ("nein", null),
+            ("zwei", 95),
+            ("ja", 95),
+            ("hallo welt", null));
 
-        // Die Zustimmung zur Sprache wird vor den Eingaben für die Formularauswahl eingereiht.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 6);
-        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.Queue.EnqueueTranscript("eins", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("nein");
-        speechInputClient.Queue.EnqueueTranscript("zwei", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("ja", confidencePercent: 95);
-        speechInputClient.Queue.EnqueueTranscript("hallo welt");
-
-        await using var assistant = MultiFormSelectionTestSetup.Create(
-            fixture,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            "de",
-            ("form1", "Form Eins"),
-            ("form2", "Form Zwei"));
-
+        await using var assistant = setup.CreateAssistant(("form1", "Form Eins"), ("form2", "Form Zwei"));
         await assistant.StartAsync(CancellationToken.None);
+        await setup.WaitForEchoAsync("hallo welt");
 
-        await fixture.WaitUntilAsync(
-            () => textToSpeechPlayer.Calls.Any(call => call.Text == "hallo welt" && call.LanguageCode == "de"),
-            EndToEndTimeout);
+        var textToSpeechPlayer = setup.TextToSpeechPlayer;
+        var speechInputClient = setup.SpeechInputClient;
 
-        Assert.Equal("de", userLanguageState.SelectedIsoCode);
-        Assert.Equal(PolitenessLevel.Formal, userLanguageState.SelectedPolitenessLevel);
+        Assert.Equal("de", setup.UserLanguageState.SelectedIsoCode);
+        Assert.Equal(PolitenessLevel.Formal, setup.UserLanguageState.SelectedPolitenessLevel);
         Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ENTRY-COMMAND(", StringComparison.Ordinal));
         Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("CONFIRM(", StringComparison.Ordinal));
         Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ASK-POLITENESS(", StringComparison.Ordinal));

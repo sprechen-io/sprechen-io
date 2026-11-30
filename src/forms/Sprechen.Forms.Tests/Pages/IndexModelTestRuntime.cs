@@ -9,6 +9,16 @@ namespace Sprechen.Forms.Tests.Pages;
 
 internal static class IndexModelTestRuntime
 {
+    internal static IndexModel CreateGermanModel(IndexPageRuntime runtime) =>
+        new(runtime) { Language = "de" };
+
+    internal static IndexModel CreateGermanCheckoutModel() =>
+        new(CreateRuntime(IndexModelTestData.CreateCatalog(), IndexModelTestData.CreateContract()))
+        {
+            Language = "de",
+            ApplicationId = "sample.checkout"
+        };
+
     internal static IndexPageRuntime CreateRuntime(
         FormsCatalog catalog,
         Func<string, string, string, CancellationToken, Task<FormContract>>? loadContract = null) =>

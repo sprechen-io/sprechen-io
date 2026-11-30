@@ -32,18 +32,12 @@ public sealed class ActiveCaptureTerminalSignalTests
     }
 
     [Fact]
-    public async Task CancelActiveCapture_WhenPauseRequested_FailsSlotWithPauseTerminalAndClearsStore()
-    {
-        var store = new ActiveCaptureSlotStore();
-        var signal = new ActiveCaptureTerminalSignal(store);
-        using var slot = ArmListeningSlot(store);
+    public Task CancelActiveCapture_WhenPauseRequested_FailsSlotWithPauseTerminalAndClearsStore()
+        => AssertPauseTerminalAsync(beforeArming: false);
 
-        CancelThenFail(signal.CancelActiveCapture, signal.FailActiveCapture, CaptureCancellationKind.Paused, CancellationToken.None);
-
-        var actual = await Assert.ThrowsAsync<VoiceInputPausedException>(
-            () => WaitForSlotTerminalAsync(slot));
-        Assert.Equal(VoiceInputPausedException.ErrorCode, actual.Code);
-    }
+    [Fact]
+    public Task CancelActiveCapture_WhenPauseRequestedBeforeArming_FailsReservedSlotAndClearsStore()
+        => AssertPauseTerminalAsync(beforeArming: true);
 
     [Fact]
     public async Task FailActiveCapture_BeforeArming_FailsTheReservedAttemptWhenItArms()
@@ -95,5 +89,61 @@ public sealed class ActiveCaptureTerminalSignalTests
 
         Assert.Throws<OperationCanceledException>(admission.ThrowIfInvalid);
         Assert.Throws<OperationCanceledException>(() => store.BeginAttempt(admission));
+    }
+
+    [Fact]
+    public async Task Pause_DetachesSlotBeforeAdmissionCallbacksAndFinishesAfterTheyReturn()
+    {
+        var store = new ActiveCaptureSlotStore();
+        var signal = new ActiveCaptureTerminalSignal(store);
+        using var slot = ArmListeningSlot(store);
+        using var caller = new CancellationTokenSource();
+        slot.RegisterCancellation(caller.Token, signal.CancelSlot);
+        using var admission = store.AdmitAttempt();
+        var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseCallback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = admission.TerminalCancellation.Register(() =>
+        {
+            callbackStarted.SetResult();
+            releaseCallback.Task.WaitAsync(TerminalWait).GetAwaiter().GetResult();
+        });
+
+        var pause = Task.Run(() => signal.CancelActiveCapture(CaptureCancellationKind.Paused, CancellationToken.None));
+        try
+        {
+            await callbackStarted.Task.WaitAsync(TerminalWait);
+            Assert.Throws<VoiceInputPausedException>(admission.ThrowIfInvalid);
+            Assert.Null(store.Clear());
+            using var replacement = ArmListeningSlot(store);
+
+            await caller.CancelAsync().WaitAsync(TerminalWait);
+
+            Assert.False(slot.CaptureTask.IsCompleted);
+            Assert.False(replacement.CaptureTask.IsCompleted);
+            Assert.Same(replacement, store.Clear());
+        }
+        finally
+        {
+            releaseCallback.TrySetResult();
+            await pause.WaitAsync(TerminalWait);
+        }
+
+        await Assert.ThrowsAsync<VoiceInputPausedException>(() => WaitForSlotTerminalAsync(slot));
+    }
+
+    private static async Task AssertPauseTerminalAsync(bool beforeArming)
+    {
+        var store = new ActiveCaptureSlotStore();
+        var signal = new ActiveCaptureTerminalSignal(store);
+        var attemptId = beforeArming ? store.BeginAttempt() : 0;
+        using var armedSlot = beforeArming ? null : ArmListeningSlot(store);
+
+        CancelThenFail(signal.CancelActiveCapture, signal.FailActiveCapture, CaptureCancellationKind.Paused, CancellationToken.None);
+
+        using var reservedSlot = beforeArming ? ArmListeningSlot(store, attemptId) : null;
+        var actual = await Assert.ThrowsAsync<VoiceInputPausedException>(
+            () => WaitForSlotTerminalAsync((reservedSlot ?? armedSlot)!));
+        Assert.Equal(VoiceInputPausedException.ErrorCode, actual.Code);
+        Assert.Null(store.Clear());
     }
 }

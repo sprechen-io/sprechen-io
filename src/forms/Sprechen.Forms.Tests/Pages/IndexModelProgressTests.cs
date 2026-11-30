@@ -29,14 +29,7 @@ public sealed class IndexModelProgressTests
     [Fact]
     public async Task OnGetAsync_WithSingleForm_SetsProgressInfoCorrectly()
     {
-        var catalog = CreateCatalog();
-        var contract = CreateContract();
-
-        var model = new IndexModel(CreateRuntime(catalog, contract))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+        var model = CreateGermanCheckoutModel();
 
         await model.OnGetAsync(CancellationToken.None);
 

@@ -42,10 +42,7 @@ public sealed class IndexModelTests
     {
         var catalog = CreateCatalog();
 
-        var model = new IndexModel(CreateRuntime(catalog))
-        {
-            Language = "de"
-        };
+        var model = CreateGermanModel(CreateRuntime(catalog));
 
         await model.OnGetAsync(CancellationToken.None);
 
