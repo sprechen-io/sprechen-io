@@ -1491,15 +1491,12 @@ public sealed class FormVoiceCommandDialogTests
             speechClient,
             speechClient as IModeAwareSpeechCaptureClient
                 ?? throw new InvalidOperationException("FormVoiceCommandDialog tests require a mode-aware speech input double."));
-        var signals = messageBus;
-        var speechService = new FormVoiceCommandSpeechService(
+        var speechService = FormVoiceCommandSpeechServiceTestFactory.Create(
             telemetry,
-            signals,
-            signals,
+            messageBus,
             new SpeechRecognitionWorker(speechClient),
             textToSpeechPlayer,
-            recordingService,
-            NullLogger<FormVoiceCommandSpeechService>.Instance);
+            recordingService);
         var sharedVariableAnnouncementService = new FormVoiceCommandSharedVariableAnnouncementService(
             speechService,
             new SharedVariableAnnouncementContentResolver(

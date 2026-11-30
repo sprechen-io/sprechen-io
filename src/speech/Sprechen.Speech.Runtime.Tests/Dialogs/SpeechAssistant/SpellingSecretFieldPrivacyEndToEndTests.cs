@@ -9,7 +9,6 @@ using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.App.ClientInfrastructure.Services;
 using Sprechen.Speech.App.Runtime.Services;
-using Sprechen.VoiceAssistant.VoiceRuntime.Dialogs.SpeechAssistant;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -67,14 +66,11 @@ public sealed class SpellingSecretFieldPrivacyEndToEndTests
         speechClient.EnqueueTranscript("done", confidencePercent: 99);
 
         await using var recognitionWorker = new SpeechRecognitionWorker(speechClient);
-        var speechService = new FormVoiceCommandSpeechService(
-            Mock.Of<IEvaluationSessionTelemetry>(),
-            captureBoundary,
-            Mock.Of<ISpeechBargeInSignals>(),
+        var speechService = FormVoiceCommandSpeechServiceTestFactory.CreateWithScriptedInput(
+            speechClient,
             recognitionWorker,
             new RecordingTextToSpeechPlayer(message => auditoryEvents.Add(message)),
-            new FormVoiceCommandRecordingService(speechClient, speechClient),
-            NullLogger<FormVoiceCommandSpeechService>.Instance);
+            captureBoundary);
         var contract = CreateSpellingContract(PrivacyClass.Sensitive);
         var context = CreateContext(
             contract,
@@ -187,14 +183,11 @@ public sealed class SpellingSecretFieldPrivacyEndToEndTests
         speechClient.EnqueueTranscript("done", confidencePercent: 99);
 
         await using var recognitionWorker = new SpeechRecognitionWorker(speechClient);
-        var speechService = new FormVoiceCommandSpeechService(
-            Mock.Of<IEvaluationSessionTelemetry>(),
-            captureBoundary,
-            Mock.Of<ISpeechBargeInSignals>(),
+        var speechService = FormVoiceCommandSpeechServiceTestFactory.CreateWithScriptedInput(
+            speechClient,
             recognitionWorker,
             new RecordingTextToSpeechPlayer(message => auditoryEvents.Add(message)),
-            new FormVoiceCommandRecordingService(speechClient, speechClient),
-            NullLogger<FormVoiceCommandSpeechService>.Instance);
+            captureBoundary);
         var contract = CreateSpellingContract(privacyClass: null);
         var context = CreateContext(
             contract,
@@ -314,14 +307,11 @@ public sealed class SpellingSecretFieldPrivacyEndToEndTests
         speechClient.EnqueueTranscript("done", confidencePercent: 99);
 
         await using var recognitionWorker = new SpeechRecognitionWorker(speechClient);
-        var speechService = new FormVoiceCommandSpeechService(
-            Mock.Of<IEvaluationSessionTelemetry>(),
-            captureBoundary,
-            Mock.Of<ISpeechBargeInSignals>(),
+        var speechService = FormVoiceCommandSpeechServiceTestFactory.CreateWithScriptedInput(
+            speechClient,
             recognitionWorker,
             new RecordingTextToSpeechPlayer(message => auditoryEvents.Add(message)),
-            new FormVoiceCommandRecordingService(speechClient, speechClient),
-            NullLogger<FormVoiceCommandSpeechService>.Instance);
+            captureBoundary);
         var contract = CreateSpellingContract(privacyClass: null);
         var context = CreateContext(
             contract,

@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -32,14 +31,10 @@ public sealed class FormVoiceCommandConfirmationReaskDialogTests
         speechClient.EnqueueTranscript("übernehmen", confidencePercent: 99);
 
         await using var recognitionWorker = new SpeechRecognitionWorker(speechClient);
-        var speechService = new FormVoiceCommandSpeechService(
-            Mock.Of<IEvaluationSessionTelemetry>(),
-            Mock.Of<ISpeechCaptureRecordingIndicator>(),
-            Mock.Of<ISpeechBargeInSignals>(),
+        var speechService = FormVoiceCommandSpeechServiceTestFactory.CreateWithScriptedInput(
+            speechClient,
             recognitionWorker,
-            new RecordingTextToSpeechPlayer(spoken.Add),
-            new FormVoiceCommandRecordingService(speechClient, speechClient),
-            NullLogger<FormVoiceCommandSpeechService>.Instance);
+            new RecordingTextToSpeechPlayer(spoken.Add));
 
         var contract = CreateContract();
         var context = CreateContext(contract);

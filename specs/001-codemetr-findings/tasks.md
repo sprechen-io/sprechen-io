@@ -152,20 +152,33 @@ The count falls from 516 to 508, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 56,562 of 236,579 (23.91%) to 56,075
 of 236,329 (23.73%). Clone groups fall from 4,442 to 4,343.
 
+### Ninth follow-up batch
+
+The comparison base is `8527ca0cae8d2734c72cafc73f20adad65bbaaaa`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-0a18eab558408414`, `CM-4b92535c9391f6ab` | Three scoped capture collaborators share assembly and existing logging. The internal speech service constructor takes 5 rather than 9 arguments. Four test fixtures share the same service wiring without increasing measured coupling. All 2,161 Speech Runtime and 4,908 Dialogs tests passed. |
+| T010 | `DUP-TEST-CATALOG-VOCABULARY` | One shared catalog fixture replaces the duplicate multilingual intent and number-word corpora. Both former datasets match the original values and ordering across 129 entries and create independent results. Behavior passed 155 cases, with one existing skip. |
+| T011 | `CM-2d2d02befd315d53`, `CM-954c6ff7881d1ac1`, `CM-7810071f0e928652` | Live transcription request parameters fall from 8 to 5. Command vocabulary traversal and wake-word lead-ins reduce nesting while retaining separate resource validation. All 202 Deepgram tests passed. |
+
+The count falls from 508 to 503, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 56,075 of 236,329 (23.73%) to 55,915
+of 236,279 (23.66%). Clone groups fall from 4,343 to 4,307. In the comparison
+base, the largest removed cross-fixture clone begins at
+`FormsCatalogIntentTestCatalog.cs:65` and
+`SpeechAssistantCatalogIntentHints.cs:25` and spans 817 tokens.
+
 ### Open batches
 
-- T010 has 436 original findings open. Continue scoped capture ownership for
-  `CM-0a18eab558408414` and `CM-4b92535c9391f6ab`. The proof must confirm
-  unchanged scoped registration and no increase in the coupling of the direct
-  test fixtures. The eight-parameter capture methods
+- T010 has 434 original findings open. Review the largest remaining clone
+  in the spelling privacy tests and the open fixture findings
+  `CM-95a6ff92e3bc9f42`, `CM-f00a37ec3ce9c7f8`, and
+  `CM-bbe073c8d6baa650`. Preserve the distinct sensitive and ordinary
+  readback expectations. Continue the field application, capture lifecycle and
+  wake listener batches. The eight-parameter capture methods
   `CM-be04740fe2f35c9b` and `CM-524523e3f5e24db7` still need contract review.
-  Compare the shared multilingual catalog fixture against both original
-  vocabularies and review field application ownership
-  (`CM-6441cc425fbc93cd`, `CM-b51e60fea8f53792`, `CM-f9bbdd174621c9d2`,
-  `CM-42156d42cb3f4197`). Verify Speech Runtime, Dialogs and Behavior tests
-  according to the affected callers.
-- T011 has 72 original findings open. Review the Deepgram live session request
-  and vocabulary traversal (`CM-2d2d02befd315d53`, `CM-954c6ff7881d1ac1`,
-  `CM-7810071f0e928652`). Preserve error ordering, cancellation, resource
-  loading and public adapter signatures. Run the Deepgram suite and whole-tree
-  Codemetr comparison before integration.
+- T011 has 69 original findings open. The next production candidates are
+  selection vocabulary preflight and schema reference resolution. Preserve
+  diagnostics, reference cycle detection and public API. Keep the public
+  streaming speech contracts in the inventory while compatibility is evaluated.

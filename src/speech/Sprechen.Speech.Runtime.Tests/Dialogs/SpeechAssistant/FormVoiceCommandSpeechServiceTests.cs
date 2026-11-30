@@ -1,5 +1,4 @@
 using Sprechen.Proto;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using System.Diagnostics;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -1007,7 +1006,7 @@ public sealed class FormVoiceCommandSpeechServiceTests
         Assert.Equal("Die Postleitzahl ist ungueltig.", replayBuffer.LastSpokenOutput);
     }
 
-    private static FormVoiceCommandSpeechService CreateService(
+    private static IFormVoiceCommandSpeechService CreateService(
         IClientMessageBus messageBus,
         ISpeechRecognitionClient speechRecognitionClient,
         ITextToSpeechPlayer textToSpeechPlayer,
@@ -1022,14 +1021,12 @@ public sealed class FormVoiceCommandSpeechServiceTests
         ArgumentNullException.ThrowIfNull(recordingService);
 
         var signals = SpeechInteractionSignalsTestFactory.Create(messageBus);
-        return new FormVoiceCommandSpeechService(
+        return FormVoiceCommandSpeechServiceTestFactory.Create(
             telemetry ?? Mock.Of<IEvaluationTelemetry>(),
-            signals,
             signals,
             new SpeechRecognitionWorker(speechRecognitionClient),
             textToSpeechPlayer,
             recordingService,
-            NullLogger<FormVoiceCommandSpeechService>.Instance,
             noInputFeedback,
             replayBuffer);
     }
