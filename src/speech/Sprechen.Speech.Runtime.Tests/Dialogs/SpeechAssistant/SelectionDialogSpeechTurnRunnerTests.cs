@@ -192,7 +192,7 @@ public sealed class SelectionDialogSpeechTurnRunnerTests
     {
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new SelectionDialogSpeechTurnRunner(
-                new SynchronousClientMessageBus(),
+                new SynchronousClientMessageBus().Signals,
                 Mock.Of<ISpeechCaptureClient>(),
                 null!,
                 new SpeechRecognitionWorker(Mock.Of<ISpeechRecognitionClient>()),
@@ -520,7 +520,7 @@ public sealed class SelectionDialogSpeechTurnRunnerTests
         ITextToSpeechPlayer textToSpeechPlayer)
     {
         return new SelectionDialogSpeechTurnRunner(
-            new SynchronousClientMessageBus(),
+            new SynchronousClientMessageBus().Signals,
             captureClient,
             modeAwareSpeechCaptureClient,
             speechRecognitionWorker,

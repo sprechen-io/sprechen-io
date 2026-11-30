@@ -31,7 +31,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
         speechClient.EnqueueTranscript("übernehmen");
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await dialog.ExecuteAsync(
             "de",
@@ -88,7 +88,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
         speechClient.EnqueueTranscript("übernehmen");
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await dialog.ExecuteAsync(
             "de",
@@ -129,7 +129,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
         speechClient.EnqueueTranscript(commandUtterance);
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await dialog.ExecuteAsync(
             "de",
@@ -176,7 +176,7 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
         speechClient.EnqueueTranscript("übernehmen");
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var result = await dialog.ExecuteAsync(
             "de",

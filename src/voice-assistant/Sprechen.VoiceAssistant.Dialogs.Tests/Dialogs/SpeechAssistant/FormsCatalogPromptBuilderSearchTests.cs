@@ -63,7 +63,7 @@ public sealed class FormsCatalogPromptBuilderSearchTests
         var promptContext = CreatePromptContext(
             CreatePrompt(CatalogDialogPromptIds.AppNoMatch, ("en", "missing {{name}}")));
 
-        var result = FormsCatalogPromptBuilder.GetNoMatchPrompt(
+        var result = FormsCatalogPromptBuilder.CommonIntentPrompts.GetNoMatchPrompt(
             promptContext,
             "Unknown App",
             "en",

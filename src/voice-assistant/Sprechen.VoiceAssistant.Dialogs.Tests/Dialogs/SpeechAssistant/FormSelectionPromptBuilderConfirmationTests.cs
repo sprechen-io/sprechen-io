@@ -16,8 +16,8 @@ public sealed class FormSelectionPromptBuilderConfirmationTests
                 ("de@formal", "FORMAL"),
                 ("de@informal", "INFORMAL")));
 
-        var formal = FormSelectionPromptBuilder.GetConfirmationRepeatPrompt(promptContext, "de", PolitenessLevel.Formal);
-        var informal = FormSelectionPromptBuilder.GetConfirmationRepeatPrompt(promptContext, "de", PolitenessLevel.Informal);
+        var formal = FormSelectionPromptBuilder.CommonIntentPrompts.GetConfirmationRepeatPrompt(promptContext, "de", PolitenessLevel.Formal);
+        var informal = FormSelectionPromptBuilder.CommonIntentPrompts.GetConfirmationRepeatPrompt(promptContext, "de", PolitenessLevel.Informal);
 
         Assert.Equal("FORMAL", formal.Text);
         Assert.Equal("INFORMAL", informal.Text);
@@ -84,54 +84,54 @@ public sealed class FormSelectionPromptBuilderConfirmationTests
             ]);
         var candidate = retainedCandidates[1];
 
-        var authorization = FormSelectionPromptBuilder.GetExplicitAuthorizationPrompt(
+        var authorization = FormSelectionPromptBuilder.CommonIntentPrompts.GetExplicitAuthorizationPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var verificationUnavailable = FormSelectionPromptBuilder.GetVerificationUnavailablePrompt(
+        var verificationUnavailable = FormSelectionPromptBuilder.CommonIntentPrompts.GetVerificationUnavailablePrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var initialHelp = FormSelectionPromptBuilder.GetContextualConfirmationHelpPrompt(
+        var initialHelp = FormSelectionPromptBuilder.CommonIntentPrompts.GetContextualConfirmationHelpPrompt(
             promptContext,
             candidate,
             SelectionConfirmationCaptureStage.Initial,
             isoCode,
             politenessLevel);
-        var explicitHelp = FormSelectionPromptBuilder.GetContextualConfirmationHelpPrompt(
+        var explicitHelp = FormSelectionPromptBuilder.CommonIntentPrompts.GetContextualConfirmationHelpPrompt(
             promptContext,
             candidate,
             SelectionConfirmationCaptureStage.ExplicitAuthorization,
             isoCode,
             politenessLevel);
-        var confidenceFaultHelp = FormSelectionPromptBuilder.GetContextualConfirmationHelpPrompt(
+        var confidenceFaultHelp = FormSelectionPromptBuilder.CommonIntentPrompts.GetContextualConfirmationHelpPrompt(
             promptContext,
             candidate,
             SelectionConfirmationCaptureStage.ConfidenceFaultRetry,
             isoCode,
             politenessLevel);
-        var notOpenedReselect = FormSelectionPromptBuilder.GetNotOpenedReselectPrompt(
+        var notOpenedReselect = FormSelectionPromptBuilder.CommonIntentPrompts.GetNotOpenedReselectPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var verificationFailedTerminal = FormSelectionPromptBuilder.GetVerificationFailedTerminalPrompt(
+        var verificationFailedTerminal = FormSelectionPromptBuilder.CommonIntentPrompts.GetVerificationFailedTerminalPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var repairExhaustedTerminal = FormSelectionPromptBuilder.GetRepairExhaustedTerminalPrompt(
+        var repairExhaustedTerminal = FormSelectionPromptBuilder.CommonIntentPrompts.GetRepairExhaustedTerminalPrompt(
             promptContext,
             candidate,
             isoCode,
             politenessLevel);
-        var captureFailedTerminal = FormSelectionPromptBuilder.GetCaptureFailedTerminalPrompt(
+        var captureFailedTerminal = FormSelectionPromptBuilder.CommonIntentPrompts.GetCaptureFailedTerminalPrompt(
             promptContext,
             isoCode,
             politenessLevel);
-        var confirmationList = FormSelectionPromptBuilder.GetConfirmationListPrompt(
+        var confirmationList = FormSelectionPromptBuilder.CommonIntentPrompts.GetConfirmationListPrompt(
             promptContext,
             retainedCandidates,
             authorization,

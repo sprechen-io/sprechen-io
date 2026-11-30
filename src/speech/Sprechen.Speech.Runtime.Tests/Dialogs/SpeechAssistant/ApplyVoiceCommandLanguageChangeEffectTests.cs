@@ -72,7 +72,9 @@ public sealed class ApplyVoiceCommandLanguageChangeEffectTests
         ArgumentNullException.ThrowIfNull(workflow);
 
         return SpeechAssistantContextTestFactory.Create(
-            messageBus is null ? new NoOpClientMessageBus() : SpeechInteractionSignalsTestFactory.Create(messageBus),
+            messageBus is null
+                ? new NoOpClientMessageBus().Signals
+                : SpeechInteractionSignalsTestFactory.Create(messageBus),
             new UserLanguageState(),
             workflow,
             Mock.Of<ISpeechInputClient>(),

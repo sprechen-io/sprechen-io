@@ -31,7 +31,7 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
         speechClient.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
-            messageBus,
+            messageBus.Signals,
             speechClient,
             tts,
             mdaCatalog,
@@ -96,7 +96,7 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
         speechClient.EnqueueTranscript("ja");
 
         var dialog = CreateDialog(
-            messageBus,
+            messageBus.Signals,
             speechClient,
             tts,
             mdaCatalog,
@@ -135,7 +135,7 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
         speechClient.EnqueueTranscript("Okay andere anwendung");
 
         var dialog = CreateDialog(
-            messageBus,
+            messageBus.Signals,
             speechClient,
             tts,
             mdaCatalog,

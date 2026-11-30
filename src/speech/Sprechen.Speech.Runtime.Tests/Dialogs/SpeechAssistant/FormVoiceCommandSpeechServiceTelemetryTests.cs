@@ -37,7 +37,7 @@ public sealed class FormVoiceCommandSpeechServiceTelemetryTests
             .ReturnsAsync(() =>
             {
                 recordingStarted.TrySetResult();
-                _ = messageBus.PublishBargeInAsync();
+                _ = messageBus.Signals.PublishBargeInAsync();
                 promptCompletion.TrySetCanceled();
                 return utterance;
             });

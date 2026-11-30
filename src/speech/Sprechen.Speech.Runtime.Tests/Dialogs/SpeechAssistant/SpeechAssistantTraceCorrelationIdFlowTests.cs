@@ -44,7 +44,7 @@ public sealed class SpeechAssistantTraceCorrelationIdFlowTests
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));
 
         var context = SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus(),
+            new NoOpClientMessageBus().Signals,
             new UserLanguageState(),
             Mock.Of<IUserLanguageSettingsWorkflow>(),
             speechClient,

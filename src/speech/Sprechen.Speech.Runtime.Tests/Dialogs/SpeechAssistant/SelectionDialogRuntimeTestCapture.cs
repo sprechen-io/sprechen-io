@@ -64,7 +64,7 @@ internal sealed class SelectionDialogRuntimeTestCapture
         SpeechRecognitionWorker speechRecognitionWorker,
         ITextToSpeechPlayer textToSpeechPlayer)
         => new(
-            new SynchronousClientMessageBus(),
+            new SynchronousClientMessageBus().Signals,
             captureClient,
             ModeAwareSpeechCapture.Required(captureClient),
             speechRecognitionWorker,

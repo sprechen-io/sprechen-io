@@ -101,6 +101,7 @@ public sealed class SpeechCaptureChunkDispatcherTests
         // Die Differenz zwischen drei Verbrauchern und keinem isoliert deren zusätzlichen
         // Allokationsaufwand. Gemeinsame Grundkosten des Verteilers fallen aus dem Vergleich heraus.
         const int chunks = 2_000;
+        const int sampleCount = 3;
         var chunk = new byte[] { 1, 2, 3, 4 };
         var bare = CreateDispatcher();
         var loaded = CreateDispatcher();
@@ -117,10 +118,16 @@ public sealed class SpeechCaptureChunkDispatcherTests
 
         await MeasureAllocatedBytesAsync(bare, chunk, chunks);
         await MeasureAllocatedBytesAsync(loaded, chunk, chunks);
-        var bareBytes = await MeasureAllocatedBytesAsync(bare, chunk, chunks);
-        var loadedBytes = await MeasureAllocatedBytesAsync(loaded, chunk, chunks);
+        var bareBytes = long.MaxValue;
+        var loadedBytes = long.MaxValue;
+        // Einmalige Laufzeitallokationen sollen die laufenden Kosten pro Audioblock nicht überdecken.
+        for (var sample = 0; sample < sampleCount; sample++)
+        {
+            bareBytes = Math.Min(bareBytes, await MeasureAllocatedBytesAsync(bare, chunk, chunks));
+            loadedBytes = Math.Min(loadedBytes, await MeasureAllocatedBytesAsync(loaded, chunk, chunks));
+        }
 
-        Assert.All(consumers, consumer => Assert.Equal(2 * chunks, consumer.ChunkCount));
+        Assert.All(consumers, consumer => Assert.Equal((sampleCount + 1) * chunks, consumer.ChunkCount));
         Assert.True(
             loadedBytes - bareBytes < chunks,
             $"Registered consumers allocated {loadedBytes - bareBytes} bytes over {chunks} chunks; expected less than one byte per chunk.");
@@ -128,13 +135,16 @@ public sealed class SpeechCaptureChunkDispatcherTests
 
     private static async Task<long> MeasureAllocatedBytesAsync(SpeechCaptureChunkDispatcher dispatcher, byte[] chunk, int chunks)
     {
+        var threadId = Environment.CurrentManagedThreadId;
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var index = 0; index < chunks; index++)
         {
             await dispatcher.ProcessChunkAsync(chunk, CancellationToken.None);
         }
 
-        return GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(threadId, Environment.CurrentManagedThreadId);
+        return allocated;
     }
 
     private static SpeechCaptureChunkDispatcher CreateDispatcher()

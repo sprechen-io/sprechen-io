@@ -207,7 +207,7 @@ file sealed class WakeUtteranceStitchingFixture
     private SpeechAssistantContext CreateContext(IWakeWordProvider wakeWordProvider)
     {
         return SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus(),
+            new NoOpClientMessageBus().Signals,
             new UserLanguageState(),
             Mock.Of<IUserLanguageSettingsWorkflow>(),
             SpeechClient,

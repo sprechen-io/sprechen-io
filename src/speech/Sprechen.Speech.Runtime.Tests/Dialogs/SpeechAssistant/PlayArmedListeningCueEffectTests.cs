@@ -46,7 +46,7 @@ public sealed class PlayArmedListeningCueEffectTests
         ArgumentNullException.ThrowIfNull(earconPlayer);
 
         return SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus(),
+            new NoOpClientMessageBus().Signals,
             new UserLanguageState(),
             Mock.Of<IUserLanguageSettingsWorkflow>(),
             Mock.Of<ISpeechInputClient>(),

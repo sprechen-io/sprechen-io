@@ -34,7 +34,7 @@ internal static class LexicalWakeListenerTestContext
         IContinuousSegmentStreamSource? segmentSource = null)
     {
         return SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus(),
+            new NoOpClientMessageBus().Signals,
             new UserLanguageState(),
             Mock.Of<IUserLanguageSettingsWorkflow>(),
             speechClient,

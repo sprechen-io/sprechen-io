@@ -52,7 +52,7 @@ public sealed class FormVoiceCommandDialogSubmissionTests
         speechClient.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
-            messageBus,
+            messageBus.Signals,
             speechClient,
             tts,
             mdaCatalog,
@@ -133,7 +133,7 @@ public sealed class FormVoiceCommandDialogSubmissionTests
         speechClient.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
-            messageBus,
+            messageBus.Signals,
             speechClient,
             tts,
             mdaCatalog,

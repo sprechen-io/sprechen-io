@@ -34,20 +34,20 @@ internal sealed class FormsCatalogRuntimeIntentHandlerFactory
                 candidates,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildCancelPrompt: () => FormsCatalogPromptBuilder.GetCancelPrompt(
+            buildCancelPrompt: () => FormsCatalogPromptBuilder.CommonIntentPrompts.GetCancelPrompt(
                 session.PromptContext,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildHelpPrompt: () => FormsCatalogPromptBuilder.GetHelpPrompt(
+            buildHelpPrompt: () => FormsCatalogPromptBuilder.CommonIntentPrompts.GetHelpPrompt(
                 session.PromptContext,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildInvalidNumberPrompt: max => FormsCatalogPromptBuilder.GetInvalidNumberPrompt(
+            buildInvalidNumberPrompt: max => FormsCatalogPromptBuilder.CommonIntentPrompts.GetInvalidNumberPrompt(
                 session.PromptContext,
                 max,
                 session.IsoCode,
                 session.PolitenessLevel),
-            buildNoMatchPrompt: name => FormsCatalogPromptBuilder.GetNoMatchPrompt(
+            buildNoMatchPrompt: name => FormsCatalogPromptBuilder.CommonIntentPrompts.GetNoMatchPrompt(
                 session.PromptContext,
                 name,
                 session.IsoCode,

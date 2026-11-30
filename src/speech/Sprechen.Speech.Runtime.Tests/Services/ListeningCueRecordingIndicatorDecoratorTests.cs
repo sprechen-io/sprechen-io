@@ -148,7 +148,7 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
     public async Task PlayInputAcceptedCueAsync_DefaultInterfaceImplementation_IsANoOp()
     {
         // Die Standardmethode über das Interface aufrufen.
-        ISpeechCaptureRecordingIndicator inner = new SynchronousClientMessageBus();
+        ISpeechCaptureRecordingIndicator inner = new SynchronousClientMessageBus().Signals;
 
         await inner.PlayInputAcceptedCueAsync(CancellationToken.None);
 

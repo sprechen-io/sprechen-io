@@ -41,7 +41,7 @@ internal sealed class FormsCatalogRuntimeOutcomeHandlersFactory
             onConfirmInputAsync: (confirmTranscript, ct) =>
                 confirmationHandler.ParseAsync(confirmTranscript, ct),
             selectedLaunch: new SelectionDialogLaunchDefinition<ApplicationInfo, FormsCatalogDialogResult>(
-                buildPrompt: (selected, _) => FormsCatalogPromptBuilder.GetLaunchPrompt(
+                buildPrompt: (selected, _) => FormsCatalogPromptBuilder.CommonIntentPrompts.GetLaunchPrompt(
                     session.PromptContext,
                     selected.Item,
                     session.IsoCode,

@@ -52,7 +52,7 @@ internal sealed class SpeechAssistantWorkflowFixture
         ISpeechRecognitionClient recognitionClient)
     {
         return SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus(),
+            new NoOpClientMessageBus().Signals,
             LanguageState ?? new UserLanguageState(),
             LanguageSettings ?? Mock.Of<IUserLanguageSettingsWorkflow>(),
             captureClient,

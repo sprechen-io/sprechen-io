@@ -31,7 +31,7 @@ public sealed class FormVoiceCommandDialogCrossFieldConstraintTests
         speechClient.EnqueueTranscript("übernehmen");
         speechClient.EnqueueTranscript("absenden");
 
-        var dialog = CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var executionTask = dialog.ExecuteAsync(
             "de",

@@ -48,7 +48,7 @@ internal sealed class FormsCatalogLanguageChangeConfirmationRunner
         var confirmationHelpPrompt = SelectionDialogPrompt.FromSequence(
             confirmationPrompt.Text,
             [],
-            FormsCatalogPromptBuilder.GetConfirmationRepeatPrompt(
+            FormsCatalogPromptBuilder.CommonIntentPrompts.GetConfirmationRepeatPrompt(
                 turnContext.PromptContext,
                 turnContext.IsoCode,
                 turnContext.PolitenessLevel).Text);
@@ -139,7 +139,7 @@ internal sealed class FormsCatalogLanguageChangeConfirmationRunner
             if (parsedIntent == FormsCatalogIntent.List)
             {
                 promptIsoCode = turnContext.IsoCode;
-                prompt = FormsCatalogPromptBuilder.GetConfirmationListPrompt(
+                prompt = FormsCatalogPromptBuilder.CommonIntentPrompts.GetConfirmationListPrompt(
                     turnContext.PromptContext,
                     turnContext.InitialCandidates,
                     confirmationPrompt,

@@ -81,7 +81,7 @@ internal sealed class FormsCatalogDialogLanguageChangeHandler
             return new FormsCatalogIntentHandlingResult(
                 SelectionDialogPhase.Completed,
                 SelectionDialogCandidateTransition<ApplicationInfo>.ClearTerminal(),
-                FormsCatalogPromptBuilder.GetCancelPrompt(
+                FormsCatalogPromptBuilder.CommonIntentPrompts.GetCancelPrompt(
                     turnContext.PromptContext,
                     turnContext.IsoCode,
                     turnContext.PolitenessLevel),
@@ -93,7 +93,7 @@ internal sealed class FormsCatalogDialogLanguageChangeHandler
             return new FormsCatalogIntentHandlingResult(
                 SelectionDialogPhase.Completed,
                 SelectionDialogCandidateTransition<ApplicationInfo>.ClearTerminal(),
-                FormsCatalogPromptBuilder.GetCaptureFailedTerminalPrompt(
+                FormsCatalogPromptBuilder.CommonIntentPrompts.GetCaptureFailedTerminalPrompt(
                     turnContext.PromptContext,
                     turnContext.IsoCode,
                     turnContext.PolitenessLevel),

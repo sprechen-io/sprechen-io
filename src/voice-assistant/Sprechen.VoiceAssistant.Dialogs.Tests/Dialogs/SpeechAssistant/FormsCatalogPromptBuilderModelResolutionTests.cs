@@ -13,9 +13,9 @@ public sealed class FormsCatalogPromptBuilderModelResolutionTests
         var promptContext = CreatePromptContext();
 
         Assert.Throws<ModeledVoiceResourcePromptException>(
-            () => FormsCatalogPromptBuilder.GetNoInputPrompt(promptContext, "de", PolitenessLevel.Formal));
+            () => FormsCatalogPromptBuilder.CommonIntentPrompts.GetNoInputPrompt(promptContext, "de", PolitenessLevel.Formal));
         Assert.Throws<ModeledVoiceResourcePromptException>(
-            () => FormsCatalogPromptBuilder.GetNoApplicationsPrompt(promptContext, "en", PolitenessLevel.Formal));
+            () => FormsCatalogPromptBuilder.CommonIntentPrompts.GetNoItemsPrompt(promptContext, "en", PolitenessLevel.Formal));
         Assert.Throws<ModeledVoiceResourcePromptException>(
             () => FormsCatalogPromptBuilder.GetNoSearchResultsPrompt(promptContext, "query", "fr", PolitenessLevel.Formal));
     }

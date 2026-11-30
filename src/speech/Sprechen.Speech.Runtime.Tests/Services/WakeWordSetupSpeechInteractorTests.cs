@@ -10,7 +10,7 @@ public sealed class WakeWordSetupSpeechInteractorTests
     public async Task PromptSpeechToTextAsync_WhenSpeechRecognitionQueueFull_ReturnsRecoverableFailureCode()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var recordingIndicator = new SynchronousClientMessageBus();
+        var recordingIndicator = new SynchronousClientMessageBus().Signals;
         var slowClient = new SlowSpeechRecognitionClient();
         await using var worker = new SpeechRecognitionWorker(
             slowClient,
@@ -40,7 +40,7 @@ public sealed class WakeWordSetupSpeechInteractorTests
     public async Task PromptSpeechToTextAsync_WhenSpeechRecognitionBackoffExhausted_ReturnsRecoverableFailureCode()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var recordingIndicator = new SynchronousClientMessageBus();
+        var recordingIndicator = new SynchronousClientMessageBus().Signals;
         await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
         await using var worker = new SpeechRecognitionWorker(
             new AlwaysFailingSpeechRecognitionClient(),
@@ -61,7 +61,7 @@ public sealed class WakeWordSetupSpeechInteractorTests
     public async Task PromptSpeechToTextAsync_WhenTheFarSideCancels_ReturnsRecoverableFailureRatherThanEscaping()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var recordingIndicator = new SynchronousClientMessageBus();
+        var recordingIndicator = new SynchronousClientMessageBus().Signals;
         await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
 
         // Dieser Abbruch stammt vom Erkenner, nicht vom weiterhin gültigen Aufrufertoken.

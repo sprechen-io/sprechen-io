@@ -127,7 +127,9 @@ public sealed class RunFormsCatalogDialogEffectTests
 
         var speechClient = new NoOpSpeechInputClient();
         return SpeechAssistantContextTestFactory.Create(
-            messageBus is null ? new NoOpClientMessageBus() : SpeechInteractionSignalsTestFactory.Create(messageBus),
+            messageBus is null
+                ? new NoOpClientMessageBus().Signals
+                : SpeechInteractionSignalsTestFactory.Create(messageBus),
             new UserLanguageState(),
             Mock.Of<IUserLanguageSettingsWorkflow>(),
             speechClient,
