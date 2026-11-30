@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Sprechen.Mda.Contracts.V1.Preflight;
 
@@ -62,5 +63,15 @@ internal static class FormVoiceCommandDialogTelemetryFixture
                 envelopeEmitter,
                 commandPayloads,
                 pacingTelemetry));
+    }
+
+    internal static JsonElement GetTaskEndData(IReadOnlyList<StructuredLogEntry> entries)
+    {
+        var taskEndEntry = Assert.Single(
+            entries,
+            entry => string.Equals(entry.Values["event"] as string, "task_end", StringComparison.Ordinal));
+        var taskEndData = Assert.IsType<string>(taskEndEntry.Values["data"]);
+        using var taskEndJson = JsonDocument.Parse(taskEndData);
+        return taskEndJson.RootElement.Clone();
     }
 }

@@ -17,7 +17,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var speechClient = scenario.SpeechClient;
         var tts = scenario.TextToSpeech;
         var evaluationSession = new EvaluationSession("repair-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateSingleFieldRepairTelemetry(evaluationSession);
+        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
         await scenario.EnqueuePcmRecordingAsync();
@@ -109,7 +109,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var speechClient = scenario.SpeechClient;
         var tts = scenario.TextToSpeech;
         var evaluationSession = new EvaluationSession("stall-recovery-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateSingleFieldRepairTelemetry(evaluationSession);
+        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(recoverableCaptureFailure));
         await scenario.EnqueuePcmRecordingAsync();
@@ -308,7 +308,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         await EnqueueNameAndConfirmationAsync(speechClient);
 
         var evaluationSession = new EvaluationSession("retry-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateSingleFieldRepairTelemetry(evaluationSession);
+        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await scenario.EnqueuePcmRecordingAsync();
         speechClient.EnqueueTranscript("absenden");
@@ -334,7 +334,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         await EnqueueNameAndConfirmationAsync(speechClient);
 
         var evaluationSession = new EvaluationSession("timeout-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateSingleFieldRepairTelemetry(evaluationSession);
+        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await scenario.EnqueuePcmRecordingAsync();
         speechClient.EnqueueTranscript("absenden");

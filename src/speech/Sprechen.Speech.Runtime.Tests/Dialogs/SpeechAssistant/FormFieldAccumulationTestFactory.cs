@@ -37,7 +37,7 @@ internal static class FormFieldAccumulationTestFactory
         IEvaluationFormTelemetry telemetry,
         IFormVoiceCommandSpeechService speechService,
         IFormTranscriptParser parser,
-        FormVoiceCommandGlobalCommandExecutionService commandExecutionService)
+        FormVoiceCommandGlobalCommandExecutionService? commandExecutionService = null)
         => new(CreateDigitsWorkflow(telemetry, speechService, parser, commandExecutionService));
 
     public static FormVoiceCommandDigitsWorkflowService CreateDigitsWorkflow(

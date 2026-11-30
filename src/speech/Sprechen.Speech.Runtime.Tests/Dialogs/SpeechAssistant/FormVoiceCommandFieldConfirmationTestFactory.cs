@@ -1,11 +1,13 @@
+using Moq;
+
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
-internal static class SpellingFieldConfirmationTestFactory
+internal static class FormVoiceCommandFieldConfirmationTestFactory
 {
     public static FormVoiceCommandFieldApplyService CreateApplyService(
         IEvaluationTelemetry telemetry,
         IFormVoiceCommandSpeechService speechService,
-        IEarconPlayer earconPlayer,
+        IEarconPlayer? earconPlayer,
         IPhoneticSpellOutRenderer renderer,
         IFormTranscriptParser parser,
         FormVoiceCommandGlobalCommandExecutionService commandExecutionService,
@@ -19,7 +21,7 @@ internal static class SpellingFieldConfirmationTestFactory
             presenter,
             decisionService,
             repairActionFlow,
-            earconPlayer);
+            earconPlayer ?? Mock.Of<IEarconPlayer>());
 
         return new FormVoiceCommandFieldApplyService(
             telemetry,
@@ -30,7 +32,7 @@ internal static class SpellingFieldConfirmationTestFactory
                 repairActionFlow,
                 new FormVoiceCommandConfirmedFieldCompletionFlow(
                     speechService,
-                    earconPlayer,
+                    earconPlayer ?? Mock.Of<IEarconPlayer>(),
                     new FormClosingReviewTurnFlow(speechService, commandExecutionService)),
                 errorHandlingService),
             new FormVoiceCommandAdditionalFieldProposalHandler(
