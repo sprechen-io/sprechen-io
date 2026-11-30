@@ -49,21 +49,14 @@ internal static class FormVoiceCommandConfirmedFieldCompletionTurnFixture
 
     private static FormVoiceCommandContext CreateContext(VoiceDialogSettings voiceSettings)
     {
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables = [],
-            Fields = [],
-            FieldGroups = []
-        };
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("current"),
+            displayName: new LocalizedText { ["de"] = "Teil 1" },
+            defaultLanguage: "de",
+            variables: [],
+            fields: [],
+            fieldGroups: []);
 
         return NameFieldFormTestFixture.CreateContext(contract, voiceSettings, []);
     }

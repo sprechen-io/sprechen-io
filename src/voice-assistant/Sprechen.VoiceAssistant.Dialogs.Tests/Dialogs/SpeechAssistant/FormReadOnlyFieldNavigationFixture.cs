@@ -115,21 +115,14 @@ internal static class FormReadOnlyFieldNavigationFixture
     private static FormContract CreateMainForm(
         (VariableDefinition Variable, FieldDefinition Field)[] entries,
         params FieldGroupDefinition[] groups)
-        => new()
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables = entries.Select(entry => entry.Variable).ToList(),
-            Fields = entries.Select(entry => entry.Field).ToList(),
-            FieldGroups = [.. groups]
-        };
+        => GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            displayName: new LocalizedText { ["de"] = "Formular" },
+            defaultLanguage: "de",
+            variables: entries.Select(entry => entry.Variable).ToList(),
+            fields: entries.Select(entry => entry.Field).ToList(),
+            fieldGroups: [.. groups]);
 
     private static ConstraintDefinition CreateRequiredConstraint(string constraintId, string fieldId)
         => new()

@@ -84,17 +84,11 @@ public sealed class MultiSlotValueExtractorTests
         var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
         var dateValueType = JsonDocument.Parse("{\"kind\":\"date\"}").RootElement;
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("multislot"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
+        return GermanMainFormTestContract.Create(
+            applicationId: "test",
+            formId: FormId.From("multislot"),
+            defaultLanguage: "de",
+            variables:
             [
                 GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType),
                 GermanFormTestBuilder.CreateVariable(VariableId.From("city"), "city", stringValueType),
@@ -102,7 +96,7 @@ public sealed class MultiSlotValueExtractorTests
                 GermanFormTestBuilder.CreateVariable(VariableId.From("note"), "note", stringValueType),
                 GermanFormTestBuilder.CreateVariable(VariableId.From("birthday"), "birthday", dateValueType)
             ],
-            Fields =
+            fields:
             [
                 GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable),
                 GermanFormTestBuilder.CreateField("cityField", "city", "Stadt", FieldEditability.UserEditable),
@@ -111,11 +105,10 @@ public sealed class MultiSlotValueExtractorTests
                 GermanFormTestBuilder.CreateField(
                     "birthdayField", "birthday", "Geburtstag", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup(
                     "main", "Main", "nameField", "cityField", "postalCodeField", "noteField", "birthdayField")
-            ]
-        };
+            ]);
     }
 }

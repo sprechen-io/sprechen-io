@@ -1002,6 +1002,27 @@ worsened findings and zero parse errors. All 127 affected declarations and
 7,202 discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs and
 155 Behavior tests pass, with one existing Behavior skip.
 
+### Fifty-sixth follow-up batch
+
+The comparison base is `cf74ce3a7f273eae801851970821315becd482d5`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-STRICT-GERMAN-FORM-CONTRACT-HEADERS` | The typed test factory reuses the compatible German version-1 contract header. All 18 call sites preserve ordered lists, chosen language, constraints and caller-owned references. The before and after probes matched 186 contract snapshots. |
+| T012 | `DUP-SELECTION-INVENTORY-COMPOSITION` | Form and application inventory prompts share stable-number composition and ambiguity thresholds. Their prompt names, single and empty selection behavior, localization and validation remain distinct where required. All 152 original and candidate scenario records matched byte for byte. |
+| T012 | `DUP-VOICE-RESOURCE-AND-PREFERENCE-EFFECT-FIXTURES` | Shared test helpers preserve resource IDs, ordinal lookup, language ordering and strict effect workflow and message-bus verification. All scenario values and eight focused cases match. |
+
+Duplicated lines fall from 32,911 of 226,756 (14.51%) to 32,316 of 226,537
+(14.27%). Clone groups fall from 2,502 to 2,460. The scan reports zero new or
+worsened findings and zero parse errors. All 53 affected declarations and 7,202
+discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs and 155
+Behavior tests pass, with one existing Behavior skip.
+
+The local coverage check used the Dialogs suite and all three changed production
+files. It passed with 84% changed-line coverage, 75% changed-branch coverage and
+zero findings. The scope was partial. Full hosted coverage remains part of
+integration acceptance.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1019,3 +1040,8 @@ worsened findings and zero parse errors. All 127 affected declarations and
   application delay. Keep the existing test while evaluating a timing seam
   that detects that delay and isolates unrelated scheduling. The same head
   passed attempt 2 of GitHub run 46466685683.
+  The same threshold failed in the first attempt of GitHub run 46492341369
+  at 723 ms for Spanish on `cf74ce3a7f273eae801851970821315becd482d5`.
+  The timing test and the accepted-entry path had the same source. The active
+  follow-up repeats the scheduling and injected-delay probes before changing
+  the assertion or its execution boundary.

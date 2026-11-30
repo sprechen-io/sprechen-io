@@ -152,17 +152,11 @@ public sealed class FormInputModePreflightRuntimeParityTests
         SensitiveDataPolicy? sensitiveDataPolicy = null,
         string valueTypeJson = """{"kind":"string"}""")
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test-app",
-            FormId = FormId.From("test-form"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
+        return GermanMainFormTestContract.Create(
+            applicationId: "test-app",
+            formId: FormId.From("test-form"),
+            defaultLanguage: "de",
+            variables:
             [
                 new VariableDefinition
                 {
@@ -173,7 +167,7 @@ public sealed class FormInputModePreflightRuntimeParityTests
                     ValueType = JsonDocument.Parse(valueTypeJson).RootElement
                 }
             ],
-            Fields =
+            fields:
             [
                 new FieldDefinition
                 {
@@ -184,10 +178,9 @@ public sealed class FormInputModePreflightRuntimeParityTests
                     PreferredInputModes = preferredInputModes.ToList()
                 }
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Main", "field")
-            ]
-        };
+            ]);
     }
 }

@@ -94,28 +94,21 @@ public sealed class FormDialogRuntimeOwnerInputEditingTests
             }
             """;
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("single-choice"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
+        return GermanMainFormTestContract.Create(
+            applicationId: "test",
+            formId: FormId.From("single-choice"),
+            variables:
             [
                 GermanFormTestBuilder.CreateVariable(
                     VariableId.From("country"), "country", JsonDocument.Parse(valueTypeJson).RootElement)
             ],
-            Fields =
+            fields:
             [
                 GermanFormTestBuilder.CreateField("countryField", "country", "Land", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
                 GermanFormTestBuilder.CreateGroup("main", "Main", "countryField")
-            ]
-        };
+            ]);
     }
 }

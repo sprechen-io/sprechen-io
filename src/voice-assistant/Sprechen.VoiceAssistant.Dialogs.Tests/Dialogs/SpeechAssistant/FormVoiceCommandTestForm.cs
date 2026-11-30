@@ -47,18 +47,12 @@ internal static class FormVoiceCommandTestForm
         PrivacyClass? privacyClass,
         SensitiveDataPolicy? sensitiveDataPolicy)
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
+        return GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            displayName: new LocalizedText { ["de"] = "Formular" },
+            defaultLanguage: "de",
+            variables:
             [
                 new VariableDefinition
                 {
@@ -69,8 +63,7 @@ internal static class FormVoiceCommandTestForm
                     ValueType = JsonDocument.Parse(valueTypeJson).RootElement
                 }
             ],
-            Fields = [GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)],
-            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Hauptteil", "name")]
-        };
+            fields: [GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)],
+            fieldGroups: [GermanFormTestBuilder.CreateGroup("main", "Hauptteil", "name")]);
     }
 }
