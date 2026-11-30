@@ -26,7 +26,7 @@ public static class FormDateEntryExamplePromptBuilder
     public static string? GetDateEntryExamplePhrase(string isoCode)
     {
         var year = FormSpokenYearRenderer.RenderSpokenYear(ExampleYear, isoCode);
-        return LanguagePrefix(isoCode) switch
+        return FormPromptComposition.GetEntryExampleLanguagePrefix(isoCode) switch
         {
             "de" => $"achter Januar {year}",
             "en" => $"January eighth {year}",
@@ -48,24 +48,12 @@ public static class FormDateEntryExamplePromptBuilder
     {
         ArgumentNullException.ThrowIfNull(contract);
 
-        var phrase = GetDateEntryExamplePhrase(isoCode);
-        if (phrase is null)
-        {
-            return null;
-        }
-
-        var parameters = new Dictionary<string, string?>
-        {
-            [FormPromptTemplateParameterNames.Example] = phrase
-        };
-
-        return PromptComposition.ResolvePromptOrFallback(
+        return PromptComposition.ResolveEntryExamplePrompt(
             contract,
             FormDialogPromptIds.DateFieldEntryExample,
             isoCode,
             politenessLevel,
-            PromptComposition.ResolveFallbackPrompt(isoCode, FormDialogPromptIds.DateFieldEntryExample, parameters),
-            parameters);
+            GetDateEntryExamplePhrase(isoCode));
     }
 
     /// <summary>
@@ -81,36 +69,11 @@ public static class FormDateEntryExamplePromptBuilder
     {
         ArgumentNullException.ThrowIfNull(contract);
 
-        var phrase = GetDateEntryExamplePhrase(isoCode);
-        if (phrase is null)
-        {
-            return null;
-        }
-
-        var parameters = new Dictionary<string, string?>
-        {
-            [FormPromptTemplateParameterNames.Example] = phrase
-        };
-
-        return PromptComposition.ResolvePromptOrFallback(
+        return PromptComposition.ResolveEntryExamplePrompt(
             contract,
             FormDialogPromptIds.DateFieldEntryDecompositionHint,
             isoCode,
             politenessLevel,
-            PromptComposition.ResolveFallbackPrompt(isoCode, FormDialogPromptIds.DateFieldEntryDecompositionHint, parameters),
-            parameters);
-    }
-
-    private static string LanguagePrefix(string isoCode)
-    {
-        if (string.IsNullOrWhiteSpace(isoCode))
-        {
-            return string.Empty;
-        }
-
-        var trimmed = isoCode.Trim();
-        var separator = trimmed.IndexOfAny(['-', '_']);
-        var prefix = separator >= 0 ? trimmed[..separator] : trimmed;
-        return prefix.ToLowerInvariant();
+            GetDateEntryExamplePhrase(isoCode));
     }
 }

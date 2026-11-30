@@ -1125,6 +1125,24 @@ worsened findings and zero parse errors. All 84 affected case declarations
 and 7,046 discovered test names match. All 2,162 Speech Runtime and 4,912
 Dialogs tests pass.
 
+### Sixty-third follow-up batch
+
+The comparison base is `1b37aa7556193491ad0f3abaddcbedfcb9e4c781`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-DEEPGRAM-RECOGNITION-REQUEST-KEYTERMS` | Live and recorded recognition share vocabulary and keyterm policy. SDK-specific request fields and the existing REST counters retain their behavior. The exact local matrix matches 18,074 results, including 11,240 serialized schemas. |
+| T012 | `DUP-DATE-AND-TIME-ENTRY-EXAMPLE-COMPOSITION` | Date and time examples share language-prefix and template composition with their original phrases, prompt IDs and fallback order. All 1,758 original and candidate matrix records match. |
+| T012 | `TEST-HOSTED-VOICE-CANCELLATION-TRACE-COVERAGE` | Three new cases assert correlated form cancellation, observation of a pending trace's successful result, and propagation of cancellation during wake inventory load. The isolated Release coverage run hits all 11 previously unhit lines. Exact hosted integration verification is pending. |
+
+Duplicated lines fall from 28,458 of 224,842 (12.66%) to 28,316 of 224,903
+(12.59%). Clone groups fall from 2,163 to 2,160. The scan reports zero new or
+worsened findings and zero parse errors. All eight existing affected test
+declarations and 7,404 discovered names match, with three added cases. All
+202 Deepgram, 4,912 Dialogs, 2,164 Speech Runtime and 156 Behavior tests pass,
+with one existing Behavior skip. The two scoped changed-line checks pass with
+100% coverage for the three Deepgram files and 96.2% for the three prompt files.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1145,6 +1163,13 @@ Dialogs tests pass.
   wake lines showed prior run-to-run variation. The assigned follow-up adds
   deterministic cases where missing, checks the original log and cancellation
   behavior, and verifies hits for the eleven lines in the exact CI report.
+- T012 tracks `TEST-HOSTED-SELECTION-AND-IDLE-DEADLINE-COVERAGE` under Alexander
+  Bleissem in the sixty-fifth follow-up batch. Between PRs #91 and #92, the
+  externally canceled form selection and already-expired gRPC idle deadline
+  paths had four fewer covered lines. Both source files match across thirteen
+  sampled revisions, with prior variation for both paths. The assigned
+  follow-up verifies cancellation and the expired-deadline behavior without
+  timing assumptions and checks the four exact lines in CI.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms
