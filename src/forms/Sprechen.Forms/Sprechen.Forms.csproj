@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\web\Shared\ChromeCopyText.cs" Link="Pages\ChromeCopyText.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Sprechen.Forms.IntegrationTests" />
     <InternalsVisibleTo Include="Sprechen.Forms.PlaywrightTests" />
     <InternalsVisibleTo Include="Sprechen.Forms.Tests" />

@@ -72,14 +72,15 @@ internal static class SpellingCaptureTestScenario
             context.IsoCode);
 
         var result = await workflow.CaptureSpellingTranscriptAsync(
-            context,
-            interpreter,
-            await interpreter.GetFocusedFieldAsync(),
-            session,
-            stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            privacy.Object,
+            new FormVoiceCommandFieldTurnContext(
+                context,
+                interpreter,
+                await interpreter.GetFocusedFieldAsync(),
+                session,
+                stateTracker,
+                autoHelp,
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                privacy.Object),
             initialCapture.Transcript!,
             initialCapture.SttConfidencePercent,
             CancellationToken.None);

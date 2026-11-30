@@ -1,4 +1,3 @@
-using Sprechen.Speech.App.Contracts.Services;
 namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 
 /// <summary>
@@ -12,79 +11,49 @@ internal sealed class FormVoiceCommandSpellingWorkflowService
 {
     private readonly CharacterAccumulationWorkflowDriver _driver;
     private readonly CharacterAccumulationAnchoredCommandFlow _anchoredCommandFlow;
-    private readonly SpellingWorkflowCommandResolver _commandResolver;
+    private readonly SpellingAccumulationStrategyFactory _strategyFactory;
     private readonly IDialogDecisionSink _decisionSink;
-    private readonly IFormTranscriptParser _transcriptParser;
-    private readonly IFormVoiceCommandSpeechService _speechService;
-    private readonly SpellingWorkflowCommandActionFlow _commandActionFlow;
-    private readonly SpellingWorkflowInputRejectionFlow _inputRejectionFlow;
-    private readonly IPhoneticSpellOutRenderer _phoneticSpellOutRenderer;
 
     public FormVoiceCommandSpellingWorkflowService(
         CharacterAccumulationWorkflowDriver driver,
         CharacterAccumulationAnchoredCommandFlow anchoredCommandFlow,
-        SpellingWorkflowCommandResolver commandResolver,
-        IFormTranscriptParser transcriptParser,
-        IFormVoiceCommandSpeechService speechService,
-        SpellingWorkflowCommandActionFlow commandActionFlow,
-        SpellingWorkflowInputRejectionFlow inputRejectionFlow,
-        IPhoneticSpellOutRenderer phoneticSpellOutRenderer,
+        SpellingAccumulationStrategyFactory strategyFactory,
         IDialogDecisionSink? decisionSink = null)
     {
         _driver = driver ?? throw new ArgumentNullException(nameof(driver));
         _anchoredCommandFlow = anchoredCommandFlow ?? throw new ArgumentNullException(nameof(anchoredCommandFlow));
-        _commandResolver = commandResolver ?? throw new ArgumentNullException(nameof(commandResolver));
+        _strategyFactory = strategyFactory ?? throw new ArgumentNullException(nameof(strategyFactory));
         _decisionSink = decisionSink ?? NullDialogDecisionSink.Instance;
-        _transcriptParser = transcriptParser ?? throw new ArgumentNullException(nameof(transcriptParser));
-        _speechService = speechService ?? throw new ArgumentNullException(nameof(speechService));
-        _commandActionFlow = commandActionFlow ?? throw new ArgumentNullException(nameof(commandActionFlow));
-        _inputRejectionFlow = inputRejectionFlow ?? throw new ArgumentNullException(nameof(inputRejectionFlow));
-        _phoneticSpellOutRenderer = phoneticSpellOutRenderer ?? throw new ArgumentNullException(nameof(phoneticSpellOutRenderer));
     }
 
     public async Task<CharacterAccumulationResult> CaptureSpellingTranscriptAsync(
-        FormVoiceCommandContext context,
-        IFormDialogRuntime interpreter,
-        FormFieldSnapshot field,
-        EvaluationSession session,
-        FormVoiceCommandStateTracker stateTracker,
-        FormVoiceCommandAutoHelpTracker autoHelp,
-        FormVoiceCommandUnrecognizedInputEscalationPolicy escalation,
-        IFormDialogPrivacyReadbackPolicy privacyReadbackPolicy,
+        FormVoiceCommandFieldTurnContext turnContext,
         string initialTranscript,
         int? initialConfidencePercent,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(escalation);
-        ArgumentNullException.ThrowIfNull(privacyReadbackPolicy);
+        ArgumentNullException.ThrowIfNull(turnContext);
 
-        var blockReadback = new SpellingBlockReadback(
-            _speechService,
-            privacyReadbackPolicy,
-            _phoneticSpellOutRenderer);
-
-        var spellOutAllowed = await privacyReadbackPolicy
-            .IsSpellOutAllowedInConfirmationAsync(field.VariableId)
+        var spellOutAllowed = await turnContext.PrivacyReadbackPolicy
+            .IsSpellOutAllowedInConfirmationAsync(turnContext.Field.VariableId)
             .ConfigureAwait(false);
-        var inputAcceptanceFeedback = spellOutAllowed
-            ? SpeechInputAcceptanceFeedback.PostInterpretation
-            : SpeechInputAcceptanceFeedback.CueFree;
-
-        var strategy = new SpellingAccumulationStrategy(
-            _commandResolver,
-            _transcriptParser,
-            _speechService,
-            _commandActionFlow,
-            _inputRejectionFlow,
-            blockReadback,
-            inputAcceptanceFeedback,
+        var strategy = _strategyFactory.Create(
+            turnContext.PrivacyReadbackPolicy,
+            spellOutAllowed,
             _decisionSink,
             initialConfidencePercent);
 
         return await _driver.RunAsync(
             strategy,
-            new CharacterAccumulationContext(context, interpreter, field, session, stateTracker, autoHelp, escalation, _anchoredCommandFlow),
+            new CharacterAccumulationContext(
+                turnContext.Context,
+                turnContext.Interpreter,
+                turnContext.Field,
+                turnContext.Session,
+                turnContext.StateTracker,
+                turnContext.AutoHelp,
+                turnContext.Escalation,
+                _anchoredCommandFlow),
             initialTranscript,
             cancellationToken).ConfigureAwait(false);
     }

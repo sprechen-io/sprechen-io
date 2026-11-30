@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -100,20 +99,10 @@ public sealed class FormVoiceCommandSpellingTranscriptBranchTests
             .Setup(r => r.Render(It.IsAny<string>(), It.IsAny<string>()))
             .Returns<string, string>((value, _) => $"PHON[{value}]");
 
-        var service = new FormVoiceCommandSpellingWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            new SpellingWorkflowCommandResolver(
-                new SpellingWorkflowLocalCommandMapper(),
-                new SpellingWorkflowGlobalCommandMapper()),
-            transcriptParser,
+        var service = SpellingWorkflowServiceTestFactory.Create(
+            formTelemetry.Object,
             speech.Object,
-            new SpellingWorkflowCommandActionFlow(
-                formTelemetry.Object,
-                speech.Object,
-                new SpellingWorkflowNoValuePrompt(speech.Object)),
-            new SpellingWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(formTelemetry.Object, speech.Object)),
+            transcriptParser,
             renderer.Object);
         var branch = new FormVoiceCommandSpellingTranscriptBranch(service);
 
