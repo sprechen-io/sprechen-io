@@ -40,3 +40,18 @@ implementation if they have the same inputs, ownership and cleanup contract.
 - **SC-003** Duplication decreases over the full source corpus and the result records both the count
   and denominator of measured lines.
 - **SC-004** Source and deployment contracts remain compatible with the integration branch.
+
+
+### Inherited findings and final acceptance
+
+- **SC-005** Resolve the confirmed inherited findings on the integration branch under the
+  published analyzer's existing limits. Every inventory entry has a measured resolution
+  or a source-backed disposition accepted by the maintainer. Retain test and production
+  sources in measurement and preserve the public contracts and scenario assertions.
+- **SC-006** Measure meaningful duplication on the whole tree with the same corpus and
+  token threshold. Compare duplicated lines, eligible lines and clone groups at every
+  integration checkpoint. Inspect the largest remaining clone groups for shared
+  responsibilities and document any intentional independent implementations.
+- **SC-007** Run the appropriate .NET tests locally and verify the GitHub build, tests,
+  Chromium and Codacy checks on each exact integration candidate. Keep the original
+  inventory and evidence links available until final acceptance.
