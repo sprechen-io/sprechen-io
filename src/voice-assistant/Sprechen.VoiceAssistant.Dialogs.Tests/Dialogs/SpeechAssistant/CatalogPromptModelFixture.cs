@@ -5,6 +5,23 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class CatalogPromptModelFixture
 {
+    internal static CatalogPromptContext CreateConfirmationPromptContext(SelectionCommonIntentPromptIds ids)
+        => CreatePromptContext(
+            NamedPrompt(ids.Confirmation),
+            NamedPrompt(ids.LowConfidenceConfirm),
+            NumberedPrompt(ids.ExplicitAuthorization),
+            NumberedPrompt(ids.VerificationUnavailable),
+            NumberedPrompt(ids.InitialConfirmationHelp),
+            NumberedPrompt(ids.ExplicitAuthorizationHelp),
+            NumberedPrompt(ids.ConfidenceFaultRetryHelp),
+            NamedPrompt(ids.NotOpenedReselect),
+            NamedPrompt(ids.VerificationFailedTerminal),
+            NamedPrompt(ids.RepairExhaustedTerminal),
+            PlainPrompt(ids.Cancelled),
+            PlainPrompt(ids.ConfirmationRepeat),
+            CreatePrompt(ids.ListIntro, "id=" + ids.ListIntro + " count={{count}}"),
+            CreatePrompt(ids.ListItem, "id=" + ids.ListItem + " number={{number}} name={{name}}"));
+
     internal static CatalogPromptContext CreatePromptContext(params CatalogVoicePrompt[] prompts)
     {
         var catalog = new FormsCatalog

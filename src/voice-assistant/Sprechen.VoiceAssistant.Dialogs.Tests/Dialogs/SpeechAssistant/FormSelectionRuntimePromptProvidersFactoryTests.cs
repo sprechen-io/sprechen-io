@@ -1,6 +1,6 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionConfirmationProviderFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -11,25 +11,13 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 public sealed class FormSelectionRuntimePromptProvidersFactoryTests
 {
-    public static TheoryData<SelectionConfirmationPromptKind> EveryKind
-    {
-        get
-        {
-            var data = new TheoryData<SelectionConfirmationPromptKind>();
-            foreach (var kind in Enum.GetValues<SelectionConfirmationPromptKind>())
-            {
-                data.Add(kind);
-            }
-
-            return data;
-        }
-    }
+    public static TheoryData<SelectionConfirmationPromptKind> EveryKind => CreateConfirmationKinds();
 
     [Theory]
     [MemberData(nameof(EveryKind))]
     public async Task ConfirmationPrompt_ResolvesTheModeledFormIdForEveryKind(SelectionConfirmationPromptKind kind)
     {
-        var promptContext = CreatePromptContext();
+        var promptContext = CreateConfirmationPromptContext(FormSelectionPromptBuilder.CommonIntentPromptIds);
         var session = CreateSession(promptContext);
         var selected = CreateCandidate("alpha", "Alpha", 3);
         var retained = SelectionCandidateSnapshot<FormInfo>.Create(
@@ -46,7 +34,7 @@ public sealed class FormSelectionRuntimePromptProvidersFactoryTests
         var providers = new FormSelectionRuntimePromptProvidersFactory().Create(session);
         var prompt = await providers.GetConfirmationPromptAsync(request, CancellationToken.None);
 
-        Assert.Equal(ExpectedText(kind), prompt.Text);
+        Assert.Equal(ExpectedText(kind, "catalog.form", CatalogDialogPromptIds.FormConfirmationRepeat), prompt.Text);
     }
 
     [Theory]
@@ -57,7 +45,7 @@ public sealed class FormSelectionRuntimePromptProvidersFactoryTests
         SelectionConfirmationCaptureStage stage,
         string expectedText)
     {
-        var promptContext = CreatePromptContext();
+        var promptContext = CreateConfirmationPromptContext(FormSelectionPromptBuilder.CommonIntentPromptIds);
         var session = CreateSession(promptContext);
         var selected = CreateCandidate("alpha", "Alpha", 3);
         var retained = SelectionCandidateSnapshot<FormInfo>.Create(SelectionRevision.Initial, [selected]);
@@ -74,44 +62,11 @@ public sealed class FormSelectionRuntimePromptProvidersFactoryTests
         Assert.Equal(expectedText, prompt.Text);
     }
 
-    private static string ExpectedText(SelectionConfirmationPromptKind kind)
-        => kind switch
-        {
-            SelectionConfirmationPromptKind.InitialConfirmation => "id=catalog.form.confirmation name=Alpha",
-            SelectionConfirmationPromptKind.LowConfidenceConfirmation => "id=catalog.form.lowConfidence.confirm name=Alpha",
-            SelectionConfirmationPromptKind.ExplicitAuthorization =>
-                "id=catalog.form.confirmation.explicitAuthorization name=Alpha number=3",
-            SelectionConfirmationPromptKind.VerificationUnavailable =>
-                "id=catalog.form.confirmation.verificationUnavailable name=Alpha number=3",
-            SelectionConfirmationPromptKind.NotOpenedReselect => "id=catalog.form.confirmation.notOpenedReselect name=Alpha",
-            SelectionConfirmationPromptKind.Cancellation => "id=catalog.form.cancelled",
-            SelectionConfirmationPromptKind.ActiveStage => "active stage",
-            SelectionConfirmationPromptKind.ActiveStageList =>
-                "id=catalog.form.list.intro count=2 " +
-                "id=catalog.form.list.item number=3 name=Alpha " +
-                "id=catalog.form.list.item number=5 name=Beta " +
-                "active stage",
-            SelectionConfirmationPromptKind.VerificationFailedTerminal =>
-                "id=catalog.form.confirmation.verificationFailedTerminal name=Alpha",
-            SelectionConfirmationPromptKind.RepairExhaustedTerminal =>
-                "id=catalog.form.confirmation.repairExhaustedTerminal name=Alpha",
-            SelectionConfirmationPromptKind.ContextualHelp =>
-                "id=catalog.form.confirmation.help.explicitAuthorization name=Alpha number=3",
-            SelectionConfirmationPromptKind.NoInputReminder => "id=" + CatalogDialogPromptIds.FormConfirmationRepeat,
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Every kind needs an expectation.")
-        };
-
     private static FormSelectionDialogSession CreateSession(CatalogPromptContext promptContext)
         => new(
             promptContext.Catalog,
             [],
-            new FormsCatalogDialogPromptRuntime(
-                promptContext,
-                new SelectionDialogInteractionSettings(1.0, 0, AllowBargeIn: true, 85, 65),
-                PolitenessLevel.Formal,
-                "en",
-                noInputTimeoutMs: 0,
-                maxRetries: 0),
+            CreatePromptRuntime(promptContext),
             new FormSelectionTransitionContext(
                 ConfirmationPolicy.Always,
                 new HashSet<string>(StringComparer.Ordinal),
@@ -133,21 +88,4 @@ public sealed class FormSelectionRuntimePromptProvidersFactoryTests
             stableNumber,
             SelectionRevision.Initial);
     }
-
-    private static CatalogPromptContext CreatePromptContext()
-        => CatalogPromptModelFixture.CreatePromptContext(
-            NamedPrompt(CatalogDialogPromptIds.FormConfirmation),
-            NamedPrompt(CatalogDialogPromptIds.FormLowConfidenceConfirm),
-            NumberedPrompt(CatalogDialogPromptIds.FormExplicitAuthorization),
-            NumberedPrompt(CatalogDialogPromptIds.FormVerificationUnavailable),
-            NumberedPrompt(CatalogDialogPromptIds.FormInitialConfirmationHelp),
-            NumberedPrompt(CatalogDialogPromptIds.FormExplicitAuthorizationHelp),
-            NumberedPrompt(CatalogDialogPromptIds.FormConfidenceFaultRetryHelp),
-            NamedPrompt(CatalogDialogPromptIds.FormNotOpenedReselect),
-            NamedPrompt(CatalogDialogPromptIds.FormVerificationFailedTerminal),
-            NamedPrompt(CatalogDialogPromptIds.FormRepairExhaustedTerminal),
-            PlainPrompt(CatalogDialogPromptIds.FormCancelled),
-            PlainPrompt(CatalogDialogPromptIds.FormConfirmationRepeat),
-            CreatePrompt(CatalogDialogPromptIds.FormListIntro, "id=" + CatalogDialogPromptIds.FormListIntro + " count={{count}}"),
-            CreatePrompt(CatalogDialogPromptIds.FormListItem, "id=" + CatalogDialogPromptIds.FormListItem + " number={{number}} name={{name}}"));
 }
