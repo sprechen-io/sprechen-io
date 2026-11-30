@@ -38,10 +38,17 @@ internal static class FormFieldAccumulationTestFactory
         IFormVoiceCommandSpeechService speechService,
         IFormTranscriptParser parser,
         FormVoiceCommandGlobalCommandExecutionService commandExecutionService)
+        => new(CreateDigitsWorkflow(telemetry, speechService, parser, commandExecutionService));
+
+    public static FormVoiceCommandDigitsWorkflowService CreateDigitsWorkflow(
+        IEvaluationFormTelemetry telemetry,
+        IFormVoiceCommandSpeechService speechService,
+        IFormTranscriptParser parser,
+        FormVoiceCommandGlobalCommandExecutionService? commandExecutionService = null)
         => new(
-            new FormVoiceCommandDigitsWorkflowService(
-                CreateDriver(),
-                AnchoredCommandFlowTestFactory.Create(commandExecutionService),
+            CreateDriver(),
+            AnchoredCommandFlowTestFactory.Create(commandExecutionService),
+            new DigitsAccumulationStrategyFactory(
                 parser,
                 new DigitsWorkflowCommandResolver(
                     new DigitsWorkflowLocalCommandMapper(),
@@ -63,12 +70,13 @@ internal static class FormFieldAccumulationTestFactory
             new FormVoiceCommandSetWorkflowService(
                 CreateDriver(),
                 AnchoredCommandFlowTestFactory.Create(commandExecutionService),
-                new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-                new SetWorkflowCommandActionFlow(telemetry),
-                new SetWorkflowInputRejectionFlow(
-                    new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-                parser,
-                speechService));
+                new SetAccumulationStrategyFactory(
+                    new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
+                    new SetWorkflowCommandActionFlow(telemetry),
+                    new SetWorkflowInputRejectionFlow(
+                        new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
+                    parser,
+                    speechService)));
 
     private static CharacterAccumulationWorkflowDriver CreateDriver()
         => new(NullLogger<CharacterAccumulationWorkflowDriver>.Instance);

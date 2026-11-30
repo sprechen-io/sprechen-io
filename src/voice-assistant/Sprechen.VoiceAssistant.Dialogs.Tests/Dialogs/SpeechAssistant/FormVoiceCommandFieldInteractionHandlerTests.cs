@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Speech.TestDoubles;
 using Moq;
 using System.Collections.Immutable;
@@ -2808,7 +2807,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
             replayBuffer,
             new CaptureReplayPolicy());
         var parser = new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
-        var digitsWorkflowService = CreateDigitsWorkflowService(telemetry, speechService, parser);
+        var digitsWorkflowService = AccumulationWorkflowServiceTestFactory.CreateDigits(telemetry, speechService, parser);
         var ambiguityTelemetry = CreateInputVsCommandTelemetry(telemetry);
         var transcriptOrchestrator = new FormVoiceCommandFieldTranscriptOrchestrator(
             new FormVoiceCommandFieldTranscriptCapture(speechService, errorHandlingService),
@@ -2828,23 +2827,17 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
                 new FormVoiceCommandInputAvailabilityGuard(errorHandlingService),
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
                 new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer)),
-            new FormVoiceCommandDateComponentTranscriptBranch(
-                new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
-            new FormVoiceCommandDigitsTranscriptBranch(digitsWorkflowService),
-            new FormVoiceCommandSpellingTranscriptBranch(CreateSpellingWorkflowService(telemetry, speechService, parser)),
-            new FormVoiceCommandSetTranscriptBranch(
-                new FormVoiceCommandSetWorkflowService(
-                    new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-                    AnchoredCommandFlowTestFactory.Create(),
-                    new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-                    new SetWorkflowCommandActionFlow(telemetry),
-                    new SetWorkflowInputRejectionFlow(new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-                    parser,
-                    speechService)),
-            new FormVoiceCommandAmbiguityTranscriptBranch(
-                new FormVoiceCommandAmbiguityResolver(),
-                errorHandlingService,
-                ambiguityTelemetry));
+            new FormVoiceCommandFieldValueTranscriptRouter(
+                new FormVoiceCommandDateComponentTranscriptBranch(
+                    new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
+                new FormVoiceCommandDigitsTranscriptBranch(digitsWorkflowService),
+                new FormVoiceCommandSpellingTranscriptBranch(CreateSpellingWorkflowService(telemetry, speechService, parser)),
+                new FormVoiceCommandSetTranscriptBranch(
+                    AccumulationWorkflowServiceTestFactory.CreateSet(telemetry, speechService, parser)),
+                new FormVoiceCommandAmbiguityTranscriptBranch(
+                    new FormVoiceCommandAmbiguityResolver(),
+                    errorHandlingService,
+                    ambiguityTelemetry)));
         var presenter = new FormVoiceCommandConfirmationValuePresenter(
             speechService,
             new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
@@ -2902,31 +2895,6 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
     private static FormVoiceCommandInputVsCommandTelemetry CreateInputVsCommandTelemetry(
         IEvaluationTelemetry telemetry)
         => new(telemetry, new InputVsCommandResolutionStrategyMapper());
-
-    private static FormVoiceCommandDigitsWorkflowService CreateDigitsWorkflowService(
-        IEvaluationTelemetry telemetry,
-        IFormVoiceCommandSpeechService speechService,
-        IFormTranscriptParser parser)
-    {
-        var transcriptCapture = new DigitsWorkflowTranscriptCapture(speechService);
-        return new FormVoiceCommandDigitsWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            parser,
-            CreateDigitsWorkflowCommandResolver(),
-            new DigitsWorkflowCommandActionFlow(
-                telemetry,
-                speechService,
-                new DigitsWorkflowNoValuePrompt(speechService)),
-            new DigitsWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-            transcriptCapture);
-    }
-
-    private static DigitsWorkflowCommandResolver CreateDigitsWorkflowCommandResolver()
-        => new(
-            new DigitsWorkflowLocalCommandMapper(),
-            new DigitsWorkflowGlobalCommandMapper());
 
     private static FormVoiceCommandSpellingWorkflowService CreateSpellingWorkflowService(
         IEvaluationTelemetry telemetry,

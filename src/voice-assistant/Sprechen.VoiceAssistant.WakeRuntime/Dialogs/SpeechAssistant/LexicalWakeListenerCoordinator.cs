@@ -1,5 +1,4 @@
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.App.Runtime.Services;
 
 namespace Sprechen.VoiceAssistant.WakeRuntime.Dialogs.SpeechAssistant;
 
@@ -15,10 +14,7 @@ internal sealed class LexicalWakeListenerCoordinator
     private readonly WakeWordLexicalActivationDispatcher _activationDispatcher;
     private readonly WakeWordMissOutcomeHandler _missOutcomeHandler;
     private readonly WakeRecoveryGuidanceGate _guidanceGate;
-    private readonly IBackoffPolicy _captureFailureBackoff;
-    private readonly IWakeCaptureRetryPacer _captureRetryPacer;
-    private readonly MicrophoneAvailabilityGate _microphoneAvailabilityGate;
-    private readonly WakeCaptureUnavailableHandler _captureUnavailableHandler;
+    private readonly WakeListenerRetryFlow _retryFlow;
 
     public LexicalWakeListenerCoordinator(
         IWakeArbitrator arbitrator,
@@ -26,20 +22,14 @@ internal sealed class LexicalWakeListenerCoordinator
         WakeWordLexicalActivationDispatcher activationDispatcher,
         WakeWordMissOutcomeHandler missOutcomeHandler,
         WakeRecoveryGuidanceGate guidanceGate,
-        IBackoffPolicy captureFailureBackoff,
-        IWakeCaptureRetryPacer captureRetryPacer,
-        MicrophoneAvailabilityGate microphoneAvailabilityGate,
-        WakeCaptureUnavailableHandler captureUnavailableHandler)
+        WakeListenerRetryFlow retryFlow)
     {
         _arbitrator = arbitrator ?? throw new ArgumentNullException(nameof(arbitrator));
         _acousticDetectionPath = acousticDetectionPath ?? throw new ArgumentNullException(nameof(acousticDetectionPath));
         _activationDispatcher = activationDispatcher ?? throw new ArgumentNullException(nameof(activationDispatcher));
         _missOutcomeHandler = missOutcomeHandler ?? throw new ArgumentNullException(nameof(missOutcomeHandler));
         _guidanceGate = guidanceGate ?? throw new ArgumentNullException(nameof(guidanceGate));
-        _captureFailureBackoff = captureFailureBackoff ?? throw new ArgumentNullException(nameof(captureFailureBackoff));
-        _captureRetryPacer = captureRetryPacer ?? throw new ArgumentNullException(nameof(captureRetryPacer));
-        _microphoneAvailabilityGate = microphoneAvailabilityGate ?? throw new ArgumentNullException(nameof(microphoneAvailabilityGate));
-        _captureUnavailableHandler = captureUnavailableHandler ?? throw new ArgumentNullException(nameof(captureUnavailableHandler));
+        _retryFlow = retryFlow ?? throw new ArgumentNullException(nameof(retryFlow));
     }
 
     public async ValueTask RunAsync(
@@ -84,7 +74,7 @@ internal sealed class LexicalWakeListenerCoordinator
         var wakeLexicalOutcomeResolver = new WakeLexicalOutcomeResolver(_arbitrator, _missOutcomeHandler);
         var wakeListeningTeardown = new WakeListeningTeardown();
 
-        _microphoneAvailabilityGate.BeginListeningRun();
+        var retryRun = _retryFlow.BeginListeningRun(context);
 
         try
         {
@@ -102,7 +92,7 @@ internal sealed class LexicalWakeListenerCoordinator
                 // Auch eine akustische Aktivierung sperrt weitere Erkennungshinweise
                 // für die Lebensdauer dieser Instanz, ebenso wie eine Aktivierung anhand von Text.
                 _guidanceGate.RecordWake();
-                _microphoneAvailabilityGate.RecordWake();
+                _retryFlow.RecordWake();
                 return;
             }
 
@@ -112,12 +102,6 @@ internal sealed class LexicalWakeListenerCoordinator
             // Wiederholungsweg wie ein Ausfall während einer späteren Erfassung.
             var listening = false;
 
-            var consecutiveCaptureFailures = 0;
-            // Transkriptionsfehler brauchen einen eigenen Serienfehlerzähler: Eine
-            // erfolgreiche Audioerfassung setzt den Erfassungszähler zurück, bevor STT läuft.
-            // Ein gemeinsamer Zähler würde deshalb bei dauerhaft scheiternder Erkennung
-            // die ansteigende Wartezeit in jedem Durchlauf wieder von vorn beginnen lassen.
-            var consecutiveTranscriptionFailures = 0;
             while (!cancellationToken.IsCancellationRequested)
             {
                 var captureOutcome = listening
@@ -132,33 +116,9 @@ internal sealed class LexicalWakeListenerCoordinator
 
                 if (captureOutcome.Failed)
                 {
-                    // Bei klassifiziertem Mikrofonfehler kann der Handler einen Hinweis anfordern.
-                    // Fehlerschwelle und begrenzter wachsender Abstand bestimmen dessen Freigabe.
-                    // Die Klassifikation bleibt auch ohne Ansage erhalten.
-                    var announced = await _captureUnavailableHandler
-                        .HandleAsync(context, captureOutcome.UnavailableReason, cancellationToken)
+                    await retryRun
+                        .RetryCaptureAsync(captureOutcome.UnavailableReason, cancellationToken)
                         .ConfigureAwait(false);
-
-                    // Sofort scheiternde Erfassungen würden ohne Wartezeit eine enge
-                    // Wiederholungsschleife erzeugen. Der exponentielle Backoff begrenzt diese
-                    // Last. Ein erfasstes Segment oder ein regulärer Ablauf ohne Sprache setzt
-                    // den Erfassungszähler zurück. Die nächste Fehlerfolge beginnt dann neu.
-                    var retryDelay = _captureFailureBackoff.GetDelay(consecutiveCaptureFailures);
-                    // Die ursachenspezifische Mindestpause gilt erst ab der Hinweisschwelle.
-                    // Davor bleiben kürzere Wiederholungen möglich. Bei verweigerter Berechtigung
-                    // begrenzt danach der Basisabstand weitere Anfragen.
-                    var guidance = context.MicrophoneAvailabilityGuidance;
-                    var toldOrDue = announced || consecutiveCaptureFailures + 1 >= guidance.UnavailableThreshold;
-                    var retryFloor = toldOrDue ? guidance.RetryFloor(captureOutcome.UnavailableReason) : TimeSpan.Zero;
-                    if (retryFloor > retryDelay)
-                    {
-                        retryDelay = retryFloor;
-                    }
-
-                    await _captureRetryPacer
-                        .DelayAsync(retryDelay, cancellationToken)
-                        .ConfigureAwait(false);
-                    consecutiveCaptureFailures++;
                     continue;
                 }
 
@@ -170,11 +130,8 @@ internal sealed class LexicalWakeListenerCoordinator
                     continue;
                 }
 
-                consecutiveCaptureFailures = 0;
-                // Nach regulärer Erfassung gegebenenfalls Entwarnung anfordern.
-                // Erst nach erfolgreicher Rückkehr der Wiedergabe wird der Zustand bestätigt.
-                await _captureUnavailableHandler
-                    .HandleRecoveryAsync(context, cancellationToken)
+                await retryRun
+                    .RecordHealthyCaptureAsync(cancellationToken)
                     .ConfigureAwait(false);
 
                 var utterance = captureOutcome.Audio;
@@ -201,17 +158,13 @@ internal sealed class LexicalWakeListenerCoordinator
 
                 if (transcriptionOutcome.Disposition == WakeTranscriptionDisposition.Faulted)
                 {
-                    // Bei gescheiterter Transkription steuert deren eigener Fehlerzähler die Pause.
-                    // Die Audioerfassung war erfolgreich: Eine Mikrofon-Ausfallansage würde
-                    // hier eine andere Ursache behaupten und wird deshalb nicht ausgelöst.
-                    await _captureRetryPacer
-                        .DelayAsync(_captureFailureBackoff.GetDelay(consecutiveTranscriptionFailures), cancellationToken)
+                    await retryRun
+                        .RetryTranscriptionAsync(cancellationToken)
                         .ConfigureAwait(false);
-                    consecutiveTranscriptionFailures++;
                     continue;
                 }
 
-                consecutiveTranscriptionFailures = 0;
+                retryRun.ResetTranscriptionFailures();
 
                 if (transcriptionOutcome.Disposition == WakeTranscriptionDisposition.NoSpeech)
                 {
@@ -222,7 +175,7 @@ internal sealed class LexicalWakeListenerCoordinator
                 {
                     // Ergebnisart ohne verfügbares Transkript: Der Transkriptionsfehlerzähler
                     // steigt, der nächste Zyklus beginnt ohne zusätzliche Wartezeit.
-                    consecutiveTranscriptionFailures++;
+                    retryRun.RecordTranscriptionFailure();
                     continue;
                 }
 
@@ -249,7 +202,7 @@ internal sealed class LexicalWakeListenerCoordinator
                 // Nach der ersten Aktivierung anhand von Text weitere gesprochene
                 // Erkennungshinweise über diese Instanz sperren.
                 _guidanceGate.RecordWake();
-                _microphoneAvailabilityGate.RecordWake();
+                _retryFlow.RecordWake();
                 await _activationDispatcher
                     .DispatchAsync(context, outcomeSink, telemetry, correlationId, activation, wakeWordInventory)
                     .ConfigureAwait(false);
@@ -264,5 +217,4 @@ internal sealed class LexicalWakeListenerCoordinator
             wakeLexicalOutcomeResolver.Reset();
         }
     }
-
 }

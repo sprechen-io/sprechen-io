@@ -45,15 +45,7 @@ internal sealed class FormVoiceCommandSpellingWorkflowService
 
         return await _driver.RunAsync(
             strategy,
-            new CharacterAccumulationContext(
-                turnContext.Context,
-                turnContext.Interpreter,
-                turnContext.Field,
-                turnContext.Session,
-                turnContext.StateTracker,
-                turnContext.AutoHelp,
-                turnContext.Escalation,
-                _anchoredCommandFlow),
+            new CharacterAccumulationContext(turnContext, _anchoredCommandFlow),
             initialTranscript,
             cancellationToken).ConfigureAwait(false);
     }

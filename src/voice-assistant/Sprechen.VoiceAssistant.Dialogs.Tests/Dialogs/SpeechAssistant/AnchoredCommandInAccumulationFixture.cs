@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -182,25 +181,20 @@ internal sealed class AnchoredCommandInAccumulationFixture
     {
         Enqueue(captures);
         var evaluationTelemetry = new Mock<IEvaluationFormTelemetry>(MockBehavior.Loose).Object;
-        var service = new FormVoiceCommandDigitsWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            CreateAnchoredFlow(),
-            Parser.Object,
-            new DigitsWorkflowCommandResolver(new DigitsWorkflowLocalCommandMapper(), new DigitsWorkflowGlobalCommandMapper()),
-            new DigitsWorkflowCommandActionFlow(evaluationTelemetry, _speech.Object, new DigitsWorkflowNoValuePrompt(_speech.Object)),
-            new DigitsWorkflowInputRejectionFlow(new WorkflowUnrecognizedInputAnnouncer(evaluationTelemetry, _speech.Object)),
-            new DigitsWorkflowTranscriptCapture(_speech.Object));
+        var service = AccumulationWorkflowServiceTestFactory.CreateDigits(evaluationTelemetry, _speech.Object, Parser.Object, CreateAnchoredFlow());
 
         var (session, stateTracker, autoHelp) = CreateTurnParts();
         _focusedField = CreateField(InputMode.Digits);
         return await service.CaptureDigitsTranscriptAsync(
-            SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
-            _interpreter.Object,
-            _focusedField,
-            session,
-            stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldTurnContext(
+                SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
+                _interpreter.Object,
+                _focusedField,
+                session,
+                stateTracker,
+                autoHelp,
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript,
             90,
             CancellationToken.None);
@@ -210,25 +204,20 @@ internal sealed class AnchoredCommandInAccumulationFixture
     {
         Enqueue(captures);
         var evaluationTelemetry = new Mock<IEvaluationFormTelemetry>(MockBehavior.Loose).Object;
-        var service = new FormVoiceCommandSetWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            CreateAnchoredFlow(),
-            new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-            new SetWorkflowCommandActionFlow(evaluationTelemetry),
-            new SetWorkflowInputRejectionFlow(new WorkflowUnrecognizedInputAnnouncer(evaluationTelemetry, _speech.Object)),
-            Parser.Object,
-            _speech.Object);
+        var service = AccumulationWorkflowServiceTestFactory.CreateSet(evaluationTelemetry, _speech.Object, Parser.Object, CreateAnchoredFlow());
 
         var (session, stateTracker, autoHelp) = CreateTurnParts();
         _focusedField = CreateField(InputMode.Voice);
         return await service.CaptureSetTranscriptAsync(
-            SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
-            _interpreter.Object,
-            _focusedField,
-            session,
-            stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldTurnContext(
+                SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
+                _interpreter.Object,
+                _focusedField,
+                session,
+                stateTracker,
+                autoHelp,
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript,
             90,
             CancellationToken.None);

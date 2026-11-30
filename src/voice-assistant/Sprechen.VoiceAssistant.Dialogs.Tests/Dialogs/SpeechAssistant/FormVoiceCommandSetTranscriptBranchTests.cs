@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -103,15 +102,7 @@ public sealed class FormVoiceCommandSetTranscriptBranchTests
         // Die Einzelaufnahme wird an die vorbereitete Antwortfolge des Mocks weitergeleitet.
 
         var branch = new FormVoiceCommandSetTranscriptBranch(
-            new FormVoiceCommandSetWorkflowService(
-                new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-                AnchoredCommandFlowTestFactory.Create(),
-                new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-                new SetWorkflowCommandActionFlow(formTelemetry.Object),
-                new SetWorkflowInputRejectionFlow(
-                    new WorkflowUnrecognizedInputAnnouncer(formTelemetry.Object, speech.Object)),
-                parser.Object,
-                speech.Object));
+            AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, parser.Object));
 
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
