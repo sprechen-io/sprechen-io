@@ -1,0 +1,33 @@
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
+
+internal static class FormVoiceCommandFieldInteractionHandlerFactory
+{
+    internal static FormVoiceCommandFieldInteractionHandler CreateFieldInteractionHandler(
+        IEvaluationTelemetry telemetry,
+        IFormVoiceCommandSpeechService speechService,
+        IFormVoiceCommandSubmissionService submissionService,
+        IFormVoiceCommandGlobalCommandRouter commandRouter)
+    {
+        var commandExecutionService = new FormVoiceCommandGlobalCommandExecutionService(
+            telemetry,
+            commandRouter);
+        var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
+        var errorHandlingService = new FormVoiceCommandFieldErrorHandlingService(
+            telemetry,
+            speechService,
+            replayBuffer,
+            new CaptureReplayPolicy());
+        var parser = new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
+        var transcriptOrchestrator = FormVoiceCommandFieldInteractionTranscriptFactory.CreateTranscriptOrchestrator(
+            telemetry, speechService, commandExecutionService, errorHandlingService, replayBuffer, parser);
+        var fieldApplyService = FormVoiceCommandFieldInteractionApplyFactory.CreateFieldApplyService(
+            telemetry, speechService, commandExecutionService, errorHandlingService, parser);
+
+        return new FormVoiceCommandFieldInteractionHandler(
+            telemetry,
+            speechService,
+            transcriptOrchestrator,
+            fieldApplyService,
+            replayBuffer);
+    }
+}

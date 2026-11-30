@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Sprechen.Mda.Contracts.V1.Preflight;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
 namespace Sprechen.EvaluationTelemetry.Ingestion;
@@ -13,26 +12,23 @@ namespace Sprechen.EvaluationTelemetry.Ingestion;
 internal sealed class EvaluationTelemetryEventAcceptanceService : IEvaluationTelemetryEventAcceptanceService
 {
     private readonly IEvaluationTelemetryEventStore _eventStore;
-    private readonly TelemetryEnvelopeSchemaValidator _schemaValidator;
+    private readonly EvaluationTelemetryEnvelopeReader _envelopeReader;
     private readonly EvaluationTelemetryEnvelopeBuilder _envelopeBuilder;
-    private readonly EvaluationTelemetryIngressCondition _ingressCondition;
     private readonly EvaluationTelemetryAcceptedEventLogger _acceptedEventLogger;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<EvaluationTelemetryEventAcceptanceService> _logger;
 
     public EvaluationTelemetryEventAcceptanceService(
         IEvaluationTelemetryEventStore eventStore,
-        TelemetryEnvelopeSchemaValidator schemaValidator,
+        EvaluationTelemetryEnvelopeReader envelopeReader,
         EvaluationTelemetryEnvelopeBuilder envelopeBuilder,
-        EvaluationTelemetryIngressCondition ingressCondition,
         EvaluationTelemetryAcceptedEventLogger acceptedEventLogger,
         TimeProvider timeProvider,
         ILogger<EvaluationTelemetryEventAcceptanceService> logger)
     {
         _eventStore = eventStore ?? throw new ArgumentNullException(nameof(eventStore));
-        _schemaValidator = schemaValidator ?? throw new ArgumentNullException(nameof(schemaValidator));
+        _envelopeReader = envelopeReader ?? throw new ArgumentNullException(nameof(envelopeReader));
         _envelopeBuilder = envelopeBuilder ?? throw new ArgumentNullException(nameof(envelopeBuilder));
-        _ingressCondition = ingressCondition ?? throw new ArgumentNullException(nameof(ingressCondition));
         _acceptedEventLogger = acceptedEventLogger ?? throw new ArgumentNullException(nameof(acceptedEventLogger));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -59,64 +55,15 @@ internal sealed class EvaluationTelemetryEventAcceptanceService : IEvaluationTel
     {
         ArgumentNullException.ThrowIfNull(requestBody);
 
-        TelemetryEventPayload? payload;
-        try
-        {
-            await using var boundedBody = new MemoryStream();
-            var buffer = new byte[8192];
-            while (true)
-            {
-                var bytesRead = await requestBody.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
-                if (bytesRead == 0)
-                {
-                    break;
-                }
-
-                if (boundedBody.Length + bytesRead > EvaluationTelemetryIngestionLimits.MaximumEnvelopeBytes)
-                {
-                    return TooLarge();
-                }
-
-                await boundedBody.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            var serializedEnvelope = System.Text.Encoding.UTF8.GetString(boundedBody.ToArray());
-            var refusal = _schemaValidator.DescribeRefusal(serializedEnvelope);
-            if (refusal.Length > 0)
-            {
-                // Der Aufrufer erhält nur den allgemeinen Ungültigkeitscode.
-                // Der konkrete Ablehnungsgrund bleibt für die Diagnose im Serverprotokoll.
-                _logger.LogWarning("Refused an evaluation telemetry envelope: {Refusal}", refusal);
-                return Invalid();
-            }
-
-            boundedBody.Position = 0;
-            payload = await JsonSerializer.DeserializeAsync<TelemetryEventPayload>(
-                boundedBody,
-                TelemetryEventPayload.ReadOptions,
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (JsonException)
-        {
-            return Invalid();
-        }
-
+        var (payload, exceedsSizeLimit) = await _envelopeReader.ReadAsync(
+                requestBody,
+                admissionTrustClass,
+                _logger,
+                cancellationToken)
+            .ConfigureAwait(false);
         if (payload is null)
         {
-            return Invalid();
-        }
-
-        if (!string.Equals(payload.Condition, _ingressCondition.CanonicalValue, StringComparison.Ordinal))
-        {
-            return Invalid();
-        }
-
-        if (!EvaluationTelemetryProvenanceAdmissionPolicy.IsAllowed(
-                admissionTrustClass,
-                payload.RecordProvenance))
-        {
-            return Invalid();
+            return exceedsSizeLimit ? TooLarge() : Invalid();
         }
 
         // Der Server setzt den Empfangszeitpunkt selbst in seiner Ortszeit.
