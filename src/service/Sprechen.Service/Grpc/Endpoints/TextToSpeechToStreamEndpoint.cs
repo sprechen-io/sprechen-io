@@ -66,12 +66,9 @@ internal sealed class TextToSpeechToStreamEndpoint(
                 .WriteAsync(
                     chunks,
                     responseStream,
+                    input,
                     provider,
-                    validated.LanguageCode,
                     request.DesiredMimeType,
-                    validated.DesiredMimeType,
-                    validated.Text,
-                    validated.SpeechRate,
                     traceId,
                     ct)
                 .ConfigureAwait(false);

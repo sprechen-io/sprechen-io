@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Proto.Transport;
+using Sprechen.Service.Application;
 using Sprechen.Service.Grpc;
 using Sprechen.Service.Options;
 using Sprechen.Service.Tests.Grpc;
@@ -18,14 +19,13 @@ public sealed class TextToSpeechAudioStreamWriterTests
         var writer = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
 
         var result = await sut.WriteAsync(
-            AudioChunks(new AudioSynthesisChunk(new byte[] { 0x1, 0x2, 0x3 }, AudioMimeType.Pcm, sampleRateHz: 16_000)),
+            AudioChunks(
+                new AudioSynthesisChunk(Array.Empty<byte>(), AudioMimeType.Pcm, sampleRateHz: 24_000),
+                new AudioSynthesisChunk(new byte[] { 0x1, 0x2, 0x3 }, AudioMimeType.Pcm, sampleRateHz: 16_000)),
             writer,
+            new SynthesizeSpeechInput("hello", "de", AudioMimeType.Pcm, 1.0f, TextToSpeechPolitenessLevel.Unspecified),
             SpeechProvider.Deepgram,
-            "de",
             SprechenProto.AudioMimeType.AudioPcm,
-            AudioMimeType.Pcm,
-            "hello",
-            speechRate: 1.0f,
             traceId: "trace",
             ct: CancellationToken.None);
 
@@ -46,12 +46,9 @@ public sealed class TextToSpeechAudioStreamWriterTests
             sut.WriteAsync(
                 AudioChunks(new AudioSynthesisChunk(Array.Empty<byte>(), AudioMimeType.Pcm)),
                 new RecordingServerStreamWriter<SprechenProto.AudioResponse>(),
+                new SynthesizeSpeechInput("hello", "de", AudioMimeType.Pcm, 1.0f, TextToSpeechPolitenessLevel.Unspecified),
                 SpeechProvider.Deepgram,
-                "de",
                 SprechenProto.AudioMimeType.AudioPcm,
-                AudioMimeType.Pcm,
-                "hello",
-                speechRate: 1.0f,
                 traceId: "trace",
                 ct: CancellationToken.None));
 

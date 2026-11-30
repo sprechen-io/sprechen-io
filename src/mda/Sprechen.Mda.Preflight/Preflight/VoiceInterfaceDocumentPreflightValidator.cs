@@ -27,55 +27,35 @@ internal sealed class VoiceInterfaceDocumentPreflightValidator
         ValidateDocumentContent(errors, document, resourceCatalog, promptCatalog, wakeWordCatalog, wakeWordDetectorCatalog);
         _catalogReferenceValidator.Validate(
             errors,
-            document.ResourceCatalog.ResourceModelId,
-            resourceCatalog.ResourceModelId,
-            document.ResourceCatalog.CatalogVersion,
-            resourceCatalog.CatalogVersion,
-            "$.resourceCatalog.resourceModelId",
-            "$.resourceCatalog.catalogVersion",
-            "resourceModelId",
-            "resource catalog version");
+            new(document.ResourceCatalog.ResourceModelId, resourceCatalog.ResourceModelId,
+                Path: "$.resourceCatalog.resourceModelId", Noun: "resourceModelId"),
+            new(document.ResourceCatalog.CatalogVersion, resourceCatalog.CatalogVersion,
+                Path: "$.resourceCatalog.catalogVersion", Noun: "resource catalog version"));
         _catalogReferenceValidator.Validate(
             errors,
-            document.PromptCatalog.PromptCatalogModelId,
-            promptCatalog.PromptCatalogModelId,
-            document.PromptCatalog.CatalogVersion,
-            promptCatalog.CatalogVersion,
-            "$.promptCatalog.promptCatalogModelId",
-            "$.promptCatalog.catalogVersion",
-            "promptCatalogModelId",
-            "prompt catalog version");
+            new(document.PromptCatalog.PromptCatalogModelId, promptCatalog.PromptCatalogModelId,
+                Path: "$.promptCatalog.promptCatalogModelId", Noun: "promptCatalogModelId"),
+            new(document.PromptCatalog.CatalogVersion, promptCatalog.CatalogVersion,
+                Path: "$.promptCatalog.catalogVersion", Noun: "prompt catalog version"));
         _catalogReferenceValidator.Validate(
             errors,
-            document.LexiconCatalog.LexiconModelId,
-            lexiconCatalog.LexiconModelId,
-            document.LexiconCatalog.CatalogVersion,
-            lexiconCatalog.CatalogVersion,
-            "$.lexiconCatalog.lexiconModelId",
-            "$.lexiconCatalog.catalogVersion",
-            "lexiconModelId",
-            "lexicon catalog version");
+            new(document.LexiconCatalog.LexiconModelId, lexiconCatalog.LexiconModelId,
+                Path: "$.lexiconCatalog.lexiconModelId", Noun: "lexiconModelId"),
+            new(document.LexiconCatalog.CatalogVersion, lexiconCatalog.CatalogVersion,
+                Path: "$.lexiconCatalog.catalogVersion", Noun: "lexicon catalog version"));
         _lexiconProfileSetValidator.ValidateExactMatch(errors, document.SupportedLanguages, lexiconCatalog, "$.lexiconCatalog", document.LexiconCatalog.LexiconModelId);
         _catalogReferenceValidator.Validate(
             errors,
-            document.WakeWordCatalog.WakeWordModelId,
-            wakeWordCatalog.WakeWordModelId,
-            document.WakeWordCatalog.CatalogVersion,
-            wakeWordCatalog.CatalogVersion,
-            "$.wakeWordCatalog.wakeWordModelId",
-            "$.wakeWordCatalog.catalogVersion",
-            "wakeWordModelId",
-            "wake-word catalog version");
+            new(document.WakeWordCatalog.WakeWordModelId, wakeWordCatalog.WakeWordModelId,
+                Path: "$.wakeWordCatalog.wakeWordModelId", Noun: "wakeWordModelId"),
+            new(document.WakeWordCatalog.CatalogVersion, wakeWordCatalog.CatalogVersion,
+                Path: "$.wakeWordCatalog.catalogVersion", Noun: "wake-word catalog version"));
         _catalogReferenceValidator.Validate(
             errors,
-            document.WakeWordDetectorCatalog.DetectorCatalogModelId,
-            wakeWordDetectorCatalog.DetectorCatalogModelId,
-            document.WakeWordDetectorCatalog.CatalogVersion,
-            wakeWordDetectorCatalog.CatalogVersion,
-            "$.wakeWordDetectorCatalog.detectorCatalogModelId",
-            "$.wakeWordDetectorCatalog.catalogVersion",
-            "detectorCatalogModelId",
-            "wake-word detector catalog version");
+            new(document.WakeWordDetectorCatalog.DetectorCatalogModelId, wakeWordDetectorCatalog.DetectorCatalogModelId,
+                Path: "$.wakeWordDetectorCatalog.detectorCatalogModelId", Noun: "detectorCatalogModelId"),
+            new(document.WakeWordDetectorCatalog.CatalogVersion, wakeWordDetectorCatalog.CatalogVersion,
+                Path: "$.wakeWordDetectorCatalog.catalogVersion", Noun: "wake-word detector catalog version"));
         ValidateWakeWordProfileCoverage(errors, document, wakeWordCatalog);
 
         return new PreflightResult(errors, []);
