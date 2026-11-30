@@ -10,7 +10,7 @@ internal static class SpeechAssistantConfidenceRecoveryAssertions
         string repairExhaustedTerminal)
     {
         AssertReselectionPromptOrder(
-            spoken, initialConfirmation, explicitAuthorization, notOpenedReselect, repairExhaustedTerminal);
+            spoken, initialConfirmation, explicitAuthorization, notOpenedReselect, repairExhaustedTerminal, out _);
         Assert.Equal(1, spoken.Count(text => text == notOpenedReselect));
         Assert.Equal(1, spoken.Count(text => text == repairExhaustedTerminal));
         Assert.DoesNotContain(spoken, text => text.StartsWith("Starte ", StringComparison.Ordinal));
@@ -23,26 +23,27 @@ internal static class SpeechAssistantConfidenceRecoveryAssertions
         string notOpenedReselect,
         string launch)
     {
-        var launchIndex = AssertReselectionPromptOrder(
-            spoken, initialConfirmation, explicitAuthorization, notOpenedReselect, launch);
+        AssertReselectionPromptOrder(
+            spoken, initialConfirmation, explicitAuthorization, notOpenedReselect, launch, out var launchIndex);
         Assert.DoesNotContain(
             spoken[..launchIndex],
             text => text.StartsWith("Starte ", StringComparison.Ordinal));
     }
 
-    private static int AssertReselectionPromptOrder(
+    private static void AssertReselectionPromptOrder(
         IReadOnlyList<string> spoken,
         string initialConfirmation,
         string explicitAuthorization,
         string notOpenedReselect,
-        string outcomePrompt)
+        string outcomePrompt,
+        out int outcomeIndex)
     {
         var firstConfirmationIndex = FindIndex(spoken, initialConfirmation);
         var firstAuthorizationIndex = FindIndex(spoken, explicitAuthorization, firstConfirmationIndex + 1);
         var reselectIndex = FindIndex(spoken, notOpenedReselect, firstAuthorizationIndex + 1);
         var secondConfirmationIndex = FindIndex(spoken, initialConfirmation, reselectIndex + 1);
         var secondAuthorizationIndex = FindIndex(spoken, explicitAuthorization, secondConfirmationIndex + 1);
-        var outcomeIndex = FindIndex(spoken, outcomePrompt, secondAuthorizationIndex + 1);
+        outcomeIndex = FindIndex(spoken, outcomePrompt, secondAuthorizationIndex + 1);
 
         Assert.True(firstConfirmationIndex >= 0, DescribeCalls(spoken));
         Assert.True(firstAuthorizationIndex > firstConfirmationIndex, DescribeCalls(spoken));
@@ -50,7 +51,6 @@ internal static class SpeechAssistantConfidenceRecoveryAssertions
         Assert.True(secondConfirmationIndex > reselectIndex, DescribeCalls(spoken));
         Assert.True(secondAuthorizationIndex > secondConfirmationIndex, DescribeCalls(spoken));
         Assert.True(outcomeIndex > secondAuthorizationIndex, DescribeCalls(spoken));
-        return outcomeIndex;
     }
 
     internal static int FindIndex(IReadOnlyList<string> calls, string expected, int startIndex = 0)
