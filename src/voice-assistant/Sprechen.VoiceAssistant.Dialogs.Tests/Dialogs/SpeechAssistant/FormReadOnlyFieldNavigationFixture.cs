@@ -9,7 +9,7 @@ internal static class FormReadOnlyFieldNavigationFixture
 {
     internal const string InstructionText = "Die Referenznummer steht oben rechts auf der Rechnung.";
     internal const string SensitiveText = "Interner Vorgang 12345678";
-    internal const string SecretText = "streng-geheimer-inhalt";
+    internal const string RestrictedReadbackExample = "streng-geheimer-inhalt";
 
     private static readonly JsonElement StringValueType = JsonSerializer.SerializeToElement(new { kind = "string" });
 
@@ -82,7 +82,7 @@ internal static class FormReadOnlyFieldNavigationFixture
 
         var secret = CreateStringField("secretNote", "secretField", "Geheim", FieldEditability.ReadOnly);
         secret.Variable.PrivacyClass = PrivacyClass.Secret;
-        secret.Variable.InitialValue = JsonSerializer.SerializeToElement(SecretText);
+        secret.Variable.InitialValue = JsonSerializer.SerializeToElement(RestrictedReadbackExample);
 
         return CreateMainForm(
             [reference, sensitive, secret],

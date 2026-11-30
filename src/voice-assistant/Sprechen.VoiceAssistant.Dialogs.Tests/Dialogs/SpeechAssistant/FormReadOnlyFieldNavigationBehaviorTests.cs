@@ -55,7 +55,7 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
 
     [Theory]
     [InlineData("Vertraulich", SensitiveText)]
-    [InlineData("Geheim", SecretText)]
+    [InlineData("Geheim", RestrictedReadbackExample)]
     public async Task JumpToSensitiveOrSecretReadOnlyField_SpeaksLabelOnly_NeverValueContent(string label, string rawValue)
     {
         // Der Sprung zum vorbelegten vertraulichen Feld erteilt keine Zustimmung zum Vorlesen.
