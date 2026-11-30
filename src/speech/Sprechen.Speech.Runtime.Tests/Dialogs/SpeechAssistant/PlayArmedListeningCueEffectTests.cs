@@ -47,17 +47,19 @@ public sealed class PlayArmedListeningCueEffectTests
 
         return SpeechAssistantContextTestFactory.Create(
             new NoOpClientMessageBus().Signals,
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            Mock.Of<ISpeechInputClient>(),
-            null,
-            Mock.Of<ISpeechRecognitionClient>(),
-            Mock.Of<ITextToSpeechPlayer>(),
-            earconPlayer,
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            Mock.Of<ILogger<ISpeechAssistantService>>());
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(
+                Mock.Of<ISpeechInputClient>(),
+                null,
+                Mock.Of<ISpeechRecognitionClient>()),
+            new(Mock.Of<ITextToSpeechPlayer>(), earconPlayer),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                Mock.Of<IVoiceCommandDialog>()),
+            new(Mock.Of<ILogger<ISpeechAssistantService>>()));
     }
 }

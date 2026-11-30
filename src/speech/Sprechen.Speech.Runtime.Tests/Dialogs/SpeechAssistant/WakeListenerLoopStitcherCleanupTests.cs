@@ -214,19 +214,17 @@ public sealed class WakeListenerLoopStitcherCleanupTests
     {
         return SpeechAssistantContextTestFactory.Create(
             new NoOpClientMessageBus().Signals,
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechClient,
-            speechClient,
-            speechClient,
-            new NoOpTextToSpeechPlayer(),
-            earconPlayer,
-            wakeWordProvider,
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance,
-            speechAssistantTrace: trace);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(speechClient, speechClient, speechClient),
+            new(new NoOpTextToSpeechPlayer(), earconPlayer),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(wakeWordProvider),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                new NoOpVoiceCommandDialog()),
+            new(NullLogger<SpeechAssistantService>.Instance, trace));
     }
 
     private static CapturedSpeechAudio CreateUtterance(byte value)

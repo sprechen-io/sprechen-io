@@ -40,16 +40,14 @@ public sealed class SessionEntryListeningCueWiringTests
 
         return SpeechAssistantContextTestFactory.Create(
             signals,
-            userLanguageState,
-            speechInputClient.Object,
-            Mock.Of<ITextToSpeechPlayer>(),
-            Mock.Of<IEarconPlayer>(),
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, null),
+            new(speechInputClient.Object, recordingIndicator),
+            new(Mock.Of<ITextToSpeechPlayer>(), Mock.Of<IEarconPlayer>()),
             new FixedWakeWordProvider(["Okay"]),
-            Mock.Of<IFormsCatalogDialog>(),
-            new FixedFormSelectionDialog("main-form"),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<ISpeechAssistantService>.Instance,
-            formsCatalogDataClient: null,
-            recordingIndicator: recordingIndicator);
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                Mock.Of<IFormsCatalogDialog>(),
+                new FixedFormSelectionDialog("main-form"),
+                Mock.Of<IVoiceCommandDialog>()),
+            NullLogger<ISpeechAssistantService>.Instance);
     }
 }

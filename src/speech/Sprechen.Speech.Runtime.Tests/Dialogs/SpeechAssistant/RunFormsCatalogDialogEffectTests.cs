@@ -130,17 +130,16 @@ public sealed class RunFormsCatalogDialogEffectTests
             messageBus is null
                 ? new NoOpClientMessageBus().Signals
                 : SpeechInteractionSignalsTestFactory.Create(messageBus),
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechClient,
-            null,
-            speechClient,
-            new NoOpTextToSpeechPlayer(),
-            new NoOpEarconPlayer(),
-            new FixedWakeWordProvider(["Okay"]),
-            catalogDialog,
-            new NoOpFormSelectionDialog(),
-            new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(speechClient, null, speechClient),
+            new(new NoOpTextToSpeechPlayer(), new NoOpEarconPlayer()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(new FixedWakeWordProvider(["Okay"])),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                catalogDialog,
+                new NoOpFormSelectionDialog(),
+                new NoOpVoiceCommandDialog()),
+            new(NullLogger<SpeechAssistantService>.Instance));
     }
 }

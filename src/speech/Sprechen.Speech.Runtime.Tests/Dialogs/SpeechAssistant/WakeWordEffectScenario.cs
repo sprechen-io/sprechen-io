@@ -19,23 +19,29 @@ internal sealed class WakeWordEffectScenario(
             messageBus is null
                 ? new NoOpClientMessageBus().Signals
                 : SpeechInteractionSignalsTestFactory.Create(messageBus),
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechClient,
-            ModeAwareSpeechCapture.Required(speechClient),
-            speechClient,
-            acousticDetector?.Scorer.Object ?? new UnavailableAcousticWakeWordScorer(),
-            new ThresholdAcousticWakeWordTriggerPolicy(),
-            new NoOpTextToSpeechPlayer(),
-            earconPlayer ?? new NoOpEarconPlayer(),
-            wakeWordProvider ?? new FixedWakeWordProvider(["Okay"]),
-            acousticDetector?.ConfigurationResolver.Object ?? new AcousticWakeWordDetectorConfigurationResolver(new FirstProfileSelector()),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance,
-            speechAssistantTrace: speechAssistantTrace,
-            sampleRing: sampleRing);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(
+                speechClient,
+                ModeAwareSpeechCapture.Required(speechClient),
+                speechClient,
+                SampleRing: sampleRing),
+            new(
+                new NoOpTextToSpeechPlayer(),
+                earconPlayer ?? new NoOpEarconPlayer()),
+            new(
+                wakeWordProvider ?? new FixedWakeWordProvider(["Okay"]),
+                acousticDetector?.ConfigurationResolver.Object ?? new AcousticWakeWordDetectorConfigurationResolver(new FirstProfileSelector()),
+                acousticDetector?.Scorer.Object ?? new UnavailableAcousticWakeWordScorer(),
+                new ThresholdAcousticWakeWordTriggerPolicy()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                new NoOpVoiceCommandDialog()),
+            new(
+                NullLogger<SpeechAssistantService>.Instance,
+                speechAssistantTrace));
     }
 
     internal static Mock<IEventDispatcher<SpeechAssistantEvent>> RecordDispatch(

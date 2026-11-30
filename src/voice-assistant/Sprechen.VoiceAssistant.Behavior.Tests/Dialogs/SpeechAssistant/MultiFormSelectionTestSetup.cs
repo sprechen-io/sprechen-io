@@ -29,14 +29,14 @@ internal static class MultiFormSelectionTestSetup
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            new NoOpEarconPlayer(),
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, new NoOpEarconPlayer()),
             new FixedWakeWordProvider(["Okay"]),
-            new FixedFormsCatalogDialog(applicationId, "Test Application", forms.Length, forms[0].FormId),
-            formSelectionDialog,
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new FixedFormsCatalogDialog(applicationId, "Test Application", forms.Length, forms[0].FormId),
+                formSelectionDialog,
+                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
             new RecordingLogger<SpeechAssistantService>());
 
         return new SpeechAssistantService(assistantContext);

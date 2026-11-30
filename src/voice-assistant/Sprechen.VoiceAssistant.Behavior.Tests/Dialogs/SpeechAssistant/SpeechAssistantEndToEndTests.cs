@@ -38,14 +38,14 @@ public sealed class SpeechAssistantEndToEndTests
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, earconPlayer),
             wakeWordProvider,
-            new FixedFormsCatalogDialog("test-app", "Test Application"),
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new FixedFormsCatalogDialog("test-app", "Test Application"),
+                new FixedFormSelectionDialog("main-form"),
+                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
             assistantLogger);
 
         await using var assistant = new SpeechAssistantService(assistantContext);
@@ -146,14 +146,14 @@ public sealed class SpeechAssistantEndToEndTests
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, earconPlayer),
             wakeWordProvider,
-            applicationCatalogDialog,
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                applicationCatalogDialog,
+                new FixedFormSelectionDialog("main-form"),
+                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
             assistantLogger);
 
         await using var assistant = new SpeechAssistantService(assistantContext);

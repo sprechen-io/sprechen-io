@@ -1,11 +1,5 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Speech.App.ClientInfrastructure.Services;
-using Sprechen.Speech.App.Contracts.Evaluation;
-using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -13,142 +7,72 @@ internal static class SpeechAssistantContextTestFactory
 {
     public static SpeechAssistantContext Create(
         ISpeechInteractionSignals speechInteractionSignals,
-        IUserLanguageState userLanguageState,
-        IUserLanguageSettingsWorkflow userLanguageSettingsWorkflow,
-        ISpeechCaptureClient speechCaptureClient,
-        IModeAwareSpeechCaptureClient modeAwareSpeechCaptureClient,
-        ISpeechRecognitionClient speechRecognitionClient,
-        ITextToSpeechPlayer textToSpeechPlayer,
-        IEarconPlayer earconPlayer,
-        IWakeWordProvider wakeWordProvider,
-        IFormsCatalogDialog formsCatalogDialog,
-        IFormSelectionDialog formSelectionDialog,
-        IVoiceCommandDialog voiceCommandDialog,
-        ILogger<ISpeechAssistantService> logger,
-        IFormsCatalogDataClient? formsCatalogDataClient = null,
-        ISpeechAssistantTrace? speechAssistantTrace = null,
-        SpeechSampleRing? sampleRing = null,
-        IContinuousSegmentStreamSource? ContinuousSegmentStreamSource = null,
-        ISpeechCaptureRecordingIndicator? recordingIndicator = null,
-        IStudyTelemetryContext? studyTelemetryContext = null,
-        IOperationalProbeSession? operationalProbeSession = null)
+        SpeechAssistantSetupDependencies setup,
+        SpeechAssistantTestCapture capture,
+        SpeechAssistantPlaybackDependencies playback,
+        WakeWordDetectionDependencies wakeDetection,
+        SpeechAssistantDialogDependencies dialogs,
+        SpeechAssistantTestDiagnostics diagnostics)
     {
-        return Create(
-            speechInteractionSignals,
-            userLanguageState,
-            userLanguageSettingsWorkflow,
-            speechCaptureClient,
-            modeAwareSpeechCaptureClient,
-            speechRecognitionClient,
-            new UnavailableAcousticWakeWordScorer(),
-            new ThresholdAcousticWakeWordTriggerPolicy(),
-            textToSpeechPlayer,
-            earconPlayer,
-            wakeWordProvider,
-            new AcousticWakeWordDetectorConfigurationResolver(new FirstProfileSelector()),
-            formsCatalogDialog,
-            formSelectionDialog,
-            voiceCommandDialog,
-            logger,
-            formsCatalogDataClient,
-            speechAssistantTrace,
-            sampleRing,
-            ContinuousSegmentStreamSource,
-            recordingIndicator,
-            studyTelemetryContext,
-            operationalProbeSession);
-    }
-
-    public static SpeechAssistantContext Create(
-        ISpeechInteractionSignals speechInteractionSignals,
-        IUserLanguageState userLanguageState,
-        IUserLanguageSettingsWorkflow userLanguageSettingsWorkflow,
-        ISpeechCaptureClient speechCaptureClient,
-        IModeAwareSpeechCaptureClient modeAwareSpeechCaptureClient,
-        ISpeechRecognitionClient speechRecognitionClient,
-        IAcousticWakeWordScorer acousticWakeWordScorer,
-        IAcousticWakeWordTriggerPolicy acousticWakeWordTriggerPolicy,
-        ITextToSpeechPlayer textToSpeechPlayer,
-        IEarconPlayer earconPlayer,
-        IWakeWordProvider wakeWordProvider,
-        IAcousticWakeWordDetectorConfigurationResolver acousticWakeWordDetectorConfigurationResolver,
-        IFormsCatalogDialog formsCatalogDialog,
-        IFormSelectionDialog formSelectionDialog,
-        IVoiceCommandDialog voiceCommandDialog,
-        ILogger<ISpeechAssistantService> logger,
-        IFormsCatalogDataClient? formsCatalogDataClient = null,
-        ISpeechAssistantTrace? speechAssistantTrace = null,
-        SpeechSampleRing? sampleRing = null,
-        IContinuousSegmentStreamSource? ContinuousSegmentStreamSource = null,
-        ISpeechCaptureRecordingIndicator? recordingIndicator = null,
-        IStudyTelemetryContext? studyTelemetryContext = null,
-        IOperationalProbeSession? operationalProbeSession = null)
-    {
-        var resolvedTrace = speechAssistantTrace ?? NullSpeechAssistantTrace.Instance;
-        var wakeWordRuntime = CreateWakeWordRuntime(acousticWakeWordDetectorConfigurationResolver);
-        var resolvedModeAwareCaptureClient = modeAwareSpeechCaptureClient
-            ?? ModeAwareSpeechCapture.Required(speechCaptureClient);
-        var wakeWordInteractionDependencies = new SpeechAssistantWakeWordInteractionDependencies(
-            resolvedModeAwareCaptureClient,
-            ContinuousSegmentStreamSource ?? new CaptureClientSegmentStreamSource(resolvedModeAwareCaptureClient),
-            sampleRing,
-            wakeWordTelemetrySink: new WakeWordTelemetryForwardingSink(
-                resolvedTrace,
-                NullLogger<WakeWordTelemetryForwardingSink>.Instance));
+        var trace = diagnostics.Trace ?? NullSpeechAssistantTrace.Instance;
+        var wake = SpeechAssistantWakeWordTestFixture.Create(capture, wakeDetection, trace);
         return new SpeechAssistantContext(
             new SpeechAssistantInteractionDependencies(
                 speechInteractionSignals,
                 new SpeechAssistantCaptureDependencies(
-                    speechCaptureClient,
-                    speechRecognitionClient,
-                    recordingIndicator ?? speechInteractionSignals,
-                    speechRecognitionWorker: new SpeechRecognitionWorker(speechRecognitionClient)),
-                new SpeechAssistantWakeWordDependencies(
-                    wakeWordInteractionDependencies,
-                    wakeWordRuntime,
-                    wakeWordProvider,
-                    acousticWakeWordDetectorConfigurationResolver,
-                    acousticWakeWordScorer,
-                    acousticWakeWordTriggerPolicy),
-                new SpeechAssistantPlaybackDependencies(textToSpeechPlayer, earconPlayer),
-                resolvedTrace,
-                logger),
-            new SpeechAssistantSetupDependencies(
-                userLanguageState,
-                userLanguageSettingsWorkflow,
-                new Sprechen.VoiceAssistant.Services.VoiceCommandCatalogCancelVocabulary(),
-                StudyDirectEntryTestFixture.Create(formsCatalogDataClient, operationalProbeSession, studyTelemetryContext)),
-            new SpeechAssistantDialogDependencies(
-                formsCatalogDialog,
-                formSelectionDialog,
-                voiceCommandDialog,
-                Mock.Of<IFormSilentInputTransaction>(),
-                new SpeechAssistantFormSurfaceStore(),
-                Mock.Of<ISpeechAssistantFormSurfaceState>()),
+                    capture.CaptureClient,
+                    capture.RecognitionClient,
+                    capture.RecordingIndicator ?? speechInteractionSignals,
+                    speechRecognitionWorker: new SpeechRecognitionWorker(capture.RecognitionClient)),
+                wake,
+                playback,
+                trace,
+                diagnostics.Logger),
+            setup,
+            dialogs,
             Mock.Of<IEvaluationSessionTelemetry>());
     }
 
-    private static SpeechAssistantWakeWordRuntime CreateWakeWordRuntime(
-        IAcousticWakeWordDetectorConfigurationResolver configurationResolver)
-    {
-        var arbitrator = new WakeWordArbitrator();
-        var fallbackStatePublisher = new WakeListeningFallbackStatePublisher();
-        var guidanceGate = new WakeRecoveryGuidanceGate(new FixedClock(DateTimeOffset.UnixEpoch));
-        var micGate = new MicrophoneAvailabilityGate(new FixedClock(DateTimeOffset.UnixEpoch));
-        var captureUnavailableHandler = new WakeCaptureUnavailableHandler(micGate);
-        return new SpeechAssistantWakeWordRuntime(
-            new WakeWordRuntime(
-                new LexicalWakeListenerCoordinator(
-                    arbitrator,
-                    new WakeAcousticDetectionPath(
-                        arbitrator,
-                        configurationResolver,
-                        fallbackStatePublisher,
-                        captureUnavailableHandler),
-                    new WakeWordLexicalActivationDispatcher(),
-                    new WakeWordMissOutcomeHandler(guidanceGate),
-                    guidanceGate,
-                    WakeListenerRetryFlow.CreateDefault(micGate, captureUnavailableHandler)),
-                fallbackStatePublisher));
-    }
+    public static WakeWordDetectionDependencies CreateWakeDetection(IWakeWordProvider wakeWordProvider)
+        => new(
+            wakeWordProvider,
+            acousticWakeWordScorer: new UnavailableAcousticWakeWordScorer(),
+            acousticWakeWordTriggerPolicy: new ThresholdAcousticWakeWordTriggerPolicy(),
+            detectorConfigurationResolver: new AcousticWakeWordDetectorConfigurationResolver(new FirstProfileSelector()));
+
+    public static SpeechAssistantSetupDependencies CreateSetup(
+        IUserLanguageState userLanguageState,
+        IUserLanguageSettingsWorkflow userLanguageSettingsWorkflow,
+        IFormsCatalogDataClient? formsCatalogDataClient = null,
+        IStudyTelemetryContext? studyTelemetryContext = null,
+        IOperationalProbeSession? operationalProbeSession = null)
+        => new(
+            userLanguageState,
+            userLanguageSettingsWorkflow,
+            new Sprechen.VoiceAssistant.Services.VoiceCommandCatalogCancelVocabulary(),
+            StudyDirectEntryTestFixture.Create(formsCatalogDataClient, operationalProbeSession, studyTelemetryContext));
+
+    public static SpeechAssistantDialogDependencies CreateDialogs(
+        IFormsCatalogDialog formsCatalogDialog,
+        IFormSelectionDialog formSelectionDialog,
+        IVoiceCommandDialog voiceCommandDialog)
+        => new(
+            formsCatalogDialog,
+            formSelectionDialog,
+            voiceCommandDialog,
+            Mock.Of<IFormSilentInputTransaction>(),
+            new SpeechAssistantFormSurfaceStore(),
+            Mock.Of<ISpeechAssistantFormSurfaceState>());
 }
+
+internal sealed record SpeechAssistantTestCapture(
+    ISpeechCaptureClient CaptureClient,
+    IModeAwareSpeechCaptureClient? ModeAwareCaptureClient,
+    ISpeechRecognitionClient RecognitionClient,
+    ISpeechCaptureRecordingIndicator? RecordingIndicator = null,
+    SpeechSampleRing? SampleRing = null,
+    IContinuousSegmentStreamSource? SegmentSource = null);
+
+internal sealed record SpeechAssistantTestDiagnostics(
+    ILogger<ISpeechAssistantService> Logger,
+    ISpeechAssistantTrace? Trace = null);

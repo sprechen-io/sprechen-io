@@ -39,14 +39,14 @@ public sealed class SpeechAssistantInSessionLanguageChangeEndToEndTests
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, earconPlayer),
             wakeWordProvider,
-            new FixedFormsCatalogDialog("test-app", "Test Application", 1, "main-form"),
-            new FixedFormSelectionDialog("main-form"),
-            voiceCommandDialog,
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new FixedFormsCatalogDialog("test-app", "Test Application", 1, "main-form"),
+                new FixedFormSelectionDialog("main-form"),
+                voiceCommandDialog),
             NullLogger<SpeechAssistantService>.Instance);
 
         await using var assistant = new SpeechAssistantService(assistantContext);

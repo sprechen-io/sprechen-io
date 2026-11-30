@@ -91,17 +91,19 @@ public sealed class RunFormSelectionDialogEffectTests
             messageBus is null
                 ? new NoOpClientMessageBus().Signals
                 : SpeechInteractionSignalsTestFactory.Create(messageBus),
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            Mock.Of<ISpeechCaptureClient>(),
-            null,
-            Mock.Of<ISpeechRecognitionClient>(),
-            Mock.Of<ITextToSpeechPlayer>(),
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            formSelectionDialog,
-            new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(
+                Mock.Of<ISpeechCaptureClient>(),
+                null,
+                Mock.Of<ISpeechRecognitionClient>()),
+            new(Mock.Of<ITextToSpeechPlayer>(), Mock.Of<IEarconPlayer>()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                formSelectionDialog,
+                new NoOpVoiceCommandDialog()),
+            new(NullLogger<SpeechAssistantService>.Instance));
     }
 }
