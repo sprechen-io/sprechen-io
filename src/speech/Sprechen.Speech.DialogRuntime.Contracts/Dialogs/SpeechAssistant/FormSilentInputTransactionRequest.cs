@@ -9,20 +9,17 @@ namespace Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 public sealed class FormSilentInputTransactionRequest
 {
     private FormSilentInputTransactionRequest(
-        string languageCode,
-        string applicationId,
-        string formId,
-        string fieldId,
+        FormSilentInputTarget target,
         SpeechAssistantSilentInputControlKind controlKind,
         FormSilentInputIntentKind intentKind,
         string? value,
         SpeechAssistantApplicationSessionState applicationSession,
         IReadOnlyDictionary<string, string> initialValuesByVariableId)
     {
-        LanguageCode = languageCode;
-        ApplicationId = applicationId;
-        FormId = formId;
-        FieldId = fieldId;
+        LanguageCode = target.LanguageCode;
+        ApplicationId = target.ApplicationId;
+        FormId = target.FormId;
+        FieldId = target.FieldId;
         ControlKind = controlKind;
         IntentKind = intentKind;
         Value = value;
@@ -71,10 +68,7 @@ public sealed class FormSilentInputTransactionRequest
         }
 
         return new FormSilentInputTransactionRequest(
-            languageCode.Trim(),
-            applicationId.Trim(),
-            formId.Trim(),
-            fieldId.Trim(),
+            new FormSilentInputTarget(languageCode, applicationId, formId, fieldId),
             controlKind,
             FormSilentInputIntentKind.Replace,
             value,
@@ -99,10 +93,7 @@ public sealed class FormSilentInputTransactionRequest
             applicationSession,
             initialValuesByVariableId);
         return new FormSilentInputTransactionRequest(
-            languageCode.Trim(),
-            applicationId.Trim(),
-            formId.Trim(),
-            fieldId.Trim(),
+            new FormSilentInputTarget(languageCode, applicationId, formId, fieldId),
             controlKind,
             FormSilentInputIntentKind.Clear,
             value: null,
@@ -123,10 +114,7 @@ public sealed class FormSilentInputTransactionRequest
         SpeechAssistantApplicationSessionState applicationSession,
         IReadOnlyDictionary<string, string> initialValuesByVariableId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(languageCode);
-        ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(formId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(fieldId);
+        FormSilentInputTarget.ValidateIdentity(languageCode, applicationId, formId, fieldId);
         ArgumentNullException.ThrowIfNull(applicationSession);
         ArgumentNullException.ThrowIfNull(initialValuesByVariableId);
         _ = ImmutableDictionary.CreateRange(

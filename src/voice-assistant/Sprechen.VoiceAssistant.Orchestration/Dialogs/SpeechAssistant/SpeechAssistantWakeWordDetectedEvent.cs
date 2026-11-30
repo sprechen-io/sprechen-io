@@ -31,10 +31,11 @@ public sealed record SpeechAssistantWakeWordDetectedEvent : SpeechAssistantEvent
             commandText,
             correlationId,
             cursor,
-            SpeechAssistantWakeWordEvidenceSource.LexicalTranscript,
-            detectorId: null,
-            confidenceScore: null,
-            confidencePercent: null)
+            new WakeWordEvidence(
+                SpeechAssistantWakeWordEvidenceSource.LexicalTranscript,
+                DetectorId: null,
+                ConfidenceScore: null,
+                ConfidencePercent: null))
     {
     }
 
@@ -43,19 +44,16 @@ public sealed record SpeechAssistantWakeWordDetectedEvent : SpeechAssistantEvent
         string? commandText,
         string? correlationId,
         SampleCursor cursor,
-        SpeechAssistantWakeWordEvidenceSource source,
-        string? detectorId,
-        double? confidenceScore,
-        int? confidencePercent)
+        WakeWordEvidence evidence)
     {
-        Transcript = NormalizeTranscript(transcript, source, nameof(transcript));
+        Transcript = NormalizeTranscript(transcript, evidence.Source, nameof(transcript));
         CommandText = NormalizeOptionalText(commandText);
         CorrelationId = NormalizeOptionalText(correlationId);
         Cursor = cursor;
-        Source = source;
-        DetectorId = NormalizeOptionalText(detectorId);
-        ConfidenceScore = confidenceScore;
-        ConfidencePercent = confidencePercent;
+        Source = evidence.Source;
+        DetectorId = NormalizeOptionalText(evidence.DetectorId);
+        ConfidenceScore = evidence.ConfidenceScore;
+        ConfidencePercent = evidence.ConfidencePercent;
     }
 
     public static SpeechAssistantWakeWordDetectedEvent FromLexicalEvidence(
@@ -68,10 +66,11 @@ public sealed record SpeechAssistantWakeWordDetectedEvent : SpeechAssistantEvent
             commandText,
             correlationId,
             cursor: default,
-            SpeechAssistantWakeWordEvidenceSource.LexicalTranscript,
-            detectorId: null,
-            confidenceScore: null,
-            confidencePercent);
+            new WakeWordEvidence(
+                SpeechAssistantWakeWordEvidenceSource.LexicalTranscript,
+                DetectorId: null,
+                ConfidenceScore: null,
+                confidencePercent));
 
     public static SpeechAssistantWakeWordDetectedEvent FromAcousticEvidence(
         AcousticWakeWordEvidence evidence,
@@ -84,10 +83,11 @@ public sealed record SpeechAssistantWakeWordDetectedEvent : SpeechAssistantEvent
             commandText: null,
             correlationId,
             evidence.HandoffCursor,
-            SpeechAssistantWakeWordEvidenceSource.AcousticDetector,
-            evidence.DetectorId,
-            evidence.ConfidenceScore,
-            confidencePercent: null);
+            new WakeWordEvidence(
+                SpeechAssistantWakeWordEvidenceSource.AcousticDetector,
+                evidence.DetectorId,
+                evidence.ConfidenceScore,
+                ConfidencePercent: null));
     }
 
     public string Transcript { get; }
@@ -140,4 +140,10 @@ public sealed record SpeechAssistantWakeWordDetectedEvent : SpeechAssistantEvent
 
     private static string NormalizeOptionalText(string? value)
         => string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+
+    private readonly record struct WakeWordEvidence(
+        SpeechAssistantWakeWordEvidenceSource Source,
+        string? DetectorId,
+        double? ConfidenceScore,
+        int? ConfidencePercent);
 }

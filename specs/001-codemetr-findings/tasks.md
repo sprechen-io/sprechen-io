@@ -807,9 +807,27 @@ comparison confirms 111 original declarations, parameters and attributes.
 All 2,162 Speech Runtime, 4,909 Dialogs and 155 Behavior tests passed. One
 existing Behavior test remains skipped.
 
+### Forty-fifth follow-up batch
+
+The comparison base is `2e621505dd182bf4067413d286a722a1bf30cdd1`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-2d477fab053033aa`, `CM-395855b9d3697800`, `CM-151a6a145d47c017`, `CM-804dd302d936a465` | Silent-input requests share field target construction and wake events carry evidence together inside the private constructor. The private constructors take four, six and five arguments. Public members, validation order, string and collection behavior and event properties remain. |
+| T010 | `CM-b06e19541e3a3c35`, `CM-60453bb6e2627793`, `CM-f623b801714b4642`, `CM-a45de2da938af331`, `CM-fb93a445ac5bec94`, `CM-b83809b7062af54e`, `TEST-DATE-PARSER-FIXTURE-ACCESS` | Spoken-value, date, classification and normalization scenarios are grouped by behavior. The 84 original declarations and bodies, 249 inline rows, six model-data declarations and 138 assertions match. The parser field is shared among derived tests in the same assembly. |
+| T010 | `CM-fd342c5d461e5eaa`, `CM-1a9b79b8a0c1013c`, `CM-4f1a12e0b8d1debc`, `CM-a181d70bb98101d1` | Localization, model text, phonetics and application matching tests use focused fixtures. All 74 declarations and bodies, 29 rows and 124 assertions match. Each original family retains a serial collection. |
+| T010 | `DUP-CATALOG-CLIENT-SELECTION-MODELS` | Forms and Speech Runtime link the same test-only selection dialog and profile model. All six payloads match byte for byte, including independent catalog tags and fresh object graphs. The test clients retain their original handlers, resolution and assertions. The scoped longest match falls from 223 to 169 tokens. |
+
+The count falls from 87 to 73, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 42,964 of 231,292 (18.58%) to 42,849
+of 231,303 (18.53%). Clone groups fall from 3,426 to 3,425. The declaration
+comparison confirms 160 original declarations, parameters and attributes.
+All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
+App tests passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 82 original findings open. Continue compatible private constructor
-  changes, spoken-value and localization scenarios, and catalog fixture models.
+- T010 has 68 original findings open. Continue compatible telemetry and
+  catalog matching roles and the remaining form command test scenarios.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

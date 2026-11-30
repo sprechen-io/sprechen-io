@@ -2,6 +2,7 @@ using System.Globalization;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(FormTemporalSpokenValueResolverTests))]
 public sealed class FormTemporalSpokenValueResolverTests
 {
     [Theory]
@@ -86,6 +87,36 @@ public sealed class FormTemporalSpokenValueResolverTests
     }
 
     [Theory]
+    [InlineData("2026-01-01", "erster Januar zweitausendsechsundzwanzig")]
+    [InlineData("2026-01-03", "dritter Januar zweitausendsechsundzwanzig")]
+    [InlineData("2026-01-07", "siebter Januar zweitausendsechsundzwanzig")]
+    [InlineData("2026-01-08", "achter Januar zweitausendsechsundzwanzig")]
+    [InlineData("2026-01-20", "zwanzigster Januar zweitausendsechsundzwanzig")]
+    [InlineData("2026-01-21", "einundzwanzigster Januar zweitausendsechsundzwanzig")]
+    [InlineData("2026-01-31", "einunddreißigster Januar zweitausendsechsundzwanzig")]
+    public void ResolveSpokenValue_WhenGermanDate_VoicesTheDayAsWrittenOrdinal(string stored, string expected)
+    {
+        // Deutsche Ordinalwörter wie achter Januar vermeiden die mehrdeutige Schreibweise 8.
+        Assert.Equal(expected, FormTemporalSpokenValueResolver.ResolveSpokenValue(ValueTypeKinds.Date, stored, "de"));
+    }
+
+    [Fact]
+    public void ResolveSpokenValue_GermanOrdinalTable_CoversEveryDayOfTheMonth()
+    {
+        // Für alle 31 Tage muss die Ziffer mit nachfolgendem Punkt aus der Ausgabe verschwinden.
+        for (var day = 1; day <= 31; day++)
+        {
+            var spoken = FormTemporalSpokenValueResolver.ResolveSpokenValue(ValueTypeKinds.Date, $"2026-01-{day:00}", "de");
+            Assert.DoesNotContain($"{day}.", spoken, StringComparison.Ordinal);
+            Assert.Contains("Januar zweitausendsechsundzwanzig", spoken, StringComparison.Ordinal);
+        }
+    }
+}
+
+[Collection(nameof(FormTemporalSpokenValueResolverTests))]
+public sealed class FormTimeSpokenValueResolverTests
+{
+    [Theory]
     [InlineData("de", "14 Uhr 30")]
     [InlineData("en", "2:30 PM")]
     [InlineData("fr", "14 heures 30")]
@@ -116,32 +147,6 @@ public sealed class FormTemporalSpokenValueResolverTests
     }
 
     [Theory]
-    [InlineData("2026-01-01", "erster Januar zweitausendsechsundzwanzig")]
-    [InlineData("2026-01-03", "dritter Januar zweitausendsechsundzwanzig")]
-    [InlineData("2026-01-07", "siebter Januar zweitausendsechsundzwanzig")]
-    [InlineData("2026-01-08", "achter Januar zweitausendsechsundzwanzig")]
-    [InlineData("2026-01-20", "zwanzigster Januar zweitausendsechsundzwanzig")]
-    [InlineData("2026-01-21", "einundzwanzigster Januar zweitausendsechsundzwanzig")]
-    [InlineData("2026-01-31", "einunddreißigster Januar zweitausendsechsundzwanzig")]
-    public void ResolveSpokenValue_WhenGermanDate_VoicesTheDayAsWrittenOrdinal(string stored, string expected)
-    {
-        // Deutsche Ordinalwörter wie achter Januar vermeiden die mehrdeutige Schreibweise 8.
-        Assert.Equal(expected, FormTemporalSpokenValueResolver.ResolveSpokenValue(ValueTypeKinds.Date, stored, "de"));
-    }
-
-    [Fact]
-    public void ResolveSpokenValue_GermanOrdinalTable_CoversEveryDayOfTheMonth()
-    {
-        // Für alle 31 Tage muss die Ziffer mit nachfolgendem Punkt aus der Ausgabe verschwinden.
-        for (var day = 1; day <= 31; day++)
-        {
-            var spoken = FormTemporalSpokenValueResolver.ResolveSpokenValue(ValueTypeKinds.Date, $"2026-01-{day:00}", "de");
-            Assert.DoesNotContain($"{day}.", spoken, StringComparison.Ordinal);
-            Assert.Contains("Januar zweitausendsechsundzwanzig", spoken, StringComparison.Ordinal);
-        }
-    }
-
-    [Theory]
     [InlineData("00:15", "12:15 AM")]
     [InlineData("12:00", "12 PM")]
     [InlineData("12:05", "12:05 PM")]
@@ -161,7 +166,11 @@ public sealed class FormTemporalSpokenValueResolverTests
     {
         Assert.Equal(expected, FormTemporalSpokenValueResolver.ResolveSpokenValue(ValueTypeKinds.Time, stored, isoCode));
     }
+}
 
+[Collection(nameof(FormTemporalSpokenValueResolverTests))]
+public sealed class FormTemporalSpokenValueFallbackTests
+{
     [Theory]
     [InlineData(ValueTypeKinds.String, "1980-01-08")]
     [InlineData(ValueTypeKinds.Integer, "42")]
