@@ -26,7 +26,7 @@ public sealed class SpeechToTextEndpointTests
         var endpoint = CreateEndpoint(language.Object);
 
         var response = await endpoint.HandleAsync(
-            GrpcEndpointTestFactory.CreatePcmRequestStream(),
+            GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
             GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
         Assert.Equal("hallo", response.Text);
@@ -77,7 +77,7 @@ public sealed class SpeechToTextEndpointTests
 
         var ex = await Assert.ThrowsAsync<RpcException>(async () =>
             await endpoint.HandleAsync(
-                GrpcEndpointTestFactory.CreatePcmRequestStream(),
+                GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
                 GrpcEndpointTestFactory.CreateContext("SpeechToText")));
 
         Assert.True(SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out var errorCode));
@@ -112,7 +112,7 @@ public sealed class SpeechToTextEndpointTests
             static () => new WriteOptions(),
             static _ => { });
 
-        var response = await endpoint.HandleAsync(GrpcEndpointTestFactory.CreatePcmRequestStream(), context);
+        var response = await endpoint.HandleAsync(GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(), context);
 
         Assert.Equal("hallo", response.Text);
         language.VerifyAll();
@@ -159,7 +159,7 @@ public sealed class SpeechToTextEndpointTests
         var endpoint = CreateEndpoint(language.Object);
 
         await endpoint.HandleAsync(
-            GrpcEndpointTestFactory.CreatePcmRequestStream(),
+            GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
             GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
         language.VerifyAll();
@@ -169,9 +169,9 @@ public sealed class SpeechToTextEndpointTests
     {
         var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
         return new SpeechToTextEndpoint(
-            GrpcEndpointTestFactory.CreateTranscribeSpeechDispatcher(speechToText),
+            GrpcRecognitionEndpointTestFactory.CreateTranscribeSpeechDispatcher(speechToText),
             GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
-            GrpcEndpointTestFactory.CreateDiagnosticsEmitter(),
+            GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);
     }

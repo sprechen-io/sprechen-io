@@ -96,9 +96,9 @@ public sealed class RecognitionProfileServerThreadingTests
     {
         var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
         return new SpeechToTextEndpoint(
-            GrpcEndpointTestFactory.CreateTranscribeSpeechDispatcher(speechToText),
+            GrpcRecognitionEndpointTestFactory.CreateTranscribeSpeechDispatcher(speechToText),
             GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
-            GrpcEndpointTestFactory.CreateDiagnosticsEmitter(),
+            GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);
     }
@@ -107,11 +107,11 @@ public sealed class RecognitionProfileServerThreadingTests
     {
         var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
         return new SpeechToTextStreamEndpoint(
-            GrpcEndpointTestFactory.CreateStreamSpeechTranscriptDispatcher(language),
+            GrpcRecognitionEndpointTestFactory.CreateStreamSpeechTranscriptDispatcher(language),
             GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
-            GrpcEndpointTestFactory.CreateDiagnosticsEmitter(),
+            GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
             new SpeechToTextTranscriptStreamWriter(
-                GrpcEndpointTestFactory.CreateDiagnosticsEmitter(),
+                GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);
@@ -121,9 +121,9 @@ public sealed class RecognitionProfileServerThreadingTests
     {
         var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
         return new SpeechToConversationStreamEndpoint(
-            GrpcEndpointTestFactory.CreateStreamSpeechConversationDispatcher(language),
+            GrpcRecognitionEndpointTestFactory.CreateStreamSpeechConversationDispatcher(language),
             GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
-            new SpeechConversationEventStreamWriter(GrpcEndpointTestFactory.CreateDiagnosticsEmitter()),
+            new SpeechConversationEventStreamWriter(GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter()),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
             Microsoft.Extensions.Options.Options.Create(new ConversationStreamingOptions()),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);

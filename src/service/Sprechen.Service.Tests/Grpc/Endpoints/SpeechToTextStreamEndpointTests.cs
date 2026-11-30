@@ -26,7 +26,7 @@ public sealed class SpeechToTextStreamEndpointTests
         var writer = new RecordingServerStreamWriter<SprechenProto.SpeechTranscript>();
 
         await endpoint.HandleAsync(
-            GrpcEndpointTestFactory.CreatePcmRequestStream(),
+            GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
             writer,
             GrpcEndpointTestFactory.CreateContext("SpeechToTextStream"));
 
@@ -52,7 +52,7 @@ public sealed class SpeechToTextStreamEndpointTests
 
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             endpoint.HandleAsync(
-                GrpcEndpointTestFactory.CreatePcmRequestStream(),
+                GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
                 new RecordingServerStreamWriter<SprechenProto.SpeechTranscript>(),
                 GrpcEndpointTestFactory.CreateContext("SpeechToTextStream", cts.Token)));
 
@@ -73,7 +73,7 @@ public sealed class SpeechToTextStreamEndpointTests
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             endpoint.HandleAsync(
-                GrpcEndpointTestFactory.CreatePcmRequestStream(),
+                GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
                 new RecordingServerStreamWriter<SprechenProto.SpeechTranscript>(),
                 GrpcEndpointTestFactory.CreateContext("SpeechToTextStream")));
 
@@ -87,11 +87,11 @@ public sealed class SpeechToTextStreamEndpointTests
     {
         var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
         return new SpeechToTextStreamEndpoint(
-            GrpcEndpointTestFactory.CreateStreamSpeechTranscriptDispatcher(language),
+            GrpcRecognitionEndpointTestFactory.CreateStreamSpeechTranscriptDispatcher(language),
             GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
-            GrpcEndpointTestFactory.CreateDiagnosticsEmitter(),
+            GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
             new SpeechToTextTranscriptStreamWriter(
-                GrpcEndpointTestFactory.CreateDiagnosticsEmitter(),
+                GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);

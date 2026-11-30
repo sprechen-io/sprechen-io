@@ -308,18 +308,35 @@ parse errors. Duplicated lines fall from 53,696 of 235,379 (22.81%) to 53,044
 of 235,145 (22.56%). Clone groups fall from 4,175 to 4,091. The declaration
 comparison confirmed all 143 existing test declarations, parameters and attributes.
 
+### Nineteenth follow-up batch
+
+The comparison base is `9bc8a6c26bde16d956a0551e54166f2870f414ed`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-36daaeeb1280fbdb`, `CM-228c151bfa9a3332`, `CM-d277423c448f4f8e`, `CM-94a2d9c405c69641` | Each spelling attempt owns its speech and command turn. The strategy retains buffer and confidence updates and uses the existing block readback. Coupling drops from 46 to 25, constructor arguments from 9 to 6, and fields from 12 to 7. All 2,162 Speech Runtime and 4,908 Dialogs tests passed. |
+| T010 | `CM-f57ce2c79e28df72`, `CM-71a803c5a92e6f47`, `CM-9c80cea2ca2e48aa`, `CM-14dc665f8a3e49c3` | Confirmation tests group captured values, privacy and consent, confirmation text, and rendering. They retain their 21 declarations and 50 theory rows and share one xUnit collection. |
+| T010 | `DUP-FORM-DIALOG-TEXT-COMMAND-ROUTING` | Nine tests share text-command routing setup and keep the original form dialog collection. The original class drops from 3,529 to 3,115 lines and from 47 to 38 public methods. Its four inherited findings remain open. |
+| T011 | `CM-f8a4aef593f051b2`, `CM-423dbb363696fcd3`, `CM-84bd18211c4a0f14` | The Forms test document builder uses the input contract's identifiers, versions, bindings, and localization. The four client cases retain request and response ordering, caching and failure checks. All 342 Forms tests passed. |
+| T011 | `CM-7356e7c919e26aea`, `CM-82c264e93fcf34e8`, `CM-e8cb8bb5c8da7976`, `CM-c68d3720aea61397`, `CM-27abec2a0020870b` | Service gRPC tests group synthesis, transcription and conversation cases. Recognition endpoint setup has a focused factory. The 12 original service test bodies match after normalizing equivalent helper calls. All 147 Service tests passed. |
+
+The count falls from 428 to 412, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 53,044 of 235,145 (22.56%) to 52,714
+of 235,062 (22.43%). Clone groups fall from 4,091 to 4,070. The declaration
+comparison confirms 102 existing test declarations, parameters and attributes.
+
 ### Open batches
 
-- T010 has 381 original findings open. Verify spelling accumulation
-  (`CM-36daaeeb1280fbdb`, `CM-228c151bfa9a3332`, `CM-d277423c448f4f8e`,
-  `CM-94a2d9c405c69641`) and confirmation-value presentation fixtures
-  (`CM-f57ce2c79e28df72`, `CM-71a803c5a92e6f47`, `CM-9c80cea2ca2e48aa`,
-  `CM-14dc665f8a3e49c3`). The next shared dialog fixture groups text command
-  routing. Preserve the original telemetry and readback constraints and test cases.
-- T011 has 47 original findings open. Verify the Forms contract-client
-  fixtures (`CM-f8a4aef593f051b2`, `CM-423dbb363696fcd3`, `CM-84bd18211c4a0f14`)
-  and the Service gRPC tests and endpoint fixtures
-  (`CM-7356e7c919e26aea`, `CM-82c264e93fcf34e8`, `CM-e8cb8bb5c8da7976`,
-  `CM-c68d3720aea61397`, `CM-27abec2a0020870b`). Run Forms and Service suites.
+- T010 has 373 original findings open. Verify the field transcript router
+  (`CM-7bbc52c916844a8f`, `CM-b543c5b07aac55e8`, `CM-a1e2ffd38d0be0a4`),
+  the digits and set workflow context
+  (`CM-87a94d9eb9e545f4`, `CM-cddd13c538ee40c7`, `CM-7387a8258e16a4bc`, `CM-f06dad67b05d69c2`),
+  and wake retry ownership (`CM-020b499c0186279d`, `CM-883bef6496361b54`, `CM-395966c0d217512d`).
+  Evaluate the largest remaining field interaction and transcript test clones
+  using the same captured messages, command precedence, and test declarations.
+  Group assistant reducer and telemetry outbox tests by behavior.
+- T011 has 39 original findings open. Review the form topology projector's
+  traversal context and staging of result fields
+  (`CM-151260335e67a465`, `CM-364c2aae20b3fd3c`).
   Keep public signature findings open pending compatible resolution or
   explicit maintainer disposition.
