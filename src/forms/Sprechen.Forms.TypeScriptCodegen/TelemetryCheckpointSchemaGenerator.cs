@@ -130,18 +130,6 @@ public static class TelemetryCheckpointSchemaGenerator
             var childPointer = $"{pointer}/{EscapePointerSegment(property.Name)}";
             switch (property.Name)
             {
-                case "$schema":
-                case "$id":
-                case "$ref":
-                case "title":
-                case "description":
-                case "pattern":
-                    EnsureString(property.Value, sourceName, childPointer);
-                    if (property.Name == "pattern")
-                    {
-                        EnsureValidPattern(property.Value.GetString()!, sourceName, childPointer);
-                    }
-                    break;
                 case "$defs":
                 case "properties":
                     EnsureSchemaMap(property.Value, sourceName, childPointer);
@@ -156,45 +144,62 @@ public static class TelemetryCheckpointSchemaGenerator
                 case "if":
                 case "then":
                 case "else":
+                case "additionalProperties":
+                case "unevaluatedProperties":
                     EnsureOnlySupportedKeywords(property.Value, sourceName, childPointer);
                     break;
-                case "additionalProperties" when property.Value.ValueKind != JsonValueKind.True
-                    && property.Value.ValueKind != JsonValueKind.False:
-                    EnsureOnlySupportedKeywords(property.Value, sourceName, childPointer);
-                    break;
-                case "unevaluatedProperties" when property.Value.ValueKind != JsonValueKind.True
-                    && property.Value.ValueKind != JsonValueKind.False:
-                    EnsureOnlySupportedKeywords(property.Value, sourceName, childPointer);
-                    break;
-                case "format":
-                    if (property.Value.ValueKind != JsonValueKind.String
-                        || property.Value.GetString() != "date-time")
-                    {
-                        throw new InvalidOperationException(
-                            $"Telemetry schema '{sourceName}' uses unsupported format " +
-                            $"'{property.Value}' at '{childPointer}'.");
-                    }
-                    break;
-                case "type":
-                    EnsureSupportedTypes(property.Value, sourceName, childPointer);
-                    break;
-                case "enum":
-                    EnsureNonEmptyUniqueArray(property.Value, sourceName, childPointer);
-                    break;
-                case "required":
-                    EnsureUniqueStringArray(property.Value, sourceName, childPointer);
-                    break;
-                case "minLength":
-                case "maxLength":
-                case "minItems":
-                case "maxItems":
-                    EnsureNonNegativeInteger(property.Value, sourceName, childPointer);
-                    break;
-                case "minimum":
-                case "maximum":
-                    EnsureNumber(property.Value, sourceName, childPointer);
+                default:
+                    EnsureLiteralKeywordValue(property, sourceName, childPointer);
                     break;
             }
+        }
+    }
+
+    private static void EnsureLiteralKeywordValue(JsonProperty keyword, string sourceName, string pointer)
+    {
+        var value = keyword.Value;
+        switch (keyword.Name)
+        {
+            case "$schema":
+            case "$id":
+            case "$ref":
+            case "title":
+            case "description":
+                EnsureString(value, sourceName, pointer);
+                break;
+            case "pattern":
+                EnsureString(value, sourceName, pointer);
+                EnsureValidPattern(value.GetString()!, sourceName, pointer);
+                break;
+            case "format":
+                if (value.ValueKind != JsonValueKind.String || value.GetString() != "date-time")
+                {
+                    throw new InvalidOperationException(
+                        $"Telemetry schema '{sourceName}' uses unsupported format " +
+                        $"'{value}' at '{pointer}'.");
+                }
+                break;
+            case "type":
+                EnsureSupportedTypes(value, sourceName, pointer);
+                break;
+            case "enum":
+                EnsureNonEmptyUniqueArray(value, sourceName, pointer);
+                break;
+            case "required":
+                EnsureUniqueStringArray(value, sourceName, pointer);
+                break;
+            case "minLength":
+            case "maxLength":
+            case "minItems":
+            case "maxItems":
+                EnsureNonNegativeInteger(value, sourceName, pointer);
+                break;
+            case "minimum":
+            case "maximum":
+                EnsureNumber(value, sourceName, pointer);
+                break;
+            case "const":
+                break;
         }
     }
 
