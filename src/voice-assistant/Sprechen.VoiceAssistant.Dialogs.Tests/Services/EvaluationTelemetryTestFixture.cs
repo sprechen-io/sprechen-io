@@ -1,0 +1,102 @@
+using Microsoft.Extensions.Logging;
+using System.Text.Json;
+using Sprechen.Mda.Contracts.V1.Telemetry;
+
+using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
+
+internal static class EvaluationTelemetryTestFixture
+{
+    internal static IEvaluationTelemetry CreateTelemetry(
+        ILogger<EvaluationTelemetryImpl> logger,
+        IStudyTelemetryContext? studyTelemetryContext = null,
+        EvaluationTelemetryTaskOutbox? taskOutbox = null)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+
+        var context = studyTelemetryContext ?? new TestStudyTelemetryContext(null);
+        var sessionStateStore = new EvaluationTelemetrySessionStateStore();
+        var envelopeEmitter = new EvaluationTelemetryEnvelopeEmitter(
+            context,
+            taskOutbox ?? EvaluationTelemetryTestOutboxFactory.Create(context, logger), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
+        var sessionPayloads = new EvaluationSessionTelemetryPayloads();
+        var fieldPayloads = new EvaluationFieldTelemetryPayloads();
+        var statusPayloads = new EvaluationStatusTelemetryPayloads();
+        var commandPayloads = new EvaluationCommandTelemetryPayloads();
+        var pacingPayloads = new EvaluationConversationalPacingTelemetryPayloads();
+        var pacingTelemetry = new EvaluationConversationalPacingTelemetry(
+            sessionStateStore,
+            envelopeEmitter,
+            pacingPayloads,
+            context);
+        var detailedStatusChangeDetector = new EvaluationTelemetryDetailedStatusChangeDetector(statusPayloads);
+
+        return new EvaluationTelemetryImpl(
+            new EvaluationSessionTelemetry(
+                context,
+                sessionStateStore,
+                envelopeEmitter,
+                sessionPayloads,
+                pacingTelemetry),
+            new EvaluationFormTelemetry(
+                sessionStateStore,
+                envelopeEmitter,
+                fieldPayloads,
+                statusPayloads,
+                pacingTelemetry,
+                detailedStatusChangeDetector),
+            new EvaluationCommandTelemetry(
+                envelopeEmitter,
+                commandPayloads,
+                pacingTelemetry));
+    }
+
+    internal static void AssertJsonObjectPropertyNames(JsonElement element, params string[] expectedPropertyNames)
+    {
+        Assert.Equal(JsonValueKind.Object, element.ValueKind);
+
+        var actualPropertyNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in element.EnumerateObject())
+        {
+            actualPropertyNames.Add(property.Name);
+        }
+
+        // canonical_transitions wird bei jedem Nutzdatenobjekt erwartet. Die Aufrufer nennen
+        // nur zusätzliche ereignisspezifische Felder; die Anzahlprüfung weist weitere Felder zurück.
+        Assert.Contains(TelemetryPayloadProperties.CanonicalTransitions, actualPropertyNames);
+
+        Assert.Equal(expectedPropertyNames.Length + 1, actualPropertyNames.Count);
+        foreach (var expectedPropertyName in expectedPropertyNames)
+        {
+            Assert.Contains(expectedPropertyName, actualPropertyNames);
+        }
+    }
+
+    // Die Schrittzahl wird aus unterschiedlichen Übergangsschlüsseln abgeleitet.
+    // Der Schlüssel enthält Kennungen des Ereignisses, Zustandsversion und Übergangsmerkmale.
+    internal static int DeduplicatedStepCount(IReadOnlyList<CapturingLogEntry> entries)
+    {
+        var keys = new List<string>();
+        foreach (var entry in entries)
+        {
+            using var document = JsonDocument.Parse(Assert.IsType<string>(entry.Values["data"]));
+            foreach (var transition in document.RootElement.GetProperty("canonical_transitions").EnumerateArray())
+            {
+                keys.Add(TelemetryCanonicalTransition.BuildDeduplicationKey(
+                    Assert.IsType<string>(entry.Values["participant_id"]),
+                    Assert.IsType<string>(entry.Values["application_id"]),
+                    Assert.IsType<string>(entry.Values["condition"]),
+                    Assert.IsType<string>(entry.Values["task_id"]),
+                    Assert.IsType<int>(entry.Values["state_version"]),
+                    new TelemetryCanonicalTransition(
+                        transition.GetProperty("canonical_class").GetString()!,
+                        transition.GetProperty("scope").GetString()!,
+                        transition.GetProperty("object_id").GetString()!,
+                        transition.GetProperty("resulting_state").GetString()!)));
+            }
+        }
+
+        return TelemetryCanonicalTransitionProjection.CountDeduplicated(keys);
+    }
+}
