@@ -1,10 +1,11 @@
 using System.Collections.Immutable;
-using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandCaptureRecoveryContracts;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTests;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -57,28 +58,6 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
 
     internal static IEvaluationTelemetry CreateRecordingTelemetry()
         => new RecordingEvaluationTelemetry(CreateTelemetry(new StructuredCapturingLogger<EvaluationTelemetry>()));
-
-    internal static Mock<IEvaluationTelemetry> CreateSingleFieldRepairTelemetry(EvaluationSession evaluationSession)
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.StartSessionAsync("one-field", "one-field", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(evaluationSession);
-        ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
-        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
-        ConfigureRepairTelemetry(telemetry, evaluationSession);
-        telemetry
-            .Setup(t => t.TrackAmbiguityResolved(
-                evaluationSession,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                CommandSignalClass.NoCommand,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string?>()));
-
-        return telemetry;
-    }
 
     internal ValueTask EnqueuePcmRecordingAsync()
         => SpeechClient.EnqueueRecordStepAsync(_ => Task.FromResult(

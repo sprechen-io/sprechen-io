@@ -20,7 +20,6 @@ internal sealed class GrpcAudioChunkStreamReader
     {
         ArgumentNullException.ThrowIfNull(requestStream);
 
-        var mimeType = AudioMimeType.Unspecified;
         var providedMimeType = SprechenProto.AudioMimeType.AudioMimeUnspecified;
         string? languageCode = null;
         var recognitionProfile = SprechenProto.RecognitionProfile.Unspecified;
@@ -80,7 +79,6 @@ internal sealed class GrpcAudioChunkStreamReader
                 chunk.MimeType != SprechenProto.AudioMimeType.AudioMimeUnspecified)
             {
                 providedMimeType = chunk.MimeType;
-                mimeType = GrpcAudioMimeTypeMapper.ToCore(providedMimeType);
             }
 
             if (chunk.Data is not null && !chunk.Data.IsEmpty)
@@ -95,7 +93,6 @@ internal sealed class GrpcAudioChunkStreamReader
         }
 
         return new GrpcAudioChunkStreamStart(
-            mimeType,
             providedMimeType,
             languageCode,
             chunks,

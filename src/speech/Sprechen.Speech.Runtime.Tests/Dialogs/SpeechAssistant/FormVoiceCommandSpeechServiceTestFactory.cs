@@ -5,6 +5,24 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandSpeechServiceTestFactory
 {
+    internal static IFormVoiceCommandSpeechService CreateForDialog(
+        IEvaluationTelemetry telemetry,
+        ISpeechInteractionSignals messageBus,
+        ISpeechInputClient speechClient,
+        ITextToSpeechPlayer textToSpeechPlayer)
+    {
+        var recordingService = new FormVoiceCommandRecordingService(
+            speechClient,
+            speechClient as IModeAwareSpeechCaptureClient
+                ?? throw new InvalidOperationException("FormVoiceCommandDialog tests require a mode-aware speech input double."));
+        return Create(
+            telemetry,
+            messageBus,
+            new SpeechRecognitionWorker(speechClient),
+            textToSpeechPlayer,
+            recordingService);
+    }
+
     public static IFormVoiceCommandSpeechService Create(
         IEvaluationSessionTelemetry telemetry,
         ISpeechInteractionSignals signals,

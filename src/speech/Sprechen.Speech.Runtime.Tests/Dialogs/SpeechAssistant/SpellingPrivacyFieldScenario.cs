@@ -24,7 +24,7 @@ internal static class SpellingPrivacyFieldScenario
                 return ValueTask.CompletedTask;
             });
 
-        var handler = SpellingFieldInteractionTestFactory.Create(
+        var handler = FormVoiceCommandFieldInteractionTestFactory.CreateForSpelling(
             telemetry.Object,
             speechService,
             CreateSubmitCommandRouter(),

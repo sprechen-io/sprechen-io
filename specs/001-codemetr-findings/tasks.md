@@ -456,16 +456,35 @@ parse errors. Duplicated lines fall from 49,271 of 233,617 (21.09%) to 48,857
 of 233,472 (20.93%). Clone groups fall from 3,826 to 3,806. The declaration
 comparison confirms 156 existing test declarations, parameters, and attributes.
 
+### Twenty-seventh follow-up batch
+
+The comparison base is `a7bbf3897dde21602d0e6989c5a435d88f08830b`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-8de56e08ca083504`, `CM-29bdb6ed00a30dd8`, `CM-3b34d806d6651ee9` | The ten remaining dialog scenarios use focused terminal, navigation and feedback fixtures. Dialog composition, contract construction and telemetry have dedicated test owners. Strict telemetry, capture and existing serial tests remain covered. All 2,163 Speech Runtime tests passed. |
+| T010 | `CM-f1c752217f50c3fc`, `CM-235a5de10999daad`, `CM-98632c6702de014c` | Constraint validator tests follow input types, bounds, membership, pattern and cross-field rules. All 83 declarations, 13 theory data rows and 23 setup methods matched. |
+| T010 | `CM-809ac46bd0368d63`, `CM-4718009fe6c9be3c`, `CM-5ef657f87af506b1` | Rule engine tests group condition evaluation, actions and state transitions. All 70 declarations and bodies matched in one serial collection. |
+| T010 | `CM-91e48708350a1abe`, `CM-30999227927ca646`, `CM-25179fd3c66950ef` | Global command parser fixtures preserve aliases, modeled data, order, and command and navigation behavior. All 54 declarations, 30 theory rows and 138 assertion calls matched. All 4,909 Dialogs tests passed. |
+| T011 | `CM-e734026a416e918f`, `CM-89259e1601368816` | Forms page registrations have an index-page owner with the same descriptors, lifetimes, and order. gRPC start derives core MIME from the retained wire value, taking six rather than seven constructor arguments. All 343 Forms and 147 Service tests passed. |
+| T011 | `CM-0b9c231e959d77b1`, `CM-5ab3f116831e8152` | Live and prerecorded Deepgram tests group request formatting, server terms and request terms with the same defaults and 158 ordered assertions. All 202 Deepgram tests passed. |
+
+The count falls from 333 to 317, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 48,857 of 233,472 (20.93%) to 48,746
+of 233,630 (20.86%). Clone groups fall from 3,806 to 3,805. The declaration
+comparison confirms 314 existing test declarations, parameters, and attributes.
+
 ### Open batches
 
-- T010 has 324 original findings open. Verify constraint rule fixtures
-  (`CM-f1c752217f50c3fc`, `CM-235a5de10999daad`, `CM-98632c6702de014c`),
-  residual dialog composition and assistant setup and playback dependency
-  ownership (`CM-ba2c064729a17a78`, `CM-0a048f6c5d485065`,
-  `CM-b98950d4f940796e`, `CM-d51df076cf73695a`).
-- T011 has nine original findings open. Verify Forms host composition
-  (`CM-e734026a416e918f`), gRPC start metadata (`CM-89259e1601368816`),
-  and the Deepgram live and prerecorded schema fixtures
-  (`CM-0b9c231e959d77b1`, `CM-5ab3f116831e8152`).
-  Keep public signature findings open pending compatible source changes or
-  explicit maintainer disposition.
+- T010 has 312 original findings open. Verify assistant setup and playback
+  dependency ownership (`CM-ba2c064729a17a78`, `CM-0a048f6c5d485065`,
+  `CM-b98950d4f940796e`, `CM-d51df076cf73695a`) and interpreter runtime
+  initialization (`CM-64dde3c356a995e4`, `CM-7462cac14d585f29`) against the
+  existing coupling limits. Continue speech service fixtures
+  (`CM-46ca7e87ce0a437f`, `CM-8b275c9eccbf06fd`, `CM-cd23a385b6664a8a`,
+  `CM-e2b34c1bd075c15c`) and continuous segment lifetime
+  (`CM-5a4c2f6319dc0ee5`) with the original capture and shutdown tests.
+- T011 has five original findings open. Verify source and metadata compatibility
+  for `CM-2e4a782ad16a2dfb`, `CM-e9f98fa694064c67`, `CM-b6860c2d84082adf`,
+  `CM-2ba6494220ce4946`, and `CM-41f1d03ab1fdbdf4`. A compatible measured
+  fix or explicit maintainer disposition is required for each.

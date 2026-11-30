@@ -1,17 +1,37 @@
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
-internal static class SpellingFieldInteractionTestFactory
+internal static class FormVoiceCommandFieldInteractionTestFactory
 {
+    internal static FormVoiceCommandFieldInteractionHandler CreateForDialog(
+        IEvaluationTelemetry telemetry,
+        IFormVoiceCommandSpeechService speechService,
+        IFormVoiceCommandGlobalCommandRouter commandRouter)
+        => Create(telemetry, speechService, commandRouter, routeAccumulationCommands: false);
+
     // Die Feldkomponenten verwenden protokollierende Ausgabedoubles. Der echte
     // PhoneticSpellOutRenderer macht zugelassene Wertausgabe bei Buchstabierung
     // und Bestätigung in den aufgezeichneten Anforderungen sichtbar.
-    public static FormVoiceCommandFieldInteractionHandler Create(
+    internal static FormVoiceCommandFieldInteractionHandler CreateForSpelling(
         IEvaluationTelemetry telemetry,
         IFormVoiceCommandSpeechService speechService,
         IFormVoiceCommandGlobalCommandRouter commandRouter,
         IEarconPlayer earconPlayer)
+        => Create(
+            telemetry,
+            speechService,
+            commandRouter,
+            routeAccumulationCommands: true,
+            earconPlayer,
+            FormFieldAccumulationTestFactory.CreateRenderer());
+
+    private static FormVoiceCommandFieldInteractionHandler Create(
+        IEvaluationTelemetry telemetry,
+        IFormVoiceCommandSpeechService speechService,
+        IFormVoiceCommandGlobalCommandRouter commandRouter,
+        bool routeAccumulationCommands,
+        IEarconPlayer? earconPlayer = null,
+        IPhoneticSpellOutRenderer? renderer = null)
     {
-        var renderer = FormFieldAccumulationTestFactory.CreateRenderer();
         var commandExecutionService = new FormVoiceCommandGlobalCommandExecutionService(telemetry, commandRouter);
         var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
         var errorHandlingService = new FormVoiceCommandFieldErrorHandlingService(
@@ -22,8 +42,15 @@ internal static class SpellingFieldInteractionTestFactory
         var parser = FormFieldAccumulationTestFactory.CreateParser();
         var ambiguityTelemetry = new FormVoiceCommandInputVsCommandTelemetry(telemetry, new InputVsCommandResolutionStrategyMapper());
 
+        var accumulationCommands = routeAccumulationCommands ? commandExecutionService : null;
+        var digitsBranch = FormFieldAccumulationTestFactory.CreateDigitsBranch(
+            telemetry, speechService, parser, accumulationCommands);
         var spellingWorkflowService = FormFieldAccumulationTestFactory.CreateSpellingWorkflow(
-            speechService, telemetry, parser, renderer, commandExecutionService);
+            speechService,
+            telemetry,
+            parser,
+            renderer ?? FormFieldAccumulationTestFactory.CreateRenderer(),
+            accumulationCommands);
 
         var transcriptOrchestrator = new FormVoiceCommandFieldTranscriptOrchestrator(
             new FormVoiceCommandFieldTranscriptCapture(speechService, errorHandlingService),
@@ -32,7 +59,7 @@ internal static class SpellingFieldInteractionTestFactory
                 commandExecutionService,
                 errorHandlingService,
                 ambiguityTelemetry,
-                SpellingFieldConfirmationTestFactory.CreateDecisionService(speechService, parser),
+                FormVoiceCommandFieldConfirmationTestFactory.CreateDecisionService(speechService, parser),
                 telemetry),
             new FormVoiceCommandFieldEntryDependencies(
                 new FormVoiceCommandInputAvailabilityGuard(errorHandlingService),
@@ -41,7 +68,7 @@ internal static class SpellingFieldInteractionTestFactory
             new FormVoiceCommandFieldValueTranscriptRouter(
                 new FormVoiceCommandDateComponentTranscriptBranch(
                     new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
-                FormFieldAccumulationTestFactory.CreateDigitsBranch(telemetry, speechService, parser, commandExecutionService),
+                digitsBranch,
                 new FormVoiceCommandSpellingTranscriptBranch(spellingWorkflowService),
                 FormFieldAccumulationTestFactory.CreateSetBranch(telemetry, speechService, parser, commandExecutionService),
                 new FormVoiceCommandAmbiguityTranscriptBranch(
@@ -49,8 +76,14 @@ internal static class SpellingFieldInteractionTestFactory
                     errorHandlingService,
                     ambiguityTelemetry)));
 
-        var fieldApplyService = SpellingFieldConfirmationTestFactory.CreateApplyService(
-            telemetry, speechService, earconPlayer, renderer, parser, commandExecutionService, errorHandlingService);
+        var fieldApplyService = FormVoiceCommandFieldConfirmationTestFactory.CreateApplyService(
+            telemetry,
+            speechService,
+            earconPlayer,
+            renderer ?? FormFieldAccumulationTestFactory.CreateRenderer(),
+            parser,
+            commandExecutionService,
+            errorHandlingService);
 
         return new FormVoiceCommandFieldInteractionHandler(
             telemetry,

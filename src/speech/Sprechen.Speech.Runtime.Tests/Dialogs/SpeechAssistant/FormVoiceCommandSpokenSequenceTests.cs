@@ -21,8 +21,8 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
+        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogCatalogFixture.CreateOneFieldDefinitions());
+        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandSingleFieldContracts.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
         var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
@@ -78,8 +78,8 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
+        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogCatalogFixture.CreateOneFieldDefinitions());
+        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandSingleFieldContracts.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
         var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
@@ -121,8 +121,8 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
+        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogCatalogFixture.CreateOneFieldDefinitions());
+        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandSingleFieldContracts.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
         var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
@@ -176,8 +176,8 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
+        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogCatalogFixture.CreateOneFieldDefinitions());
+        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandSingleFieldContracts.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
         var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
@@ -233,7 +233,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         RecordingEvaluationTelemetry telemetry,
         string scenario)
     {
-        var dialog = FormVoiceCommandDialogTests.CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var dialog = FormVoiceCommandDialogFixture.CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
         var executionTask = dialog.ExecuteAsync(
             "de",

@@ -5,9 +5,11 @@ using Sprechen.Service.Abstractions;
 using Sprechen.Service.Deepgram.Options;
 using Sprechen.Service.Deepgram.Services;
 using Xunit;
+using static Sprechen.Service.Deepgram.Tests.Services.DeepgramPrerecordedSchemaTestSetup;
 
 namespace Sprechen.Service.Deepgram.Tests.Services;
 
+[Collection(nameof(DeepgramPrerecordedSchemaFactoryTests))]
 public sealed class DeepgramPrerecordedSchemaFactoryTests
 {
     [Fact]
@@ -40,6 +42,20 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
         Assert.Equal(0, composition.ConfirmationKeytermCount);
     }
 
+    [Fact]
+    public void Create_RequestsNoNBestAlternatives()
+    {
+        var factory = CreateFactory();
+
+        PreRecordedSchema schema = factory.Compose(languageCode: "de", RecognitionProfile.Conversational).Schema;
+
+        Assert.Null(schema.Alternatives);
+    }
+}
+
+[Collection(nameof(DeepgramPrerecordedSchemaFactoryTests))]
+public sealed class DeepgramPrerecordedSchemaFormattingTests
+{
     [Fact]
     public void Create_WhenSpellingProfile_DisablesSmartFormatPunctuateAndNumerals()
     {
@@ -75,7 +91,11 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
         Assert.True(schema.Punctuate);
         Assert.Null(schema.Numerals);
     }
+}
 
+[Collection(nameof(DeepgramPrerecordedSchemaFactoryTests))]
+public sealed class DeepgramPrerecordedSchemaServerKeytermTests
+{
     [Fact]
     public void Create_WhenSpellingProfile_AttachesDerivedAlphabetKeyterms()
     {
@@ -128,7 +148,7 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
     [Fact]
     public void Create_WhenAllConversationalKeytermsDisabled_HasNoKeyterm()
     {
-        var factory = CreateFactory(enableCommandKeyterms: false, enableWakeWordKeyterms: false, enableConfirmationKeyterms: false);
+        var factory = CreateFactoryWithoutConversationalKeyterms();
 
         var composition = factory.Compose(languageCode: "de", RecognitionProfile.Conversational);
         PreRecordedSchema schema = composition.Schema;
@@ -143,10 +163,54 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
     }
 
     [Fact]
+    public void Create_WhenDigitsProfile_HasNoKeyterm()
+    {
+        var factory = CreateFactory();
+
+        PreRecordedSchema schema = factory.Compose(languageCode: "de", RecognitionProfile.Digits).Schema;
+
+        Assert.Null(schema.Keyterm);
+    }
+
+    [Fact]
+    public void Create_WhenSpellingProfileAndEmptyVocabulary_HasNoKeyterm()
+    {
+        var factory = CreateFactory(new SpellingKeytermVocabulary([]));
+
+        PreRecordedSchema schema = factory.Compose(languageCode: "de", RecognitionProfile.Spelling).Schema;
+
+        Assert.Null(schema.Keyterm);
+    }
+
+    [Fact]
+    public void Compose_WhenServerVocabularyExceedsProviderKeytermLimit_FailsClosed()
+    {
+        var commands = new CommandKeytermVocabulary(
+            new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal)
+            {
+                ["de"] = Enumerable.Range(0, DeepgramKeytermRequestPolicy.MaximumCount + 1)
+                    .Select(index => $"command-{index}")
+            });
+        var factory = CreateFactory(
+            commandKeyterms: commands,
+            enableWakeWordKeyterms: false,
+            enableConfirmationKeyterms: false);
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            factory.Compose("de", RecognitionProfile.Conversational));
+
+        Assert.Contains("provider limit", exception.Message, StringComparison.Ordinal);
+    }
+}
+
+[Collection(nameof(DeepgramPrerecordedSchemaFactoryTests))]
+public sealed class DeepgramPrerecordedSchemaRequestKeytermTests
+{
+    [Fact]
     public void Create_WhenKeytermsSupplied_UnionsThemWithConversationalKeyterms()
     {
         var factory = CreateFactory();
-        var keyterms = new[] { "Einfaches Beispiel", "Komplexes Beispiel" };
+        var keyterms = CreateExampleKeyterms();
 
         var composition = factory.Compose("de", RecognitionProfile.Conversational, new SpeechKeyterms(keyterms, KeytermComposition.WithServerBase));
         PreRecordedSchema schema = composition.Schema;
@@ -170,8 +234,8 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
     [Fact]
     public void Create_WhenKeytermsSuppliedWithoutConversationalBoost_AttachesOnlyKeyterms()
     {
-        var factory = CreateFactory(enableCommandKeyterms: false, enableWakeWordKeyterms: false, enableConfirmationKeyterms: false);
-        var keyterms = new[] { "Einfaches Beispiel", "Komplexes Beispiel" };
+        var factory = CreateFactoryWithoutConversationalKeyterms();
+        var keyterms = CreateExampleKeyterms();
 
         var composition = factory.Compose("de", RecognitionProfile.Conversational, new SpeechKeyterms(keyterms, KeytermComposition.WithServerBase));
         PreRecordedSchema schema = composition.Schema;
@@ -189,7 +253,7 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
     [Fact]
     public void Create_WhenKeytermsEmpty_LeavesSchemaUnchanged()
     {
-        var factory = CreateFactory(enableCommandKeyterms: false, enableWakeWordKeyterms: false, enableConfirmationKeyterms: false);
+        var factory = CreateFactoryWithoutConversationalKeyterms();
 
         var composition = factory.Compose("de", RecognitionProfile.Conversational, keyterms: new SpeechKeyterms([], KeytermComposition.WithServerBase));
         PreRecordedSchema schema = composition.Schema;
@@ -243,32 +307,9 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
     }
 
     [Fact]
-    public void Compose_WhenServerVocabularyExceedsProviderKeytermLimit_FailsClosed()
-    {
-        var commands = new CommandKeytermVocabulary(
-            new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal)
-            {
-                ["de"] = Enumerable.Range(0, DeepgramKeytermRequestPolicy.MaximumCount + 1)
-                    .Select(index => $"command-{index}")
-            });
-        var factory = CreateFactory(
-            commandKeyterms: commands,
-            enableWakeWordKeyterms: false,
-            enableConfirmationKeyterms: false);
-
-        var exception = Assert.Throws<InvalidOperationException>(() =>
-            factory.Compose("de", RecognitionProfile.Conversational));
-
-        Assert.Contains("provider limit", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Compose_WhenConfirmationDisabledButContextContainsConfirmationToken_DoesNotMisattributeSource()
     {
-        var factory = CreateFactory(
-            enableCommandKeyterms: false,
-            enableWakeWordKeyterms: false,
-            enableConfirmationKeyterms: false);
+        var factory = CreateFactoryWithoutConversationalKeyterms();
 
         var composition = factory.Compose("de", RecognitionProfile.Conversational, new SpeechKeyterms(["ja"], KeytermComposition.WithServerBase));
 
@@ -310,38 +351,24 @@ public sealed class DeepgramPrerecordedSchemaFactoryTests
         Assert.Null(composition.Schema.Keyterm);
         Assert.Equal(0, composition.KeytermCount);
     }
+}
 
-    [Fact]
-    public void Create_WhenDigitsProfile_HasNoKeyterm()
+internal static class DeepgramPrerecordedSchemaTestSetup
+{
+    internal static DeepgramPrerecordedSchemaFactory CreateFactoryWithoutConversationalKeyterms()
     {
-        var factory = CreateFactory();
-
-        PreRecordedSchema schema = factory.Compose(languageCode: "de", RecognitionProfile.Digits).Schema;
-
-        Assert.Null(schema.Keyterm);
+        return CreateFactory(
+            enableCommandKeyterms: false,
+            enableWakeWordKeyterms: false,
+            enableConfirmationKeyterms: false);
     }
 
-    [Fact]
-    public void Create_WhenSpellingProfileAndEmptyVocabulary_HasNoKeyterm()
+    internal static string[] CreateExampleKeyterms()
     {
-        var factory = CreateFactory(new SpellingKeytermVocabulary([]));
-
-        PreRecordedSchema schema = factory.Compose(languageCode: "de", RecognitionProfile.Spelling).Schema;
-
-        Assert.Null(schema.Keyterm);
+        return ["Einfaches Beispiel", "Komplexes Beispiel"];
     }
 
-    [Fact]
-    public void Create_RequestsNoNBestAlternatives()
-    {
-        var factory = CreateFactory();
-
-        PreRecordedSchema schema = factory.Compose(languageCode: "de", RecognitionProfile.Conversational).Schema;
-
-        Assert.Null(schema.Alternatives);
-    }
-
-    private static DeepgramPrerecordedSchemaFactory CreateFactory(
+    internal static DeepgramPrerecordedSchemaFactory CreateFactory(
         SpellingKeytermVocabulary? spellingKeyterms = null,
         CommandKeytermVocabulary? commandKeyterms = null,
         bool enableCommandKeyterms = true,
