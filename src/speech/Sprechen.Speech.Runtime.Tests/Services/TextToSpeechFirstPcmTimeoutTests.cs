@@ -1,5 +1,4 @@
 using System.Reflection;
-using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,6 +8,7 @@ using Sprechen.Proto;
 using Sprechen.Speech.App.GrpcInfrastructure.Extensions;
 using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechFirstPcmTimeoutFixture;
+using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechPlaybackTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -25,12 +25,7 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reader = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
-        reader.SetupGet(r => r.Current).Returns(new AudioResponse
-        {
-            MimeType = AudioMimeType.AudioPcm,
-            SampleRateHz = PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ,
-            Data = ByteString.CopyFrom(new byte[Math.Max(0, prefixBytes)])
-        });
+        reader.SetupGet(r => r.Current).Returns(CreatePcmResponse(new byte[Math.Max(0, prefixBytes)]));
         var prefixPending = prefixBytes >= 0;
         reader.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Returns(async (CancellationToken token) =>
         {
@@ -48,7 +43,7 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
         var runner = _fixture.CreateRunner();
         using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var task = runner.SpeakAsync("Synthetic prompt", "de", 1, SpokenAnnouncementKind.Prompt, watchdog.Token);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
         _fixture.Clock.ExpireFirst();
 
         var error = await Assert.ThrowsAsync<SpeechErrorException>(() => task);
@@ -72,7 +67,7 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
         var reads = 0;
         var streamToken = CancellationToken.None;
         var reader = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
-        reader.SetupGet(r => r.Current).Returns(Chunk());
+        reader.SetupGet(r => r.Current).Returns(CreateAlignedPcmChunk());
         reader.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Returns(async (CancellationToken token) =>
         {
             if (++reads == 1) return true;
@@ -83,7 +78,7 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
         });
         _fixture.Transport.SetReader(reader.Object);
         var task = SpeakAsync(_fixture.CreateRunner());
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
 
         _fixture.Clock.ExpireFirst();
         Assert.False(streamToken.IsCancellationRequested);
@@ -110,7 +105,7 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
         }
         _fixture.Transport.SetReader(OneChunkReader());
         var task = SpeakAsync(_fixture.CreateRunner());
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
         _fixture.Clock.ExpireFirst();
         finish.SetResult();
 
@@ -141,7 +136,7 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
             await Task.Delay(Timeout.Infinite, token);
         }
         var task = SpeakAsync(_fixture.CreateRunner());
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
         _fixture.Clock.ExpireFirst();
 
         var error = await Assert.ThrowsAsync<SpeechErrorException>(() => task);
@@ -161,13 +156,7 @@ public sealed class TextToSpeechFirstPcmRetryTests
     [Fact]
     public async Task SpeakAsync_WhenExpiryAndRetryEligibleFailureCoincide_DoesNotRetry()
     {
-        var reader = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
-        reader.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Returns(() =>
-        {
-            _fixture.Clock.ExpireFirst();
-            throw NetworkFailure();
-        });
-        _fixture.Transport.SetReader(reader.Object);
+        SetReadFaultOnExpiry(TextToSpeechFaultPhaseTestSetup.CreateObservedTransportFault);
 
         var error = await Assert.ThrowsAsync<SpeechErrorException>(() => SpeakAsync(_fixture.CreateRunner()));
 
@@ -181,12 +170,12 @@ public sealed class TextToSpeechFirstPcmRetryTests
     public async Task SpeakAsync_WhenSecondAttemptStalls_UsesOriginalBudget()
     {
         var first = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
-        first.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Throws(NetworkFailure());
+        first.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Throws(TextToSpeechFaultPhaseTestSetup.CreateObservedTransportFault());
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var second = StallingReader(entered);
         _fixture.Transport.SetReaders(call => call == 1 ? first.Object : second);
         var task = SpeakAsync(_fixture.CreateRunner());
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
 
         Assert.Single(_fixture.Clock.Callbacks);
         _fixture.Clock.ExpireFirst();
@@ -201,13 +190,7 @@ public sealed class TextToSpeechFirstPcmRetryTests
     [Fact]
     public async Task SpeakAsync_WhenGrpcReportsDeadlineAsCancelled_ReturnsProviderFailure()
     {
-        var reader = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
-        reader.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Returns(() =>
-        {
-            _fixture.Clock.ExpireFirst();
-            throw new RpcException(new Status(StatusCode.Cancelled, "synthetic transport cancellation"));
-        });
-        _fixture.Transport.SetReader(reader.Object);
+        SetReadFaultOnExpiry(() => new RpcException(new Status(StatusCode.Cancelled, "synthetic transport cancellation")));
 
         var error = await Assert.ThrowsAsync<SpeechErrorException>(() => SpeakAsync(_fixture.CreateRunner()));
 
@@ -216,8 +199,16 @@ public sealed class TextToSpeechFirstPcmRetryTests
         Assert.Equal(1, _fixture.Transport.Disposed);
     }
 
-    private static RpcException NetworkFailure() => new(new Status(StatusCode.Internal,
-        "Error reading next message. HttpRequestException: TypeError: network error JSException: TypeError: network error"));
+    private void SetReadFaultOnExpiry(Func<RpcException> createFault)
+    {
+        var reader = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
+        reader.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Returns(() =>
+        {
+            _fixture.Clock.ExpireFirst();
+            throw createFault();
+        });
+        _fixture.Transport.SetReader(reader.Object);
+    }
 }
 
 [Collection(nameof(TextToSpeechFirstPcmTimeoutTests))]
@@ -234,10 +225,10 @@ public sealed class TextToSpeechPlaybackTimeoutTests
             _fixture.Earcon.Setup(p => p.PlayAsync(EarconId.ValidationAsrFail, It.IsAny<CancellationToken>()))
                 .Throws(new InvalidOperationException("synthetic audio device failure"));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fixture.Transport.SetReaders(call => call == 1 ? StallingReader(entered) : OneChunkReader());
+        _fixture.SetStallingReaderThenPcm(entered);
         var runner = _fixture.CreateRunner();
         var first = SpeakAsync(runner);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
         _fixture.Clock.ExpireFirst();
         var error = await Assert.ThrowsAsync<SpeechErrorException>(() => first);
         Assert.Equal(SpeechErrorCode.ProviderFailure, error.ErrorCode);
@@ -256,7 +247,7 @@ public sealed class TextToSpeechPlaybackTimeoutTests
     public async Task SpeakAsync_WhenTimeoutCueStartsAnotherPlayback_DoesNotHoldPlaybackGate()
     {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fixture.Transport.SetReaders(call => call == 1 ? StallingReader(entered) : OneChunkReader());
+        _fixture.SetStallingReaderThenPcm(entered);
         var runner = _fixture.CreateRunner();
         var nextCompleted = false;
         _fixture.Earcon.Setup(p => p.PlayAsync(EarconId.ValidationAsrFail, It.IsAny<CancellationToken>()))
@@ -268,7 +259,7 @@ public sealed class TextToSpeechPlaybackTimeoutTests
             nextCompleted = true;
         }
         var first = SpeakAsync(runner);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
         _fixture.Clock.ExpireFirst();
 
         // Der verschachtelte neue Aufruf löst den bereits abgelaufenen Aufruf ab.
@@ -307,7 +298,7 @@ public sealed class TextToSpeechPlaybackTimeoutTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _fixture.Transport.SetReader(StallingReader(entered));
         var task = SpeakAsync(runner);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
 
         Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), Assert.Single(_fixture.Clock.DueTimes));
         _fixture.Clock.ExpireFirst();
@@ -344,7 +335,7 @@ public sealed class TextToSpeechFirstPcmConsumerPolicyTests
         });
         _fixture.Transport.SetReader(reader.Object);
         var task = SpeakAsync(_fixture.CreateRunner(), caller.Token);
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
         if (expireFirst) _fixture.Clock.ExpireFirst();
         CancellationTokenSource? replacement = null;
         switch (cause)
@@ -383,7 +374,7 @@ public sealed class TextToSpeechFirstPcmConsumerPolicyTests
                 form.StartAsync("Synthetic prompt", "de", 1, CancellationToken.None), CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(consumer))
         };
-        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await WaitForEntryAsync(entered);
         _fixture.Clock.ExpireFirst();
 
         var error = await Assert.ThrowsAsync<SpeechErrorException>(() => task);
@@ -395,7 +386,7 @@ public sealed class TextToSpeechFirstPcmConsumerPolicyTests
 
 internal sealed class TextToSpeechFirstPcmTimeoutFixture
 {
-    public Mock<IPcmAudioPlayer> Pcm { get; } = TextToSpeechPlaybackTestFixture.CreatePcmPlayer();
+    public Mock<IPcmAudioPlayer> Pcm { get; } = CreatePcmPlayer();
     public Mock<IEarconPlayer> Earcon { get; } = new(MockBehavior.Strict);
     public Mock<ITextToSpeechPlaybackState> PlaybackState { get; } = new(MockBehavior.Strict);
     public BargeInCoordinator BargeIn { get; } = new();
@@ -413,30 +404,29 @@ internal sealed class TextToSpeechFirstPcmTimeoutFixture
         PlaybackState.Setup(p => p.NotifyPlaybackCompleted());
     }
 
+    public static Task WaitForEntryAsync(TaskCompletionSource entered)
+        => entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
     public TextToSpeechPlaybackRunner CreateRunner()
     {
         var preferences = new Mock<IUserLanguagePreferences>();
         return new TextToSpeechPlaybackRunner(new(Transport.Client.Object, preferences.Object),
-            TextToSpeechPlaybackTestFixture.CreatePcmStreamPlayer(Pcm.Object),
+            CreatePcmStreamPlayer(Pcm.Object),
             new(Earcon.Object, NullLogger<TextToSpeechEarconFeedback>.Instance, EarconId.ValidationAsrFail),
             new(BargeIn, PlaybackState.Object, Cancellation), TimeSpan.FromMilliseconds(50))
         { TimeProvider = Clock.Provider };
     }
 
+    public void SetStallingReaderThenPcm(TaskCompletionSource entered)
+        => Transport.SetReaders(call => call == 1 ? StallingReader(entered) : OneChunkReader());
+
     public static Task SpeakAsync(TextToSpeechPlaybackRunner runner, CancellationToken token = default)
         => runner.SpeakAsync("Synthetic prompt", "de", 1, SpokenAnnouncementKind.Prompt, token);
-
-    public static AudioResponse Chunk() => new()
-    {
-        MimeType = AudioMimeType.AudioPcm,
-        SampleRateHz = PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ,
-        Data = ByteString.CopyFrom(new byte[] { 1, 2, 3, 4 })
-    };
 
     public static IAsyncStreamReader<AudioResponse> OneChunkReader()
     {
         var reader = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
-        reader.SetupGet(r => r.Current).Returns(Chunk());
+        reader.SetupGet(r => r.Current).Returns(CreateAlignedPcmChunk());
         reader.SetupSequence(r => r.MoveNext(It.IsAny<CancellationToken>())).ReturnsAsync(true).ReturnsAsync(false);
         return reader.Object;
     }
@@ -497,8 +487,7 @@ internal sealed class FirstPcmTimeoutTransport
             .Returns(() =>
             {
                 Calls++;
-                return new AsyncServerStreamingCall<AudioResponse>(reader(Calls), Task.FromResult(new Metadata()),
-                    () => Status.DefaultSuccess, () => new Metadata(), () => Disposed++);
+                return CreateStreamingCall(reader(Calls), () => Disposed++);
             });
     }
 }

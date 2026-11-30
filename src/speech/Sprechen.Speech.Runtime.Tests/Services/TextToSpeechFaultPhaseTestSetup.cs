@@ -1,7 +1,8 @@
-using Google.Protobuf;
 using Grpc.Core;
 using Moq;
 using Sprechen.Proto;
+using Sprechen.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechPlaybackTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -43,25 +44,16 @@ internal static class TextToSpeechFaultPhaseTestSetup
         return setup;
     }
 
-    internal static AudioResponse CreateChunk()
-    {
-        return new AudioResponse
-        {
-            MimeType = AudioMimeType.AudioPcm,
-            SampleRateHz = PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ,
-            Data = ByteString.CopyFrom(new byte[] { 1, 2, 3, 4 })
-        };
-    }
+    internal static RpcException CreateObservedTransportFault()
+        => new(new Status(StatusCode.Internal, ObservedTransportFaultDetail));
 
-    internal static AsyncServerStreamingCall<AudioResponse> CreateCall(
-        IAsyncStreamReader<AudioResponse> responseStream,
+    internal static AsyncServerStreamingCall<AudioResponse> CreateReadCall(
+        AudioResponse[] chunks,
+        RpcException? terminalFault = null,
         Action? onDispose = null)
-    {
-        return new AsyncServerStreamingCall<AudioResponse>(
-            responseStream,
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => onDispose?.Invoke());
-    }
+        => CreateStreamingCall(
+            SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(chunks, terminalFault), onDispose);
+
+    internal static Task SpeakAsync(TextToSpeechPlayer player, CancellationToken token = default)
+        => player.SpeakAsync("Hallo", "de", token);
 }

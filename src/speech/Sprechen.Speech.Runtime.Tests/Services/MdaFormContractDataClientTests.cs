@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -76,17 +77,5 @@ public sealed class MdaFormContractDataClientTests
         Assert.Equal(1.2, contract.Projections.Voice.FormVoiceProfile.SpeechRate);
 
         Assert.Equal(1, handler.GetCallCount(MdaFormContractResponses.VoiceProfilePath));
-    }
-
-    private static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)
-    {
-        var services = new ServiceCollection();
-        services.AddContractsApiClient(
-            "ContractsHttp",
-            (_, httpClient) => httpClient.BaseAddress = new Uri("https://contracts.test", UriKind.Absolute));
-        services
-            .AddHttpClient("ContractsHttp")
-            .ConfigurePrimaryHttpMessageHandler(() => handler);
-        return services.BuildServiceProvider(validateScopes: true);
     }
 }

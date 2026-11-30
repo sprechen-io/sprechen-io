@@ -16,6 +16,18 @@ internal static class FormVoiceCommandFieldTranscriptBranchTestTurn
     internal static FormVoiceCommandFieldTurnContext CreateForCharacterAccumulation(
         string isoCode,
         Func<Mock<IFormDialogPrivacyReadbackPolicy>>? createPrivacy = null)
+        => CreateAccumulationTurn(isoCode, SpellingWorkflowTestFactory.CreateField, createPrivacy);
+
+    internal static FormVoiceCommandFieldTurnContext CreateForDateComponents()
+        => CreateAccumulationTurn(
+            "de",
+            () => DateComponentEntryWorkflowTestFixture.CreateBirthdateField("Geburtsdatum"),
+            createPrivacy: null);
+
+    private static FormVoiceCommandFieldTurnContext CreateAccumulationTurn(
+        string isoCode,
+        Func<FormFieldSnapshot> createField,
+        Func<Mock<IFormDialogPrivacyReadbackPolicy>>? createPrivacy)
     {
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
@@ -25,7 +37,7 @@ internal static class FormVoiceCommandFieldTranscriptBranchTestTurn
         return new FormVoiceCommandFieldTurnContext(
             SpellingWorkflowTestFactory.CreateContext(isoCode),
             interpreter,
-            SpellingWorkflowTestFactory.CreateField(),
+            createField(),
             session,
             ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
             new FormVoiceCommandFieldFeedback(

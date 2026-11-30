@@ -1,15 +1,33 @@
 using System.Text.Json;
+using Sprechen.Forms.Tests.TestDoubles;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Fields;
 using Sprechen.Mda.Contracts.V1.FormContracts;
+using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Variables;
 using Sprechen.Tests.TestDoubles;
+using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Forms.Tests.Services;
 
 internal static class MdaFormContractDataClientTestDocuments
 {
+    public static DelegateContractsHttpMessageHandler CreateContractHandler(
+        FormContractDocument contractDocument,
+        FieldDefinitions fieldCatalog,
+        VariableDefinitions variableCatalog,
+        FormVoiceProfile? formVoiceProfile = null)
+    {
+        return DelegateContractsHttpMessageHandler.ForFormContract(
+            (_, _, _, _) => Task.FromResult<Stream>(SerializeToStream(contractDocument)),
+            (_, _, _) => Task.FromResult<Stream>(SerializeToStream(fieldCatalog)),
+            (_, _, _) => Task.FromResult<Stream>(SerializeToStream(variableCatalog)),
+            formVoiceProfile is null
+                ? null
+                : (_, _, _) => Task.FromResult<Stream>(SerializeToStream(formVoiceProfile)));
+    }
+
     public static FormContractDocument CreateContractDocument(string applicationId, string formId)
     {
         var document = CreateSingleFieldContractDocument(

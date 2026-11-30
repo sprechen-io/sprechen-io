@@ -1,5 +1,8 @@
+using Google.Protobuf;
+using Grpc.Core;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Sprechen.Proto;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -18,6 +21,30 @@ internal static class TextToSpeechPlaybackTestFixture
             .Setup(player => player.SetMakeupAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
         return pcmPlayer;
+    }
+
+    public static AudioResponse CreatePcmResponse(byte[] bytes)
+    {
+        return new AudioResponse
+        {
+            MimeType = AudioMimeType.AudioPcm,
+            SampleRateHz = PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ,
+            Data = ByteString.CopyFrom(bytes)
+        };
+    }
+
+    public static AudioResponse CreateAlignedPcmChunk() => CreatePcmResponse([1, 2, 3, 4]);
+
+    public static AsyncServerStreamingCall<AudioResponse> CreateStreamingCall(
+        IAsyncStreamReader<AudioResponse> responseStream,
+        Action? onDispose = null)
+    {
+        return new AsyncServerStreamingCall<AudioResponse>(
+            responseStream,
+            Task.FromResult(new Metadata()),
+            () => Status.DefaultSuccess,
+            () => new Metadata(),
+            () => onDispose?.Invoke());
     }
 
     public static PcmAudioPlaybackLifecycle CreatePlaybackLifecycle(IPcmAudioPlayer pcmPlayer)

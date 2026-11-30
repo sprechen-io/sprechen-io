@@ -1,8 +1,8 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.State;
 using Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant.Exceptions;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -41,27 +41,8 @@ public sealed class SpeechAssistantServiceStudyEntryTests
         {
             Applications =
             [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "study.umfrage",
-                    DisplayName = new LocalizedText { ["de"] = "Umfrage" },
-                    Description = new LocalizedText { ["de"] = "Studie" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    IsStudyApplication = true,
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("hintergrund-und-setup"),
-                            DisplayName = new LocalizedText { ["de"] = "Quizabend" },
-                            Description = new LocalizedText { ["de"] = "Form" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"],
-                            Sequence = 1
-                        }
-                    ]
-                }
+                CreateGermanStudyApplication(
+                    CreateGermanStudyForm("hintergrund-und-setup", "Quizabend", sequence: 1))
             ]
         };
 

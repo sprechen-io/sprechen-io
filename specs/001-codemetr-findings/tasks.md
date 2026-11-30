@@ -1247,6 +1247,23 @@ worsened findings and zero parse errors. All 76 affected declarations and
 7,253 discovered names match. All 202 Deepgram, 2,167 Speech Runtime and
 4,912 Dialogs cases pass.
 
+### Seventieth follow-up batch
+
+The comparison base is `4cea75dfbe748062cbe1f73f885b5ea4a388053e`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-TTS-FIRST-PCM-AND-PLAYBACK-FAULT-ARRANGEMENTS` | Playback tests share matching PCM, cancellation and fault setup. All 24 edited declarations retain the original waits, provider calls, exceptions and disposal ordering, with all 43 focused and adjacent cases passing. |
+| T012 | `DUP-DATE-CLOCK-TEACHING-AND-COMPONENT-TRANSCRIPT-ARRANGEMENTS` | Date and clock cases share teaching state and correctly localized snapshots. The 350 ordered observations match across 46 focused cases. |
+| T012 | `DUP-FORMS-DIRECT-ENTRY-AND-CONTRACT-CLIENT-ARRANGEMENTS` | Use existing linked test data and matching client arrangements for Forms, Speech Runtime and Voice App. Exact source expansion matches contract data, client wiring, and UI registration. All cases in the three affected projects pass. |
+| T012 | `TEST-RECOGNITION-WORKER-SHUTDOWN-COVERAGE` | Closed after [GitHub run 46510853937](https://github.com/sprechen-io/sprechen-io/actions/runs/46510853937) for PR #99 hit both recognition-worker shutdown catch lines. |
+
+Duplicated lines fall from 24,352 of 223,532 (10.894%) to 23,959 of 223,307
+(10.729%). Clone groups fall from 1,838 to 1,800. The scan reports zero new or
+worsened findings and zero parse errors. All 84 affected declarations and
+7,741 discovered names match. All 343 Forms, 2,167 Speech Runtime, 4,912 Dialogs
+and 347 Voice App cases pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1258,13 +1275,12 @@ worsened findings and zero parse errors. All 76 affected declarations and
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
-- T012 tracks `TEST-RECOGNITION-WORKER-SHUTDOWN-COVERAGE` under Alexander
-  Bleissem in the sixty-eighth follow-up batch. PR #96 attempt 1 did not hit
-  lines 112 and 115 in the unchanged recognition worker shutdown catch.
-  Sixteen earlier hosted artifacts hit both lines, with counts varying by
-  run. The successive source in run 46507623776 also hits both. The assigned
-  follow-up controls in-flight work during shutdown and asserts active and
-  queued outcomes while verifying the exact branch.
+- T012 tracks `TEST-ACTIVE-SEGMENT-SLOT-CANCELLATION-COVERAGE` under Alexander
+  Bleissem in the seventy-first follow-up batch. PR #99 did not hit lines
+  37, 39 and 40 in `ActiveSegmentTerminalSignal.CancelSlot`. PRs #81, #86
+  and #87 also missed them on identical source. The assigned follow-up
+  checks the targeted slot, cancellation token and different live slot
+  behavior under explicit ordering, then verifies each exact line hit.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

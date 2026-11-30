@@ -1,3 +1,7 @@
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Sprechen.Contracts.ApiClient;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -44,6 +48,33 @@ internal static class CatalogSelectionTestData
             SupportedLanguages = application.SupportedLanguages,
             DefaultLanguage = application.DefaultLanguage,
             Forms = application.Forms
+        };
+    }
+
+    internal static ApplicationDescriptor CreateGermanStudyApplication(params FormDescriptor[] forms)
+    {
+        return new ApplicationDescriptor
+        {
+            ApplicationId = "study.umfrage",
+            DisplayName = new LocalizedText { ["de"] = "Umfrage" },
+            Description = new LocalizedText { ["de"] = "Studie" },
+            SupportedLanguages = ["de"],
+            DefaultLanguage = "de",
+            IsStudyApplication = true,
+            Forms = [.. forms]
+        };
+    }
+
+    internal static FormDescriptor CreateGermanStudyForm(string formId, string displayName, int sequence)
+    {
+        return new FormDescriptor
+        {
+            FormId = FormId.From(formId),
+            DisplayName = new LocalizedText { ["de"] = displayName },
+            Description = new LocalizedText { ["de"] = "Form" },
+            LatestContractVersion = "1",
+            AvailableContractVersions = ["1"],
+            Sequence = sequence
         };
     }
 
@@ -138,5 +169,25 @@ internal static class CatalogSelectionTestData
             ProfileId = CatalogProfileId,
             MaxRetries = 3
         };
+    }
+}
+
+internal static class ContractsApiClientTestFixture
+{
+    internal static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)
+    {
+        var services = new ServiceCollection();
+        services.AddContractsApiClient(
+            "ContractsHttp",
+            (_, httpClient) => httpClient.BaseAddress = new Uri("https://contracts.test", UriKind.Absolute));
+        services
+            .AddHttpClient("ContractsHttp")
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
+        return services.BuildServiceProvider(validateScopes: true);
+    }
+
+    internal static MemoryStream SerializeToStream<T>(T value)
+    {
+        return new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
     }
 }

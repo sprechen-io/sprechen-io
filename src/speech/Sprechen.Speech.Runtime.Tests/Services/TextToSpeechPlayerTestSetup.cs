@@ -1,4 +1,3 @@
-using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,6 +34,15 @@ internal sealed class TextToSpeechPlayerTestSetup
             It.IsAny<CancellationToken>()));
     }
 
+    public int StreamCalls { get; private set; }
+
+    public void SetUpCountedStreamCall(Func<int, AsyncServerStreamingCall<AudioResponse>> openCall)
+    {
+        SetUpStreamCall().Returns(() => openCall(++StreamCalls));
+    }
+
+    public TextToSpeechPlayer CreatePlayer() => CreatePlayer(new BargeInCoordinator());
+
     public TextToSpeechPlayer CreatePlayer(
         IBargeInCoordinator bargeIn,
         PolitenessLevel? politeness = null,
@@ -64,18 +72,8 @@ internal sealed class TextToSpeechPlayerTestSetup
 
     public static AsyncServerStreamingCall<AudioResponse> CreateStreamCall(params byte[][] pcmChunks)
     {
-        var responses = pcmChunks.Select(bytes => new AudioResponse
-        {
-            MimeType = AudioMimeType.AudioPcm,
-            SampleRateHz = PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ,
-            Data = ByteString.CopyFrom(bytes)
-        }).ToArray();
-
-        return new AsyncServerStreamingCall<AudioResponse>(
-            SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(responses),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var responses = pcmChunks.Select(TextToSpeechPlaybackTestFixture.CreatePcmResponse).ToArray();
+        return TextToSpeechPlaybackTestFixture.CreateStreamingCall(
+            SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(responses));
     }
 }

@@ -1,9 +1,8 @@
-using System.Text;
-using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
+using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -45,22 +44,5 @@ public sealed class FormsCatalogDataClientTests
         Assert.Equal(
             1,
             handler.GetCallCount($"/contracts/application-selection-dialog-profiles/{document.SelectionDialogProfile!.ProfileId}/{document.SelectionDialogProfile.ProfileVersion}"));
-    }
-
-    private static MemoryStream SerializeToStream<T>(T value)
-    {
-        return new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
-    }
-
-    private static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)
-    {
-        var services = new ServiceCollection();
-        services.AddContractsApiClient(
-            "ContractsHttp",
-            (_, httpClient) => httpClient.BaseAddress = new Uri("https://contracts.test", UriKind.Absolute));
-        services
-            .AddHttpClient("ContractsHttp")
-            .ConfigurePrimaryHttpMessageHandler(() => handler);
-        return services.BuildServiceProvider(validateScopes: true);
     }
 }
