@@ -44,21 +44,19 @@ internal static class LexicalWakeListenerTestCoordinator
         ITextToSpeechPlayer? textToSpeechPlayer = null,
         IWakeMissDiagnosticsReporter? wakeMissDiagnosticsReporter = null)
     {
-        var wakeWordInteractionDependencies = context.InteractionDependencies.WakeWordInteractionDependencies;
+        var interaction = context.InteractionDependencies;
+        var wakeWord = interaction.WakeWordDependencies;
+        var wakeWordInteraction = wakeWord.InteractionDependencies;
         return new WakeRuntimeContext(
-            new WakeWordDetectionDependencies(
-                context.SetupDependencies.WakeWordProvider,
-                context.SetupDependencies.AcousticWakeWordDetectorConfigurationResolver,
-                wakeWordInteractionDependencies.AcousticWakeWordScorer,
-                wakeWordInteractionDependencies.AcousticWakeWordTriggerPolicy),
+            wakeWord.CreateDetectionDependencies(),
             new WakeRuntimeCaptureDependencies(
-                context.InteractionDependencies.SpeechRecognitionWorker,
-                wakeWordInteractionDependencies.SegmentStreamSource),
+                interaction.Capture.SpeechRecognitionWorker,
+                wakeWordInteraction.SegmentStreamSource),
             new WakeRuntimeFeedbackDependencies(
-                context.InteractionDependencies.SpeechInteractionSignals,
-                wakeWordInteractionDependencies.WakeWordTelemetrySink,
-                context.InteractionDependencies.EarconPlayer,
-                textToSpeechPlayer ?? context.InteractionDependencies.TextToSpeechPlayer,
+                interaction.SpeechInteractionSignals,
+                wakeWordInteraction.WakeWordTelemetrySink,
+                interaction.Playback.EarconPlayer,
+                textToSpeechPlayer ?? interaction.Playback.TextToSpeechPlayer,
                 recoveryGuidance: null,
                 microphoneAvailabilityGuidance ?? DefaultMicrophoneAvailabilityGuidance(),
                 wakeMissDiagnosticsReporter));

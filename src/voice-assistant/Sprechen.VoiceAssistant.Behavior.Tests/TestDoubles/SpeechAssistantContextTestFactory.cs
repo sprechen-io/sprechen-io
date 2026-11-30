@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Moq;
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 using Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
 using Sprechen.Speech.App.Contracts.Evaluation;
@@ -48,26 +47,23 @@ internal static class SpeechAssistantContextTestFactory
         return new SpeechAssistantContext(
             new SpeechAssistantInteractionDependencies(
                 interactionSignals,
-                recordingIndicator ?? interactionSignals,
                 new SpeechAssistantCaptureDependencies(
                     speechInputClient,
-                    speechInputClient),
+                    speechInputClient,
+                    recordingIndicator ?? interactionSignals),
                 new SpeechAssistantWakeWordDependencies(
                     wakeWordInteractionDependencies,
-                    CreateWakeWordRuntime(acousticConfigurationResolver)),
-                textToSpeechPlayer,
-                earconPlayer,
+                    CreateWakeWordRuntime(acousticConfigurationResolver),
+                    wakeWordProvider,
+                    acousticConfigurationResolver),
+                new SpeechAssistantPlaybackDependencies(textToSpeechPlayer, earconPlayer),
                 trace,
                 logger),
             new SpeechAssistantSetupDependencies(
                 userLanguageState,
                 CreateUserLanguageSettingsWorkflow(userLanguageState),
-                wakeWordProvider,
-                acousticConfigurationResolver,
-                formsCatalogDataClient ?? new FixedFormsCatalogDataClient(new FormsCatalog()),
                 new CatalogWordSessionEntryCancelVocabulary(),
-                new StudyTelemetryContext(),
-                Mock.Of<IOperationalProbeSession>()),
+                StudyDirectEntryTestFixture.Create(formsCatalogDataClient)),
             new SpeechAssistantDialogDependencies(
                 applicationCatalogDialog,
                 formSelectionDialog,

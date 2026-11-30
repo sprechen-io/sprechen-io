@@ -16,7 +16,7 @@ public sealed class ApplyTranscriptCommandHandlerTests
     public async Task HandleAsync_ValidTranscript_CapturesValue()
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var handler = new ApplyTranscriptCommandHandler(interpreter.TranscriptApplicationService);
+        var handler = new ApplyTranscriptCommandHandler(interpreter.Composition.TranscriptApplicationService);
 
         var result = await handler.HandleAsync(new ApplyTranscriptCommand("Max"));
 
@@ -28,7 +28,7 @@ public sealed class ApplyTranscriptCommandHandlerTests
     public async Task HandleAsync_EmptyTranscript_DoesNotCapture()
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var handler = new ApplyTranscriptCommandHandler(interpreter.TranscriptApplicationService);
+        var handler = new ApplyTranscriptCommandHandler(interpreter.Composition.TranscriptApplicationService);
 
         var result = await handler.HandleAsync(new ApplyTranscriptCommand(""));
 
@@ -43,7 +43,7 @@ public sealed class ApplyTranscriptCommandHandlerTests
         // Ohne positive Mindestauswahl darf die ausdrücklich leere Auswahl als Wert gespeichert werden.
         // Der Handler erhält dafür eine leere Zeichenkette; der Test prüft keinen gesprochenen Abschlussbefehl.
         var interpreter = CreateSetFieldInterpreter(minSelected);
-        var handler = new ApplyTranscriptCommandHandler(interpreter.TranscriptApplicationService);
+        var handler = new ApplyTranscriptCommandHandler(interpreter.Composition.TranscriptApplicationService);
 
         var result = await handler.HandleAsync(new ApplyTranscriptCommand(""));
 
@@ -57,7 +57,7 @@ public sealed class ApplyTranscriptCommandHandlerTests
     {
         // Bei einer Mindestauswahl von eins darf eine leere Eingabe keinen Wert setzen.
         var interpreter = CreateSetFieldInterpreter(minSelected: 1);
-        var handler = new ApplyTranscriptCommandHandler(interpreter.TranscriptApplicationService);
+        var handler = new ApplyTranscriptCommandHandler(interpreter.Composition.TranscriptApplicationService);
 
         var result = await handler.HandleAsync(new ApplyTranscriptCommand(""));
 

@@ -50,5 +50,8 @@ internal sealed class FormVoiceCommandFieldInteractionTurn
     internal Task<FormVoiceCommandFieldHandlingResult> RunAsync(
         FormVoiceCommandFieldInteractionHandler handler,
         FormFieldSnapshot field)
-        => handler.HandleAsync(context, Interpreter, field, session, stateTracker, autoHelp, CancellationToken.None);
+        => handler.HandleAsync(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
+                context, Interpreter, field, session, stateTracker, autoHelp),
+            CancellationToken.None);
 }

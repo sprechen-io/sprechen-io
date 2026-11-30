@@ -2,14 +2,14 @@ using Microsoft.AspNetCore.Components;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class FixedNavigationManager : NavigationManager
+internal sealed class FixedTestNavigation : NavigationManager
 {
-    public FixedNavigationManager(string baseUri)
+    public FixedTestNavigation(string baseUri)
         : this(baseUri, baseUri)
     {
     }
 
-    public FixedNavigationManager(string baseUri, string uri)
+    public FixedTestNavigation(string baseUri, string uri)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baseUri);
         ArgumentException.ThrowIfNullOrWhiteSpace(uri);

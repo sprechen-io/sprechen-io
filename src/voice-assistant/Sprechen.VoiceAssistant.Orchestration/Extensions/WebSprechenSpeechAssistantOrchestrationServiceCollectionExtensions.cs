@@ -18,7 +18,9 @@ public static class WebSprechenSpeechAssistantOrchestrationServiceCollectionExte
         services.AddScoped<SpeechAssistantWakeWordInteractionDependencies>();
         services.AddScoped<SpeechAssistantWakeWordDependencies>();
         services.AddScoped<SpeechAssistantCaptureDependencies>();
+        services.AddScoped<SpeechAssistantPlaybackDependencies>();
         services.AddScoped<SpeechAssistantInteractionDependencies>();
+        services.AddScoped<StudyDirectEntry>();
         services.AddScoped<SpeechAssistantSetupDependencies>();
         services.AddScoped<SpeechAssistantDialogDependencies>();
         services.AddScoped<SpeechAssistantContext>();

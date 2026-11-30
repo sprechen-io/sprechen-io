@@ -100,25 +100,24 @@ internal static class SpeechAssistantContextTestFactory
         return new SpeechAssistantContext(
             new SpeechAssistantInteractionDependencies(
                 speechInteractionSignals,
-                recordingIndicator ?? speechInteractionSignals,
                 new SpeechAssistantCaptureDependencies(
                     speechCaptureClient,
                     speechRecognitionClient,
+                    recordingIndicator ?? speechInteractionSignals,
                     speechRecognitionWorker: new SpeechRecognitionWorker(speechRecognitionClient)),
-                new SpeechAssistantWakeWordDependencies(wakeWordInteractionDependencies, wakeWordRuntime),
-                textToSpeechPlayer,
-                earconPlayer,
+                new SpeechAssistantWakeWordDependencies(
+                    wakeWordInteractionDependencies,
+                    wakeWordRuntime,
+                    wakeWordProvider,
+                    acousticWakeWordDetectorConfigurationResolver),
+                new SpeechAssistantPlaybackDependencies(textToSpeechPlayer, earconPlayer),
                 resolvedTrace,
                 logger),
             new SpeechAssistantSetupDependencies(
                 userLanguageState,
                 userLanguageSettingsWorkflow,
-                wakeWordProvider,
-                acousticWakeWordDetectorConfigurationResolver,
-                formsCatalogDataClient ?? new Sprechen.Speech.TestDoubles.FixedFormsCatalogDataClient(new Sprechen.Mda.Contracts.V1.Catalog.FormsCatalog()),
                 new Sprechen.VoiceAssistant.Services.VoiceCommandCatalogCancelVocabulary(),
-                studyTelemetryContext ?? new StudyTelemetryContext(),
-                operationalProbeSession ?? new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession()),
+                StudyDirectEntryTestFixture.Create(formsCatalogDataClient, operationalProbeSession, studyTelemetryContext)),
             new SpeechAssistantDialogDependencies(
                 formsCatalogDialog,
                 formSelectionDialog,

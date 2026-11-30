@@ -104,80 +104,22 @@ internal static class FormVoiceCommandNavigationTestData
         };
     }
 
-    // Zwei aufeinanderfolgende Gruppen mit einer Auswahlbedingung im zweiten Feld machen den Erhalt über die Gruppengrenze prüfbar.
+    // Zwei aufeinanderfolgende Gruppen mit einem Pflichtfeld in der zweiten Gruppe machen den Erhalt über die Gruppengrenze prüfbar.
     internal static FormContract CreateDiscoveryDemoContract()
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "discovery-demo",
-            FormId = FormId.From("discovery-demo"),
-            DisplayName = new LocalizedText { ["de"] = "Discovery Demo" },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("root"),
-            StrictLocalization = true,
-            Variables =
-            [
-                CreateStringVariable("parkingNote"),
-                CreateStringVariable("email")
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("parkingNote"),
-                    VariableId = VariableId.From("parkingNote"),
-                    Label = new LocalizedText { ["de"] = "Parkhinweis" }
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("email"),
-                    Label = new LocalizedText { ["de"] = "E-Mail" }
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("root"),
-                    Title = new LocalizedText { ["de"] = "Gesamtformular" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("notes") },
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("contact") }
-                    ]
-                },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("notes"),
-                    Title = new LocalizedText { ["de"] = "Notizen" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("parkingNote") }]
-                },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("contact"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("email") }]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "emailRequired",
-                    Target = new ConstraintTargetRef
-                    {
-                        Kind = TargetKinds.Field,
-                        FieldId = FieldId.From("email")
-                    },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.required",
-                    Kind = ConstraintKind.Required,
-                    Message = new LocalizedText { ["de"] = "Die E-Mail ist erforderlich." }
-                }
-            ]
-        };
+        return TwoGroupFormContractBuilder.Create(
+            "discovery-demo",
+            "Discovery Demo",
+            firstGroup: ("notes", "Notizen", "parkingNote", "Parkhinweis"),
+            secondGroup: ("contact", "Kontakt", "email", "E-Mail"),
+            createSecondFieldConstraint: static fieldId => new ConstraintDefinition
+            {
+                ConstraintId = "emailRequired",
+                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = fieldId },
+                Severity = ConstraintSeverity.Error,
+                Code = "form.required",
+                Kind = ConstraintKind.Required,
+                Message = new LocalizedText { ["de"] = "Die E-Mail ist erforderlich." }
+            });
     }
 }

@@ -15,7 +15,7 @@ public sealed class FormDialogCqrsStateAdapterTests
     public async Task EditableState_SetValue_UpdatesInterpreterValueStore()
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), requestedIsoCode: "de", ImmutableDictionary<string, string>.Empty);
-        var adapter = new FormDialogCqrsStateAdapter(interpreter.CqrsProjection);
+        var adapter = new FormDialogCqrsStateAdapter(interpreter.Composition.Services.CqrsProjectionService);
         var editableState = (IEditableFormState)adapter;
 
         Assert.True(editableState.IsFieldKnown(FieldId.From("field1")));
@@ -32,7 +32,7 @@ public sealed class FormDialogCqrsStateAdapterTests
     public void NavigationState_ReflectsInterpreterFocusAndFieldGroups()
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), requestedIsoCode: "de", ImmutableDictionary<string, string>.Empty);
-        var adapter = new FormDialogCqrsStateAdapter(interpreter.CqrsProjection);
+        var adapter = new FormDialogCqrsStateAdapter(interpreter.Composition.Services.CqrsProjectionService);
         var navigationState = (INavigableFormState)adapter;
         var fieldGroupState = (IFieldGroupNavigableFormState)adapter;
 
@@ -55,7 +55,7 @@ public sealed class FormDialogCqrsStateAdapterTests
         var initialValues = ImmutableDictionary.Create<string, string>()
             .Add("value1", "Alice");
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), requestedIsoCode: "de", initialValues);
-        var adapter = new FormDialogCqrsStateAdapter(interpreter.CqrsProjection);
+        var adapter = new FormDialogCqrsStateAdapter(interpreter.Composition.Services.CqrsProjectionService);
         var statusState = (IReadableFormStatus)adapter;
         var summaryState = (IReadableFormSummary)adapter;
 

@@ -1,6 +1,7 @@
 using Sprechen.Common.Cqrs;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Localization;
+using Sprechen.Speech.ModelRuntime.Services;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormEditing;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormFocus;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormPrivacy;
@@ -13,23 +14,36 @@ namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 /// <summary>
 /// Baut Definition, Zustandsspeicher, Dienste, Navigation und Befehlsausführer eines
 /// Formularlaufs zusammen. Zuerst werden bekannte Anfangswerte, danach fehlende modellierte
-/// Werte eingetragen. Fokusinitialisierung und Anfangsregeln folgen beim Laufzeitbesitzer.
+/// Werte eingetragen.
 /// </summary>
 internal static class FormRuntimeCompositionFactory
 {
+    private const int MaxRuleIterations = 10;
+
+    internal static FormRuntimeComposition CreateWithDefaultParser(
+        FormContract contract,
+        string requestedIsoCode,
+        PolitenessLevel politenessLevel,
+        IReadOnlyDictionary<string, string> initialValuesByVariableId)
+        => Create(
+            contract,
+            requestedIsoCode,
+            politenessLevel,
+            FormTranscriptParsers.CreateDefault(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
+            initialValuesByVariableId);
+
     public static FormRuntimeComposition Create(
         FormContract contract,
         string requestedIsoCode,
         PolitenessLevel politenessLevel,
         IFormTranscriptParser transcriptParser,
         IReadOnlyDictionary<string, string> initialValuesByVariableId,
-        IFormRuleLoopGuardFeedback loopGuardFeedback,
-        int maxRuleIterations)
+        IFormRuleLoopGuardFeedback? loopGuardFeedback = null)
     {
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentNullException.ThrowIfNull(transcriptParser);
         ArgumentNullException.ThrowIfNull(initialValuesByVariableId);
-        ArgumentNullException.ThrowIfNull(loopGuardFeedback);
+        loopGuardFeedback ??= NullFormRuleLoopGuardFeedback.Instance;
 
         var definitionState = FormDialogDefinitionStateFactory.Create(contract, requestedIsoCode, politenessLevel);
         var mutableState = new FormMutableStateStore(
@@ -48,29 +62,11 @@ internal static class FormRuntimeCompositionFactory
                 navigationState,
                 navigationState),
             loopGuardFeedback,
-            maxRuleIterations);
+            MaxRuleIterations);
         navigationState.Bind(services);
         var transcriptApplicator = new FormTranscriptApplicator(definitionState, mutableState, services);
-        var multiSlotExtractor = new MultiSlotValueExtractor(
-            services.JumpTargetResolver,
-            services.ValueParser,
-            services.InputModeAvailabilityPolicy,
-            definitionState.FieldsById,
-            definitionState.FieldToVariableId,
-            definitionState.VariablesById,
-            definitionState.LocalizationResolver);
-        var additionalFieldProposal = new FormAdditionalFieldProposalDependencies(
-            multiSlotExtractor,
-            new FormAdditionalFieldProposalPolicy(
-                definitionState,
-                mutableState,
-                services,
-                new FormAdditionalFieldProposalTransactionFactory(
-                    definitionState,
-                    mutableState,
-                    transcriptParser,
-                    loopGuardFeedback,
-                    maxRuleIterations)));
+        var additionalFieldProposal = FormAdditionalFieldProposalDependencies.Create(
+            definitionState, mutableState, services, transcriptParser, loopGuardFeedback, MaxRuleIterations);
         var validationErrorFocus = new FormValidationErrorFocusPolicy(
             definitionState.OrderedFieldIds,
             definitionState.FieldIndexById);
@@ -117,7 +113,6 @@ internal static class FormRuntimeCompositionFactory
             services,
             transcriptApplicator,
             validationErrorFocus,
-            openRequiredFieldFocus,
             additionalFieldProposal,
             navigationExecutor,
             rulesExecutor,

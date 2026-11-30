@@ -23,15 +23,14 @@ internal sealed class SpeechAssistantSessionEntry
     {
         _setupDependencies = context.SetupDependencies;
         _interactionDependencies = context.InteractionDependencies;
-        _languageInitializer = new SpeechAssistantLanguageInitializer(_setupDependencies);
+        _languageInitializer = new SpeechAssistantLanguageInitializer(
+            _setupDependencies.UserLanguageState,
+            _setupDependencies.UserLanguageSettingsWorkflow);
         _onboardingAnnouncer = new SpeechAssistantSessionOnboardingAnnouncer(
             _setupDependencies,
             _interactionDependencies);
         _languageOfferTurn = SessionEntryLanguageOfferTurn.Create(context);
-        _studyDirectEntry = new StudyDirectEntry(
-            _setupDependencies.FormsCatalogDataClient,
-            _setupDependencies.OperationalProbeSession,
-            _setupDependencies.StudyTelemetryContext);
+        _studyDirectEntry = _setupDependencies.StudyDirectEntry;
     }
 
     /// <returns>Die vorbereitete Sitzung oder <see langword="null"/> nach einem Abbruch am Einstieg.</returns>
@@ -51,7 +50,7 @@ internal sealed class SpeechAssistantSessionEntry
         var selectedIsoCode = entryOutcome.ContinueInIsoCode;
         var studyBind = await _studyDirectEntry
             .TryBindAsync(
-                !string.IsNullOrWhiteSpace(_setupDependencies.StudyTelemetryContext.ParticipantId) || probeContext is not null,
+                _studyDirectEntry.RequiresBinding(probeContext),
                 probeContext,
                 selectedIsoCode,
                 cancellationToken)

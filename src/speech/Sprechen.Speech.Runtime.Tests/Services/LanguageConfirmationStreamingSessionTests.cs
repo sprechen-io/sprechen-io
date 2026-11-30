@@ -2,6 +2,7 @@ using Grpc.Core;
 using Sprechen.Proto;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Speech.Tests.TestDoubles;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
 using AppSupportedLanguage = Sprechen.Speech.LanguageContracts.SupportedLanguage;
 using AppSupportedLanguages = Sprechen.Speech.LanguageContracts.SupportedLanguages;

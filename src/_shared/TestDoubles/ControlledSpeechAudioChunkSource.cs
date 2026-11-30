@@ -1,7 +1,7 @@
 using System.Threading.Channels;
 using Sprechen.Speech.App.ClientInfrastructure.Services;
 
-namespace Sprechen.Voice.App.Tests.TestDoubles;
+namespace Sprechen.Speech.Tests.TestDoubles;
 
 internal sealed class ControlledSpeechAudioChunkSource : ISpeechAudioChunkSource
 {
