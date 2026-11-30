@@ -188,7 +188,7 @@ public sealed class SpeechRecognitionClientTests
         AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript> call,
         Action<Metadata?>? captureHeaders = null)
     {
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
+        var grpcClient = new SpeechGrpcClientTestTransport().Client;
         var speechToText = grpcClient.Setup(client => client.SpeechToText(
             It.IsAny<Metadata>(),
             It.IsAny<DateTime?>(),

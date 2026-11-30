@@ -20,60 +20,72 @@ public static class FormsCatalogInitialTranscriptCases
     }
 
     public static IEnumerable<object[]> PhaseInvalidLocalizedTranscripts()
-    {
-        yield return ["de", "okay"];
-        yield return ["de", "nein"];
-        yield return ["de", "wiederholen"];
-        yield return ["en", "okay"];
-        yield return ["en", "no"];
-        yield return ["en", "repeat"];
-        yield return ["fr", "oui"];
-        yield return ["fr", "non"];
-        yield return ["fr", "repeter"];
-        yield return ["es", "si"];
-        yield return ["es", "no"];
-        yield return ["es", "repetir"];
-        yield return ["it", "okay"];
-        yield return ["it", "no"];
-        yield return ["it", "ripeti"];
-    }
+        => ToTranscriptRows(
+        [
+            ("de", ["okay", "nein", "wiederholen"]),
+            ("en", ["okay", "no", "repeat"]),
+            ("fr", ["oui", "non", "repeter"]),
+            ("es", ["si", "no", "repetir"]),
+            ("it", ["okay", "no", "ripeti"])
+        ]);
 
     public static IEnumerable<object[]> EntryExecutableLocalizedTranscripts()
-    {
-        yield return ["de", "alle anwendungen"];
-        yield return ["de", "suche nach katalog"];
-        yield return ["de", "hilfe"];
-        yield return ["de", "beschreibe katalog"];
-        yield return ["de", "abbrechen"];
-        yield return ["de", "sprache wechseln"];
-        yield return ["de", "eins"];
-        yield return ["en", "all applications"];
-        yield return ["en", "search for catalog"];
-        yield return ["en", "help"];
-        yield return ["en", "describe catalog"];
-        yield return ["en", "cancel"];
-        yield return ["en", "change language"];
-        yield return ["en", "one"];
-        yield return ["fr", "toutes les applications"];
-        yield return ["fr", "rechercher catalogue"];
-        yield return ["fr", "aide"];
-        yield return ["fr", "decris catalogue"];
-        yield return ["fr", "annuler"];
-        yield return ["fr", "changer de langue"];
-        yield return ["fr", "un"];
-        yield return ["es", "todas las aplicaciones"];
-        yield return ["es", "buscar catalogo"];
-        yield return ["es", "ayuda"];
-        yield return ["es", "describe catalogo"];
-        yield return ["es", "cancelar"];
-        yield return ["es", "cambiar idioma"];
-        yield return ["es", "uno"];
-        yield return ["it", "tutte le applicazioni"];
-        yield return ["it", "cerca catalogo"];
-        yield return ["it", "aiuto"];
-        yield return ["it", "descrivi catalogo"];
-        yield return ["it", "annulla"];
-        yield return ["it", "cambia lingua"];
-        yield return ["it", "uno"];
-    }
+        => ToTranscriptRows(
+        [
+            ("de",
+            [
+                "alle anwendungen",
+                "suche nach katalog",
+                "hilfe",
+                "beschreibe katalog",
+                "abbrechen",
+                "sprache wechseln",
+                "eins"
+            ]),
+            ("en",
+            [
+                "all applications",
+                "search for catalog",
+                "help",
+                "describe catalog",
+                "cancel",
+                "change language",
+                "one"
+            ]),
+            ("fr",
+            [
+                "toutes les applications",
+                "rechercher catalogue",
+                "aide",
+                "decris catalogue",
+                "annuler",
+                "changer de langue",
+                "un"
+            ]),
+            ("es",
+            [
+                "todas las aplicaciones",
+                "buscar catalogo",
+                "ayuda",
+                "describe catalogo",
+                "cancelar",
+                "cambiar idioma",
+                "uno"
+            ]),
+            ("it",
+            [
+                "tutte le applicazioni",
+                "cerca catalogo",
+                "aiuto",
+                "descrivi catalogo",
+                "annulla",
+                "cambia lingua",
+                "uno"
+            ])
+        ]);
+
+    private static IEnumerable<object[]> ToTranscriptRows((string Locale, string[] Transcripts)[] transcriptsByLocale)
+        => transcriptsByLocale.SelectMany(
+            static group => group.Transcripts,
+            static (group, transcript) => new object[] { group.Locale, transcript });
 }

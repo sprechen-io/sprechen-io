@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
+
 namespace Sprechen.Mda.Contracts.V1.Preflight;
 
 /// <summary>
@@ -10,94 +11,39 @@ internal sealed class FormConstraintIdentityValidator
 {
     public void Validate(FormContract contract, HashSet<string> constraintsById, List<PreflightIssue> errors)
     {
-        ValidateGlobalConstraints(contract, constraintsById, errors);
-        ValidateFieldConstraints(contract, constraintsById, errors);
-        ValidateVariableInvariantConstraints(contract, constraintsById, errors);
-    }
-
-    private static void ValidateGlobalConstraints(
-        FormContract contract,
-        HashSet<string> constraintsById,
-        List<PreflightIssue> errors)
-    {
-        for (var i = 0; i < contract.Constraints.Count; i++)
+        foreach (var (constraint, path) in FormConstraintSources.EnumerateTyped(contract))
         {
-            var constraint = contract.Constraints[i];
-            if (!constraintsById.Add(constraint.ConstraintId))
-            {
-                errors.Add(new PreflightIssue(
-                    Code: PreflightCodes.ErrorIdDuplicate,
-                    Message: $"Duplicate constraintId '{constraint.ConstraintId}'.",
-                    Path: $"$.constraints[{i}].constraintId",
-                    Id: constraint.ConstraintId));
-            }
+            RegisterConstraintId(constraint.ConstraintId, path, constraintsById, errors);
         }
-    }
 
-    private static void ValidateFieldConstraints(
-        FormContract contract,
-        HashSet<string> constraintsById,
-        List<PreflightIssue> errors)
-    {
-        for (var i = 0; i < contract.Fields.Count; i++)
+        foreach (var (constraint, path) in FormConstraintSources.EnumerateInvariants(contract))
         {
-            var field = contract.Fields[i];
-            if (field.FieldConstraints is null)
+            if (constraint.ValueKind != JsonValueKind.Object)
             {
                 continue;
             }
 
-            for (var j = 0; j < field.FieldConstraints.Count; j++)
+            var constraintId = PreflightJsonValueReader.TryGetString(constraint, "constraintId");
+            if (!string.IsNullOrWhiteSpace(constraintId))
             {
-                var constraint = field.FieldConstraints[j];
-                if (!constraintsById.Add(constraint.ConstraintId))
-                {
-                    errors.Add(new PreflightIssue(
-                        Code: PreflightCodes.ErrorIdDuplicate,
-                        Message: $"Duplicate constraintId '{constraint.ConstraintId}'.",
-                        Path: $"$.fields[{i}].fieldConstraints[{j}].constraintId",
-                        Id: constraint.ConstraintId));
-                }
+                RegisterConstraintId(constraintId, path, constraintsById, errors);
             }
         }
     }
 
-    private static void ValidateVariableInvariantConstraints(
-        FormContract contract,
+    private static void RegisterConstraintId(
+        string constraintId,
+        string path,
         HashSet<string> constraintsById,
         List<PreflightIssue> errors)
     {
-        for (var i = 0; i < contract.Variables.Count; i++)
+        if (!constraintsById.Add(constraintId))
         {
-            var variable = contract.Variables[i];
-            if (variable.InvariantConstraints is null)
-            {
-                continue;
-            }
-
-            for (var j = 0; j < variable.InvariantConstraints.Count; j++)
-            {
-                var constraint = variable.InvariantConstraints[j];
-                if (constraint.ValueKind != JsonValueKind.Object)
-                {
-                    continue;
-                }
-
-                var constraintId = PreflightJsonValueReader.TryGetString(constraint, "constraintId");
-                if (string.IsNullOrWhiteSpace(constraintId))
-                {
-                    continue;
-                }
-
-                if (!constraintsById.Add(constraintId))
-                {
-                    errors.Add(new PreflightIssue(
-                        Code: PreflightCodes.ErrorIdDuplicate,
-                        Message: $"Duplicate constraintId '{constraintId}'.",
-                        Path: $"$.variables[{i}].invariantConstraints[{j}].constraintId",
-                        Id: constraintId));
-                }
-            }
+            errors.Add(new PreflightIssue(
+                Code: PreflightCodes.ErrorIdDuplicate,
+                Message: $"Duplicate constraintId '{constraintId}'.",
+                Path: $"{path}.constraintId",
+                Id: constraintId));
         }
     }
 }

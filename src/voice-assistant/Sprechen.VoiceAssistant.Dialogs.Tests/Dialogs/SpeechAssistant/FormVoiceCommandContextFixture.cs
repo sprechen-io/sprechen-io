@@ -34,6 +34,24 @@ internal static class FormVoiceCommandContextFixture
             Form: form,
             Contract: contract);
 
+    internal static FormVoiceCommandContext CreateEmptyContext(
+        FormVoiceCommandSessionIdentity sessionIdentity,
+        VoiceDialogSettings voiceSettings,
+        ApplicationDescriptor application,
+        FormDescriptor form,
+        FormContract contract)
+        => new(
+            sessionIdentity,
+            new FormVoiceCommandSelectionContext(
+                VoiceSettings: voiceSettings,
+                Application: application,
+                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
+                Form: form,
+                Contract: contract),
+            new FormVoiceCommandValueSnapshot(
+                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
+                SharedAdoptions: []));
+
     internal static FormDescriptor CreateGermanForm(string formId, string title)
         => new()
         {

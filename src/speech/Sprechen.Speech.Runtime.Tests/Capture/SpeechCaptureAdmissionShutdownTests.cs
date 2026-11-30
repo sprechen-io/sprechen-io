@@ -1,7 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Moq;
-using Sprechen.Speech.Runtime.Tests.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Capture.CaptureLifecycleTestSetup;
 
@@ -22,28 +19,10 @@ public sealed class SpeechCaptureAdmissionShutdownTests
                 gateEntered.TrySetResult();
                 return new ValueTask(releaseGate.Task);
             });
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        var captureOptions = new SpeechCaptureClientOptions
-        {
-            LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
-        };
-        var segmenterFactory = CreateSegmenterFactory(captureOptions);
-        using var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
-            new NoOpUserSpeechBargeInHandler(),
-            new NoOpBrowserDebugConsole(),
-            segmenterFactory,
-            ring,
-            micGate.Object);
-        var dispatcher = new SpeechCaptureChunkDispatcher(activeCaptureCoordinator);
-        using var sessionCoordinator = new SpeechCaptureSessionCoordinator(
-            recorder,
-            ring,
-            new SpeechAudioMimeTypeResolver(),
-            NullLogger<SpeechCaptureSessionCoordinator>.Instance);
-        await using var lifecycle = new SpeechCaptureLocalSessionLifecycle(
-            sessionCoordinator,
-            dispatcher,
-            Options.Create(captureOptions));
+        var setup = CreateLifecycleWithCoordinators(recorder, TimeSpan.FromSeconds(30), micGate.Object);
+        using var activeCaptureCoordinator = setup.ActiveCaptureCoordinator;
+        using var sessionCoordinator = setup.SessionCoordinator;
+        await using var lifecycle = setup.Lifecycle;
         await using var lease = await lifecycle.AcquireAsync(CancellationToken.None);
 
         Task<CapturedSpeechAudio>? capture = null;

@@ -1304,6 +1304,25 @@ worsened findings and zero parse errors. All 68 affected declarations and
 produce 45 identical route records. The scoped release checks cover every
 changed executable line. This diff has no applicable changed branches.
 
+### Seventy-third follow-up batch
+
+The comparison base is `8cbada36194de8e137075a353df73090a6d98187`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-CONSTRAINT-PREFLIGHT-SOURCE-ENUMERATION` | Identity, reference and target validation share source enumeration with the original order and path. Three regression cases exercise valid targets, optional and invalid metadata, and ordered mixed-source diagnostics. Original and candidate diagnostics match byte for byte. |
+| T012 | `DUP-FORM-READBACK-AND-TRANSCRIPT-TURN-ARRANGEMENTS` | Share snapshot and form-turn setup across readback, bare anchors, additional field proposals and transcript interpretation. All 99 focused cases match. |
+| T012 | `DUP-SPEECH-STREAMING-CLIENT-TRANSPORT-ARRANGEMENTS` | Reuse typed speech request and response setup. Preserve unary and streaming paths, headers, trailers, audio content and cancellation behavior. |
+| T012 | `DUP-LOCAL-CAPTURE-CHUNK-PATH-AND-LIFECYCLE-ARRANGEMENTS` | Share local recorder and lifecycle arrangements for chunk allocation, disposal and terminal release, with the original queue, timing, stop and error checks. |
+| T012 | `DUP-LOCALIZED-FORMS-CATALOG-TRANSCRIPT-THEORY-DATA` | Reuse a locale-grouped test row projection. All 13 intent, 15 phase-invalid and 35 executable entry rows retain their values and order. |
+
+Duplicated lines fall from 22,995 of 222,964 (10.313%) to 22,394 of 222,802
+(10.051%). Clone groups fall from 1,743 to 1,695. The scan reports zero new or
+worsened findings and zero parse errors. All 38 affected declarations and
+7,650 discovered names match, with three added MDA cases. All 639 MDA
+Contracts, 2,168 Speech Runtime and 4,912 Dialogs tests pass. The scoped
+release coverage check measures 100% on changed MDA lines and branches.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
