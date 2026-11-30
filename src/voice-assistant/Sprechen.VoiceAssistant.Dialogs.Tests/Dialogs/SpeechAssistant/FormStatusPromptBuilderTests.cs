@@ -136,16 +136,7 @@ public sealed class FormStatusNavigationPromptTests
     [Fact]
     public void BuildFormStatusPrompt_FormalGerman_UsesFormalAddressing()
     {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
-        var status = CreateStatus();
-
-        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(
-            app,
-            form,
-            status,
-            "de",
-            CreateVoiceSettings(politenessLevel: PolitenessLevel.Formal));
+        var result = BuildGermanFormStatusPrompt(CreateStatus(), PolitenessLevel.Formal);
 
         Assert.Contains("Sie sind im Formular Hauptformular", result);
         Assert.Contains("Aktuelles Feld Vorname", result);
@@ -155,16 +146,7 @@ public sealed class FormStatusNavigationPromptTests
     [Fact]
     public void BuildFormStatusPrompt_InformalGerman_UsesInformalAddressing()
     {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
-        var status = CreateStatus();
-
-        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(
-            app,
-            form,
-            status,
-            "de",
-            CreateVoiceSettings(politenessLevel: PolitenessLevel.Informal));
+        var result = BuildGermanFormStatusPrompt(CreateStatus(), PolitenessLevel.Informal);
 
         Assert.Contains("Du bist im Formular Hauptformular", result);
     }
@@ -172,7 +154,7 @@ public sealed class FormStatusNavigationPromptTests
     [Fact]
     public void BuildFormStatusPrompt_MultiForm_UsesSnapshotFormPosition()
     {
-        var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
+        var app = CreateTwoFormApplication();
         var form = app.Forms[1];
         var baseStatus = CreateStatus();
         var status = baseStatus with
@@ -198,21 +180,9 @@ public sealed class FormStatusNavigationPromptTests
     [Fact]
     public void BuildFormStatusPrompt_BlankFieldGroupTitleWithoutIndex_SpeaksNoneSegmentNotId()
     {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
-        var baseStatus = CreateStatus();
-        var status = baseStatus with
-        {
-            CurrentFieldGroupTitle = string.Empty,
-            Navigation = baseStatus.Navigation with
-            {
-                CurrentFieldGroupId = "fg-personal-data",
-                CurrentFieldGroupIndex = 0,
-                TotalFieldGroups = 0
-            }
-        };
+        var status = CreateStatusWithUnnamedFieldGroup(index: 0, total: 0);
 
-        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(app, form, status, "de", CreateVoiceSettings());
+        var result = BuildGermanFormStatusPrompt(status);
 
         Assert.DoesNotContain("fg-personal-data", result, StringComparison.Ordinal);
         Assert.Contains("keine Feldgruppe ausgew", result, StringComparison.Ordinal);
@@ -221,21 +191,9 @@ public sealed class FormStatusNavigationPromptTests
     [Fact]
     public void BuildFormStatusPrompt_BlankFieldGroupTitleWithIndex_SpeaksIndexOnlyNotId()
     {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
-        var baseStatus = CreateStatus();
-        var status = baseStatus with
-        {
-            CurrentFieldGroupTitle = string.Empty,
-            Navigation = baseStatus.Navigation with
-            {
-                CurrentFieldGroupId = "fg-personal-data",
-                CurrentFieldGroupIndex = 1,
-                TotalFieldGroups = 2
-            }
-        };
+        var status = CreateStatusWithUnnamedFieldGroup(index: 1, total: 2);
 
-        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(app, form, status, "de", CreateVoiceSettings());
+        var result = BuildGermanFormStatusPrompt(status);
 
         Assert.DoesNotContain("fg-personal-data", result, StringComparison.Ordinal);
         Assert.Contains("Aktuelle Feldgruppe 1 von 2.", result, StringComparison.Ordinal);
@@ -244,15 +202,37 @@ public sealed class FormStatusNavigationPromptTests
     [Fact]
     public void BuildFormStatusPrompt_BlankCurrentFieldLabel_SpeaksNoneValueNotFragment()
     {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
         var status = CreateStatus() with { CurrentFieldLabel = string.Empty };
 
-        var result = FormStatusPromptBuilder.BuildFormStatusPrompt(app, form, status, "de", CreateVoiceSettings());
+        var result = BuildGermanFormStatusPrompt(status);
 
         Assert.Contains("Aktuelles Feld noch kein Feld ausgew", result, StringComparison.Ordinal);
         Assert.DoesNotContain("Aktuelles Feld .", result, StringComparison.Ordinal);
         Assert.DoesNotContain("{{", result, StringComparison.Ordinal);
+    }
+
+    private static string BuildGermanFormStatusPrompt(
+        FormStatusSnapshot status,
+        PolitenessLevel politenessLevel = PolitenessLevel.Formal)
+    {
+        var (app, form) = CreateMainForm("Hauptformular");
+        return FormStatusPromptBuilder.BuildFormStatusPrompt(
+            app, form, status, "de", CreateVoiceSettings(politenessLevel));
+    }
+
+    private static FormStatusSnapshot CreateStatusWithUnnamedFieldGroup(int index, int total)
+    {
+        var status = CreateStatus();
+        return status with
+        {
+            CurrentFieldGroupTitle = string.Empty,
+            Navigation = status.Navigation with
+            {
+                CurrentFieldGroupId = "fg-personal-data",
+                CurrentFieldGroupIndex = index,
+                TotalFieldGroups = total
+            }
+        };
     }
 }
 
@@ -262,7 +242,7 @@ public sealed class FormStatusListPromptTests
     [Fact]
     public void BuildFormListPrompt_MultipleFormsGerman_ListsAllForms()
     {
-        var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
+        var app = CreateTwoFormApplication();
 
         var result = FormStatusPromptBuilder.BuildFormListPrompt(app, "de", CreateVoiceSettings());
 
@@ -306,7 +286,7 @@ public sealed class FormStatusListPromptTests
     [Fact]
     public void BuildFormListPrompt_WithModelTemplates_UsesContractPrompts()
     {
-        var app = CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
+        var app = CreateTwoFormApplication();
         var contract = FormPromptTestContract.CreatePromptContract(
             (FormDialogPromptIds.FormListItem, "Modell Nummer {{number}}: {{formName}}"),
             (FormDialogPromptIds.FormListSummary, "Modell hat {{count}} Formulare. {{items}}."));
@@ -348,7 +328,10 @@ internal static class FormStatusPromptTestData
         return (application, application.Forms[0]);
     }
 
-    internal static ApplicationDescriptor CreateApplicationWithForms(params (string formId, string name)[] forms)
+    internal static ApplicationDescriptor CreateTwoFormApplication()
+        => CreateApplicationWithForms(("form1", "Erstes Formular"), ("form2", "Zweites Formular"));
+
+    private static ApplicationDescriptor CreateApplicationWithForms(params (string formId, string name)[] forms)
     {
         return new ApplicationDescriptor
         {

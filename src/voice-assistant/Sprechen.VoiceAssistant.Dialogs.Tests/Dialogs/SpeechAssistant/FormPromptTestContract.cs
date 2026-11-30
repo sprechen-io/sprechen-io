@@ -14,31 +14,32 @@ internal static class FormPromptTestContract
     internal static FormContract CreatePromptContract(params (string PromptId, string DeText)[] prompts)
         => CreateContract(["de", "en", "fr", "es", "it"], prompts);
 
-    private static FormContract CreateContract(
-        List<string> supportedLanguages,
-        (string PromptId, string DeText)[] prompts)
-    {
-        return new FormContract
+    internal static ContractProjections CreateVoiceProjections(params (string PromptId, string DeText)[] prompts)
+        => new()
         {
-            SupportedLanguages = supportedLanguages,
-            DefaultLanguage = "de",
-            Projections = new ContractProjections
+            Voice = new VoiceProjection
             {
-                Voice = new VoiceProjection
+                Hints = new VoiceHintsDefinition
                 {
-                    Hints = new VoiceHintsDefinition
+                    Prompts = [.. prompts.Select(prompt => new VoicePrompt
                     {
-                        Prompts = [.. prompts.Select(prompt => new VoicePrompt
+                        PromptId = prompt.PromptId,
+                        Text = new LocalizedText
                         {
-                            PromptId = prompt.PromptId,
-                            Text = new LocalizedText
-                            {
-                                ["de"] = prompt.DeText
-                            }
-                        })]
-                    }
+                            ["de"] = prompt.DeText
+                        }
+                    })]
                 }
             }
         };
-    }
+
+    private static FormContract CreateContract(
+        List<string> supportedLanguages,
+        (string PromptId, string DeText)[] prompts)
+        => new()
+        {
+            SupportedLanguages = supportedLanguages,
+            DefaultLanguage = "de",
+            Projections = CreateVoiceProjections(prompts)
+        };
 }

@@ -1,9 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Sprechen.Voice.App.Tests.TestDoubles;
 
 internal static class SpeechInteractionSignalServiceCollectionExtensions
 {
+    public static (ClientMessageBus Bus, ClientMessageBusSpeechInteractionSignals Feedback)
+        RegisterSpeechInteractionSignals(this IServiceCollection services, ILogger<ClientMessageBus>? logger = null)
+    {
+        var messageBus = new ClientMessageBus(logger ?? NullLogger<ClientMessageBus>.Instance);
+        return (messageBus, services.AddSpeechInteractionSignals(messageBus));
+    }
+
     public static ClientMessageBusSpeechInteractionSignals AddSpeechInteractionSignals(
         this IServiceCollection services,
         ClientMessageBus messageBus)

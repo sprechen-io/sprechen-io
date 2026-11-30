@@ -16,10 +16,7 @@ public sealed class SpeechCaptureSessionRecoveryTests : TestContext
         await using var firstRecording = CreateInjectedRecording();
         await using var secondRecording = CreateInjectedRecording();
 
-        var microphoneRecorder = new Mock<IMicrophoneRecorder>(MockBehavior.Strict);
-        microphoneRecorder
-            .Setup(recorder => recorder.RequestAccessAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var microphoneRecorder = CreateRecorderWithAccessGranted();
         var recordings = new Queue<IMicrophoneRecording>([firstRecording, secondRecording]);
         var startCount = 0;
         microphoneRecorder

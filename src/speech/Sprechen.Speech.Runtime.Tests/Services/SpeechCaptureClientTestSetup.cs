@@ -89,11 +89,17 @@ internal static class SpeechCaptureClientTestSetup
 
     internal static Mock<IMicrophoneRecorder> CreateRecorder(ScriptedMicrophoneRecording recording)
     {
+        var recorder = CreateRecorderWithAccessGranted();
+        recorder.Setup(candidate => candidate.StartAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(recording);
+        return recorder;
+    }
+
+    internal static Mock<IMicrophoneRecorder> CreateRecorderWithAccessGranted()
+    {
         var recorder = new Mock<IMicrophoneRecorder>(MockBehavior.Strict);
         recorder.Setup(candidate => candidate.RequestAccessAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        recorder.Setup(candidate => candidate.StartAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(recording);
         return recorder;
     }
 

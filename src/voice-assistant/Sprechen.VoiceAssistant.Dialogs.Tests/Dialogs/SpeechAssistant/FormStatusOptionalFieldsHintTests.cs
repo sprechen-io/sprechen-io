@@ -24,12 +24,7 @@ public sealed class FormStatusOptionalFieldsHintTests
     {
         var status = CreateSnapshot(requiredCompleted: 0, requiredTotal: 6, allTotal: 7);
 
-        var text = FormStatusPromptTextFormatter.FormatProgressText(
-            contract: null,
-            status,
-            ProgressCalculationBasis.RequiredFieldsOnly,
-            isoCode,
-            PolitenessLevel.Formal);
+        var text = FormatRequiredProgress(status, isoCode);
 
         Assert.Equal(expected, text);
     }
@@ -46,12 +41,7 @@ public sealed class FormStatusOptionalFieldsHintTests
     {
         var status = CreateSnapshot(requiredCompleted: 2, requiredTotal: 6, allTotal: 9);
 
-        var text = FormStatusPromptTextFormatter.FormatProgressText(
-            contract: null,
-            status,
-            ProgressCalculationBasis.RequiredFieldsOnly,
-            isoCode,
-            PolitenessLevel.Formal);
+        var text = FormatRequiredProgress(status, isoCode);
 
         Assert.Equal(expected, text);
     }
@@ -66,15 +56,18 @@ public sealed class FormStatusOptionalFieldsHintTests
     {
         var status = CreateSnapshot(requiredCompleted: 1, requiredTotal: 6, allTotal: 6);
 
-        var text = FormStatusPromptTextFormatter.FormatProgressText(
+        var text = FormatRequiredProgress(status, isoCode);
+
+        Assert.DoesNotContain(". ", text, StringComparison.Ordinal);
+    }
+
+    private static string FormatRequiredProgress(FormStatusSnapshot status, string isoCode)
+        => FormStatusPromptTextFormatter.FormatProgressText(
             contract: null,
             status,
             ProgressCalculationBasis.RequiredFieldsOnly,
             isoCode,
             PolitenessLevel.Formal);
-
-        Assert.DoesNotContain(". ", text, StringComparison.Ordinal);
-    }
 
     private static FormStatusSnapshot CreateSnapshot(int requiredCompleted, int requiredTotal, int allTotal)
     {

@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Web.SpeechComponents;
@@ -11,8 +10,7 @@ internal static class SpeechCaptureAnnouncementFixture
 {
     public static ClientMessageBus CreateGermanMessageBus(IServiceCollection services)
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        services.AddSpeechInteractionSignals(messageBus);
+        var (messageBus, _) = services.RegisterSpeechInteractionSignals();
         var state = new UserLanguageState();
         state.SetSelectedIsoCode("de");
         services.AddSingleton<IUserLanguageState>(state);

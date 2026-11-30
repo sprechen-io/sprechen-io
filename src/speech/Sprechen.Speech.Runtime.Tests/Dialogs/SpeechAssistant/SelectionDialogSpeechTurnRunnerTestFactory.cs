@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
@@ -7,6 +8,21 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class SelectionDialogSpeechTurnRunnerTestFactory
 {
+    internal static SelectionDialogListeningTurn CreateListeningTurn(
+        ISpeechCaptureRecordingIndicator indicator,
+        ScriptedSpeechInputClient speechClient,
+        ILogger? logger = null)
+    {
+        var transcriber = new SelectionDialogSpeechTranscriber(new SpeechRecognitionWorker(speechClient));
+        var failureMapper = new SelectionDialogRecoverableSpeechFailureMapper(NullLogger.Instance);
+        return new SelectionDialogListeningTurn(
+            indicator,
+            speechClient,
+            transcriber,
+            failureMapper,
+            logger ?? NullLogger.Instance);
+    }
+
     internal static SelectionDialogSpeechTurnRunner CreateSpeechTurnRunner(
         ScriptedSpeechInputClient speechClient,
         ITextToSpeechPlayer textToSpeechPlayer)

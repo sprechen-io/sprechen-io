@@ -11,119 +11,68 @@ public sealed class FormVoiceCommandSharedVariableAnnouncementServiceTests
     [Fact]
     public async Task SpeakSharedVariableAnnouncementAsync_WhenNoAdoptions_DoesNotSpeak()
     {
-        var speechService = new RecordingSpeechService();
-        var service = CreateService(speechService);
-        var application = CreateApplication();
-        var currentForm = CreateForm("part2", "Teil 2");
-        var contract = CreateContract();
+        var calls = await SpeakAnnouncementAsync([], "de");
 
-        await service.SpeakSharedVariableAnnouncementAsync(
-            application,
-            currentForm,
-            contract,
-            ImmutableArray<(string VariableId, string? SourceFormId)>.Empty,
-            "de",
-            new VoiceDialogSettings(),
-            CancellationToken.None);
-
-        Assert.Empty(speechService.Calls);
+        Assert.Empty(calls);
     }
 
     [Fact]
     public async Task SpeakSharedVariableAnnouncementAsync_WhenSourceAndLabelProvided_SpeaksAnnouncement()
     {
-        var speechService = new RecordingSpeechService();
-        var service = CreateService(speechService);
-        var application = CreateApplication();
-        var currentForm = CreateForm("part2", "Teil 2");
-        var contract = CreateContract();
-        var adoptions = ImmutableArray.Create<(string VariableId, string? SourceFormId)>(("email", "part1"));
+        var calls = await SpeakAnnouncementAsync([("email", "part1")], "de");
 
-        await service.SpeakSharedVariableAnnouncementAsync(
-            application,
-            currentForm,
-            contract,
-            adoptions,
-            "de",
-            new VoiceDialogSettings(),
-            CancellationToken.None);
-
-        Assert.Single(speechService.Calls);
-        Assert.Equal("Ein Hinweis vorab. Ich habe E-Mail aus dem Formular Teil 1 übernommen.", speechService.Calls[0].Text);
-        Assert.Equal("de", speechService.Calls[0].IsoCode);
+        Assert.Single(calls);
+        Assert.Equal("Ein Hinweis vorab. Ich habe E-Mail aus dem Formular Teil 1 übernommen.", calls[0].Text);
+        Assert.Equal("de", calls[0].IsoCode);
     }
 
     [Fact]
     public async Task SpeakSharedVariableAnnouncementAsync_WhenPromptTemplateConfigured_UsesContractPrompt()
     {
-        var speechService = new RecordingSpeechService();
-        var service = CreateService(speechService);
-        var application = CreateApplication();
-        var currentForm = CreateForm("part2", "Teil 2");
-        var contract = CreateContract(
-            [
-                new VoicePrompt
-                {
-                    PromptId = FormDialogPromptIds.SharedVariableAnnouncementSourceAndLabels,
-                    Text = new LocalizedText
-                    {
-                        ["de"] = "MODELL: {{fieldLabels}} aus {{sourceFormName}}."
-                    }
-                }
-            ]);
-        var adoptions = ImmutableArray.Create<(string VariableId, string? SourceFormId)>(("email", "part1"));
+        var projections = FormPromptTestContract.CreateVoiceProjections(
+            (FormDialogPromptIds.SharedVariableAnnouncementSourceAndLabels,
+                "MODELL: {{fieldLabels}} aus {{sourceFormName}}."));
 
-        await service.SpeakSharedVariableAnnouncementAsync(
-            application,
-            currentForm,
-            contract,
-            adoptions,
-            "de",
-            new VoiceDialogSettings(),
-            CancellationToken.None);
+        var calls = await SpeakAnnouncementAsync([("email", "part1")], "de", projections);
 
-        Assert.Single(speechService.Calls);
-        Assert.Equal("MODELL: E-Mail aus Teil 1.", speechService.Calls[0].Text);
+        Assert.Single(calls);
+        Assert.Equal("MODELL: E-Mail aus Teil 1.", calls[0].Text);
     }
 
     [Fact]
     public async Task SpeakSharedVariableAnnouncementAsync_WithoutPromptTemplate_UsesLocalizedFrenchFallback()
     {
+        var calls = await SpeakAnnouncementAsync([("email", "part1")], "fr");
+
+        Assert.Single(calls);
+        Assert.StartsWith("Note :", calls[0].Text, StringComparison.Ordinal);
+    }
+
+    private static async Task<IReadOnlyList<(string Text, string IsoCode, double SpeechRate)>> SpeakAnnouncementAsync(
+        ImmutableArray<(string VariableId, string? SourceFormId)> adoptions,
+        string isoCode,
+        ContractProjections? projections = null)
+    {
         var speechService = new RecordingSpeechService();
         var service = CreateService(speechService);
-        var application = CreateApplication();
-        var currentForm = CreateForm("part2", "Teil 2");
-        var contract = CreateContract();
-        var adoptions = ImmutableArray.Create<(string VariableId, string? SourceFormId)>(("email", "part1"));
+        var application = FormVoiceCommandContextFixture.CreateGermanApplication(
+            "multi",
+            "Multi",
+            FormVoiceCommandContextFixture.CreateGermanForm("part1", "Teil 1"),
+            FormVoiceCommandContextFixture.CreateGermanForm("part2", "Teil 2"));
+        var currentForm = FormVoiceCommandContextFixture.CreateGermanForm("part2", "Teil 2");
+        var contract = CreateContract(projections);
 
         await service.SpeakSharedVariableAnnouncementAsync(
             application,
             currentForm,
             contract,
             adoptions,
-            "fr",
+            isoCode,
             new VoiceDialogSettings(),
             CancellationToken.None);
 
-        Assert.Single(speechService.Calls);
-        Assert.StartsWith("Note :", speechService.Calls[0].Text, StringComparison.Ordinal);
-    }
-
-    private static ApplicationDescriptor CreateApplication()
-    {
-        return new ApplicationDescriptor
-        {
-            ApplicationId = "multi",
-            DisplayName = new LocalizedText { ["de"] = "Multi" },
-            Description = new LocalizedText { ["de"] = "Multi" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms =
-            [
-                CreateForm("part1", "Teil 1"),
-                CreateForm("part2", "Teil 2")
-            ]
-        };
+        return speechService.Calls;
     }
 
     private static FormVoiceCommandSharedVariableAnnouncementService CreateService(
@@ -135,21 +84,8 @@ public sealed class FormVoiceCommandSharedVariableAnnouncementServiceTests
                 new SharedVariableAnnouncementSourceResolver()),
             new SharedVariableAnnouncementPromptResolver());
 
-    private static FormDescriptor CreateForm(string formId, string displayName)
-    {
-        return new FormDescriptor
-        {
-            FormId = FormId.From(formId),
-            DisplayName = new LocalizedText { ["de"] = displayName },
-            Description = new LocalizedText { ["de"] = displayName },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-    }
-
-    private static FormContract CreateContract(List<VoicePrompt>? prompts = null)
-    {
-        return new FormContract
+    private static FormContract CreateContract(ContractProjections? projections)
+        => new()
         {
             SchemaVersion = "1",
             ContractVersion = "1",
@@ -163,20 +99,6 @@ public sealed class FormVoiceCommandSharedVariableAnnouncementServiceTests
             [
                 GermanFormTestBuilder.CreateField("email", "email", "E-Mail")
             ],
-            Projections = prompts is { Count: > 0 }
-                ? new ContractProjections
-                {
-                    Voice = new VoiceProjection
-                    {
-                        Hints = new VoiceHintsDefinition
-                        {
-                            Prompts = prompts
-                        }
-                    }
-                }
-                : null
+            Projections = projections
         };
-    }
-
 }
-

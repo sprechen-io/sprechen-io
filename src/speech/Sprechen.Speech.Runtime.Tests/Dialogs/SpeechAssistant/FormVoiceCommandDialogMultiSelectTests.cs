@@ -1,6 +1,4 @@
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandMultiSelectContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -37,7 +35,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenOptionalMultiSelectCompletedEmpty_SpeaksKeineAndCommitsWithoutAbort()
     {
         // Eine leere optionale Auswahl muss übernommen werden und das Formular absendbar bleiben. Die angeforderte Rückmeldung nennt dafür das lokalisierte Wort keine.
-        var contract = CreateMultiSelectContract("topics-form", "newsletterTopics", "Interessen", minSelected: 0);
+        var contract = CreateOptionalNewsletterTopicsContract();
 
         var (result, tts, _) = await RunMultiSelectAsync(
             contract,
@@ -137,7 +135,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenMultiSelectFinalizedInlineAndAnotherFieldFollows_CommitAcknowledgmentNamesTheCommittedItems()
     {
         // Wenn nach der Auswahl ein weiteres Feld folgt, muss die Übernahmerückmeldung beide tatsächlich übernommenen Optionen benennen.
-        var contract = CreateTwoMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", "secondChannels", "Zweitkanäle");
+        var contract = CreateRequiredContactChannelsWithSecondFieldContract();
 
         var (result, tts, _) = await RunMultiSelectAsync(
             contract,
@@ -159,7 +157,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenMultiSelectFinalizedPausedAndAnotherFieldFollows_CommitAcknowledgmentNamesTheCommittedItem()
     {
         // Auch ein getrennt gesprochenes fertig muss eine Rückmeldung mit dem übernommenen Wert erzeugen. wurde übernommen unterscheidet sie von der vorherigen Einladung Übernehmen.
-        var contract = CreateTwoMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", "secondChannels", "Zweitkanäle");
+        var contract = CreateRequiredContactChannelsWithSecondFieldContract();
 
         var (result, tts, _) = await RunMultiSelectAsync(
             contract,
@@ -178,32 +176,10 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
                 && call.Text.Contains("E-Mail", StringComparison.Ordinal));
     }
 
-    private static FormContract CreateRequiredContactChannelsContract()
-        => CreateMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", minSelected: 1);
-
-    private static async Task<(VoiceCommandDialogResult Result, RecordingTextToSpeechPlayer Tts, RecordingEvaluationTelemetry Telemetry)>
+    private static Task<(VoiceCommandDialogResult Result, RecordingTextToSpeechPlayer TextToSpeech, RecordingEvaluationTelemetry Telemetry)>
         RunMultiSelectAsync(
             FormContract contract,
             int recordingCount,
             params (string Text, int? ConfidencePercent)[] transcripts)
-    {
-        var (dialog, speechClient, tts, telemetry, _) = await ArrangeContractDialogAsync(
-            contract,
-            async client =>
-            {
-                await EnqueueUtterancesAsync(client, recordingCount);
-                foreach (var (text, confidencePercent) in transcripts)
-                {
-                    client.Queue.EnqueueTranscript(text, confidencePercent);
-                }
-            });
-
-        var result = await RunDialogWithTimeoutAsync(
-            dialog,
-            contract,
-            tts,
-            prompts => $"Multi-select dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
-
-        return (result, tts, telemetry);
-    }
+        => RunContractDialogWithTimeoutAsync(contract, "Multi-select", recordingCount, transcripts);
 }

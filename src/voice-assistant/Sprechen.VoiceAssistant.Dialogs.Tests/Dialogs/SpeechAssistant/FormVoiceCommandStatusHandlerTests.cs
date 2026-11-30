@@ -10,17 +10,15 @@ public sealed class FormVoiceCommandStatusHandlerTests
     [Fact]
     public async Task HandleAsync_WhenSummaryContainsStoredAndSpokenValues_FormatsSummaryAtPromptingBoundary()
     {
-        var speechService = new RecordingSpeechService();
-        var handler = new FormVoiceCommandStatusHandler(Mock.Of<IEvaluationFormTelemetry>(), speechService);
         var context = CreateContext(
             FormVoiceCommandSummaryContractFixture.CreateSummaryContract(),
             ImmutableDictionary.Create<string, string>()
                 .Add("name", "Max")
                 .Add("pin", "1234"));
 
-        await handler.HandleAsync(context, CancellationToken.None);
+        var calls = await SpeakSummaryAsync(context);
 
-        var call = Assert.Single(speechService.Calls);
+        var call = Assert.Single(calls);
         Assert.Equal("Name ist Max. PIN: aus Modell gespeichert.", call.Text);
         Assert.Equal("de", call.IsoCode);
     }
@@ -28,15 +26,13 @@ public sealed class FormVoiceCommandStatusHandlerTests
     [Fact]
     public async Task HandleAsync_WhenSummaryIsEmpty_SpeaksEmptySummaryPrompt()
     {
-        var speechService = new RecordingSpeechService();
-        var handler = new FormVoiceCommandStatusHandler(Mock.Of<IEvaluationFormTelemetry>(), speechService);
         var context = CreateContext(
             FormVoiceCommandSummaryContractFixture.CreateSummaryContract(),
             ImmutableDictionary<string, string>.Empty);
 
-        await handler.HandleAsync(context, CancellationToken.None);
+        var calls = await SpeakSummaryAsync(context);
 
-        var call = Assert.Single(speechService.Calls);
+        var call = Assert.Single(calls);
         Assert.Equal(FormSummaryPromptBuilder.GetEmptySummaryPrompt(context.Contract, "de", PolitenessLevel.Formal), call.Text);
         Assert.Equal("de", call.IsoCode);
     }
@@ -53,8 +49,6 @@ public sealed class FormVoiceCommandStatusHandlerTests
         string expectedYesWord)
     {
         // Die kanonischen Werte werden im angeforderten Zusammenfassungstext als Datum und Ja-Wort der Sitzungssprache dargestellt.
-        var speechService = new RecordingSpeechService();
-        var handler = new FormVoiceCommandStatusHandler(Mock.Of<IEvaluationFormTelemetry>(), speechService);
         var context = CreateContext(
             FormVoiceCommandSummaryContractFixture.CreateTemporalSummaryContract(),
             ImmutableDictionary.Create<string, string>()
@@ -62,16 +56,25 @@ public sealed class FormVoiceCommandStatusHandlerTests
                 .Add("newsletter", "true"),
             isoCode);
 
-        await handler.HandleAsync(context, CancellationToken.None);
+        var calls = await SpeakSummaryAsync(context);
 
         // Die erwartete Trennung zwischen Bezeichnung und Wert folgt der jeweiligen Sprache.
         var separator = isoCode switch { "fr" => " : ", "de" => " ist ", _ => ": " };
-        var call = Assert.Single(speechService.Calls);
+        var call = Assert.Single(calls);
         Assert.Contains($"Geburtsdatum{separator}{expectedSpokenDate}", call.Text, StringComparison.Ordinal);
         Assert.Contains($"Newsletter{separator}{expectedYesWord}", call.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("1980-01-08", call.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("true", call.Text, StringComparison.Ordinal);
         Assert.Equal(isoCode, call.IsoCode);
+    }
+
+    private static async Task<IReadOnlyList<(string Text, string IsoCode, double SpeechRate)>> SpeakSummaryAsync(
+        FormVoiceCommandGlobalCommandContext context)
+    {
+        var speechService = new RecordingSpeechService();
+        var handler = new FormVoiceCommandStatusHandler(Mock.Of<IEvaluationFormTelemetry>(), speechService);
+        await handler.HandleAsync(context, CancellationToken.None);
+        return speechService.Calls;
     }
 
     private static FormVoiceCommandGlobalCommandContext CreateContext(

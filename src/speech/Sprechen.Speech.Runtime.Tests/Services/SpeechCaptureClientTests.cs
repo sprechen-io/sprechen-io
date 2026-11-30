@@ -1,11 +1,10 @@
 using Bunit;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Moq;
 using Sprechen.Speech.App.ClientInfrastructure.Services;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureClientTestSetup;
+using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureRecordingArrangement;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -18,8 +17,7 @@ public sealed class SpeechCaptureClientTests : TestContext
         var settings = CreateCaptureSettings();
         var earconPlaybackState = CreateIdleEarconPlaybackState();
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         await using var client = CreateClient(
             recorder,
             Mock.Of<IUserSpeechBargeInHandler>(),
@@ -62,13 +60,7 @@ public sealed class SpeechCaptureClientTests : TestContext
             onReleaseInvoked: () => releaseEntered.TrySetResult(),
             beforeReleaseCompletesAsync: () => continueRelease.Task,
             afterStart: _ => recordingStarted.TrySetResult());
-        var client = CreateClient(
-            recorder,
-            Mock.Of<IUserSpeechBargeInHandler>(),
-            CreateIdleEarconPlaybackState().Object,
-            CreateTextToSpeechPlaybackState().Object,
-            CreateCaptureSettings().Object,
-            new NoOpBrowserDebugConsole());
+        var client = CreateDisposalClient(recorder);
         Task<CapturedSpeechAudio>? record = null;
 
         try
@@ -88,40 +80,18 @@ public sealed class SpeechCaptureClientTests : TestContext
         finally
         {
             continueRelease.TrySetResult();
-            await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
-            if (record is not null)
-            {
-                try
-                {
-                    await record.WaitAsync(TimeSpan.FromSeconds(2));
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
+            await DisposeAndJoinRecordAsync(client, record);
         }
     }
 
     [Fact]
     public async Task DisposeAsync_AfterLifecycleShutdown_JoinsPendingSettingsCallback()
     {
-        var settingsEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseSettings = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                settingsEntered.TrySetResult();
-                return new ValueTask<int>(releaseSettings.Task);
-            });
+        var (settings, settingsEntered, releaseSettings) = CreateBlockedCaptureSettings();
         SpeechCaptureLocalSessionLifecycle? lifecycle = null;
-        var client = CreateClient(
+        var client = CreateDisposalClient(
             new ControlledMicrophoneRecorder(),
-            Mock.Of<IUserSpeechBargeInHandler>(),
-            CreateIdleEarconPlaybackState().Object,
-            CreateTextToSpeechPlaybackState().Object,
-            settings.Object,
-            new NoOpBrowserDebugConsole(),
+            settings,
             new CaptureClientTestOptions
             {
                 Capture = new SpeechCaptureClientOptions { ShutdownTimeout = TimeSpan.FromSeconds(30) },
@@ -150,39 +120,17 @@ public sealed class SpeechCaptureClientTests : TestContext
         finally
         {
             releaseSettings.TrySetResult(20);
-            await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
-            if (record is not null)
-            {
-                try
-                {
-                    await record.WaitAsync(TimeSpan.FromSeconds(2));
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
+            await DisposeAndJoinRecordAsync(client, record);
         }
     }
 
     [Fact]
     public async Task DisposeAsync_WhenSettingsCallbackDoesNotReturn_BoundsCaptureJoin()
     {
-        var settingsEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseSettings = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                settingsEntered.TrySetResult();
-                return new ValueTask<int>(releaseSettings.Task);
-            });
-        var client = CreateClient(
+        var (settings, settingsEntered, releaseSettings) = CreateBlockedCaptureSettings();
+        var client = CreateDisposalClient(
             new ControlledMicrophoneRecorder(),
-            Mock.Of<IUserSpeechBargeInHandler>(),
-            CreateIdleEarconPlaybackState().Object,
-            CreateTextToSpeechPlaybackState().Object,
-            settings.Object,
-            new NoOpBrowserDebugConsole(),
+            settings,
             new CaptureClientTestOptions
             {
                 Capture = new SpeechCaptureClientOptions { ShutdownTimeout = TimeSpan.FromMilliseconds(100) },
@@ -204,17 +152,7 @@ public sealed class SpeechCaptureClientTests : TestContext
         finally
         {
             releaseSettings.TrySetResult(20);
-            await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
-            if (record is not null)
-            {
-                try
-                {
-                    await record.WaitAsync(TimeSpan.FromSeconds(2));
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }
+            await DisposeAndJoinRecordAsync(client, record);
         }
     }
 
@@ -234,13 +172,7 @@ public sealed class SpeechCaptureClientTests : TestContext
             .Setup(candidate => candidate.ReleaseAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var client = CreateClient(
-            recorder.Object,
-            Mock.Of<IUserSpeechBargeInHandler>(),
-            CreateIdleEarconPlaybackState().Object,
-            CreateTextToSpeechPlaybackState().Object,
-            CreateCaptureSettings().Object,
-            new NoOpBrowserDebugConsole());
+        var client = CreateDisposalClient(recorder.Object);
 
         var access = client.RequestMicrophoneAccessAsync(CancellationToken.None);
         await accessEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
@@ -274,11 +206,10 @@ public sealed class SpeechCaptureClientTests : TestContext
                 return new ValueTask<int>(releaseSecondSettings.Task.WaitAsync(token));
             });
 
-        var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
+        var bargeInHandler = CreateBargeInHandler();
         var earconPlaybackState = CreateIdleEarconPlaybackState();
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
         await using var client = CreateClient(
             recorder,
@@ -313,19 +244,13 @@ public sealed class SpeechCaptureClientTests : TestContext
         await using var firstRecording = CreateInjectedRecording();
         await using var secondRecording = CreateInjectedRecording();
 
-        var microphoneRecorder = new Mock<IMicrophoneRecorder>(MockBehavior.Strict);
-        microphoneRecorder
-            .Setup(recorder => recorder.RequestAccessAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var microphoneRecorder = CreateRecorderWithAccessGranted();
         microphoneRecorder
             .SetupSequence(recorder => recorder.StartAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(firstRecording)
             .ReturnsAsync(secondRecording);
 
-        var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
-        bargeInHandler
-            .Setup(handler => handler.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var bargeInHandler = CreateBargeInHandler(allowCaptureStarting: true);
 
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
 
@@ -360,5 +285,52 @@ public sealed class SpeechCaptureClientTests : TestContext
         microphoneRecorder.Verify(recorder => recorder.StartAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
         Assert.Equal(SpeechAudioMimeType.Pcm, utterance.MimeType);
         Assert.NotEmpty(utterance.Chunks);
+    }
+
+    private static SpeechCaptureClient CreateDisposalClient(
+        IMicrophoneRecorder recorder,
+        Mock<ISpeechCaptureSilenceDebounceSettings>? settings = null,
+        CaptureClientTestOptions? options = null)
+        => CreateClient(
+            recorder,
+            Mock.Of<IUserSpeechBargeInHandler>(),
+            CreateIdleEarconPlaybackState().Object,
+            CreateTextToSpeechPlaybackState().Object,
+            (settings ?? CreateCaptureSettings()).Object,
+            new NoOpBrowserDebugConsole(),
+            options);
+
+    private static (
+        Mock<ISpeechCaptureSilenceDebounceSettings> Settings,
+        TaskCompletionSource Entered,
+        TaskCompletionSource<int> Release) CreateBlockedCaptureSettings()
+    {
+        var settingsEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseSettings = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
+        settings.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                settingsEntered.TrySetResult();
+                return new ValueTask<int>(releaseSettings.Task);
+            });
+        return (settings, settingsEntered, releaseSettings);
+    }
+
+    private static async Task DisposeAndJoinRecordAsync(
+        SpeechCaptureClient client,
+        Task<CapturedSpeechAudio>? record)
+    {
+        await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(2));
+        if (record is not null)
+        {
+            try
+            {
+                await record.WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
     }
 }

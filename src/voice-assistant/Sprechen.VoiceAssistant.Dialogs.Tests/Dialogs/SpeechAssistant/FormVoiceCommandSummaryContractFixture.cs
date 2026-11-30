@@ -108,26 +108,8 @@ internal static class FormVoiceCommandSummaryContractFixture
                 GermanFormTestBuilder.CreateField("pinField", "pin", "PIN", FieldEditability.UserEditable)
             ],
             FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Hauptteil", "nameField", "pinField")],
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = FormDialogPromptIds.SummaryStoredValue,
-                                Text = new LocalizedText
-                                {
-                                    ["de"] = "{{fieldLabel}}: aus Modell gespeichert."
-                                }
-                            }
-                        ]
-                    }
-                }
-            }
+            Projections = FormPromptTestContract.CreateVoiceProjections(
+                (FormDialogPromptIds.SummaryStoredValue, "{{fieldLabel}}: aus Modell gespeichert."))
         };
     }
 }

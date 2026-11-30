@@ -6,22 +6,17 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandMultiSelectContracts
 {
-    // Ein Auswahlfeld mit drei Optionen, ohne ausdrücklich gesetzte Höchstzahl und mit der angegebenen Mindestzahl.
-    internal static FormContract CreateMultiSelectContract(
-        string applicationId,
-        string variableId,
-        string fieldLabel,
-        int minSelected)
-        => CreateContract(applicationId, minSelected, (variableId, fieldLabel));
+    private static readonly (string VariableId, string Label) ContactChannels = ("contactChannels", "Kontaktkanäle");
+
+    internal static FormContract CreateOptionalNewsletterTopicsContract()
+        => CreateContract("topics-form", 0, ("newsletterTopics", "Interessen"));
+
+    internal static FormContract CreateRequiredContactChannelsContract()
+        => CreateContract("channels-form", 1, ContactChannels);
 
     // Zwei Pflichtauswahlfelder machen nach dem ersten Abschluss die Übernahmerückmeldung beobachtbar; ein einzelnes Feld würde direkt zum Abschlussangebot führen.
-    internal static FormContract CreateTwoMultiSelectContract(
-        string applicationId,
-        string firstVariableId,
-        string firstLabel,
-        string secondVariableId,
-        string secondLabel)
-        => CreateContract(applicationId, 1, (firstVariableId, firstLabel), (secondVariableId, secondLabel));
+    internal static FormContract CreateRequiredContactChannelsWithSecondFieldContract()
+        => CreateContract("channels-form", 1, ContactChannels, ("secondChannels", "Zweitkanäle"));
 
     private static FormContract CreateContract(
         string applicationId,

@@ -1,7 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Web.SpeechComponents;
 using Sprechen.Speech.App.Contracts.Services;
@@ -278,11 +277,7 @@ public sealed class SpeechCaptureTests : TestContext
 
 
     private (ClientMessageBus Bus, ClientMessageBusSpeechInteractionSignals Feedback) RegisterCaptureSignals()
-    {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var feedback = Services.AddSpeechInteractionSignals(messageBus);
-        return (messageBus, feedback);
-    }
+        => Services.RegisterSpeechInteractionSignals();
 
     private ClientMessageBus RegisterCaptureSurface()
     {
