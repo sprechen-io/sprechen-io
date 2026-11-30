@@ -28,7 +28,7 @@ public sealed class CaptureHarnessBrowserTests
         Assert.DoesNotContain("pcmRecorderProcessor.js", index, StringComparison.Ordinal);
 
         Directory.CreateDirectory(wavDir);
-        var wavPath = Path.Combine(wavDir, "harness-tone.wav");
+        var wavPath = Path.GetFullPath(Path.Combine(wavDir, "harness-tone.wav"));
         WriteSine(wavPath, 48_000, 440, seconds: 3, amplitude: 0.8);
 
         await using var server = new PublishedHarnessServer(publishDir);
