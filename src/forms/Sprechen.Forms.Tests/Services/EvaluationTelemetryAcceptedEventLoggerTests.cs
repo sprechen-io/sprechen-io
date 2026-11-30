@@ -104,10 +104,7 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
     [Fact]
     public void AcceptAndLog_TaskStart_CarriesProvenanceInTheEnvelope()
     {
-        var payload = CreateValidPayload() with
-        {
-            Data = ParseJson("{\"canonical_transitions\":[]}"),
-        };
+        var payload = CreateValidPayload();
 
         var accepted = AcceptAndLog(payload);
 
@@ -148,12 +145,7 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
     [Fact]
     public void AcceptAndLog_TaskEnd_WithRequiredData_Logs()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "task_end",
-            StateVersion = 10,
-            Data = ParseJson("{\"end_state\":\"process_submitted\",\"canonical_transitions\":[],\"mismatch_code\":\"none\",\"correctness_basis\":\"log_and_system_check\"}"),
-        };
+        var payload = CreatePayloadForEvent("task_end") with { StateVersion = 10 };
 
         var accepted = AcceptAndLog(payload);
 
@@ -222,11 +214,7 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
     [Fact]
     public void AcceptAndLog_NavigationChanged_WithRequiredData_Logs()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "navigation_changed",
-            Data = ParseJson("{\"current_field_id\":\"f1\",\"current_field_group_id\":\"g1\",\"navigation_index\":1,\"navigation_total\":5,\"canonical_transitions\":[{\"canonical_class\":\"field_target_changed\",\"scope\":\"field\",\"object_id\":\"f1\",\"resulting_state\":\"targeted\"},{\"canonical_class\":\"field_group_target_changed\",\"scope\":\"field_group\",\"object_id\":\"g1\",\"resulting_state\":\"targeted\"}]}"),
-        };
+        var payload = CreatePayloadForEvent("navigation_changed");
 
         var accepted = AcceptAndLog(payload);
 
@@ -681,58 +669,63 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerTests
         return true;
     }
 
-    private static TelemetryEventPayload CreateValidPayload() => new()
-    {
-        EventId = "0123456789abcdef0123456789abcdef",
-        SessionId = "abcdef0123456789abcdef0123456789",
-        ClientOffsetMs = 0,
-        ParticipantId = "P001",
-        Condition = "A",
-        ApplicationId = "sample.checkout",
-        TaskId = "T01",
-        RecordProvenance = TelemetryRecordProvenances.Participant,
-        Event = "task_start",
-        StateVersion = 0,
-        RecordReceivedAt = ReceiptTime,
-        Data = ParseJson("{\"canonical_transitions\":[]}"),
-    };
+    private static readonly IReadOnlyDictionary<string, string> ValidEventData =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            { "task_start", """{"canonical_transitions":[]}""" },
+            { "task_end", """{"end_state":"process_submitted","canonical_transitions":[],"mismatch_code":"none","correctness_basis":"log_and_system_check"}""" },
+            { "navigation_changed", """{"current_field_id":"f1","current_field_group_id":"g1","navigation_index":1,"navigation_total":5,"canonical_transitions":[{"canonical_class":"field_target_changed","scope":"field","object_id":"f1","resulting_state":"targeted"},{"canonical_class":"field_group_target_changed","scope":"field_group","object_id":"g1","resulting_state":"targeted"}]}""" },
+            { "field_relevance_changed", """{"field_id":"f1","field_group_id":"g1","relevant":true,"canonical_transitions":[]}""" },
+            { "field_completion_changed", """{"field_id":"f1","field_group_id":"g1","relevant":true,"required":true,"completed":true,"canonical_transitions":[{"canonical_class":"field_completion_changed","scope":"field","object_id":"f1","resulting_state":"complete"}]}""" },
+            { "field_group_relevance_changed", """{"field_group_id":"g1","relevant":true,"canonical_transitions":[]}""" },
+            { "field_group_completion_changed", """{"field_group_id":"g1","relevant":true,"completed":false,"canonical_transitions":[{"canonical_class":"field_group_completion_changed","scope":"field_group","object_id":"g1","resulting_state":"incomplete"}]}""" },
+            { "status_snapshot", """{"navigation":{"current_field_id":"f1","current_field_group_id":"g1","navigation_index":1,"navigation_total":5},"progress":{"allFields":{"completed":1,"total":2},"requiredFieldsOnly":{"completed":1,"total":1},"fieldGroupBased":{"completed":0,"total":1}},"canonical_transitions":[]}""" },
+            { "validation_error_opened", """{"error_code":"D-VALIDATION","severity":"error","scope":"field","trigger":"user_input","canonical_transitions":[]}""" },
+            { "validation_error_cleared", """{"error_code":"D-VALIDATION","severity":"info","scope":"field","canonical_transitions":[]}""" },
+            { "navigation_error", """{"error_code":"D-NAVIGATION","severity":"error","scope":"cross_group","canonical_transitions":[]}""" },
+            { "stt_error", """{"error_code":"D-STT","severity":"warning","scope":"field","canonical_transitions":[]}""" },
+            { "intent_recognized", """{"intent":"NAVIGATE","canonical_transitions":[]}""" },
+            { "system_feedback", """{"type":"status","canonical_transitions":[]}""" },
+            { "focus_change", """{"field_id":"f1","canonical_transitions":[{"canonical_class":"field_target_changed","scope":"field","object_id":"f1","resulting_state":"targeted"}]}""" },
+            { "value_change", """{"field_id":"f1","canonical_transitions":[{"canonical_class":"confirmed_field_value_changed","scope":"field","object_id":"f1","resulting_state":"confirmed_changed"}]}""" },
+            { "manual_step", """{"note":"manual observation","canonical_transitions":[{"canonical_class":"field_target_changed","scope":"field","object_id":"f1","resulting_state":"targeted"}]}""" },
+            { "ambiguity_resolved", """{"ambiguity_type":"input_vs_command","resolution_strategy":"context_default","signal_class":"ambiguous","result":"accepted","field_id":"f1","command_id":"next","canonical_transitions":[]}""" },
+            { "input_mode_changed", """{"from_mode":"voice","to_mode":"keyboard","field_id":"f1","trigger":"automatic","canonical_transitions":[]}""" },
+            { "destructive_command_resolved", """{"command_id":"cancel","confirmed":true,"canonical_transitions":[]}""" },
+            { "barge_in", """{"field_id":"f1","interrupted_prompt_id":"dialog.help","canonical_transitions":[]}""" },
+            { "wake_word_listener_setup", """{"phase":"Started","event_code":"WAKE_WORD_LISTENER_STARTED","language_code":"de-DE","canonical_transitions":[]}""" },
+            { "wake_word_acoustic_detection", """{"phase":"Detected","event_code":"WAKE_WORD_ACOUSTIC_DETECTED","detector_id":"local","canonical_transitions":[]}""" },
+            { "wake_word_capture_loop", """{"phase":"CaptureNoSpeechRetry","event_code":"WAKE_WORD_CAPTURE_NO_SPEECH_RETRY","canonical_transitions":[]}""" },
+            { "wake_word_transcription_rejection", """{"phase":"QueueFull","event_code":"WAKE_WORD_TRANSCRIPTION_QUEUE_FULL","failure_code":"QUEUE_FULL","canonical_transitions":[]}""" },
+            { "wake_stitch", """{"phase":"Attached","event_code":"WAKE_STITCH_ATTACHED","transcript_text_length":4,"stitched_transcript_length":12,"command_text_length":8,"canonical_transitions":[]}""" },
+            { "wake_word_miss", """{"phase":"MissTrace","event_code":"WAKE_WORD_MISS_TRACE","status":"MissingLeadingWakeWord","canonical_transitions":[]}""" },
+            { "wake_word_activation", """{"phase":"LexicalDetected","event_code":"WAKE_WORD_ACTIVATION_LEXICAL_DETECTED","command_text_present":true,"canonical_transitions":[]}""" },
+            { "wake_word_fallback", """{"phase":"Published","event_code":"WAKE_WORD_FALLBACK_PUBLISHED","reason_code":"FORCED","canonical_transitions":[]}""" },
+        };
+
+    private static TelemetryEventPayload CreateValidPayload() => CreatePayloadForEvent("task_start");
 
     private static TelemetryEventPayload CreatePayloadForEvent(string eventName)
     {
-        var payload = CreateValidPayload() with { Event = eventName };
-
-        return eventName switch
+        if (eventName is null || !ValidEventData.TryGetValue(eventName, out var data))
         {
-            "task_start" => payload,
-            "task_end" => payload with { Data = ParseJson("{\"end_state\":\"process_submitted\",\"canonical_transitions\":[],\"mismatch_code\":\"none\",\"correctness_basis\":\"log_and_system_check\"}") },
-            "navigation_changed" => payload with { Data = ParseJson("{\"current_field_id\":\"f1\",\"current_field_group_id\":\"g1\",\"navigation_index\":1,\"navigation_total\":5,\"canonical_transitions\":[{\"canonical_class\":\"field_target_changed\",\"scope\":\"field\",\"object_id\":\"f1\",\"resulting_state\":\"targeted\"},{\"canonical_class\":\"field_group_target_changed\",\"scope\":\"field_group\",\"object_id\":\"g1\",\"resulting_state\":\"targeted\"}]}") },
-            "field_relevance_changed" => payload with { Data = ParseJson("{\"field_id\":\"f1\",\"field_group_id\":\"g1\",\"relevant\":true,\"canonical_transitions\":[]}") },
-            "field_completion_changed" => payload with { Data = ParseJson("{\"field_id\":\"f1\",\"field_group_id\":\"g1\",\"relevant\":true,\"required\":true,\"completed\":true,\"canonical_transitions\":[{\"canonical_class\":\"field_completion_changed\",\"scope\":\"field\",\"object_id\":\"f1\",\"resulting_state\":\"complete\"}]}") },
-            "field_group_relevance_changed" => payload with { Data = ParseJson("{\"field_group_id\":\"g1\",\"relevant\":true,\"canonical_transitions\":[]}") },
-            "field_group_completion_changed" => payload with { Data = ParseJson("{\"field_group_id\":\"g1\",\"relevant\":true,\"completed\":false,\"canonical_transitions\":[{\"canonical_class\":\"field_group_completion_changed\",\"scope\":\"field_group\",\"object_id\":\"g1\",\"resulting_state\":\"incomplete\"}]}") },
-            "status_snapshot" => payload with { Data = ParseJson("{\"navigation\":{\"current_field_id\":\"f1\",\"current_field_group_id\":\"g1\",\"navigation_index\":1,\"navigation_total\":5},\"progress\":{\"allFields\":{\"completed\":1,\"total\":2},\"requiredFieldsOnly\":{\"completed\":1,\"total\":1},\"fieldGroupBased\":{\"completed\":0,\"total\":1}},\"canonical_transitions\":[]}") },
-            "validation_error_opened" => payload with { Data = ParseJson("{\"error_code\":\"D-VALIDATION\",\"severity\":\"error\",\"scope\":\"field\",\"trigger\":\"user_input\",\"canonical_transitions\":[]}") },
-            "validation_error_cleared" => payload with { Data = ParseJson("{\"error_code\":\"D-VALIDATION\",\"severity\":\"info\",\"scope\":\"field\",\"canonical_transitions\":[]}") },
-            "navigation_error" => payload with { Data = ParseJson("{\"error_code\":\"D-NAVIGATION\",\"severity\":\"error\",\"scope\":\"cross_group\",\"canonical_transitions\":[]}") },
-            "stt_error" => payload with { Data = ParseJson("{\"error_code\":\"D-STT\",\"severity\":\"warning\",\"scope\":\"field\",\"canonical_transitions\":[]}") },
-            "intent_recognized" => payload with { Data = ParseJson("{\"intent\":\"NAVIGATE\",\"canonical_transitions\":[]}") },
-            "system_feedback" => payload with { Data = ParseJson("{\"type\":\"status\",\"canonical_transitions\":[]}") },
-            "focus_change" => payload with { Data = ParseJson("{\"field_id\":\"f1\",\"canonical_transitions\":[{\"canonical_class\":\"field_target_changed\",\"scope\":\"field\",\"object_id\":\"f1\",\"resulting_state\":\"targeted\"}]}") },
-            "value_change" => payload with { Data = ParseJson("{\"field_id\":\"f1\",\"canonical_transitions\":[{\"canonical_class\":\"confirmed_field_value_changed\",\"scope\":\"field\",\"object_id\":\"f1\",\"resulting_state\":\"confirmed_changed\"}]}") },
-            "manual_step" => payload with { Data = ParseJson("{\"note\":\"manual observation\",\"canonical_transitions\":[{\"canonical_class\":\"field_target_changed\",\"scope\":\"field\",\"object_id\":\"f1\",\"resulting_state\":\"targeted\"}]}") },
-            "ambiguity_resolved" => payload with { Data = ParseJson("{\"ambiguity_type\":\"input_vs_command\",\"resolution_strategy\":\"context_default\",\"signal_class\":\"ambiguous\",\"result\":\"accepted\",\"field_id\":\"f1\",\"command_id\":\"next\",\"canonical_transitions\":[]}") },
-            "input_mode_changed" => payload with { Data = ParseJson("{\"from_mode\":\"voice\",\"to_mode\":\"keyboard\",\"field_id\":\"f1\",\"trigger\":\"automatic\",\"canonical_transitions\":[]}") },
-            "destructive_command_resolved" => payload with { Data = ParseJson("{\"command_id\":\"cancel\",\"confirmed\":true,\"canonical_transitions\":[]}") },
-            "barge_in" => payload with { Data = ParseJson("{\"field_id\":\"f1\",\"interrupted_prompt_id\":\"dialog.help\",\"canonical_transitions\":[]}") },
-            "wake_word_listener_setup" => payload with { Data = ParseJson("{\"phase\":\"Started\",\"event_code\":\"WAKE_WORD_LISTENER_STARTED\",\"language_code\":\"de-DE\",\"canonical_transitions\":[]}") },
-            "wake_word_acoustic_detection" => payload with { Data = ParseJson("{\"phase\":\"Detected\",\"event_code\":\"WAKE_WORD_ACOUSTIC_DETECTED\",\"detector_id\":\"local\",\"canonical_transitions\":[]}") },
-            "wake_word_capture_loop" => payload with { Data = ParseJson("{\"phase\":\"CaptureNoSpeechRetry\",\"event_code\":\"WAKE_WORD_CAPTURE_NO_SPEECH_RETRY\",\"canonical_transitions\":[]}") },
-            "wake_word_transcription_rejection" => payload with { Data = ParseJson("{\"phase\":\"QueueFull\",\"event_code\":\"WAKE_WORD_TRANSCRIPTION_QUEUE_FULL\",\"failure_code\":\"QUEUE_FULL\",\"canonical_transitions\":[]}") },
-            "wake_stitch" => payload with { Data = ParseJson("{\"phase\":\"Attached\",\"event_code\":\"WAKE_STITCH_ATTACHED\",\"transcript_text_length\":4,\"stitched_transcript_length\":12,\"command_text_length\":8,\"canonical_transitions\":[]}") },
-            "wake_word_miss" => payload with { Data = ParseJson("{\"phase\":\"MissTrace\",\"event_code\":\"WAKE_WORD_MISS_TRACE\",\"status\":\"MissingLeadingWakeWord\",\"canonical_transitions\":[]}") },
-            "wake_word_activation" => payload with { Data = ParseJson("{\"phase\":\"LexicalDetected\",\"event_code\":\"WAKE_WORD_ACTIVATION_LEXICAL_DETECTED\",\"command_text_present\":true,\"canonical_transitions\":[]}") },
-            "wake_word_fallback" => payload with { Data = ParseJson("{\"phase\":\"Published\",\"event_code\":\"WAKE_WORD_FALLBACK_PUBLISHED\",\"reason_code\":\"FORCED\",\"canonical_transitions\":[]}") },
-            _ => throw new ArgumentOutOfRangeException(nameof(eventName), eventName, "Unsupported event for test."),
+            throw new ArgumentOutOfRangeException(nameof(eventName), eventName, "Unsupported event for test.");
+        }
+
+        return new TelemetryEventPayload
+        {
+            EventId = "0123456789abcdef0123456789abcdef",
+            SessionId = "abcdef0123456789abcdef0123456789",
+            ClientOffsetMs = 0,
+            ParticipantId = "P001",
+            Condition = "A",
+            ApplicationId = "sample.checkout",
+            TaskId = "T01",
+            RecordProvenance = TelemetryRecordProvenances.Participant,
+            Event = eventName,
+            StateVersion = 0,
+            RecordReceivedAt = ReceiptTime,
+            Data = ParseJson(data),
         };
     }
 

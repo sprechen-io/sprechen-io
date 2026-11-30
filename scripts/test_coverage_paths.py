@@ -55,26 +55,52 @@ def create_fixture(root):
     prepare(raw, staged)
 
 
-def check_report(report, root, expected):
+def check_report(report, root, expected, expected_totals):
     staged = root / "staged"
     restore(staged, report)
     if str(staged) in report.read_text(encoding="utf-8"):
         raise AssertionError(f"Staged paths remain in {report}")
-    document = ElementTree.parse(report)
-    actual = {Path(cls.attrib["filename"]): line.attrib["condition-coverage"]
-              for cls in document.iter("class") for line in cls.findall("./lines/line")
-              if int(line.attrib["hits"]) > 0}
-    if actual != expected:
-        raise AssertionError(f"Wrong line or branch coverage in {report}: {actual!r} != {expected!r}")
+    coverage = ElementTree.parse(report).getroot()
+    classes = list(coverage.iter("class"))
+    filenames = sorted(cls.attrib["filename"] for cls in classes)
+    if filenames != sorted(expected):
+        raise AssertionError(f"Wrong class filenames in {report}: {filenames!r} != {sorted(expected)!r}")
+
+    for cls in classes:
+        filename = cls.attrib["filename"]
+        covered, branches = expected[filename]
+        lines = cls.findall("./lines/line")
+        numbers = [line.get("number") for line in lines]
+        if numbers != ["10"]:
+            raise AssertionError(f"Wrong lines for {filename} in {report}: {numbers!r}, expected only line 10")
+
+        line = lines[0]
+        hits = int(line.attrib["hits"])
+        # ReportGenerator can sum hits across repeated inputs.
+        if hits < 0 or (hits > 0) != covered:
+            raise AssertionError(f"Wrong hits for {filename}:10 in {report}: {hits}, expected covered={covered}")
+        condition_coverage = line.get("condition-coverage")
+        if line.get("branch") != "true" or condition_coverage != branches:
+            raise AssertionError(f"Wrong branch coverage for {filename}:10 in {report}: "
+                                 f"branch={line.get('branch')!r}, coverage={condition_coverage!r}, "
+                                 f"expected branch='true', coverage={branches!r}")
+
+    totals = {name: coverage.get(name) for name in expected_totals}
+    if totals != expected_totals:
+        raise AssertionError(f"Wrong coverage totals in {report}: {totals!r} != {expected_totals!r}")
 
 
 def verify_fixture(root):
-    left = root / "left & origin" / "Bar.cs"
-    right = root / "right" / "Bar.cs"
-    expected = {left: "100% (2/2)", right: "50% (1/2)"}
+    left = str(root / "left & origin" / "Bar.cs")
+    right = str(root / "right" / "Bar.cs")
+    combined = {left: (True, "100% (2/2)"), right: (True, "50% (1/2)")}
+    combined_totals = {"lines-covered": "2", "lines-valid": "2", "branches-covered": "3", "branches-valid": "4"}
     for name in ("forward", "reverse", "repeat"):
-        check_report(root / name / "Cobertura.xml", root, expected)
-    check_report(root / "same-only" / "Cobertura.xml", root, {left: "50% (1/2)"})
+        check_report(root / name / "Cobertura.xml", root, combined, combined_totals)
+
+    repeated_only = {left: (True, "50% (1/2)"), right: (False, "0% (0/2)")}
+    repeated_totals = {"lines-covered": "1", "lines-valid": "2", "branches-covered": "1", "branches-valid": "4"}
+    check_report(root / "same-only" / "Cobertura.xml", root, repeated_only, repeated_totals)
     original = json.loads((root / "raw-digests.json").read_text(encoding="utf-8"))
     if original != raw_digests(root):
         raise AssertionError("Raw fixture inputs changed")
