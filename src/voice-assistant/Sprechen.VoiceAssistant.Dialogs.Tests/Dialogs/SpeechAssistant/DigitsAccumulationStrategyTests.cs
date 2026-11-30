@@ -24,23 +24,20 @@ public sealed class DigitsAccumulationStrategyTests
     [Fact]
     public async Task WholeSequenceConfidence_UsesOnlySurvivingValueContributions()
     {
-        var captures = Captures(
+        var captures = CapturesUntilSilence(
             ("zwei", 90),                  // Bleibt als Ziffer 2 erhalten.
             ("drei", 40),                  // Wird im nächsten Schritt gelöscht; Konfidenz 40 entfällt.
             ("letzten block löschen", 10), // Löscht die Ziffer 3; die Befehls-Konfidenz trägt nicht bei.
             ("vier", 95),                  // Bleibt als Ziffer 4 erhalten.
             ("Quatsch", 5),                // Abgelehnte Eingabe ohne Beitrag zu Wert oder Konfidenz.
             ("fünf", null),                // Bleibt als Ziffer 5 ohne gemeldete Konfidenz erhalten.
-            ("sechs", 85),                 // Bleibt als Ziffer 6 erhalten.
-            Silence,
-            Silence);
+            ("sechs", 85));                // Bleibt als Ziffer 6 erhalten.
 
         var result = await RunAsync(captures, initialTranscript: "eins", initialConfidence: 90);
 
-        Assert.Equal("12456", result.CapturedTranscript);
         // Erhaltene Konfidenzen: 1=90, 2=90, 4=95, 6=85; das Minimum ist 85.
         // Würden abgelehnte Eingaben oder Befehle mitzählen, sänke das Ergebnis fälschlich auf 5.
-        Assert.Equal(85, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "12456", expectedConfidence: 85);
 
         // Die folgende Ausgabe leitet nur eine Konfidenzstufe für diesen Testfall ab.
         // Trotz der Ausgabebezeichnungen confirmationRate und confirmationTurns zählt sie keine
@@ -57,12 +54,11 @@ public sealed class DigitsAccumulationStrategyTests
     public async Task RejectedInitialTurn_DoesNotContributeItsConfidence()
     {
         var result = await RunAsync(
-            Captures(("eins", 90), Silence, Silence),
+            CapturesUntilSilence(("eins", 90)),
             initialTranscript: "Quatsch",
             initialConfidence: 30);
 
-        Assert.Equal("1", result.CapturedTranscript);
-        Assert.Equal(90, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "1", expectedConfidence: 90);
     }
 
     // Auch die erste Eingabe trägt ihre Konfidenz bei, wenn ihr Block erhalten bleibt.
@@ -70,24 +66,22 @@ public sealed class DigitsAccumulationStrategyTests
     public async Task ContributingInitialTurn_FoldsItsConfidenceLikeAnyContributingTurn()
     {
         var result = await RunAsync(
-            Captures(("zwei", 88), Silence, Silence),
+            CapturesUntilSilence(("zwei", 88)),
             initialTranscript: "eins",
             initialConfidence: 60);
 
-        Assert.Equal("12", result.CapturedTranscript);
-        Assert.Equal(60, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "12", expectedConfidence: 60);
     }
 
     [Fact]
     public async Task RejectedTurn_DoesNotLowerTheAggregate()
     {
         var result = await RunAsync(
-            Captures(("Quatsch", 5), ("zwei", 85), Silence, Silence),
+            CapturesUntilSilence(("Quatsch", 5), ("zwei", 85)),
             initialTranscript: "eins",
             initialConfidence: 90);
 
-        Assert.Equal("12", result.CapturedTranscript);
-        Assert.Equal(85, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "12", expectedConfidence: 85);
     }
 
     // Eine gemeldete Konfidenz von null Prozent ist ein Wert und darf nicht wie eine fehlende
@@ -96,12 +90,11 @@ public sealed class DigitsAccumulationStrategyTests
     public async Task ContributingTurnAtZeroConfidence_YieldsZero_AndTheGateRejectsByDesign()
     {
         var result = await RunAsync(
-            Captures(("zwei", 90), Silence, Silence),
+            CapturesUntilSilence(("zwei", 90)),
             initialTranscript: "eins",
             initialConfidence: 0);
 
-        Assert.Equal("12", result.CapturedTranscript);
-        Assert.Equal(0, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "12", expectedConfidence: 0);
         Assert.Equal(
             SttConfidenceLevel.Insufficient,
             SttConfidenceGate.Evaluate(
@@ -114,12 +107,11 @@ public sealed class DigitsAccumulationStrategyTests
     public async Task ContributingTurnAtFullConfidence_FoldsNormally()
     {
         var result = await RunAsync(
-            Captures(("zwei", 95), Silence, Silence),
+            CapturesUntilSilence(("zwei", 95)),
             initialTranscript: "eins",
             initialConfidence: 100);
 
-        Assert.Equal("12", result.CapturedTranscript);
-        Assert.Equal(95, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "12", expectedConfidence: 95);
     }
 
     // Ohne gemeldete Konfidenz eines erhaltenen Blocks bleibt das Aggregat unbekannt.
@@ -128,7 +120,7 @@ public sealed class DigitsAccumulationStrategyTests
     public async Task OnlyNullConfidences_YieldUnknownAggregateConfidence()
     {
         var result = await RunAsync(
-            Captures(("zwei", null), Silence, Silence),
+            CapturesUntilSilence(("zwei", null)),
             initialTranscript: "eins",
             initialConfidence: null);
 

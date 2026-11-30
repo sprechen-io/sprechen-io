@@ -13,54 +13,33 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenBargeInDisabled_WaitsForPromptCompletionBeforeRecording()
     {
-        var messageBus = new SynchronousClientMessageBus();
         var utterance = CreateUtterance();
         var promptCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var order = new List<string>();
 
         var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        speechClient
-            .Setup(s => s.SpeechToTextAsync(utterance, "de", It.IsAny<Sprechen.Speech.App.Contracts.Services.RecognitionProfile>(), It.IsAny<CancellationToken>()))
+        SetupRecognition(speechClient, utterance)
             .ReturnsAsync(new AppSpeechTranscript("hallo", null));
 
-        var textToSpeechPlayer = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeechPlayer
-            .Setup(t => t.SpeakAsync("Bitte sprechen", "de", It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .Returns(async () =>
-            {
-                order.Add("prompt:start");
-                await promptCompleted.Task.ConfigureAwait(false);
-                order.Add("prompt:end");
-            });
+        var textToSpeechPlayer = CreatePromptPlayer(CapturePrompt, CaptureLanguage, async () =>
+        {
+            order.Add("prompt:start");
+            await promptCompleted.Task.ConfigureAwait(false);
+            order.Add("prompt:end");
+        });
 
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() =>
-            {
-                order.Add("record");
-                return utterance;
-            });
+        SetupListeningRecording(recordingService).ReturnsAsync(() =>
+        {
+            order.Add("record");
+            return utterance;
+        });
 
-        var service = CreateService(
-            messageBus,
-            speechClient.Object,
-            textToSpeechPlayer.Object,
-            recordingService.Object);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
 
-        var captureTask = service.CaptureTranscriptAsync(
-            "Bitte sprechen",
-            "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None);
+        var captureTask = CapturePromptAsync(
+            service,
+            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }));
 
         await Task.Yield();
 
@@ -87,20 +66,15 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenBargeInEnabled_StartsRecordingBeforePromptCompletes()
     {
-        var messageBus = new SynchronousClientMessageBus();
         var utterance = CreateUtterance();
         var promptCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var recordingStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        speechClient
-            .Setup(s => s.SpeechToTextAsync(utterance, "de", It.IsAny<Sprechen.Speech.App.Contracts.Services.RecognitionProfile>(), It.IsAny<CancellationToken>()))
+        SetupRecognition(speechClient, utterance)
             .ReturnsAsync(new AppSpeechTranscript("hallo", null));
 
-        var textToSpeechPlayer = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeechPlayer
-            .Setup(t => t.SpeakAsync("Bitte sprechen", "de", It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .Returns(() => promptCompleted.Task);
+        var textToSpeechPlayer = CreatePromptPlayer(CapturePrompt, CaptureLanguage, () => promptCompleted.Task);
 
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
         recordingService
@@ -114,23 +88,14 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
                 return utterance;
             });
 
-        var service = CreateService(
-            messageBus,
-            speechClient.Object,
-            textToSpeechPlayer.Object,
-            recordingService.Object);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
 
         var listeningStarted = false;
 
-        var captureTask = service.CaptureTranscriptAsync(
-            "Bitte sprechen",
-            "de",
+        var captureTask = CapturePromptAsync(
+            service,
             CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = true }, pauseAfterPromptMs: 250),
-            () => listeningStarted = true,
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None);
+            () => listeningStarted = true);
 
         await recordingStarted.Task.WaitAsync(TimeSpan.FromSeconds(1));
 
@@ -150,46 +115,28 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenPauseAfterPromptConfigured_WaitsBeforeRecording()
     {
-        var messageBus = new SynchronousClientMessageBus();
         var utterance = CreateUtterance();
         var recordingStarted = new TaskCompletionSource<TimeSpan>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        speechClient
-            .Setup(s => s.SpeechToTextAsync(utterance, "de", It.IsAny<Sprechen.Speech.App.Contracts.Services.RecognitionProfile>(), It.IsAny<CancellationToken>()))
+        SetupRecognition(speechClient, utterance)
             .ReturnsAsync(new AppSpeechTranscript("hallo", null));
 
-        var textToSpeechPlayer = CreateCompletedPromptPlayer("Bitte sprechen", "de");
+        var textToSpeechPlayer = CreateCompletedPromptPlayer(CapturePrompt, CaptureLanguage);
 
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
         var stopwatch = Stopwatch.StartNew();
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() =>
-            {
-                recordingStarted.TrySetResult(stopwatch.Elapsed);
-                return utterance;
-            });
+        SetupListeningRecording(recordingService).ReturnsAsync(() =>
+        {
+            recordingStarted.TrySetResult(stopwatch.Elapsed);
+            return utterance;
+        });
 
-        var service = CreateService(
-            messageBus,
-            speechClient.Object,
-            textToSpeechPlayer.Object,
-            recordingService.Object);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
 
-        var captureTask = service.CaptureTranscriptAsync(
-            "Bitte sprechen",
-            "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }, pauseAfterPromptMs: 150),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None);
+        var captureTask = CapturePromptAsync(
+            service,
+            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }, pauseAfterPromptMs: 150));
 
         var startedAfter = await recordingStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
         var result = await captureTask;
@@ -204,30 +151,20 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenCancelledDuringPauseAfterPrompt_DoesNotStartRecording()
     {
-        var messageBus = new SynchronousClientMessageBus();
         using var cancellationTokenSource = new CancellationTokenSource();
 
         var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
 
-        var textToSpeechPlayer = CreateCompletedPromptPlayer("Bitte sprechen", "de");
+        var textToSpeechPlayer = CreateCompletedPromptPlayer(CapturePrompt, CaptureLanguage);
 
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
 
-        var service = CreateService(
-            messageBus,
-            speechClient.Object,
-            textToSpeechPlayer.Object,
-            recordingService.Object);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
 
-        var captureTask = service.CaptureTranscriptAsync(
-            "Bitte sprechen",
-            "de",
+        var captureTask = CapturePromptAsync(
+            service,
             CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }, pauseAfterPromptMs: 1000),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            cancellationTokenSource.Token);
+            cancellationToken: cancellationTokenSource.Token);
 
         await Task.Yield();
         cancellationTokenSource.Cancel();
@@ -247,12 +184,10 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
     [Fact]
     public async Task ReplayBuffer_RecordsSpokenFeedbackButNotTheCaptureReprompt()
     {
-        var messageBus = new SynchronousClientMessageBus();
         var utterance = CreateUtterance();
 
         var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        speechClient
-            .Setup(s => s.SpeechToTextAsync(utterance, "de", It.IsAny<Sprechen.Speech.App.Contracts.Services.RecognitionProfile>(), It.IsAny<CancellationToken>()))
+        SetupRecognition(speechClient, utterance)
             .ReturnsAsync(new AppSpeechTranscript("12345", 90));
 
         var textToSpeechPlayer = new Mock<ITextToSpeechPlayer>(MockBehavior.Loose);
@@ -263,12 +198,7 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
         var recordingService = CreateListeningRecorder(utterance);
 
         var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
-        var service = CreateService(
-            messageBus,
-            speechClient.Object,
-            textToSpeechPlayer.Object,
-            recordingService.Object,
-            replayBuffer: replayBuffer);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object, replayBuffer);
 
         // Die erneute Feldfrage darf die gespeicherte Validierungsmeldung nicht verdrängen,
         // damit repeat weiterhin diese Fehlermeldung ausgibt.

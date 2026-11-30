@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json.Nodes;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
@@ -16,17 +14,8 @@ public sealed class EvaluationTelemetryTaskOutboxTerminalValidationTests
     public async Task CorruptRestoredPendingTerminalBody_FailsClosedBeforeTransport()
     {
         var store = await CreatePersistedEndingCheckpointAsync();
-        MutateStoredBody(store, "pending_events", 0, envelope =>
-        {
-            envelope[TelemetryEnvelopeFieldNames.Data]![TelemetryPayloadProperties.EndState] =
-                TelemetryTaskEndStates.Aborted;
-        });
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        MutateStoredBody(store, "pending_events", 0, SetAbortedEndState);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Fact]
@@ -41,17 +30,8 @@ public sealed class EvaluationTelemetryTaskOutboxTerminalValidationTests
         var session = await StartTaskAsync(initial);
         await Assert.ThrowsAsync<EvaluationTelemetryDeliveryRejectedException>(
             () => initial.RequestTaskEndAsync(session, Identity(), SuccessfulOutcome(), CancellationToken.None));
-        MutateStoredBody(store, "pending_events", 0, envelope =>
-        {
-            envelope[TelemetryEnvelopeFieldNames.Data]![TelemetryPayloadProperties.EndState] =
-                TelemetryTaskEndStates.Aborted;
-        });
-        var restoredTransport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, restoredTransport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(restoredTransport.Bodies);
+        MutateStoredBody(store, "pending_events", 0, SetAbortedEndState);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Theory]
@@ -62,55 +42,32 @@ public sealed class EvaluationTelemetryTaskOutboxTerminalValidationTests
         var store = await CreatePersistedAcceptedCheckpointAsync();
         if (target == "acknowledged_body")
         {
-            MutateStoredBody(store, "acknowledged_events", 1, envelope =>
-            {
-                envelope[TelemetryEnvelopeFieldNames.Data]![TelemetryPayloadProperties.EndState] =
-                TelemetryTaskEndStates.Aborted;
-            });
+            MutateStoredBody(store, "acknowledged_events", 1, SetAbortedEndState);
         }
         else
         {
-            var key = Assert.Single(store.Checkpoints.Keys);
-            var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+            var (key, checkpoint) = ReadSingleCheckpoint(store);
             var receipt = checkpoint["accepted_receipt"]!.AsObject();
-            receipt["body"] = receipt["body"]!.GetValue<string>().Replace(
-                "\"end_state\":\"process_submitted\"",
-                "\"end_state\":\"aborted\"",
-                StringComparison.Ordinal);
+            receipt["body"] = ReplaceSubmittedEndState(receipt["body"]!.GetValue<string>());
             store.Write(key, checkpoint.ToJsonString());
         }
 
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Fact]
     public async Task CorruptRestoredAcceptedTerminalBodyAndReceiptTogether_FailsAgainstDurableIntentBeforeTransport()
     {
         var store = await CreatePersistedAcceptedCheckpointAsync();
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         var terminal = checkpoint["acknowledged_events"]!.AsArray()[1]!.AsObject();
-        var mutatedBody = terminal["body"]!.GetValue<string>().Replace(
-            "\"end_state\":\"process_submitted\"",
-            "\"end_state\":\"aborted\"",
-            StringComparison.Ordinal);
-        var mutatedHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(mutatedBody)));
-        terminal["body"] = mutatedBody;
-        terminal["body_sha256"] = mutatedHash;
+        var mutatedBody = ReplaceSubmittedEndState(terminal["body"]!.GetValue<string>());
+        RewriteStoredBody(terminal, mutatedBody);
         var receipt = checkpoint["accepted_receipt"]!.AsObject();
         receipt["body"] = mutatedBody;
-        receipt["body_sha256"] = mutatedHash;
+        receipt["body_sha256"] = terminal["body_sha256"]!.GetValue<string>();
         store.Write(key, checkpoint.ToJsonString());
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Theory]
@@ -120,15 +77,21 @@ public sealed class EvaluationTelemetryTaskOutboxTerminalValidationTests
         string terminationClassification)
     {
         var store = await CreatePersistedAcceptedCheckpointAsync();
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         checkpoint["terminal_intent"]!["termination_classification"] = terminationClassification;
         store.Write(key, checkpoint.ToJsonString());
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
+
+    private static void SetAbortedEndState(JsonObject envelope)
+    {
+        envelope[TelemetryEnvelopeFieldNames.Data]![TelemetryPayloadProperties.EndState] =
+            TelemetryTaskEndStates.Aborted;
+    }
+
+    private static string ReplaceSubmittedEndState(string body)
+        => body.Replace(
+            "\"end_state\":\"process_submitted\"",
+            "\"end_state\":\"aborted\"",
+            StringComparison.Ordinal);
 }

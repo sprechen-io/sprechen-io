@@ -12,38 +12,26 @@ public sealed class DigitsAccumulationRepairCommandTests
     public async Task CommandOnlyInitialTurn_DoesNotContributeItsConfidence()
     {
         var run = await RunAsync(
-            Captures(("eins", 90), Silence, Silence),
+            CapturesUntilSilence(("eins", 90)),
             initialTranscript: "letzten block löschen",
             initialConfidence: 30,
             trackRepairs: true);
 
-        Assert.Equal("1", run.Result.CapturedTranscript);
-        Assert.Equal(90, run.Result.AggregatedConfidencePercent);
+        AssertCapturedDigits(run.Result, expectedDigits: "1", expectedConfidence: 90);
         // Das Löschen im leeren Puffer meldet NoValue, nicht UnrecognizedBlock.
-        run.FormTelemetry.Verify(
-            t => t.TrackRepairAttempt(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                DigitsWorkflowRepairEventCodes.NoValue),
-            Times.Once);
-        run.FormTelemetry.Verify(
-            t => t.TrackRepairAttempt(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                DigitsWorkflowRepairEventCodes.UnrecognizedBlock),
-            Times.Never);
+        VerifyRepairAttempt(run.FormTelemetry, DigitsWorkflowRepairEventCodes.NoValue, Times.Once());
+        VerifyRepairAttempt(run.FormTelemetry, DigitsWorkflowRepairEventCodes.UnrecognizedBlock, Times.Never());
     }
 
     [Fact]
     public async Task CommandTurn_DoesNotLowerTheAggregate()
     {
         var result = await RunAsync(
-            Captures(("letzten block löschen", 10), ("zwei", 85), Silence, Silence),
+            CapturesUntilSilence(("letzten block löschen", 10), ("zwei", 85)),
             initialTranscript: "eins",
             initialConfidence: 90);
 
-        Assert.Equal("2", result.CapturedTranscript);
-        Assert.Equal(85, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "2", expectedConfidence: 85);
     }
 
     // Ein verkürzter Block stammt weiterhin aus derselben Erkennung und behält deren Konfidenz.
@@ -52,24 +40,22 @@ public sealed class DigitsAccumulationRepairCommandTests
     public async Task RemoveLastDigit_ShortenedBlockKeepsItsUtteranceConfidence()
     {
         var result = await RunAsync(
-            Captures(("ziffer zurück", 95), Silence, Silence),
+            CapturesUntilSilence(("ziffer zurück", 95)),
             initialTranscript: "eins zwei",
             initialConfidence: 90);
 
-        Assert.Equal("1", result.CapturedTranscript);
-        Assert.Equal(90, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "1", expectedConfidence: 90);
     }
 
     [Fact]
     public async Task RemoveLastDigit_EmptiedBlockDropsItsConfidence()
     {
         var result = await RunAsync(
-            Captures(("zwei", 40), ("ziffer zurück", 95), Silence, Silence),
+            CapturesUntilSilence(("zwei", 40), ("ziffer zurück", 95)),
             initialTranscript: "eins",
             initialConfidence: 90);
 
-        Assert.Equal("1", result.CapturedTranscript);
-        Assert.Equal(90, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "1", expectedConfidence: 90);
     }
 
     // Erneutes Diktieren ersetzt den alten Block samt Konfidenz 40 durch den neuen mit Konfidenz 85.
@@ -77,12 +63,11 @@ public sealed class DigitsAccumulationRepairCommandTests
     public async Task RedictateLastBlock_ReplacesTheBlocksConfidence()
     {
         var result = await RunAsync(
-            Captures(("zwei", 40), ("block neu diktieren", 95), ("drei", 85), Silence, Silence),
+            CapturesUntilSilence(("zwei", 40), ("block neu diktieren", 95), ("drei", 85)),
             initialTranscript: "eins",
             initialConfidence: 90);
 
-        Assert.Equal("13", result.CapturedTranscript);
-        Assert.Equal(85, result.AggregatedConfidencePercent);
+        AssertCapturedDigits(result, expectedDigits: "13", expectedConfidence: 85);
     }
 
     // Der Wiederholungsbefehl fügt keinen Block hinzu. Seine Konfidenz 99 trägt deshalb nicht bei.
@@ -90,18 +75,12 @@ public sealed class DigitsAccumulationRepairCommandTests
     public async Task ReadbackCommandTurn_DoesNotContributeItsConfidence()
     {
         var run = await RunAsync(
-            Captures(("block wiederholen", 99), ("zwei", 85), Silence, Silence),
+            CapturesUntilSilence(("block wiederholen", 99), ("zwei", 85)),
             initialTranscript: "eins",
             initialConfidence: 90,
             trackRepairs: true);
 
-        Assert.Equal("12", run.Result.CapturedTranscript);
-        Assert.Equal(85, run.Result.AggregatedConfidencePercent);
-        run.FormTelemetry.Verify(
-            t => t.TrackRepairAttempt(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                DigitsWorkflowRepairEventCodes.ReadbackDigits),
-            Times.Once);
+        AssertCapturedDigits(run.Result, expectedDigits: "12", expectedConfidence: 85);
+        VerifyRepairAttempt(run.FormTelemetry, DigitsWorkflowRepairEventCodes.ReadbackDigits, Times.Once());
     }
 }

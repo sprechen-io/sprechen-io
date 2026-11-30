@@ -1,50 +1,31 @@
-using System.Collections.Immutable;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormTranscriptChoiceScenario;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 [Collection(FormTranscriptParserTestCollection.Name)]
 public sealed class FormTranscriptParserChoiceLabelSegmentationTests
 {
-    private readonly IFormTranscriptParser _parser = FormTranscriptParserTestFactory.Create();
+    private readonly FormTranscriptChoiceScenario _choice = new();
 
     [Fact]
     public void TryParseChoice_MultiSelect_SingleMultiWordLabel_StillMatches()
     {
         // Eine einzelne mehrteilige Bezeichnung benötigt keinen Listentrenner.
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("email", "E-Mail"),
-            new FormChoiceOption("sms", "SMS"));
-
-        var outcome = _parser.ParseChoice("de", "E-Mail", options, allowMultiple: true);
-
-        Assert.True(outcome.Success);
-        Assert.Equal("email", outcome.CanonicalValue);
+        _choice.AssertSelection("de", "E-Mail", EmailAndSms, allowMultiple: true, expectedValue: "email");
     }
 
     [Fact]
     public void TryParseChoice_MultiSelect_CommaLessBlobOfAdjacentLabels_DecomposesGreedily()
     {
         // Ohne Listentrenner kann der gesamte Text in aufeinanderfolgende Optionsbezeichnungen zerlegt werden.
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("email", "E-Mail"),
-            new FormChoiceOption("phone", "Telefon"),
-            new FormChoiceOption("sms", "SMS"));
-
-        var outcome = _parser.ParseChoice("de", "E mail sms", options, allowMultiple: true);
-
-        Assert.True(outcome.Success);
-        Assert.Equal("email|sms", outcome.CanonicalValue);
+        _choice.AssertSelection("de", "E mail sms", EmailPhoneAndSms, allowMultiple: true, expectedValue: "email|sms");
     }
 
     [Fact]
     public void TryParseChoice_MultiSelect_BlobWithUnmatchedRemainder_ReturnsFalse()
     {
         // Bleibt innerhalb eines ungetrennten Segments ein unbekanntes Wort übrig, darf der Parser nicht nur den erkannten Teil übernehmen.
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("email", "E-Mail"),
-            new FormChoiceOption("sms", "SMS"));
-
-        var outcome = _parser.ParseChoice("de", "sms blubb", options, allowMultiple: true);
+        var outcome = _choice.ParseChoice("de", "sms blubb", EmailAndSms, allowMultiple: true);
 
         Assert.False(outcome.Success);
     }
@@ -53,13 +34,10 @@ public sealed class FormTranscriptParserChoiceLabelSegmentationTests
     public void TryParseChoice_MultiSelect_GreedyDecomposition_PrefersTheLongestLabel()
     {
         // Die mehrteilige Bezeichnung „Fine settimana“ muss bei der Zerlegung als eine Option erhalten bleiben.
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("weekend", "Fine settimana"),
-            new FormChoiceOption("news", "Notizie"));
+        var options = CreateOptions(
+            ("weekend", "Fine settimana"),
+            ("news", "Notizie"));
 
-        var outcome = _parser.ParseChoice("it", "notizie fine settimana", options, allowMultiple: true);
-
-        Assert.True(outcome.Success);
-        Assert.Equal("news|weekend", outcome.CanonicalValue);
+        _choice.AssertSelection("it", "notizie fine settimana", options, allowMultiple: true, expectedValue: "news|weekend");
     }
 }

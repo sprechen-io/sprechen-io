@@ -12,8 +12,7 @@ internal static class EvaluationTelemetryOutboxCheckpoints
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var transport = new RecordingEvaluationTelemetryDeliveryTransport();
         var outbox = CreateOutbox(store, transport);
-        _ = await StartTaskAsync(outbox);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        _ = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
         outbox.Dispose();
         return store;
     }
@@ -22,8 +21,7 @@ internal static class EvaluationTelemetryOutboxCheckpoints
     {
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var outbox = CreateOutbox(store, new RecordingEvaluationTelemetryDeliveryTransport());
-        var session = await StartTaskAsync(outbox);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        var session = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
         EnqueueFocusChange(outbox, session, Identity());
         await WaitUntilAsync(() => AcknowledgedEventCount(store) == 2);
         outbox.Dispose();
@@ -35,8 +33,7 @@ internal static class EvaluationTelemetryOutboxCheckpoints
     {
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var outbox = CreateOutbox(store, new RecordingEvaluationTelemetryDeliveryTransport());
-        var session = await StartTaskAsync(outbox);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        var session = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
 
         EnqueueFocusChange(outbox, session, Identity());
         await WaitUntilAsync(() => AcknowledgedEventCount(store) == 2);
@@ -57,8 +54,7 @@ internal static class EvaluationTelemetryOutboxCheckpoints
     {
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var outbox = CreateOutbox(store, new RecordingEvaluationTelemetryDeliveryTransport());
-        var session = await StartTaskAsync(outbox);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        var session = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
         outbox.PrimeTaskCompletionAdoption(session, Identity(), CreateIncompleteCompletionBaseline("field-1"));
         outbox.Dispose();
         return store;
@@ -91,6 +87,15 @@ internal static class EvaluationTelemetryOutboxCheckpoints
     {
         var checkpoint = JsonNode.Parse(Assert.Single(store.Checkpoints.Values))!.AsObject();
         return checkpoint["acknowledged_events"]!.AsArray().Count;
+    }
+
+    internal static async Task<EvaluationSession> StartTaskAndWaitForAcknowledgementAsync(
+        EvaluationTelemetryTaskOutbox outbox,
+        InMemoryEvaluationTelemetryOutboxStore store)
+    {
+        var session = await StartTaskAsync(outbox);
+        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        return session;
     }
 
     internal static async Task<InMemoryEvaluationTelemetryOutboxStore> CreateHistoricalCheckpointAsync(

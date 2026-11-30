@@ -18,12 +18,7 @@ public sealed class EvaluationTelemetryTaskOutboxCheckpointValidationTests
         {
             envelope[TelemetryEnvelopeFieldNames.ParticipantId] = "P999";
         });
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Fact]
@@ -35,12 +30,7 @@ public sealed class EvaluationTelemetryTaskOutboxCheckpointValidationTests
             envelope[TelemetryEnvelopeFieldNames.RecordProvenance] =
                 TelemetryRecordProvenances.OperationalProbe;
         });
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Theory]
@@ -84,12 +74,7 @@ public sealed class EvaluationTelemetryTaskOutboxCheckpointValidationTests
             });
         }
 
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Fact]
@@ -103,12 +88,7 @@ public sealed class EvaluationTelemetryTaskOutboxCheckpointValidationTests
         duplicate["storage_key"] = duplicateKey;
         duplicate["session_id"] = duplicateSessionId;
         store.Write(duplicateKey, duplicate.ToJsonString());
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Fact]
@@ -126,11 +106,6 @@ public sealed class EvaluationTelemetryTaskOutboxCheckpointValidationTests
                 versionMember,
                 versionMember + "," + versionMember,
                 StringComparison.Ordinal));
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 }

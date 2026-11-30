@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry.EvaluationTelemetryOutboxCheckpointEditor;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry.EvaluationTelemetryOutboxCheckpoints;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry.EvaluationTelemetryOutboxEventData;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry.EvaluationTelemetryOutboxEnvelope;
@@ -18,8 +19,7 @@ public sealed class EvaluationTelemetryTaskOutboxTransitionAdoptionTests
     public async Task CorruptRestoredDurableAdoption_FailsClosedBeforeTransport(string corruption)
     {
         var store = await CreatePersistedFocusCheckpointAsync();
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         var transitionAdoption = ReadTransitionAdoption(checkpoint);
         switch (corruption)
         {
@@ -37,12 +37,7 @@ public sealed class EvaluationTelemetryTaskOutboxTransitionAdoptionTests
                 throw new ArgumentOutOfRangeException(nameof(corruption), corruption, "Unknown test corruption.");
         }
         store.Write(key, checkpoint.ToJsonString());
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Fact]
@@ -51,13 +46,8 @@ public sealed class EvaluationTelemetryTaskOutboxTransitionAdoptionTests
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var transport = new RecordingEvaluationTelemetryDeliveryTransport();
         var outbox = CreateOutbox(store, transport);
-        var session = await StartTaskAsync(outbox);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
-        var baseline = new[]
-        {
-            Assert.Single(TelemetryCanonicalTransitionProjection.ForFieldCompletionChanged("field-1", completed: false)),
-            Assert.Single(TelemetryCanonicalTransitionProjection.ForFieldGroupCompletionChanged("group-1", completed: false)),
-        };
+        var session = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
+        var baseline = CreateIncompleteCompletionBaseline("field-1");
 
         outbox.PrimeTaskCompletionAdoption(session, Identity(), baseline);
 
@@ -96,8 +86,7 @@ public sealed class EvaluationTelemetryTaskOutboxTransitionAdoptionTests
     public async Task CorruptPersistedCompletionBaseline_FailsClosedBeforeTransport(string corruption)
     {
         var store = await CreatePersistedCompletionBaselineCheckpointAsync();
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         var entries = ReadTransitionAdoption(checkpoint)["ledger_entries"]!.AsArray();
         var baselineIndex = entries
             .Select((node, index) => (Entry: node!.AsObject(), Index: index))
@@ -132,11 +121,6 @@ public sealed class EvaluationTelemetryTaskOutboxTransitionAdoptionTests
         }
 
         store.Write(key, checkpoint.ToJsonString());
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 }

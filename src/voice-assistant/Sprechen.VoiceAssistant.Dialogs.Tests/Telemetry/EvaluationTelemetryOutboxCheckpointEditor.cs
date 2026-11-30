@@ -7,6 +7,13 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry;
 
 internal static class EvaluationTelemetryOutboxCheckpointEditor
 {
+    internal static (string Key, JsonObject Checkpoint) ReadSingleCheckpoint(InMemoryEvaluationTelemetryOutboxStore store)
+    {
+        var key = Assert.Single(store.Checkpoints.Keys);
+        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        return (key, checkpoint);
+    }
+
     internal static void MutateStoredBody(
         InMemoryEvaluationTelemetryOutboxStore store,
         string collectionName,
@@ -27,8 +34,7 @@ internal static class EvaluationTelemetryOutboxCheckpointEditor
         int index,
         Func<string, string> mutation)
     {
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         var storedEvent = checkpoint[collectionName]!.AsArray()[index]!.AsObject();
         RewriteStoredBody(storedEvent, mutation(storedEvent["body"]!.GetValue<string>()));
         store.Write(key, checkpoint.ToJsonString());
@@ -40,8 +46,7 @@ internal static class EvaluationTelemetryOutboxCheckpointEditor
         int index,
         int stateVersion)
     {
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         var storedEvent = checkpoint[collectionName]!.AsArray()[index]!.AsObject();
         storedEvent["state_version"] = stateVersion;
         var envelope = JsonNode.Parse(storedEvent["body"]!.GetValue<string>())!.AsObject();

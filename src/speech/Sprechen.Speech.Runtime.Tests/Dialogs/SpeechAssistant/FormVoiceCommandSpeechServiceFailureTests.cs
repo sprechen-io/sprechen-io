@@ -1,6 +1,5 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using AppRecognitionProfile = Sprechen.Speech.App.Contracts.Services.RecognitionProfile;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSpeechServiceFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -12,33 +11,21 @@ public sealed class FormVoiceCommandSpeechServiceFailureTests
     public async Task CaptureTranscriptAsync_WhenSpeechToTextFails_ReturnsRecoverableFailureCode()
     {
         // Nach erschöpften Erkennungswiederholungen muss das Ergebnis STT_BACKOFF_EXHAUSTED als behebbaren Fehler enthalten.
-        var messageBus = new SynchronousClientMessageBus();
         var utterance = CreateUtterance();
 
         var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        speechClient
-            .Setup(s => s.SpeechToTextAsync(utterance, "de", It.IsAny<Sprechen.Speech.App.Contracts.Services.RecognitionProfile>(), It.IsAny<CancellationToken>()))
+        SetupRecognition(speechClient, utterance)
             .ThrowsAsync(new InvalidOperationException("stt failed"));
 
-        var textToSpeechPlayer = CreateCompletedPromptPlayer("Bitte sprechen", "de");
+        var textToSpeechPlayer = CreateCompletedPromptPlayer(CapturePrompt, CaptureLanguage);
 
         var recordingService = CreateListeningRecorder(utterance);
 
-        var service = CreateService(
-            messageBus,
-            speechClient.Object,
-            textToSpeechPlayer.Object,
-            recordingService.Object);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
 
-        var result = await service.CaptureTranscriptAsync(
-            "Bitte sprechen",
-            "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None);
+        var result = await CapturePromptAsync(
+            service,
+            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }));
 
         Assert.Null(result.Transcript);
         Assert.Equal(SpeechRecognitionBackoffExhaustedException.CodeValue, result.FailureCode);
@@ -50,31 +37,20 @@ public sealed class FormVoiceCommandSpeechServiceFailureTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenPromptPlaybackFails_Rethrows()
     {
-        var messageBus = new SynchronousClientMessageBus();
         var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
 
         var textToSpeechPlayer = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
         textToSpeechPlayer
-            .Setup(t => t.SpeakAsync("Bitte sprechen", "de", It.IsAny<double>(), It.IsAny<CancellationToken>()))
+            .Setup(t => t.SpeakAsync(CapturePrompt, CaptureLanguage, It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("tts failed"));
 
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
 
-        var service = CreateService(
-            messageBus,
-            speechClient.Object,
-            textToSpeechPlayer.Object,
-            recordingService.Object);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.CaptureTranscriptAsync(
-            "Bitte sprechen",
-            "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => CapturePromptAsync(
+            service,
+            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false })));
 
         Assert.Contains("tts failed", exception.Message, StringComparison.Ordinal);
         speechClient.VerifyNoOtherCalls();
