@@ -8,32 +8,28 @@ public sealed class SpeechCaptureSurfacePressLifecycleTests
     public async Task HandlePressAsync_WhenAssistantAlreadyStarted_HandlesPressWithoutRepublishingActivationState()
     {
         var surface = new SpeechCaptureSurfaceTestSetup();
-        var activationStates = new List<SpeechAssistantActivationState>();
-
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
+        using var activationSubscription = surface.RecordActivationStates();
 
         surface.SetUpStartAndReadyToggle();
 
         using var controller = surface.CreateController();
 
-        await controller.HandlePressAsync(CancellationToken.None);
-        await controller.HandlePressAsync(CancellationToken.None);
+        await SpeechCaptureSurfaceTestSetup.PressTwiceAsync(controller);
 
         surface.Assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Once);
         surface.Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Once);
         Assert.Equal(
             [SpeechAssistantActivationState.Starting, SpeechAssistantActivationState.Ready],
-            activationStates);
+            surface.ActivationStates);
     }
 
     [Fact]
     public async Task HandlePressAsync_WhenToggleReturnsPaused_PublishesPausedWithoutReadyOverwrite()
     {
         var surface = new SpeechCaptureSurfaceTestSetup();
-        var activationStates = new List<SpeechAssistantActivationState>();
         var sequence = new MockSequence();
 
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
+        using var activationSubscription = surface.RecordActivationStates();
 
         surface.Assistant.InSequence(sequence)
             .Setup(service => service.StartAsync(CancellationToken.None))
@@ -44,8 +40,7 @@ public sealed class SpeechCaptureSurfacePressLifecycleTests
 
         using var controller = surface.CreateController();
 
-        await controller.HandlePressAsync(CancellationToken.None);
-        await controller.HandlePressAsync(CancellationToken.None);
+        await SpeechCaptureSurfaceTestSetup.PressTwiceAsync(controller);
 
         surface.Assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Once);
         surface.Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Once);
@@ -55,7 +50,7 @@ public sealed class SpeechCaptureSurfacePressLifecycleTests
                 SpeechAssistantActivationState.Ready,
                 SpeechAssistantActivationState.Paused
             ],
-            activationStates);
+            surface.ActivationStates);
     }
 
     [Fact]

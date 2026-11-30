@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -35,9 +34,7 @@ public sealed class BrowserDebugConsoleSpeechClientTraceTests
     {
         var browserDebugConsole = BrowserTraceConsoleMock.ThrowOnWrite();
 
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole.Object,
-            new CapturingLogger<BrowserDebugConsoleSpeechClientTrace>());
+        var trace = CreateTrace(browserDebugConsole.Object);
 
         await trace.WriteAsync(
             "speech-conversation",
@@ -56,9 +53,7 @@ public sealed class BrowserDebugConsoleSpeechClientTraceTests
         sinkCancellation.Cancel();
         var browserDebugConsole = BrowserTraceConsoleMock.CancelWrite(sinkCancellation.Token);
 
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole.Object,
-            new CapturingLogger<BrowserDebugConsoleSpeechClientTrace>());
+        var trace = CreateTrace(browserDebugConsole.Object);
 
         await trace.WriteAsync(
             "speech-conversation",
@@ -76,10 +71,10 @@ public sealed class BrowserDebugConsoleSpeechClientTraceTests
         var browserDebugConsole = BrowserTraceConsoleMock.ExpectWrite(
             "speech-conversation",
             "cid=cid-123 speech-to-conversation-stream failed");
+        var loggerFailure = new InvalidOperationException("logger failed");
         var trace = new BrowserDebugConsoleSpeechClientTrace(
             browserDebugConsole.Object,
-            new ThrowingLogger<BrowserDebugConsoleSpeechClientTrace>(
-                new InvalidOperationException("logger failed")));
+            new CallbackLogger<BrowserDebugConsoleSpeechClientTrace>(() => throw loggerFailure));
 
         await trace.WriteAsync(
             "speech-conversation",
@@ -97,9 +92,7 @@ public sealed class BrowserDebugConsoleSpeechClientTraceTests
         using var cancellation = new CancellationTokenSource();
         var browserDebugConsole = BrowserTraceConsoleMock.CancelCallerOnWrite(cancellation);
 
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole.Object,
-            new CapturingLogger<BrowserDebugConsoleSpeechClientTrace>());
+        var trace = CreateTrace(browserDebugConsole.Object);
 
         var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
             async () => await trace.WriteAsync(
@@ -117,10 +110,10 @@ public sealed class BrowserDebugConsoleSpeechClientTraceTests
     public async Task WriteAsync_WhenLoggerCancelsCaller_PropagatesBeforeBrowserWrite()
     {
         using var cancellation = new CancellationTokenSource();
-        var browserDebugConsole = new Mock<IBrowserDebugConsole>(MockBehavior.Strict);
+        var browserDebugConsole = BrowserTraceConsoleMock.CreateStrict();
         var trace = new BrowserDebugConsoleSpeechClientTrace(
             browserDebugConsole.Object,
-            new CancellingLogger<BrowserDebugConsoleSpeechClientTrace>(cancellation));
+            new CallbackLogger<BrowserDebugConsoleSpeechClientTrace>(cancellation.Cancel));
 
         var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
             async () => await trace.WriteAsync(
@@ -134,4 +127,6 @@ public sealed class BrowserDebugConsoleSpeechClientTraceTests
         browserDebugConsole.VerifyNoOtherCalls();
     }
 
+    private static BrowserDebugConsoleSpeechClientTrace CreateTrace(IBrowserDebugConsole browserDebugConsole)
+        => new(browserDebugConsole, new CapturingLogger<BrowserDebugConsoleSpeechClientTrace>());
 }

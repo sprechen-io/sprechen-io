@@ -8,13 +8,12 @@ public sealed class SelectionCandidateMatcherAmbiguityTests
     [Fact]
     public void Matcher_Match_DuplicateExactDisplayNames_PreservesEveryCandidate()
     {
-        var snapshot = Matcher().CreateSnapshot(
+        var snapshot = CreateInitialSnapshot(
             [
                 Item("alpha-one", "Alpha"),
                 Item("beta", "Beta"),
                 Item("alpha-two", "Alpha")
-            ],
-            SelectionRevision.Initial);
+            ]);
 
         var match = Matcher().Match(snapshot, "alpha");
 
@@ -31,10 +30,9 @@ public sealed class SelectionCandidateMatcherAmbiguityTests
     [InlineData(5)]
     public void Matcher_Match_PreservesAllPartialCandidates_ForZeroOneAndMany(int count)
     {
-        var snapshot = Matcher().CreateSnapshot(
+        var snapshot = CreateInitialSnapshot(
             Enumerable.Range(1, count)
-                .Select(number => Item($"id-{number}", $"Group {number}")),
-            SelectionRevision.Initial);
+                .Select(number => Item($"id-{number}", $"Group {number}")));
 
         var match = Matcher().Match(snapshot, "group");
 
@@ -52,10 +50,9 @@ public sealed class SelectionCandidateMatcherAmbiguityTests
     [InlineData(1)]
     public void Matcher_Refine_WithoutEstablishedAmbiguity_Throws(int count)
     {
-        var snapshot = Matcher().CreateSnapshot(
+        var snapshot = CreateInitialSnapshot(
             Enumerable.Range(1, count)
-                .Select(number => Item($"id-{number}", $"Item {number}")),
-            SelectionRevision.Initial);
+                .Select(number => Item($"id-{number}", $"Item {number}")));
 
         Assert.Throws<ArgumentException>(() => Matcher().Refine(snapshot, "item"));
     }

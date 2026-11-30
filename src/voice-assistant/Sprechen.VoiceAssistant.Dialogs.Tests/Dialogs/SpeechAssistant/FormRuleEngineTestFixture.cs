@@ -21,4 +21,19 @@ internal static class FormRuleEngineTestFixture
         var engine = CreateEngine(values);
         return engine.EvaluateExpression(ParseJson(json));
     }
+
+    internal static bool EvaluateVariableCondition(string kind, string? variableId, FormValue? value = null)
+    {
+        Dictionary<string, FormValue>? values = null;
+        if (variableId is not null && value is { } storedValue)
+        {
+            values = new Dictionary<string, FormValue> { [variableId] = storedValue };
+        }
+
+        var expression = variableId is null
+            ? JsonSerializer.SerializeToElement(new { kind })
+            : JsonSerializer.SerializeToElement(new { kind, variableId });
+
+        return CreateEngine(values).EvaluateExpression(expression);
+    }
 }

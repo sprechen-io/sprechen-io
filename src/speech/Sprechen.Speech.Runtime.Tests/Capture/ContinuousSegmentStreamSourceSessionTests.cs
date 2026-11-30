@@ -10,26 +10,16 @@ public sealed class ContinuousSegmentStreamSourceSessionTests
     public async Task CaptureNextSegmentAsync_WhenSessionEndedBetweenCaptures_ReacquiresBeforeRetry()
     {
         var recorder = new ControlledMicrophoneRecorder();
-        var (source, lifecycle) = CreateSubject(recorder, TimeSpan.FromSeconds(30));
+        await using var session = CreateSession(recorder, TimeSpan.FromSeconds(30));
+        var source = session.Source;
 
-        await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await using var sourceCleanup = new AsyncCleanup(() => source.DisposeAsync());
-
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
         recorder.CompleteRecording();
 
         var capture = source.CaptureNextSegmentAsync(CancellationToken.None);
         await WaitUntilAsync(() => recorder.StartCallCount == 2, TimeSpan.FromSeconds(2));
 
-        for (var i = 0; i < 10; i++)
-        {
-            recorder.PushChunk(MakeSpeech(20));
-        }
-
-        for (var i = 0; i < 60; i++)
-        {
-            recorder.PushChunk(MakeSilence(20));
-        }
+        PushSpeechWithTrailingSilence(recorder);
 
         var captured = await capture.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.NotEmpty(captured.Chunks);
@@ -40,15 +30,13 @@ public sealed class ContinuousSegmentStreamSourceSessionTests
     public async Task CaptureNextSegmentAsync_WhenChunkStreamStalls_ReleasesSessionBeforeRetry()
     {
         var recorder = new ControlledMicrophoneRecorder();
-        var (source, lifecycle) = CreateSubject(
+        await using var session = CreateSession(
             recorder,
             TimeSpan.FromSeconds(30),
             chunkLivenessTimeout: TimeSpan.FromMilliseconds(50));
+        var source = session.Source;
 
-        await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await using var sourceCleanup = new AsyncCleanup(() => source.DisposeAsync());
-
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
 
         await Assert.ThrowsAsync<SpeechCaptureStreamStalledException>(() =>
             source.CaptureNextSegmentAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2)));
@@ -74,22 +62,12 @@ public sealed class ContinuousSegmentStreamSourceSessionTests
                 return;
             }
 
-            for (var index = 0; index < 10; index++)
-            {
-                recorder!.PushChunk(MakeSpeech(20));
-            }
-
-            for (var index = 0; index < 60; index++)
-            {
-                recorder!.PushChunk(MakeSilence(20));
-            }
+            PushSpeechWithTrailingSilence(recorder!);
         });
-        var (source, lifecycle) = CreateSubject(recorder, TimeSpan.FromSeconds(30));
+        await using var session = CreateSession(recorder, TimeSpan.FromSeconds(30));
+        var source = session.Source;
 
-        await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await using var sourceCleanup = new AsyncCleanup(() => source.DisposeAsync());
-
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
         recorder.CompleteRecording();
 
         var captured = await source.CaptureNextSegmentAsync(CancellationToken.None)
@@ -112,13 +90,11 @@ public sealed class ContinuousSegmentStreamSourceSessionTests
         recorder
             .Setup(candidate => candidate.ReleaseAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        var (source, lifecycle) = CreateSubject(recorder.Object, TimeSpan.FromSeconds(30));
-
-        await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await using var sourceCleanup = new AsyncCleanup(() => source.DisposeAsync());
+        await using var session = CreateSession(recorder.Object, TimeSpan.FromSeconds(30));
+        var source = session.Source;
 
         var exception = await Assert.ThrowsAsync<ContinuousSegmentStreamUnavailableException>(() =>
-            source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None).AsTask());
+            BeginActivationListeningAsync(source).AsTask());
 
         var cause = FindAcquisitionCause(exception);
         Assert.NotNull(cause);
@@ -133,12 +109,10 @@ public sealed class ContinuousSegmentStreamSourceSessionTests
             beforeStartCompletesAsync: (startCall, _) => startCall == 2
                 ? Task.FromException(new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.PermissionDenied))
                 : Task.CompletedTask);
-        var (source, lifecycle) = CreateSubject(recorder, TimeSpan.FromSeconds(30));
+        await using var session = CreateSession(recorder, TimeSpan.FromSeconds(30));
+        var source = session.Source;
 
-        await using var cleanup = new AsyncCleanup(() => lifecycle.DisposeAsync());
-        await using var sourceCleanup = new AsyncCleanup(() => source.DisposeAsync());
-
-        await source.BeginListeningAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
+        await BeginActivationListeningAsync(source);
         recorder.CompleteRecording();
 
         var exception = await Assert.ThrowsAsync<ContinuousSegmentStreamUnavailableException>(() =>

@@ -23,13 +23,10 @@ public sealed class ListenForWakeWordEffectAcousticTests
         var context = new WakeWordEffectScenario(speechClient.Object, wakeWordProvider.Object)
             .CreateContext(acousticDetector: detector);
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = RecordDispatch((@event, _) => dispatchedEvent = @event);
+        var dispatch = new RecordedWakeDispatch();
+        await dispatch.ExecuteAsync(context, CancellationToken.None);
 
-        var effect = new ListenForWakeWordEffect("de");
-        await effect.ExecuteAsync(context, dispatcher.Object, CancellationToken.None);
-
-        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatchedEvent);
+        var wakeEvent = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(dispatch.Event);
         Assert.Equal(SpeechAssistantWakeWordEvidenceSource.AcousticDetector, wakeEvent.Source);
         Assert.Equal(string.Empty, wakeEvent.Transcript);
         Assert.False(wakeEvent.HasCommandText);

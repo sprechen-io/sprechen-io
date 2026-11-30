@@ -10,10 +10,9 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
     public async Task HandlePressAsync_WhenAssistantStartFails_PublishesFailureAndActivationFailed()
     {
         var surface = new SpeechCaptureSurfaceTestSetup();
-        var activationStates = new List<SpeechAssistantActivationState>();
         SpeechCaptureFailed? publishedFailure = null;
 
-        using var activationSubscription = surface.SubscribeToActivationStates(activationStates.Add);
+        using var activationSubscription = surface.RecordActivationStates();
         using var failureSubscription = surface.SubscribeToFailures(failure => publishedFailure = failure);
 
         surface.SetUpStartFailure(() => new InvalidOperationException("boom"));
@@ -28,7 +27,7 @@ public sealed class SpeechCaptureSurfaceFailureReportingTests
         Assert.Equal(1, microphoneRecorder.ReleaseCallCount);
         Assert.Equal(
             [SpeechAssistantActivationState.Starting, SpeechAssistantActivationState.Failed],
-            activationStates);
+            surface.ActivationStates);
         Assert.NotNull(publishedFailure);
         Assert.Equal(SpeechErrorCode.Unspecified, publishedFailure.ErrorCode);
         Assert.Contains("boom", publishedFailure.Message, StringComparison.Ordinal);

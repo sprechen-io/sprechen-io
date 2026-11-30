@@ -64,3 +64,23 @@ internal sealed class WakeWordEffectScenario(
         return speechClient;
     }
 }
+
+internal sealed class RecordedWakeDispatch
+{
+    private readonly Mock<IEventDispatcher<SpeechAssistantEvent>> _dispatcher;
+
+    internal RecordedWakeDispatch()
+    {
+        _dispatcher = WakeWordEffectScenario.RecordDispatch((@event, mode) =>
+        {
+            Event = @event;
+            Mode = mode;
+        });
+    }
+
+    internal SpeechAssistantEvent? Event { get; private set; }
+    internal DispatchMode? Mode { get; private set; }
+
+    internal ValueTask ExecuteAsync(SpeechAssistantContext context, CancellationToken cancellationToken)
+        => new ListenForWakeWordEffect("de").ExecuteAsync(context, _dispatcher.Object, cancellationToken);
+}

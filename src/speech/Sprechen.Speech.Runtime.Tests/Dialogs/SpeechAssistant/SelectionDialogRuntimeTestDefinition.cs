@@ -24,6 +24,15 @@ internal static class SelectionDialogRuntimeTestDefinition
             outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()),
             trace: trace);
 
+    internal static Task<string> ExecuteConfirmationWithCancellationReasonAsync(
+        SelectionDialogRuntimeTestCapture capture,
+        ITextToSpeechPlayer textToSpeechPlayer)
+        => ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: ConfirmRecognizedCandidateAsync,
+                createCancelledResult: ProjectCancellationReason));
+
     internal static SelectionDialogExecutionDefinition<string, string> CreateDefinition(
         SelectionDialogSpeechTurnRunner speech,
         IReadOnlyList<string> items,

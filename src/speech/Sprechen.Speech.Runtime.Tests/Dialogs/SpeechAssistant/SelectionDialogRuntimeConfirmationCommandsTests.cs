@@ -24,10 +24,10 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", 96));
 
-        var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(textToSpeechPlayer),
-            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()),
-            trace: CreateTrace(trace, "selection-silence"));
+        var result = await ExecuteConfirmAndLaunchAsync(
+            capture,
+            textToSpeechPlayer,
+            CreateTrace(trace, "selection-silence"));
 
         Assert.Equal("selected:eins", result);
         var confirmationLines = trace.Entries
@@ -85,8 +85,7 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
         var capture = new SelectionDialogRuntimeTestCapture();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
-        capture.SetupRecordedTranscripts(
-            new SpeechTranscript("eins", 98),
+        capture.SetupRecordedEinsConfirmation(
             new SpeechTranscript("hilfe", 98),
             new SpeechTranscript("wiederholen", 98),
             new SpeechTranscript("ja", 85));
