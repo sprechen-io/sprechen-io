@@ -7,97 +7,10 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 internal static class FormVoiceCommandSingleFieldContracts
 {
     internal static FormContract CreateOneFieldContract()
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "one-field",
-            FormId = FormId.From("one-field"),
-            DisplayName = new LocalizedText { ["de"] = "Ein Feld" },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                CreateStringVariable("name")
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" }
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
-                }
-            ]
-        };
-    }
+        => CreateSingleFieldContract("one-field", "one-field", "Ein Feld", "Name", CreateStringVariable("name"));
 
     internal static FormContract CreateRequiredOneFieldContract()
-    {
-        var valueType = CreateValueType("string");
-
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "one-field",
-            FormId = FormId.From("one-field"),
-            DisplayName = new LocalizedText { ["de"] = "Ein Feld" },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = valueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" }
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "name_required",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("name") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.required",
-                    Message = new LocalizedText { ["de"] = "Name ist erforderlich." },
-                    Kind = ConstraintKind.Required
-                }
-            ]
-        };
-    }
+        => CreateRequiredSingleStringFieldContract("one-field", "one-field", "Ein Feld", "name", "Name");
 
     internal static FormContract CreateInputModeContract(params string[] preferredInputModes)
         => CreateInputModeContractCore(formatHint: null, preferredInputModes);
@@ -105,37 +18,73 @@ internal static class FormVoiceCommandSingleFieldContracts
     internal static FormContract CreateDigitFriendlyInputModeContract(params string[] preferredInputModes)
         => CreateInputModeContractCore(formatHint: "phone", preferredInputModes);
 
-    private static FormContract CreateInputModeContractCore(string? formatHint, params string[] preferredInputModes)
+    internal static FormContract CreateRequiredSingleStringFieldContract(
+        string applicationId,
+        string formId,
+        string displayName,
+        string fieldId,
+        string fieldLabel)
     {
+        var contract = CreateSingleFieldContract(
+            applicationId, formId, displayName, fieldLabel, CreateStringVariable(fieldId));
+        contract.Constraints.Add(new ConstraintDefinition
+        {
+            ConstraintId = $"{fieldId}_required",
+            Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = contract.Fields[0].FieldId },
+            Severity = ConstraintSeverity.Error,
+            Code = "form.required",
+            Message = new LocalizedText { ["de"] = $"{fieldLabel} ist erforderlich." },
+            Kind = ConstraintKind.Required
+        });
+        return contract;
+    }
+
+    private static FormContract CreateInputModeContractCore(string? formatHint, string[] preferredInputModes)
+    {
+        var contract = CreateSingleFieldContract(
+            "one-field", "one-field", "Ein Feld", "Name", CreateStringVariable("name", formatHint));
+        var field = contract.Fields[0];
+        field.PreferredInputModes = preferredInputModes.ToList();
+        field.Editability = FieldEditability.UserEditable;
+        return contract;
+    }
+
+    private static FormContract CreateSingleFieldContract(
+        string applicationId,
+        string formId,
+        string displayName,
+        string fieldLabel,
+        VariableDefinition variable)
+    {
+        var groupId = FieldGroupId.From("main");
+        var fieldId = FieldId.From(variable.VariableId.Value);
         return new FormContract
         {
             SchemaVersion = "1",
             ContractVersion = "1",
-            ApplicationId = "one-field",
-            FormId = FormId.From("one-field"),
-            DisplayName = new LocalizedText { ["de"] = "Ein Feld" },
+            ApplicationId = applicationId,
+            FormId = FormId.From(formId),
+            DisplayName = new LocalizedText { ["de"] = displayName },
             SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
+            EntryFieldGroupId = groupId,
             StrictLocalization = true,
-            Variables = [CreateStringVariable("name", formatHint)],
+            Variables = [variable],
             Fields =
             [
                 new FieldDefinition
                 {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    PreferredInputModes = preferredInputModes.ToList(),
-                    Editability = FieldEditability.UserEditable
+                    FieldId = fieldId,
+                    VariableId = variable.VariableId,
+                    Label = new LocalizedText { ["de"] = fieldLabel }
                 }
             ],
             FieldGroups =
             [
                 new FieldGroupDefinition
                 {
-                    FieldGroupId = FieldGroupId.From("main"),
+                    FieldGroupId = groupId,
                     Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
+                    Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = fieldId }]
                 }
             ]
         };

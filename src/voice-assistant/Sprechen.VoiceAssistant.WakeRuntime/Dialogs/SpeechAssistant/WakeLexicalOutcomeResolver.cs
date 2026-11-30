@@ -27,16 +27,16 @@ internal sealed class WakeLexicalOutcomeResolver
         IWakeWordTelemetrySink telemetry,
         string correlationId,
         WakeWordInventory wakeWordInventory,
-        SpeechTranscript transcript,
-        DateTimeOffset capturedAt,
+        WakeCapturedTranscript capture,
         CancellationToken cancellationToken)
     {
+        var transcript = capture.Transcript;
         var lexicalEvaluation = WakeWordActivationRule.EvaluateLeadingWakeWord(transcript.Text, transcript.ConfidencePercent, wakeWordInventory);
         var stitchResult = lexicalEvaluation.IsActivated
             ? null
             : _wakeUtteranceStitcher.AttachOrStart(
                 transcript,
-                capturedAt,
+                capture.CapturedAt,
                 wakeWordInventory,
                 wakeWordInventory.WakeUtteranceWindow);
 

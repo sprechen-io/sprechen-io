@@ -1,8 +1,6 @@
 using System.Collections.Immutable;
 using Moq;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.App.Contracts.Services;
 
@@ -85,56 +83,10 @@ internal sealed class FormVoiceCommandConfirmationReaskFixture
 
     public async Task<FormVoiceCommandFieldHandlingResult> HandleAsync()
     {
-        var executionService = new FormVoiceCommandGlobalCommandExecutionService(Telemetry.Object, Router.Object);
-        var presenter = new FormVoiceCommandConfirmationValuePresenter(
-            _speech.Object,
-            new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
-        var decisionService = new FormVoiceCommandConfirmationDecisionService(
-            new FormVoiceCommandConfirmationTranscriptCapture(_speech.Object),
-            new FormVoiceCommandConfirmationTranscriptInterpreter(
-                new FormVoiceCommandConfirmationCommandDecisionMapper(),
-                new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver())),
-            new FormVoiceCommandConfirmationMissingDecisionPolicy());
-        var handler = new FormVoiceCommandConfirmationHandler(
-            presenter,
-            decisionService,
-            new FormVoiceCommandConfirmationRepairActionFlow(Telemetry.Object, _speech.Object, executionService),
-            new FormVoiceCommandConfirmedFieldCompletionFlow(
-                _speech.Object,
-                Mock.Of<IEarconPlayer>(),
-                new FormClosingReviewTurnFlow(_speech.Object, executionService)),
-            new FormVoiceCommandFieldErrorHandlingService(Telemetry.Object, _speech.Object, new FormVoiceCommandSpokenOutputReplayBuffer(), new CaptureReplayPolicy()));
-
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>())).ReturnsAsync(true);
-        privacy.Setup(p => p.RequiresReadbackOptInAsync(It.IsAny<string>())).ReturnsAsync(false);
-        var context = SpellingWorkflowTestFactory.CreateContext("de", ["okay alex"]);
-        // Ohne automatisches Weiterrücken genügt die Fortsetzungsansage.
-        // Tests des Fokuswechsels schalten das Vorrücken ausdrücklich ein.
-        context = context with
-        {
-            Selection = context.Selection with { VoiceSettings = new VoiceDialogSettings { AutoAdvanceAfterCommit = AutoAdvanceAfterCommit } }
-        };
-        _stateTracker = new FormVoiceCommandStateTracker(Telemetry.Object, _session);
-        // Vor der Bestätigung dieselben Phasen wie im Anwendungsablauf durchlaufen:
-        // Aufforderung, Zuhören, Interpretation und Validierung.
-        _stateTracker.BeginFieldPrompt("main");
-        _stateTracker.BeginListening();
-        _stateTracker.BeginInterpretation();
-        _stateTracker.BeginValidation();
-        var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
-            context,
-            _interpreter.Object,
-            Field("name", "main"),
-            _session,
-            _stateTracker,
-            new FormVoiceCommandAutoHelpTracker(
-                context.VoiceSettings,
-                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                _interpreter.Object,
-                "de"),
-            () => privacy.Object);
+        var handler = FormVoiceCommandConfirmationReaskHandler.Create(Telemetry.Object, Router.Object, _speech.Object);
+        var turnContext = FormVoiceCommandConfirmationReaskTurn.Create(
+            _interpreter.Object, Telemetry.Object, _session, AutoAdvanceAfterCommit);
+        _stateTracker = turnContext.StateTracker;
 
         return await handler.HandleAsync(
             turnContext,
@@ -143,18 +95,5 @@ internal sealed class FormVoiceCommandConfirmationReaskFixture
     }
 
     public static FormFieldSnapshot Field(string fieldId, string fieldGroupId)
-        => new(
-            Identity: new FormFieldIdentitySnapshot(FieldId: fieldId, VariableId: fieldId, FieldGroupId: fieldGroupId),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: fieldGroupId,
-                Label: fieldId,
-                HelpText: null,
-                Examples: [],
-                Options: []),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.String,
-                SpeakValueInConfirmation: true));
+        => FormVoiceCommandConfirmationReaskTurn.Field(fieldId, fieldGroupId);
 }
