@@ -17,8 +17,7 @@ public sealed class EvaluationTelemetryTaskOutboxRecoveryTests
     {
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var initial = CreateOutbox(store, new RecordingEvaluationTelemetryDeliveryTransport());
-        var initialSession = await StartTaskAsync(initial);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        var initialSession = await StartTaskAndWaitForAcknowledgementAsync(initial, store);
         initial.Dispose();
 
         var restoredTransport = new RecordingEvaluationTelemetryDeliveryTransport();
@@ -153,8 +152,7 @@ public sealed class EvaluationTelemetryTaskOutboxRecoveryTests
         var transport = new RecordingEvaluationTelemetryDeliveryTransport();
         var cleanupRetry = new BlockingEvaluationTelemetryRetryDelay();
         var outbox = CreateOutbox(store, transport, retryDelay: cleanupRetry);
-        var session = await StartTaskAsync(outbox);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        var session = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
 
         var acceptance = Assert.IsType<EvaluationSessionAcceptance>(
             await outbox.RequestTaskEndAsync(session, Identity(), SuccessfulOutcome(), CancellationToken.None));

@@ -1,23 +1,16 @@
-using System.Collections.Immutable;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormTranscriptChoiceScenario;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 [Collection(FormTranscriptParserTestCollection.Name)]
 public sealed class FormTranscriptParserSingleChoiceTests
 {
-    private readonly IFormTranscriptParser _parser = FormTranscriptParserTestFactory.Create();
+    private readonly FormTranscriptChoiceScenario _choice = new();
 
     [Fact]
     public void TryParseChoice_SingleSelect_ByNumber_SelectsOption()
     {
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("A", "Alpha"),
-            new FormChoiceOption("B", "Beta"));
-
-        var outcome = _parser.ParseChoice("de", "2", options, allowMultiple: false);
-
-        Assert.True(outcome.Success);
-        Assert.Equal("B", outcome.CanonicalValue);
+        _choice.AssertSelection("de", "2", AlphaAndBeta, allowMultiple: false, expectedValue: "B");
     }
 
     [Theory]
@@ -28,25 +21,18 @@ public sealed class FormTranscriptParserSingleChoiceTests
     [InlineData("die dritte")]
     public void TryParseChoice_SingleSelect_ByNumberOrOrdinal_SelectsPositionalOption(string transcript)
     {
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("red", "Rot"),
-            new FormChoiceOption("green", "Grün"),
-            new FormChoiceOption("blue", "Blau"));
+        var options = CreateOptions(
+            ("red", "Rot"),
+            ("green", "Grün"),
+            ("blue", "Blau"));
 
-        var outcome = _parser.ParseChoice("de", transcript, options, allowMultiple: false);
-
-        Assert.True(outcome.Success);
-        Assert.Equal("blue", outcome.CanonicalValue);
+        _choice.AssertSelection("de", transcript, options, allowMultiple: false, expectedValue: "blue");
     }
 
     [Fact]
     public void TryParseChoice_SingleSelect_WithUnrecognizedTranscript_ReturnsFalse()
     {
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("A", "Alpha"),
-            new FormChoiceOption("B", "Beta"));
-
-        var outcome = _parser.ParseChoice("de", "alpha und blubb", options, allowMultiple: false);
+        var outcome = _choice.ParseChoice("de", "alpha und blubb", AlphaAndBeta, allowMultiple: false);
 
         Assert.False(outcome.Success);
     }
@@ -59,14 +45,7 @@ public sealed class FormTranscriptParserSingleChoiceTests
     [InlineData("nummer zwei", "HAM")]
     public void TryParseChoice_SpokenOrdinalAndPoliteness_SelectsOption(string transcript, string expectedCode)
     {
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("BER", "Berlin"),
-            new FormChoiceOption("HAM", "Hamburg"));
-
-        var outcome = _parser.ParseChoice("de", transcript, options, allowMultiple: false);
-
-        Assert.True(outcome.Success);
-        Assert.Equal(expectedCode, outcome.CanonicalValue);
+        _choice.AssertSelection("de", transcript, BerlinAndHamburg, allowMultiple: false, expectedValue: expectedCode);
     }
 
     [Theory]
@@ -76,25 +55,14 @@ public sealed class FormTranscriptParserSingleChoiceTests
     [InlineData("en", "please hamburg", "HAM")]
     public void TryParseChoice_PerLanguageFiller_SelectsOption(string isoCode, string transcript, string expectedCode)
     {
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("BER", "Berlin"),
-            new FormChoiceOption("HAM", "Hamburg"));
-
-        var outcome = _parser.ParseChoice(isoCode, transcript, options, allowMultiple: false);
-
-        Assert.True(outcome.Success);
-        Assert.Equal(expectedCode, outcome.CanonicalValue);
+        _choice.AssertSelection(isoCode, transcript, BerlinAndHamburg, allowMultiple: false, expectedValue: expectedCode);
     }
 
     [Fact]
     public void TryParseChoice_ForeignFiller_IsNotStripped()
     {
         // Das deutsche „bitte“ wird für Französisch nicht als Füllwort entfernt und verhindert hier die Optionsauswahl.
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("BER", "Berlin"),
-            new FormChoiceOption("HAM", "Hamburg"));
-
-        var outcome = _parser.ParseChoice("fr", "bitte hamburg", options, allowMultiple: false);
+        var outcome = _choice.ParseChoice("fr", "bitte hamburg", BerlinAndHamburg, allowMultiple: false);
 
         Assert.False(outcome.Success);
     }
@@ -102,13 +70,10 @@ public sealed class FormTranscriptParserSingleChoiceTests
     [Fact]
     public void TryParseChoice_ExactLabel_BeatsOrdinalInterpretation()
     {
-        var options = ImmutableArray.Create(
-            new FormChoiceOption("FIRST", "1"),
-            new FormChoiceOption("SECOND", "2"));
+        var options = CreateOptions(
+            ("FIRST", "1"),
+            ("SECOND", "2"));
 
-        var outcome = _parser.ParseChoice("de", "2", options, allowMultiple: false);
-
-        Assert.True(outcome.Success);
-        Assert.Equal("SECOND", outcome.CanonicalValue);
+        _choice.AssertSelection("de", "2", options, allowMultiple: false, expectedValue: "SECOND");
     }
 }

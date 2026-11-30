@@ -37,6 +37,16 @@ internal static class EvaluationTelemetryTaskOutboxFixture
             EmptyPayload(),
             cancellationToken: CancellationToken.None);
 
+    internal static async Task AssertRestoreFailsBeforeTransportAsync(InMemoryEvaluationTelemetryOutboxStore store)
+    {
+        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
+        var restored = CreateOutbox(store, transport);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
+
+        Assert.Empty(transport.Bodies);
+    }
+
     internal static EvaluationSession Session()
         => new("run-1", EvaluationChannel.Voice, "test-app", "form-1");
 

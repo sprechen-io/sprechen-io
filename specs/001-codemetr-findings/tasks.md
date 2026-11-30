@@ -1023,6 +1023,23 @@ files. It passed with 84% changed-line coverage, 75% changed-branch coverage and
 zero findings. The scope was partial. Full hosted coverage remains part of
 integration acceptance.
 
+### Fifty-seventh follow-up batch
+
+The comparison base is `5161d37ee3e6df2166510e8dae82383d439728d7`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-TRANSCRIPT-CHOICE-AND-ACCUMULATION-TEST-SCENARIOS` | Shared parser and recovery fixture paths preserve input strings, aliases, choices, stable numbers, constraints and the original results. |
+| T012 | `DUP-FORM-SPEECH-PLAYBACK-AND-TRANSCRIPT-SETUP` | The shared speech test fixtures keep the distinct recorder, playback, fault and cancellation paths. The original prompt, signal order, inputs and success or failure checks match. |
+| T012 | `DUP-TELEMETRY-OUTBOX-VALIDATION-FIXTURES` | Outbox tests share equivalent construction and assertions, with fresh storage and the original receipt, timestamp, terminal and concurrency conditions in each case. |
+| T012 | `DUP-SHARED-FORMS-CATALOG-CLIENT-TEST-DATA`, `TEST-LINKED-CATALOG-PROFILE-VERSION` | Both client tests and neighboring Forms scenarios use the existing linked catalog builder. Its typed outputs preserve original field order, profile version, language choices, caching and payload values. |
+
+Duplicated lines fall from 32,316 of 226,537 (14.27%) to 31,548 of 226,215
+(13.95%). Clone groups fall from 2,460 to 2,383. The scan reports zero new or
+worsened findings and zero parse errors. All 81 affected declarations and
+7,389 discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs and
+343 Forms tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

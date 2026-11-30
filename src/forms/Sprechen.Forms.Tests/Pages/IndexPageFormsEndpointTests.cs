@@ -2,9 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Sprechen.Forms.Pages;
 using Sprechen.Forms.Tests.TestDoubles;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Forms.Tests.Pages;
 
@@ -28,7 +26,8 @@ public sealed class IndexPageFormsEndpointTests
     [Fact]
     public async Task GetFormsAsync_WhenApplicationSelected_ProjectsFormsForResolvedLanguage()
     {
-        var endpoint = CreateEndpoint(new DelegateFormsCatalogDataClient(_ => Task.FromResult(CreateCatalog())));
+        var endpoint = CreateEndpoint(new DelegateFormsCatalogDataClient(_ => Task.FromResult(
+            IndexModelTestData.CreateCatalog(CreateCheckoutApplication()))));
         var context = new DefaultHttpContext();
 
         var result = await endpoint.GetFormsAsync(context.Request, "sample.checkout", "de", CancellationToken.None);
@@ -65,37 +64,5 @@ public sealed class IndexPageFormsEndpointTests
                 applicationOptionsResolver,
                 selectedApplicationResolver,
                 new IndexPageFormOptionResolver()));
-    }
-
-    private FormsCatalog CreateCatalog()
-    {
-        return new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "sample.checkout",
-                    DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    Tags = ["sample"],
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("address-demo"),
-                            DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                }
-            ]
-        };
     }
 }

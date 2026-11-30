@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Sprechen.Forms.Pages;
 using Sprechen.Forms.Tests.TestDoubles;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
 using Sprechen.Mda.Contracts.V1.FormContracts;
@@ -13,6 +12,7 @@ using ReferenceFormField = Sprechen.Mda.Contracts.V1.FormSurfaces.FormSurfaceFie
 using ReferenceFormFieldGroupInfo = Sprechen.Mda.Contracts.V1.FormSurfaces.FormSurfaceFieldGroupInfo;
 using ReferenceFormSurfacePresenter = Sprechen.Web.FormSurfaces.FormSurfacePresenter;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Forms.Tests.Pages;
 
@@ -78,34 +78,7 @@ public sealed class IndexModelHtmlProjectionProfileTests
 
     private static (FormsCatalog Catalog, FormContract Contract) CreateCatalogAndContract(string? htmlProjectionProfile)
     {
-        var catalog = new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "sample.checkout",
-                    DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    Tags = ["sample"],
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("address-demo"),
-                            DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                }
-            ]
-        };
+        var catalog = IndexModelTestData.CreateCatalog(CreateCheckoutApplication());
 
         var contract = new FormContract
         {

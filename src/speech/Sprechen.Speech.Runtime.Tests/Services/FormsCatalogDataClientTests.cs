@@ -2,10 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
@@ -15,7 +12,7 @@ public sealed class FormsCatalogDataClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_WhenCalledMultipleTimes_RefreshesPointerAndCachesImmutableArtifacts()
     {
-        var document = CreateCatalogDocument();
+        var document = CreateCatalogDocument(includeSampleTag: false);
         var selectionDialog = CreateSelectionDialog();
         var profile = CreateApplicationSelectionDialogProfile();
 
@@ -48,48 +45,6 @@ public sealed class FormsCatalogDataClientTests
         Assert.Equal(
             1,
             handler.GetCallCount($"/contracts/application-selection-dialog-profiles/{document.SelectionDialogProfile!.ProfileId}/{document.SelectionDialogProfile.ProfileVersion}"));
-    }
-
-    private static FormsCatalogDocument CreateCatalogDocument()
-    {
-        return new FormsCatalogDocument
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            GeneratedAt = "2026-01-01T00:00:00Z",
-            SelectionDialog = new ApplicationSelectionDialogReference
-            {
-                SelectionDialogId = "sample.catalog.selection",
-                ModelVersion = "5"
-            },
-            SelectionDialogProfile = new ApplicationSelectionDialogProfileReference
-            {
-                ProfileId = "sample.catalog.default",
-                ProfileVersion = "1"
-            },
-            Applications =
-            [
-                new ApplicationDescriptorDocument
-                {
-                    ApplicationId = "sample.checkout",
-                    DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("address-demo"),
-                            DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                }
-            ]
-        };
     }
 
     private static MemoryStream SerializeToStream<T>(T value)

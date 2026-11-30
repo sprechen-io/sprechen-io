@@ -37,12 +37,7 @@ public sealed class EvaluationTelemetryTaskOutboxEventBatchTests
             "acknowledged_events",
             batchIndexes[1].Index,
             batchIndexes[1].StateVersion + 1);
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Fact]
@@ -50,8 +45,7 @@ public sealed class EvaluationTelemetryTaskOutboxEventBatchTests
     {
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var outbox = CreateOutbox(store, new RecordingEvaluationTelemetryDeliveryTransport());
-        var session = await StartTaskAsync(outbox);
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 1);
+        var session = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
 
         outbox.EnqueueTaskEvents(
             session,
@@ -94,8 +88,7 @@ public sealed class EvaluationTelemetryTaskOutboxEventBatchTests
     public async Task SplittingOnePersistedEventBatchIntoTwoLedgerEntries_FailsClosedBeforeTransport()
     {
         var store = await CreatePersistedDetailedStatusBatchCheckpointAsync();
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         var entries = ReadTransitionAdoption(checkpoint)["ledger_entries"]!.AsArray();
         var batchIndex = entries
             .Select((node, index) => (Entry: node!.AsObject(), Index: index))
@@ -109,12 +102,7 @@ public sealed class EvaluationTelemetryTaskOutboxEventBatchTests
         entries[batchIndex]!["event_ids"] = new JsonArray(eventIds[0]);
         entries[batchIndex + 1]!["event_ids"] = new JsonArray(eventIds[1]);
         store.Write(key, checkpoint.ToJsonString());
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 
     [Theory]
@@ -125,8 +113,7 @@ public sealed class EvaluationTelemetryTaskOutboxEventBatchTests
     public async Task CorruptPersistedEventBatchMembership_FailsClosedBeforeTransport(string corruption)
     {
         var store = await CreatePersistedDetailedStatusBatchCheckpointAsync();
-        var key = Assert.Single(store.Checkpoints.Keys);
-        var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
+        var (key, checkpoint) = ReadSingleCheckpoint(store);
         var batch = ReadTransitionAdoption(checkpoint)["ledger_entries"]!.AsArray()
             .Select(static node => node!.AsObject())
             .Single(static entry => entry["event_ids"]!.AsArray().Count == 2);
@@ -153,11 +140,6 @@ public sealed class EvaluationTelemetryTaskOutboxEventBatchTests
         }
 
         store.Write(key, checkpoint.ToJsonString());
-        var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        var restored = CreateOutbox(store, transport);
-
-        await Assert.ThrowsAsync<InvalidDataException>(() => StartTaskAsync(restored));
-
-        Assert.Empty(transport.Bodies);
+        await AssertRestoreFailsBeforeTransportAsync(store);
     }
 }

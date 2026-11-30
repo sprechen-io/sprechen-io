@@ -3,6 +3,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using ReferenceFormField = Sprechen.Mda.Contracts.V1.FormSurfaces.FormSurfaceField;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Forms.Tests.Pages;
 
@@ -10,7 +11,7 @@ internal static class IndexModelTestData
 {
     internal static FormsCatalog CreateCatalog() =>
         CreateCatalog(
-            CreateGermanApplication("sample.checkout", "Checkout", CreateGermanForm("address-demo", "Adresse")),
+            CreateCheckoutApplication(),
             new ApplicationDescriptor
             {
                 ApplicationId = "sample.english-only",

@@ -1,5 +1,8 @@
 using Moq;
+using Moq.Language.Flow;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using AppRecognitionProfile = Sprechen.Speech.App.Contracts.Services.RecognitionProfile;
+using AppSpeechTranscript = Sprechen.Speech.App.Contracts.Services.SpeechTranscript;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -10,6 +13,21 @@ public sealed class FormVoiceCommandSpeechServiceTestCollection
 
 internal static class FormVoiceCommandSpeechServiceFixture
 {
+    internal const string CapturePrompt = "Bitte sprechen";
+    internal const string CaptureLanguage = "de";
+
+    internal static IFormVoiceCommandSpeechService CreateCaptureService(
+        ISpeechRecognitionClient speechRecognitionClient,
+        ITextToSpeechPlayer textToSpeechPlayer,
+        IFormVoiceCommandRecordingService recordingService,
+        IFormVoiceCommandSpokenOutputReplayBuffer? replayBuffer = null)
+        => CreateService(
+            new SynchronousClientMessageBus(),
+            speechRecognitionClient,
+            textToSpeechPlayer,
+            recordingService,
+            replayBuffer: replayBuffer);
+
     internal static IFormVoiceCommandSpeechService CreateService(
         IClientMessageBus messageBus,
         ISpeechRecognitionClient speechRecognitionClient,
@@ -47,6 +65,30 @@ internal static class FormVoiceCommandSpeechServiceFixture
     internal static CapturedSpeechAudio CreateUtterance()
         => new(SpeechAudioMimeType.Pcm, [new byte[] { 0x1 }]);
 
+    internal static ISetup<ISpeechInputClient, Task<AppSpeechTranscript>> SetupRecognition(
+        Mock<ISpeechInputClient> client,
+        CapturedSpeechAudio utterance)
+        => client.Setup(s => s.SpeechToTextAsync(
+            utterance,
+            CaptureLanguage,
+            It.IsAny<AppRecognitionProfile>(),
+            It.IsAny<CancellationToken>()));
+
+    internal static Task<SpeechCaptureResult> CapturePromptAsync(
+        IFormVoiceCommandSpeechService service,
+        FormVoiceCommandCaptureSettings captureSettings,
+        Action? onStartListening = null,
+        CancellationToken cancellationToken = default)
+        => service.CaptureTranscriptAsync(
+            CapturePrompt,
+            CaptureLanguage,
+            captureSettings,
+            onStartListening ?? (static () => { }),
+            telemetryContext: null,
+            AppRecognitionProfile.Conversational,
+            keyterms: null,
+            cancellationToken);
+
     internal static Mock<ITextToSpeechPlayer> CreateCompletedPromptPlayer()
     {
         var player = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
@@ -57,26 +99,31 @@ internal static class FormVoiceCommandSpeechServiceFixture
     }
 
     internal static Mock<ITextToSpeechPlayer> CreateCompletedPromptPlayer(string prompt, string language)
+        => CreatePromptPlayer(prompt, language, static () => Task.CompletedTask);
+
+    internal static Mock<ITextToSpeechPlayer> CreatePromptPlayer(string prompt, string language, Func<Task> playPrompt)
     {
         var player = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
         player
             .Setup(t => t.SpeakAsync(prompt, language, It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+            .Returns(playPrompt);
         return player;
     }
 
     internal static Mock<IFormVoiceCommandRecordingService> CreateListeningRecorder(CapturedSpeechAudio utterance)
     {
         var recordingService = new Mock<IFormVoiceCommandRecordingService>(MockBehavior.Strict);
-        recordingService
-            .Setup(r => r.RecordUntilSpeechAsync(
-                SpeechCaptureMode.Listening,
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<SampleCursor?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(utterance);
+        SetupListeningRecording(recordingService).ReturnsAsync(utterance);
         return recordingService;
     }
+
+    internal static ISetup<IFormVoiceCommandRecordingService, Task<CapturedSpeechAudio>> SetupListeningRecording(
+        Mock<IFormVoiceCommandRecordingService> recordingService)
+        => recordingService.Setup(r => r.RecordUntilSpeechAsync(
+            SpeechCaptureMode.Listening,
+            It.IsAny<VoiceDialogSettings>(),
+            It.IsAny<SampleCursor?>(),
+            It.IsAny<CancellationToken>()));
 
     internal static IFormVoiceCommandSpeechService CreateScriptedService(
         IClientMessageBus messageBus,

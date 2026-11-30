@@ -16,11 +16,16 @@ internal static class DigitsAccumulationScenario
         ["eins zwei drei"] = "123"
     };
 
-    internal static readonly (string? Transcript, int? Confidence) Silence = (null, null);
+    private static readonly (string? Transcript, int? Confidence) Silence = (null, null);
 
-    internal static Queue<(string? Transcript, int? Confidence)> Captures(
+    internal static Queue<(string? Transcript, int? Confidence)> CapturesUntilSilence(
         params (string? Transcript, int? Confidence)[] steps)
-        => new(steps);
+    {
+        var captures = new Queue<(string? Transcript, int? Confidence)>(steps);
+        captures.Enqueue(Silence);
+        captures.Enqueue(Silence);
+        return captures;
+    }
 
     internal static async Task<CharacterAccumulationResult> RunAsync(
         Queue<(string? Transcript, int? Confidence)> captures,
@@ -72,4 +77,21 @@ internal static class DigitsAccumulationScenario
 
         return (result, formTelemetry);
     }
+
+    internal static void AssertCapturedDigits(
+        CharacterAccumulationResult result,
+        string expectedDigits,
+        int expectedConfidence)
+    {
+        Assert.Equal(expectedDigits, result.CapturedTranscript);
+        Assert.Equal(expectedConfidence, result.AggregatedConfidencePercent);
+    }
+
+    internal static void VerifyRepairAttempt(
+        Mock<IEvaluationFormTelemetry> telemetry,
+        string eventCode,
+        Times times)
+        => telemetry.Verify(
+            t => t.TrackRepairAttempt(It.IsAny<EvaluationSession>(), It.IsAny<string>(), eventCode),
+            times);
 }
