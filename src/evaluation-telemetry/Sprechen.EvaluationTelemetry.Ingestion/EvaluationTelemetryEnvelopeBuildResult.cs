@@ -9,23 +9,31 @@ internal sealed class EvaluationTelemetryEnvelopeBuildResult
     private readonly EvaluationTelemetryLogRecord? _logRecord;
 
     private EvaluationTelemetryEnvelopeBuildResult(
-        bool accepted,
-        string errorCode,
         string jsonLine,
         string eventId,
         string participantId,
         string taskId,
         string condition,
-        EvaluationTelemetryLogRecord? logRecord)
+        EvaluationTelemetryLogRecord logRecord)
     {
-        Accepted = accepted;
-        ErrorCode = errorCode;
+        Accepted = true;
+        ErrorCode = EvaluationTelemetryValidationErrorCodes.None;
         JsonLine = jsonLine;
         EventId = eventId;
         ParticipantId = participantId;
         TaskId = taskId;
         Condition = condition;
         _logRecord = logRecord;
+    }
+
+    private EvaluationTelemetryEnvelopeBuildResult(string errorCode)
+    {
+        ErrorCode = errorCode;
+        JsonLine = string.Empty;
+        EventId = string.Empty;
+        ParticipantId = string.Empty;
+        TaskId = string.Empty;
+        Condition = string.Empty;
     }
 
     public bool Accepted { get; }
@@ -57,14 +65,7 @@ internal sealed class EvaluationTelemetryEnvelopeBuildResult
         ArgumentNullException.ThrowIfNull(logRecord);
 
         return new EvaluationTelemetryEnvelopeBuildResult(
-            accepted: true,
-            errorCode: EvaluationTelemetryValidationErrorCodes.None,
-            jsonLine: jsonLine,
-            eventId: eventId,
-            participantId: participantId,
-            taskId: taskId,
-            condition: condition,
-            logRecord: logRecord);
+            jsonLine, eventId, participantId, taskId, condition, logRecord);
     }
 
     public static EvaluationTelemetryEnvelopeBuildResult Reject(string errorCode)
@@ -74,14 +75,6 @@ internal sealed class EvaluationTelemetryEnvelopeBuildResult
             throw new ArgumentException("A refused telemetry payload requires an error code.", nameof(errorCode));
         }
 
-        return new EvaluationTelemetryEnvelopeBuildResult(
-            accepted: false,
-            errorCode: errorCode,
-            jsonLine: string.Empty,
-            eventId: string.Empty,
-            participantId: string.Empty,
-            taskId: string.Empty,
-            condition: string.Empty,
-            logRecord: null);
+        return new EvaluationTelemetryEnvelopeBuildResult(errorCode);
     }
 }
