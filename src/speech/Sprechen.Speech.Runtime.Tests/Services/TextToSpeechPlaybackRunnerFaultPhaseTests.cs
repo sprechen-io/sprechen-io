@@ -419,17 +419,15 @@ public sealed class TextToSpeechPlaybackRunnerFaultPhaseTests
         var languagePreferences = new Mock<IUserLanguagePreferences>(MockBehavior.Strict);
         languagePreferences.SetupGet(p => p.SelectedPolitenessLevel).Returns((PolitenessLevel?)null);
 
-        var pcmPlayback = new PcmAudioPlaybackLifecycle(
-            pcmPlayer.Object,
-            NullLogger<PcmAudioPlaybackLifecycle>.Instance);
+        var pcmStreamPlayer = TextToSpeechPlaybackTestFixture.CreatePcmStreamPlayer(pcmPlayer.Object);
         var playbackRunner = new TextToSpeechPlaybackRunner(
-            grpcClient.Object,
-            new TextToSpeechRequestFactory(languagePreferences.Object),
-            new TextToSpeechPcmStreamPlayer(pcmPlayback, new TtsOutputLoudnessMakeup()),
+            new TextToSpeechStreamClient(grpcClient.Object, languagePreferences.Object),
+            pcmStreamPlayer,
             new TextToSpeechEarconFeedback(earconPlayer.Object, NullLogger<TextToSpeechEarconFeedback>.Instance, EarconId.ValidationAsrFail),
-            bargeInCoordinator ?? new BargeInCoordinator(),
-            new TextToSpeechPlaybackState(),
-            playbackCancellation ?? new TextToSpeechPlaybackCancellationState(),
+            new TextToSpeechPlaybackLifetime(
+                bargeInCoordinator ?? new BargeInCoordinator(),
+                new TextToSpeechPlaybackState(),
+                playbackCancellation ?? new TextToSpeechPlaybackCancellationState()),
             TimeSpan.FromSeconds(15),
             logger: logger);
 

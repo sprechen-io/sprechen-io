@@ -2,8 +2,6 @@ using Sprechen.Speech.App.Contracts.Services;
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Sprechen.Proto.Transport;
-using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 
 namespace Sprechen.Speech.App.GrpcInfrastructure.Services;
 
@@ -22,15 +20,10 @@ internal sealed partial class TextToSpeechPlaybackRunner
 
     private readonly TimeSpan _firstPcmEnqueueTimeout;
 
-    private readonly SemaphoreSlim _playbackGate = new(1, 1);
-    private readonly SpeechGrpcClient _languageClient;
-    private readonly TextToSpeechRequestFactory _requestFactory;
+    private readonly TextToSpeechStreamClient _streamClient;
     private readonly TextToSpeechPcmStreamPlayer _pcmStreamPlayer;
     private readonly TextToSpeechEarconFeedback _earconFeedback;
-    private readonly IBargeInCoordinator _bargeInCoordinator;
-    private readonly ITextToSpeechPlaybackState _playbackState;
-    private readonly TextToSpeechPlaybackCancellationState _playbackCancellation;
-    private readonly ISpeechSessionIdentity? _sessionIdentity;
+    private readonly TextToSpeechPlaybackLifetime _playbackLifetime;
     private readonly ILogger<TextToSpeechPlaybackRunner> _logger;
 
     internal TimeProvider TimeProvider { get; init; } = TimeProvider.System;
@@ -38,15 +31,11 @@ internal sealed partial class TextToSpeechPlaybackRunner
     internal TimeSpan DrainTimeout { get; init; } = DefaultDrainTimeout;
 
     public TextToSpeechPlaybackRunner(
-        SpeechGrpcClient languageClient,
-        TextToSpeechRequestFactory requestFactory,
+        TextToSpeechStreamClient streamClient,
         TextToSpeechPcmStreamPlayer pcmStreamPlayer,
         TextToSpeechEarconFeedback earconFeedback,
-        IBargeInCoordinator bargeInCoordinator,
-        ITextToSpeechPlaybackState playbackState,
-        TextToSpeechPlaybackCancellationState playbackCancellation,
+        TextToSpeechPlaybackLifetime playbackLifetime,
         TimeSpan firstPcmEnqueueTimeout,
-        ISpeechSessionIdentity? sessionIdentity = null,
         ILogger<TextToSpeechPlaybackRunner>? logger = null)
     {
         if (firstPcmEnqueueTimeout <= TimeSpan.Zero || firstPcmEnqueueTimeout.TotalMilliseconds > uint.MaxValue - 1)
@@ -55,34 +44,11 @@ internal sealed partial class TextToSpeechPlaybackRunner
         }
 
         _firstPcmEnqueueTimeout = firstPcmEnqueueTimeout;
-        _languageClient = languageClient ?? throw new ArgumentNullException(nameof(languageClient));
-        _requestFactory = requestFactory ?? throw new ArgumentNullException(nameof(requestFactory));
+        _streamClient = streamClient ?? throw new ArgumentNullException(nameof(streamClient));
         _pcmStreamPlayer = pcmStreamPlayer ?? throw new ArgumentNullException(nameof(pcmStreamPlayer));
         _earconFeedback = earconFeedback ?? throw new ArgumentNullException(nameof(earconFeedback));
-        _bargeInCoordinator = bargeInCoordinator ?? throw new ArgumentNullException(nameof(bargeInCoordinator));
-        _playbackState = playbackState ?? throw new ArgumentNullException(nameof(playbackState));
-        _playbackCancellation = playbackCancellation ?? throw new ArgumentNullException(nameof(playbackCancellation));
-        // Die Identität bleibt für direkte Konstruktionen optional. Ohne sie wird keine
-        // Sitzungskennung in die Anfrage geschrieben. Eine Zuordnung wird nicht erfunden.
-        _sessionIdentity = sessionIdentity;
+        _playbackLifetime = playbackLifetime ?? throw new ArgumentNullException(nameof(playbackLifetime));
         _logger = logger ?? NullLogger<TextToSpeechPlaybackRunner>.Instance;
-    }
-
-    /// <summary>
-    /// Erzeugt Metadaten zur Art der Sprachausgabe und ergänzt ihre Sitzungskennung, sofern vorhanden.
-    /// </summary>
-    /// <remarks>
-    /// Die Zuordnung erfolgt über die Sitzungskennung, nicht über die Zeit.
-    /// </remarks>
-    private Metadata BuildHeaders(SpokenAnnouncementKind announcementKind)
-    {
-        var headers = SprechenGrpcAnnouncementMetadata.CreateHeaders(announcementKind.ToString());
-        if (_sessionIdentity is not null)
-        {
-            SprechenGrpcSessionMetadata.AddOrReplaceSessionId(headers, _sessionIdentity.SessionId);
-        }
-
-        return headers;
     }
 
     public async Task SpeakAsync(
@@ -92,45 +58,22 @@ internal sealed partial class TextToSpeechPlaybackRunner
         SpokenAnnouncementKind announcementKind,
         CancellationToken cancellationToken)
     {
-        var request = _requestFactory.Create(text, languageCode, speechRate);
-        var playbackCts = _playbackCancellation.Replace();
+        var request = _streamClient.CreateRequest(text, languageCode, speechRate);
+        await _playbackLifetime.RunAsync(
+            token => RunPlaybackAsync(request, languageCode, announcementKind, token),
+            ReportFirstPcmTimeoutAsync,
+            cancellationToken).ConfigureAwait(false);
+    }
 
-        try
-        {
-            await _playbackGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-            using var intentionalCts = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken, playbackCts.Token, _bargeInCoordinator.Token);
-            var intentionalToken = intentionalCts.Token;
-            bool timedOut;
-            try
-            {
-                _playbackState.NotifyPlaybackStarted();
-                timedOut = await RunPlaybackAsync(request, languageCode, announcementKind, intentionalToken)
-                    .ConfigureAwait(false);
-            }
-            finally
-            {
-                _playbackState.NotifyPlaybackCompleted();
-                _playbackGate.Release();
-            }
+    private async Task ReportFirstPcmTimeoutAsync(CancellationToken intentionalToken)
+    {
+        intentionalToken.ThrowIfCancellationRequested();
+        await _earconFeedback.PlayTimeoutBestEffortAsync(intentionalToken).ConfigureAwait(false);
 
-            if (timedOut)
-            {
-                // Der Klang darf selbst Rückmeldungen auslösen, die eine neue Sprachausgabe
-                // starten. Darum ist der Wiedergabeplatz vor diesem Aufruf bereits frei.
-                intentionalToken.ThrowIfCancellationRequested();
-                await _earconFeedback.PlayTimeoutBestEffortAsync(intentionalToken).ConfigureAwait(false);
-
-                intentionalToken.ThrowIfCancellationRequested();
-                throw new SpeechErrorException(
-                    SpeechErrorCode.ProviderFailure,
-                    "Text-to-speech timed out before the first PCM block was enqueued.");
-            }
-        }
-        finally
-        {
-            _playbackCancellation.DisposeIfCurrent(playbackCts);
-        }
+        intentionalToken.ThrowIfCancellationRequested();
+        throw new SpeechErrorException(
+            SpeechErrorCode.ProviderFailure,
+            "Text-to-speech timed out before the first PCM block was enqueued.");
     }
 
     private async Task<bool> RunPlaybackAsync(
@@ -177,10 +120,7 @@ internal sealed partial class TextToSpeechPlaybackRunner
                 token.ThrowIfCancellationRequested();
                 var enqueueProgress = new TextToSpeechPcmEnqueueProgressState();
                 LogPhysicalAttemptStarted(logicalPlaybackId, physicalAttempt);
-                var call = _languageClient.TextToSpeechToStream(
-                    request,
-                    headers: BuildHeaders(announcementKind),
-                    cancellationToken: token);
+                var call = _streamClient.Open(request, announcementKind, token);
                 try
                 {
                     using (call)

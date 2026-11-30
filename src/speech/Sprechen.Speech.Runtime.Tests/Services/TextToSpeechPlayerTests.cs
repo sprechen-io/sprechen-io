@@ -377,30 +377,24 @@ public sealed class TextToSpeechPlayerTests
         IUserLanguagePreferences languagePreferences,
         TimeSpan? drainTimeout = null)
     {
-        var pcmPlayback = new PcmAudioPlaybackLifecycle(
-            pcmPlayer,
-            NullLogger<PcmAudioPlaybackLifecycle>.Instance);
+        var pcmStreamPlayer = TextToSpeechPlaybackTestFixture.CreatePcmStreamPlayer(pcmPlayer);
         var playbackRunner = drainTimeout is { } timeout
             ? new TextToSpeechPlaybackRunner(
-                grpcClient,
-                new TextToSpeechRequestFactory(languagePreferences),
-                new TextToSpeechPcmStreamPlayer(pcmPlayback, new TtsOutputLoudnessMakeup()),
+                new TextToSpeechStreamClient(grpcClient, languagePreferences),
+                pcmStreamPlayer,
                 new TextToSpeechEarconFeedback(earconPlayer, NullLogger<TextToSpeechEarconFeedback>.Instance, EarconId.ValidationAsrFail),
-                bargeInCoordinator,
-                new TextToSpeechPlaybackState(),
-                new TextToSpeechPlaybackCancellationState(),
+                new TextToSpeechPlaybackLifetime(
+                    bargeInCoordinator, new TextToSpeechPlaybackState(), new TextToSpeechPlaybackCancellationState()),
                 TimeSpan.FromSeconds(15))
             {
                 DrainTimeout = timeout
             }
             : new TextToSpeechPlaybackRunner(
-                grpcClient,
-                new TextToSpeechRequestFactory(languagePreferences),
-                new TextToSpeechPcmStreamPlayer(pcmPlayback, new TtsOutputLoudnessMakeup()),
+                new TextToSpeechStreamClient(grpcClient, languagePreferences),
+                pcmStreamPlayer,
                 new TextToSpeechEarconFeedback(earconPlayer, NullLogger<TextToSpeechEarconFeedback>.Instance, EarconId.ValidationAsrFail),
-                bargeInCoordinator,
-                new TextToSpeechPlaybackState(),
-                new TextToSpeechPlaybackCancellationState(),
+                new TextToSpeechPlaybackLifetime(
+                    bargeInCoordinator, new TextToSpeechPlaybackState(), new TextToSpeechPlaybackCancellationState()),
                 TimeSpan.FromSeconds(15));
 
         return new TextToSpeechPlayer(playbackRunner, TestMicGateInfrastructure.NoOpObserver());
