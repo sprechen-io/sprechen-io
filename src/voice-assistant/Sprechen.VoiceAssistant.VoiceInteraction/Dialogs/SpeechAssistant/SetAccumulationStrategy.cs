@@ -148,36 +148,14 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
     private static string ResolveFinalizeCommandId(SetWorkflowCommand command)
         => command is SetWorkflowCommand.AcceptSelection ? GlobalCommandIds.AcceptValue : GlobalCommandIds.Submit;
 
-    public async Task<CharacterAccumulationTurnCapture> CaptureNextTurnAsync(
+    public Task<CharacterAccumulationTurnCapture> CaptureNextTurnAsync(
         CharacterAccumulationContext context,
         CancellationToken cancellationToken)
     {
         _pendingTurnConfidencePercent = null;
-        try
-        {
-            var captureResult = await _speech.CaptureAsync(context, _buffer, cancellationToken).ConfigureAwait(false);
-
-            // Die Konfidenz erst bei einer tatsächlich neu hinzugekommenen Option berücksichtigen.
-            _pendingTurnConfidencePercent = captureResult.SttConfidencePercent;
-            if (!string.IsNullOrWhiteSpace(captureResult.FailureCode))
-            {
-                // Ein Fehlercode im Ergebnis erreicht keinen catch-Block. Ihn deshalb als
-                // Erkennungsstörung behandeln, damit er nicht den Abschluss nach Stille auslöst.
-                return CharacterAccumulationTurnCapture.RecognizerUnavailable;
-            }
-
-            return string.IsNullOrWhiteSpace(captureResult.Transcript)
-                ? CharacterAccumulationTurnCapture.Silence
-                : CharacterAccumulationTurnCapture.Transcribed(captureResult.Transcript);
-        }
-        catch (NoSpeechDetectedException)
-        {
-            return CharacterAccumulationTurnCapture.Silence;
-        }
-        catch (Exception ex) when (RecoverableCaptureFault.IsTransientCaptureFault(ex))
-        {
-            return CharacterAccumulationTurnCapture.RecognizerUnavailable;
-        }
+        return CharacterAccumulationTurnCapture.ClassifyAsync(
+            () => _speech.CaptureAsync(context, _buffer, cancellationToken),
+            confidence => _pendingTurnConfidencePercent = confidence);
     }
 
     public Task AnnounceContinueOrDoneAsync(

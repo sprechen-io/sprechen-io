@@ -9,21 +9,14 @@ namespace Sprechen.Speech.App.BrowserInfrastructure.Services;
 /// </summary>
 internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
 {
-    private readonly ITextToSpeechPlaybackState _ttsState;
-    private readonly IEarconPlaybackState _earconState;
+    private readonly PlaybackSubscription _playback;
+    private readonly GateTransitions _state = new();
     private readonly IMicGatePolicyResolver _policyResolver;
     private readonly IMicGateBrowserBridge _browserBridge;
     private readonly ILogger<MicGateLifecycleObserver> _logger;
     private readonly object _gate = new();
     private readonly CancellationTokenSource _disposeCancellation = new();
-    private readonly Action _handler;
-    private bool _isAnyPlaying;
-    private bool _isHardOff;
-    private long _desiredVersion;
     private bool _disposed;
-    // Wer während laufender Wiedergabe aufnehmen will, wartet hier. Erst deren Ende
-    // und die bestätigte Browseröffnung schließen das Warten erfolgreich ab. Fehler der Sperrsteuerung werden weitergegeben.
-    private TaskCompletionSource? _openAgain;
 
     public MicGateLifecycleObserver(
         ITextToSpeechPlaybackState ttsState,
@@ -32,15 +25,15 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
         IMicGateBrowserBridge browserBridge,
         ILogger<MicGateLifecycleObserver> logger)
     {
-        _ttsState = ttsState ?? throw new ArgumentNullException(nameof(ttsState));
-        _earconState = earconState ?? throw new ArgumentNullException(nameof(earconState));
+        _playback = new PlaybackSubscription(
+            ttsState ?? throw new ArgumentNullException(nameof(ttsState)),
+            earconState ?? throw new ArgumentNullException(nameof(earconState)),
+            OnPlaybackStateChanged);
         _policyResolver = policyResolver ?? throw new ArgumentNullException(nameof(policyResolver));
         _browserBridge = browserBridge ?? throw new ArgumentNullException(nameof(browserBridge));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-        _handler = OnPlaybackStateChanged;
-        _ttsState.PlaybackStateChanged += _handler;
-        _earconState.PlaybackStateChanged += _handler;
+        _playback.Subscribe();
     }
 
     public bool IsHardOff
@@ -49,7 +42,7 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
         {
             lock (_gate)
             {
-                return _isHardOff;
+                return _state.IsHardOff;
             }
         }
     }
@@ -61,13 +54,12 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            if (!_isHardOff)
+            if (!_state.IsHardOff)
             {
                 return ValueTask.CompletedTask;
             }
 
-            _openAgain ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            pending = _openAgain.Task;
+            pending = _state.GetOrCreateOpenWaiters().Task;
         }
 
         return new ValueTask(pending.WaitAsync(cancellationToken));
@@ -75,8 +67,7 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
 
     private void OnPlaybackStateChanged()
     {
-        bool? toggleTo = null;
-        long desiredVersion = 0;
+        (bool Enabled, long Version)? publication;
 
         lock (_gate)
         {
@@ -85,33 +76,12 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
                 return;
             }
 
-            var nextAnyPlaying = _ttsState.IsPlaying || _earconState.IsPlaying;
-            var policy = _policyResolver.GetPolicy();
-
-            if (nextAnyPlaying && !_isAnyPlaying)
-            {
-                if (policy == MicGatePolicy.HardOff)
-                {
-                    _isHardOff = true;
-                    toggleTo = false;
-                    desiredVersion = ++_desiredVersion;
-                }
-            }
-            else if (!nextAnyPlaying && _isAnyPlaying)
-            {
-                if (_isHardOff)
-                {
-                    toggleTo = true;
-                    desiredVersion = ++_desiredVersion;
-                }
-            }
-
-            _isAnyPlaying = nextAnyPlaying;
+            publication = _state.ObservePlayback(_playback.IsPlaying, _policyResolver.GetPolicy());
         }
 
-        if (toggleTo is { } enabled)
+        if (publication is { } desired)
         {
-            _ = PublishDesiredStateAsync(enabled, desiredVersion);
+            _ = PublishDesiredStateAsync(desired.Enabled, desired.Version);
         }
     }
 
@@ -122,7 +92,7 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
             Task publication;
             lock (_gate)
             {
-                if (_disposed || desiredVersion != _desiredVersion)
+                if (_disposed || !_state.IsCurrentVersion(desiredVersion))
                 {
                     return;
                 }
@@ -140,23 +110,17 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
             {
                 if (!_disposed
                     && !enabled
-                    && _isHardOff)
+                    && _state.IsHardOff)
                 {
                     // Ein fehlgeschlagenes Schließen kann die Sitzung vor der Aufnahmebereitschaft
                     // freigeben. Wartende hinter HardOff müssen diesen Abschlussfehler behalten.
                     // Sonst wirkt das spätere Öffnen ohne Sitzung erfolgreich und sie beginnen
                     // eine Aufnahme, die bereits beendet wurde.
-                    _openAgain ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                    failedWaiters = _openAgain;
+                    failedWaiters = _state.GetOrCreateOpenWaiters();
                 }
-                else if (desiredVersion == _desiredVersion
-                    && enabled
-                    && !_isAnyPlaying
-                    && _isHardOff)
+                else if (enabled)
                 {
-                    _isHardOff = false;
-                    failedWaiters = _openAgain;
-                    _openAgain = null;
+                    failedWaiters = _state.FinishOpen(desiredVersion);
                 }
             }
 
@@ -164,18 +128,10 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
             return;
         }
 
-        TaskCompletionSource? releaseWaiters = null;
+        TaskCompletionSource? releaseWaiters;
         lock (_gate)
         {
-            if (desiredVersion == _desiredVersion
-                && enabled
-                && !_isAnyPlaying
-                && _isHardOff)
-            {
-                _isHardOff = false;
-                releaseWaiters = _openAgain;
-                _openAgain = null;
-            }
+            releaseWaiters = enabled ? _state.FinishOpen(desiredVersion) : null;
         }
 
         releaseWaiters?.TrySetResult();
@@ -192,16 +148,94 @@ internal sealed class MicGateLifecycleObserver : IMicGateState, IDisposable
             }
 
             _disposed = true;
+            disposedWaiters = _state.Reset();
+        }
+
+        _playback.Unsubscribe();
+        _disposeCancellation.Cancel();
+        disposedWaiters?.TrySetException(new ObjectDisposedException(nameof(MicGateLifecycleObserver)));
+    }
+
+    private sealed class PlaybackSubscription(
+        ITextToSpeechPlaybackState ttsState,
+        IEarconPlaybackState earconState,
+        Action handler)
+    {
+        private readonly ITextToSpeechPlaybackState _ttsState = ttsState;
+        private readonly IEarconPlaybackState _earconState = earconState;
+        private readonly Action _handler = handler;
+
+        public bool IsPlaying => _ttsState.IsPlaying || _earconState.IsPlaying;
+
+        public void Subscribe()
+        {
+            _ttsState.PlaybackStateChanged += _handler;
+            _earconState.PlaybackStateChanged += _handler;
+        }
+
+        public void Unsubscribe()
+        {
+            _ttsState.PlaybackStateChanged -= _handler;
+            _earconState.PlaybackStateChanged -= _handler;
+        }
+    }
+
+    // Alle Zugriffe erfolgen unter _gate. Die Task-Abschlüsse erfolgen außerhalb der Sperre.
+    private sealed class GateTransitions
+    {
+        private bool _isAnyPlaying;
+        private bool _isHardOff;
+        private long _desiredVersion;
+        private TaskCompletionSource? _openAgain;
+
+        public bool IsHardOff => _isHardOff;
+
+        public (bool Enabled, long Version)? ObservePlayback(bool nextAnyPlaying, MicGatePolicy policy)
+        {
+            (bool Enabled, long Version)? desired = null;
+            if (nextAnyPlaying && !_isAnyPlaying && policy == MicGatePolicy.HardOff)
+            {
+                _isHardOff = true;
+                desired = (false, ++_desiredVersion);
+            }
+            else if (!nextAnyPlaying && _isAnyPlaying && _isHardOff)
+            {
+                desired = (true, ++_desiredVersion);
+            }
+
+            _isAnyPlaying = nextAnyPlaying;
+            return desired;
+        }
+
+        public bool IsCurrentVersion(long version) => version == _desiredVersion;
+
+        public TaskCompletionSource GetOrCreateOpenWaiters()
+            => _openAgain ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource? FinishOpen(long version)
+        {
+            if (!IsCurrentVersion(version) || _isAnyPlaying || !_isHardOff)
+            {
+                return null;
+            }
+
+            _isHardOff = false;
+            return TakeOpenWaiters();
+        }
+
+        public TaskCompletionSource? Reset()
+        {
             _desiredVersion++;
             _isAnyPlaying = false;
             _isHardOff = false;
-            disposedWaiters = _openAgain;
-            _openAgain = null;
+            return TakeOpenWaiters();
         }
 
-        _ttsState.PlaybackStateChanged -= _handler;
-        _earconState.PlaybackStateChanged -= _handler;
-        _disposeCancellation.Cancel();
-        disposedWaiters?.TrySetException(new ObjectDisposedException(nameof(MicGateLifecycleObserver)));
+        private TaskCompletionSource? TakeOpenWaiters()
+        {
+            var waiters = _openAgain;
+            _openAgain = null;
+            return waiters;
+        }
     }
 }

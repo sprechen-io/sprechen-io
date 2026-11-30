@@ -3,26 +3,10 @@ using Xunit;
 
 namespace Sprechen.Mda.Contracts.Tests.FormContracts;
 
-public sealed class EffectiveSensitiveDataPolicyResolverTests
+[Collection(EffectiveSensitiveDataPolicyResolverCollection.Name)]
+public sealed class EffectiveSensitiveDataPolicyValidationTests
 {
     private readonly EffectiveSensitiveDataPolicyResolver _resolver = new();
-
-    [Fact]
-    public void TryResolve_WhenPrivacyAbsent_UsesPublicDefaults()
-    {
-        var ok = _resolver.TryResolve(null, null, out var policy, out var failure);
-
-        Assert.True(ok);
-        Assert.Equal(EffectiveSensitiveDataPolicyFailure.None, failure);
-        Assert.NotNull(policy);
-        Assert.Equal(PrivacyClasses.Public, policy.PrivacyClass);
-        Assert.Equal(SensitiveDataPolicyDefaults.VoiceInputRecommended, policy.VoiceInputPolicy);
-        Assert.Equal(SensitiveDataPolicyDefaults.ReadbackAlways, policy.ReadbackPolicy);
-        Assert.True(policy.AllowsVoiceInput);
-        Assert.True(policy.AllowsReadback);
-        Assert.True(policy.AllowsSpelledReadback);
-        Assert.False(policy.OffersSilentInput);
-    }
 
     [Fact]
     public void TryResolve_WhenUnknownPrivacyPresent_Fails()
@@ -78,41 +62,6 @@ public sealed class EffectiveSensitiveDataPolicyResolverTests
         Assert.False(ok);
         Assert.Null(policy);
         Assert.Equal(EffectiveSensitiveDataPolicyFailure.BlankReadbackPolicy, failure);
-    }
-
-    [Fact]
-    public void TryResolve_WhenSensitiveAbsentPolicy_UsesModeledDefaults()
-    {
-        var ok = _resolver.TryResolve(PrivacyClass.Sensitive, null, out var policy, out var failure);
-
-        Assert.True(ok);
-        Assert.Equal(EffectiveSensitiveDataPolicyFailure.None, failure);
-        Assert.NotNull(policy);
-        Assert.Equal(PrivacyClasses.Sensitive, policy.PrivacyClass);
-        Assert.Equal(SensitiveDataPolicyDefaults.VoiceInputOptional, policy.VoiceInputPolicy);
-        Assert.Equal(SensitiveDataPolicyDefaults.ReadbackOptInRequired, policy.ReadbackPolicy);
-        Assert.True(policy.AllowsVoiceInput);
-        Assert.True(policy.RequiresReadbackOptIn);
-        Assert.True(policy.AllowsReadback);
-        Assert.True(policy.OffersSilentInput);
-        Assert.False(policy.AllowsSpelledReadback);
-    }
-
-    [Fact]
-    public void TryResolve_WhenSecretAbsentPolicy_UsesModeledDefaults()
-    {
-        var ok = _resolver.TryResolve(PrivacyClass.Secret, null, out var policy, out var failure);
-
-        Assert.True(ok);
-        Assert.Equal(EffectiveSensitiveDataPolicyFailure.None, failure);
-        Assert.NotNull(policy);
-        Assert.Equal(PrivacyClasses.Secret, policy.PrivacyClass);
-        Assert.Equal(SensitiveDataPolicyDefaults.VoiceInputForbidden, policy.VoiceInputPolicy);
-        Assert.Equal(SensitiveDataPolicyDefaults.ReadbackNever, policy.ReadbackPolicy);
-        Assert.False(policy.AllowsVoiceInput);
-        Assert.False(policy.AllowsReadback);
-        Assert.True(policy.OffersSilentInput);
-        Assert.False(policy.AllowsSpelledReadback);
     }
 
     [Theory]
