@@ -116,9 +116,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
         var session = CreateTestSession();
         telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry
-            .Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Voice, true, It.IsAny<int?>()));
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
         // Das Wort „weiter“ bleibt hier ohne Aktivierungswort Teil des Feldwerts und wird als no_command erfasst.
         telemetry
             .Setup(t => t.TrackAmbiguityResolved(
@@ -174,8 +172,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
         var session = CreateTestSession();
         telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
 
-        SetupFieldEntryTelemetry(telemetry, session);
-        telemetry.Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Literal, true, It.IsAny<int?>()));
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Literal);
 
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.ForwardConfirmationCaptureToValueCapture();

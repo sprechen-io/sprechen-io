@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Sprechen.MdaComposer.SchemaEngine;
 
 namespace Sprechen.MdaComposer.SchemaEngine.Tests;
@@ -15,17 +14,12 @@ public sealed class SchemaUnevaluatedPropertiesAndPropertyNamesTests
               "unevaluatedProperties": false
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("strict.schema.json", schema);
-        var node = sut.Introspect("strict.schema.json");
-
-        var document = JsonNode.Parse("""{ "x": "ok", "extra": "bad" }""");
-
-        var errors = new SchemaValidator().Validate(node, document);
+        var errors = SchemaValidationTestSetup.Validate(
+            "strict.schema.json", schema, """{ "x": "ok", "extra": "bad" }""");
 
         Assert.Contains(errors, e =>
             e.Path == "$.extra"
-            && e.Severity == ValidationSeverity.Error
+            && IsError(e)
             && e.Message.Contains("extra", StringComparison.Ordinal));
     }
 
@@ -38,13 +32,8 @@ public sealed class SchemaUnevaluatedPropertiesAndPropertyNamesTests
               "properties": { "x": { "type": "string" } }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("default.schema.json", schema);
-        var node = sut.Introspect("default.schema.json");
-
-        var document = JsonNode.Parse("""{ "x": "ok", "extra": "tolerated" }""");
-
-        var errors = new SchemaValidator().Validate(node, document);
+        var errors = SchemaValidationTestSetup.Validate(
+            "default.schema.json", schema, """{ "x": "ok", "extra": "tolerated" }""");
 
         Assert.Contains(errors, e =>
             e.Path == "$.extra"
@@ -61,15 +50,10 @@ public sealed class SchemaUnevaluatedPropertiesAndPropertyNamesTests
               "unevaluatedProperties": false
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("strict.schema.json", schema);
-        var node = sut.Introspect("strict.schema.json");
+        var errors = SchemaValidationTestSetup.Validate(
+            "strict.schema.json", schema, """{ "x": "ok" }""");
 
-        var document = JsonNode.Parse("""{ "x": "ok" }""");
-
-        var errors = new SchemaValidator().Validate(node, document);
-
-        Assert.DoesNotContain(errors, e => e.Severity == ValidationSeverity.Error);
+        Assert.DoesNotContain(errors, IsError);
     }
 
     [Fact]
@@ -82,19 +66,14 @@ public sealed class SchemaUnevaluatedPropertiesAndPropertyNamesTests
               "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("languages.schema.json", schema);
-        var node = sut.Introspect("languages.schema.json");
-
-        var document = JsonNode.Parse("""
+        var errors = SchemaValidationTestSetup.Validate(
+            "languages.schema.json", schema, """
             { "de": "Deutsch", "INVALID-KEY": "x" }
             """);
 
-        var errors = new SchemaValidator().Validate(node, document);
-
         Assert.Contains(errors, e =>
             e.Path.Contains("INVALID-KEY", StringComparison.Ordinal)
-            && e.Severity == ValidationSeverity.Error);
+            && IsError(e));
     }
 
     [Fact]
@@ -107,15 +86,10 @@ public sealed class SchemaUnevaluatedPropertiesAndPropertyNamesTests
               "propertyNames": { "type": "string", "pattern": "^[a-z]{2}$" }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("languages.schema.json", schema);
-        var node = sut.Introspect("languages.schema.json");
+        var errors = SchemaValidationTestSetup.Validate(
+            "languages.schema.json", schema, """{ "de": "Deutsch", "en": "English" }""");
 
-        var document = JsonNode.Parse("""{ "de": "Deutsch", "en": "English" }""");
-
-        var errors = new SchemaValidator().Validate(node, document);
-
-        Assert.DoesNotContain(errors, e => e.Severity == ValidationSeverity.Error);
+        Assert.DoesNotContain(errors, IsError);
     }
 
     [Fact]
@@ -127,11 +101,10 @@ public sealed class SchemaUnevaluatedPropertiesAndPropertyNamesTests
               "additionalProperties": { "type": "string" }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("default.schema.json", schema);
-
-        var node = sut.Introspect("default.schema.json");
+        var node = SchemaValidationTestSetup.Compile("default.schema.json", schema);
 
         Assert.Null(node.PropertyNames);
     }
+
+    private static bool IsError(ValidationError issue) => issue.Severity == ValidationSeverity.Error;
 }

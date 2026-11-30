@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
-using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
@@ -12,16 +11,12 @@ public sealed class EvaluationTelemetryNavigationTests
     [Fact]
     public async Task TrackNavigationError_WithCrossGroupScope_EmitsNavigationError()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackNavigationError(session, NavigationErrorCodes.JumpTargetNotFound, ConstraintScopes.CrossGroup);
 
         Assert.Equal(2, logger.Entries.Count);
-        var entry = logger.Entries[1];
-        Assert.Equal("navigation_error", entry.Values["event"]);
-        var data = Assert.IsType<string>(entry.Values["data"]);
+        var data = AssertEventData(logger.Entries[1], "navigation_error");
         Assert.Contains("\"error_code\":\"D-NAVIGATION\"", data, StringComparison.Ordinal);
         Assert.Contains("\"severity\":\"error\"", data, StringComparison.Ordinal);
         Assert.Contains("\"scope\":\"cross_group\"", data, StringComparison.Ordinal);
@@ -30,27 +25,8 @@ public sealed class EvaluationTelemetryNavigationTests
     [Fact]
     public async Task TrackStatusSnapshot_LogsNavigationChangedAndStatusSnapshot()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
-        var snapshot = new FormStatusSnapshot(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "group-1",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "field-1"),
-            Progress: new FormStatusCompletionProgress(
-                AllFields: new FormStatusProgressDimension(2, 4),
-                RequiredFieldsOnly: new FormStatusProgressDimension(1, 2),
-                FieldGroupBased: new FormStatusProgressDimension(0, 2)),
-            CurrentFieldLabel: "Vorname",
-            CurrentFieldIndex: 1,
-            CurrentFieldGroupTitle: "Persoenliche Daten",
-            OpenRequiredFieldCount: 1,
-            ValidationErrorCount: 1);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+        var snapshot = CreateFormStatusSnapshot();
 
         telemetry.TrackStatusSnapshot(session, snapshot.ToEvaluationStatusSnapshot());
 
@@ -62,27 +38,8 @@ public sealed class EvaluationTelemetryNavigationTests
     [Fact]
     public async Task TrackStatusSnapshot_WhenNavigationIsUnchanged_EmitsOnlyStatusSnapshot()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
-        var snapshot = new FormStatusSnapshot(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "group-1",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "field-1"),
-            Progress: new FormStatusCompletionProgress(
-                AllFields: new FormStatusProgressDimension(2, 4),
-                RequiredFieldsOnly: new FormStatusProgressDimension(1, 2),
-                FieldGroupBased: new FormStatusProgressDimension(0, 2)),
-            CurrentFieldLabel: "Vorname",
-            CurrentFieldIndex: 1,
-            CurrentFieldGroupTitle: "Persoenliche Daten",
-            OpenRequiredFieldCount: 1,
-            ValidationErrorCount: 1);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+        var snapshot = CreateFormStatusSnapshot();
 
         telemetry.TrackStatusSnapshot(session, snapshot.ToEvaluationStatusSnapshot());
         telemetry.TrackStatusSnapshot(session, snapshot.ToEvaluationStatusSnapshot());
@@ -98,23 +55,12 @@ public sealed class EvaluationTelemetryNavigationTests
     [Fact]
     public async Task NavigationSnapshots_EmitOnlyChangedDimensionsAcrossAFieldReturn()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync(
-            "test-app",
-            "form-1",
-            "de",
-            EvaluationChannel.Voice,
-            CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-a", "group-a"));
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-b", "group-a"));
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-a", "group-a"));
-        await telemetry.EndSessionAsync(
-            session,
-            EvaluationOutcome.Submitted,
-            new EvaluationTaskCompletion(1, 1, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.None),
-            CancellationToken.None);
+        await EndSubmittedSessionAsync(telemetry, session);
 
         var navigation = logger.Entries
             .Where(entry => Equals(entry.Values["event"], TelemetryEventNames.NavigationChanged))
@@ -140,22 +86,11 @@ public sealed class EvaluationTelemetryNavigationTests
     [Fact]
     public async Task FocusAndFollowingNavigationSnapshotShareOneAdoption()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync(
-            "test-app",
-            "form-1",
-            "de",
-            EvaluationChannel.Voice,
-            CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackFieldFocus(session, "field-a");
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-a", "group-a"));
-        await telemetry.EndSessionAsync(
-            session,
-            EvaluationOutcome.Submitted,
-            new EvaluationTaskCompletion(1, 1, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.None),
-            CancellationToken.None);
+        await EndSubmittedSessionAsync(telemetry, session);
 
         var stateChanges = logger.Entries
             .Where(entry => entry.Values["event"] is TelemetryEventNames.FocusChange or TelemetryEventNames.NavigationChanged)
@@ -177,24 +112,13 @@ public sealed class EvaluationTelemetryNavigationTests
     {
         // Nach dem zweiten Fokuswechsel derselben Feldgruppe sind Feld und Gruppe bereits erfasst.
         // Die folgende Navigationsmeldung ergänzt keinen Übergang und behält dieselbe Version.
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync(
-            "test-app",
-            "form-1",
-            "de",
-            EvaluationChannel.Voice,
-            CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackFieldFocus(session, "field-a");
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-a", "group-a"));
         telemetry.TrackFieldFocus(session, "field-b");
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-b", "group-a"));
-        await telemetry.EndSessionAsync(
-            session,
-            EvaluationOutcome.Submitted,
-            new EvaluationTaskCompletion(1, 1, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.None),
-            CancellationToken.None);
+        await EndSubmittedSessionAsync(telemetry, session);
 
         var stateChanges = logger.Entries
             .Where(entry => entry.Values["event"] is TelemetryEventNames.FocusChange or TelemetryEventNames.NavigationChanged)
@@ -207,6 +131,33 @@ public sealed class EvaluationTelemetryNavigationTests
         Assert.Empty(navigationData.RootElement.GetProperty("canonical_transitions").EnumerateArray());
         Assert.Equal(3, DeduplicatedStepCount(logger.Entries));
     }
+
+    private static Task EndSubmittedSessionAsync(IEvaluationTelemetry telemetry, EvaluationSession session)
+        => telemetry.EndSessionAsync(
+            session,
+            EvaluationOutcome.Submitted,
+            new EvaluationTaskCompletion(1, 1, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.None),
+            CancellationToken.None);
+
+    private static FormStatusSnapshot CreateFormStatusSnapshot()
+        => new(
+            Navigation: new FormStatusNavigationPosition(
+                CurrentFormId: null,
+                CurrentFormIndex: null,
+                TotalForms: null,
+                CurrentFieldGroupId: "group-1",
+                CurrentFieldGroupIndex: 1,
+                TotalFieldGroups: 2,
+                CurrentFieldId: "field-1"),
+            Progress: new FormStatusCompletionProgress(
+                AllFields: new FormStatusProgressDimension(2, 4),
+                RequiredFieldsOnly: new FormStatusProgressDimension(1, 2),
+                FieldGroupBased: new FormStatusProgressDimension(0, 2)),
+            CurrentFieldLabel: "Vorname",
+            CurrentFieldIndex: 1,
+            CurrentFieldGroupTitle: "Persoenliche Daten",
+            OpenRequiredFieldCount: 1,
+            ValidationErrorCount: 1);
 
     private static EvaluationFormStatusSnapshot CreateStatusSnapshot(string fieldId, string fieldGroupId)
         => new(

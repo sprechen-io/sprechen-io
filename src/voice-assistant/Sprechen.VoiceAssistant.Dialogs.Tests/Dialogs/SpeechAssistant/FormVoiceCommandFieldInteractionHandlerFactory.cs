@@ -1,7 +1,19 @@
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
+
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandFieldInteractionHandlerFactory
 {
+    internal static FormVoiceCommandFieldInteractionHandler CreateSubmitFieldInteractionHandler(
+        IEvaluationTelemetry telemetry,
+        IFormVoiceCommandSpeechService speechService,
+        EvaluationSession session)
+    {
+        var submissionService = CreateBlockedSubmissionService(session);
+        var router = CreateSubmitRouter();
+        return CreateFieldInteractionHandler(telemetry, speechService, submissionService.Object, router.Object);
+    }
+
     internal static FormVoiceCommandFieldInteractionHandler CreateFieldInteractionHandler(
         IEvaluationTelemetry telemetry,
         IFormVoiceCommandSpeechService speechService,

@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
-using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
@@ -12,9 +11,7 @@ public sealed class EvaluationTelemetryFieldInteractionTests
     [Fact]
     public async Task TrackFieldFocus_LogsFocusChangeEnvelope()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Html, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Html);
 
         telemetry.TrackFieldFocus(session, "field-1");
 
@@ -33,9 +30,7 @@ public sealed class EvaluationTelemetryFieldInteractionTests
     [Fact]
     public async Task TrackFieldFocus_WhenFieldDoesNotChange_DoesNotEmitDuplicateFocusChange()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Html, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Html);
 
         telemetry.TrackFieldFocus(session, "field-1");
         telemetry.TrackFieldFocus(session, "field-1");
@@ -52,9 +47,7 @@ public sealed class EvaluationTelemetryFieldInteractionTests
     [Fact]
     public async Task TrackFieldAttempt_LogsValueChangeEnvelope()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "task-form", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice, formId: "task-form");
 
         telemetry.TrackFieldAttempt(session, "field-1", "voice", success: true, sttConfidencePercent: 85);
 
@@ -71,18 +64,8 @@ public sealed class EvaluationTelemetryFieldInteractionTests
         Assert.Equal("field-1", document.RootElement.GetProperty("field_id").GetString());
         Assert.Equal(85, document.RootElement.GetProperty("stt_confidence").GetInt32());
 
-        var pacingEntry = logger.Entries[2];
-        Assert.Equal("conversational_pacing_signal", pacingEntry.Values["event"]);
-        var pacingData = Assert.IsType<string>(pacingEntry.Values["data"]);
-        using var pacingDocument = JsonDocument.Parse(pacingData);
-        AssertJsonObjectPropertyNames(
-            pacingDocument.RootElement,
-            "signal_type",
-            "field_id",
-            "input_mode",
-            "success",
-            "stt_confidence");
-        Assert.Equal("field_attempt", pacingDocument.RootElement.GetProperty("signal_type").GetString());
+        using var pacingDocument = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
+        AssertFieldAttemptPacingSignal(pacingDocument.RootElement);
         Assert.Equal("voice", pacingDocument.RootElement.GetProperty("input_mode").GetString());
         Assert.True(pacingDocument.RootElement.GetProperty("success").GetBoolean());
         Assert.Equal(85, pacingDocument.RootElement.GetProperty("stt_confidence").GetInt32());
@@ -91,25 +74,14 @@ public sealed class EvaluationTelemetryFieldInteractionTests
     [Fact]
     public async Task TrackFieldAttempt_WhenNotSuccessful_LogsPacingSignalButNoValueChange()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "task-form", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice, formId: "task-form");
 
         telemetry.TrackFieldAttempt(session, "field-1", "voice", success: false, sttConfidencePercent: 20);
 
         Assert.Equal(2, logger.Entries.Count);
         Assert.Equal("task_start", logger.Entries[0].Values["event"]);
-        Assert.Equal("conversational_pacing_signal", logger.Entries[1].Values["event"]);
-        var data = Assert.IsType<string>(logger.Entries[1].Values["data"]);
-        using var document = JsonDocument.Parse(data);
-        AssertJsonObjectPropertyNames(
-            document.RootElement,
-            "signal_type",
-            "field_id",
-            "input_mode",
-            "success",
-            "stt_confidence");
-        Assert.Equal("field_attempt", document.RootElement.GetProperty("signal_type").GetString());
+        using var document = ParseEventData(logger.Entries[1], "conversational_pacing_signal");
+        AssertFieldAttemptPacingSignal(document.RootElement);
         Assert.False(document.RootElement.GetProperty("success").GetBoolean());
         Assert.Equal(20, document.RootElement.GetProperty("stt_confidence").GetInt32());
     }
@@ -117,22 +89,15 @@ public sealed class EvaluationTelemetryFieldInteractionTests
     [Fact]
     public async Task TrackRepairAttempt_LogsSystemFeedback()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackRepairAttempt(session, "field-1", "charEdit");
 
         Assert.Equal(3, logger.Entries.Count);
-        var entry = logger.Entries[1];
-        Assert.Equal("system_feedback", entry.Values["event"]);
-        var data = Assert.IsType<string>(entry.Values["data"]);
+        var data = AssertEventData(logger.Entries[1], "system_feedback");
         Assert.Contains("\"type\":\"help\"", data, StringComparison.Ordinal);
 
-        var pacingEntry = logger.Entries[2];
-        Assert.Equal("conversational_pacing_signal", pacingEntry.Values["event"]);
-        var pacingData = Assert.IsType<string>(pacingEntry.Values["data"]);
-        using var pacingDocument = JsonDocument.Parse(pacingData);
+        using var pacingDocument = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
         AssertJsonObjectPropertyNames(pacingDocument.RootElement, "signal_type", "field_id", "repair_mode");
         Assert.Equal("repair_attempt", pacingDocument.RootElement.GetProperty("signal_type").GetString());
         Assert.Equal("charEdit", pacingDocument.RootElement.GetProperty("repair_mode").GetString());
@@ -141,9 +106,7 @@ public sealed class EvaluationTelemetryFieldInteractionTests
     [Fact]
     public async Task TrackInputModeChanged_LogsInputModeChangedEvent()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackInputModeChanged(
             session,
@@ -153,12 +116,22 @@ public sealed class EvaluationTelemetryFieldInteractionTests
             TelemetryInputModeTriggers.ExplicitCommand);
 
         Assert.Equal(2, logger.Entries.Count);
-        var entry = logger.Entries[1];
-        Assert.Equal("input_mode_changed", entry.Values["event"]);
-        var data = Assert.IsType<string>(entry.Values["data"]);
+        var data = AssertEventData(logger.Entries[1], "input_mode_changed");
         Assert.Contains("\"field_id\":\"field-1\"", data, StringComparison.Ordinal);
         Assert.Contains("\"from_mode\":\"voice\"", data, StringComparison.Ordinal);
         Assert.Contains("\"to_mode\":\"keyboard\"", data, StringComparison.Ordinal);
         Assert.Contains("\"trigger\":\"explicit_command\"", data, StringComparison.Ordinal);
+    }
+
+    private static void AssertFieldAttemptPacingSignal(JsonElement payload)
+    {
+        AssertJsonObjectPropertyNames(
+            payload,
+            "signal_type",
+            "field_id",
+            "input_mode",
+            "success",
+            "stt_confidence");
+        Assert.Equal("field_attempt", payload.GetProperty("signal_type").GetString());
     }
 }

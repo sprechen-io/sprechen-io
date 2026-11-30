@@ -3,6 +3,7 @@ using Sprechen.Mda.Contracts.V1.Telemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -14,18 +15,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorCaptureTests
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.Is<FormVoiceCommandCaptureSettings>(settings =>
-                    settings.InputAcceptanceFeedback == SpeechInputAcceptanceFeedback.CueFree),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                RecognitionProfile.Spelling,
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new NoSpeechDetectedException());
+        SetupSpellingCaptureWithoutSpeech(speechService, SpeechInputAcceptanceFeedback.CueFree);
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
@@ -48,18 +38,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorCaptureTests
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.Is<FormVoiceCommandCaptureSettings>(settings =>
-                    settings.InputAcceptanceFeedback == SpeechInputAcceptanceFeedback.PostInterpretation),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                RecognitionProfile.Spelling,
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new NoSpeechDetectedException());
+        SetupSpellingCaptureWithoutSpeech(speechService, SpeechInputAcceptanceFeedback.PostInterpretation);
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
@@ -76,17 +55,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorCaptureTests
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new NoSpeechDetectedException());
+        SetupGermanValueCapture(speechService).ThrowsAsync(new NoSpeechDetectedException());
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);

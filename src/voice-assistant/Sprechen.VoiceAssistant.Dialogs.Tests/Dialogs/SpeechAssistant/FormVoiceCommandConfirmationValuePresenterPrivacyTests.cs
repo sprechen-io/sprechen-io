@@ -39,14 +39,7 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPrivacyTests
         // Code in Blöcken aufbereiten. Die Zustimmung wird simuliert.
         const string iban = "DE44500105175407324931";
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.ConfirmYesNoAsync(
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        SetupReadbackConsent(speechService, accepted: true);
         var presenter = CreatePresenter(speechService.Object);
         var turnContext = CreateTurnContext(
             CreateField(InputMode.Voice, speakValueInConfirmation: false),
@@ -72,14 +65,7 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPrivacyTests
     {
         const string iban = "DE44500105175407324931";
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.ConfirmYesNoAsync(
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
+        SetupReadbackConsent(speechService, accepted: false);
         var presenter = CreatePresenter(speechService.Object);
         var turnContext = CreateTurnContext(
             CreateField(InputMode.Voice, speakValueInConfirmation: false),
@@ -124,10 +110,7 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPrivacyTests
         var turnContext = CreateTurnContext(
             CreateField(InputMode.Digits, speakValueInConfirmation: true),
             capturedValue: "123456",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            });
+            configurePrivacy: AllowSpellOut);
 
         var result = await presenter.BuildUnderstoodValueAsync(turnContext, "fallback");
 

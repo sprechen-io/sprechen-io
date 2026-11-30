@@ -50,21 +50,11 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPromptTextTests
     {
         // Das gespeicherte ISO-Datum in einen Ansagetext der Sitzungssprache
         // umsetzen. Die tatsächliche Aussprache wird hier nicht geprüft.
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateTypedField(ValueTypeKinds.Date, options: [], speakValueInConfirmation: true),
             capturedValue: "1980-01-08",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "achter Januar 1980",
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("achter Januar 1980"),
-            CancellationToken.None);
 
         Assert.Equal(expectedSpokenDate, result.Value);
         Assert.True(result.IncludesValue);
@@ -81,21 +71,11 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPromptTextTests
         string isoCode,
         string expectedSpokenTime)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateTypedField(ValueTypeKinds.Time, options: [], speakValueInConfirmation: true),
             capturedValue: "14:30",
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: "halb drei",
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("halb drei"),
-            CancellationToken.None);
 
         Assert.Equal(expectedSpokenTime, result.Value);
         Assert.True(result.IncludesValue);
@@ -117,21 +97,11 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPromptTextTests
         string storedValue,
         string expectedSpokenWord)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
+        var result = await BuildWithSpellOutAllowedAsync(
             CreateTypedField(ValueTypeKinds.Boolean, options: [], speakValueInConfirmation: true),
             capturedValue: storedValue,
-            configurePrivacy: privacy =>
-            {
-                privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
-            },
+            fallback: expectedSpokenWord,
             isoCode: isoCode);
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest(expectedSpokenWord),
-            CancellationToken.None);
 
         Assert.Equal(expectedSpokenWord, result.Value);
         Assert.True(result.IncludesValue);
