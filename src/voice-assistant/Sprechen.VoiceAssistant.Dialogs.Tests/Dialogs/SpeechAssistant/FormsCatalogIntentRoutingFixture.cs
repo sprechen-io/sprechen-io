@@ -44,27 +44,10 @@ internal static class FormsCatalogIntentRoutingFixture
         var snapshot = matcher.CreateSnapshot(applications, SelectionRevision.Initial);
 
         return new FormsCatalogDialogTurnContext(
-            CreateIntentHandler(matcher, () => buildHelpPrompt(promptContext)),
+            CreateLaunchingIntentHandler(matcher, () => buildHelpPrompt(promptContext)),
             catalog,
             "correlation",
             new FormsCatalogDialogTurnSelection(CreateTurnSnapshot(snapshot), lastPrompt: null),
             promptRuntime);
     }
-
-    internal static SelectionDialogCommonIntentHandler<ApplicationInfo> CreateIntentHandler(
-        SelectionCandidateMatcher<ApplicationInfo> matcher,
-        Func<SelectionDialogPrompt> buildHelpPrompt)
-        => new(
-            matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: buildHelpPrompt,
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
-            transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
-                new SelectionDialogIntentStep<ApplicationInfo>(
-                    SelectionDialogPhase.Launch,
-                    SelectionDialogCandidateTransition<ApplicationInfo>.SelectUnique(selected, resolutionKind),
-                    spokenPrompt: null)));
 }

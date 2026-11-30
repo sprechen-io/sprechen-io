@@ -17,7 +17,7 @@ public sealed class DeepgramTextToSpeechCancellationTests
         var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
         var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var firstClient = new Mock<DeepgramSpeakWebSocketClient>();
-        firstClient.As<IDisposable>().Setup(x => x.Dispose());
+        SetUpDisposal(firstClient);
         firstClient.Setup(ConnectRequest)
             .Callback<SpeakSchema, CancellationTokenSource, Dictionary<string, string>, Dictionary<string, string>>((_, source, _, _) =>
             {
@@ -30,20 +30,9 @@ public sealed class DeepgramTextToSpeechCancellationTests
                 started.TrySetResult(token);
             }).Returns(pending.Task);
 
-        EventHandler<AudioResponse>? audio = null;
-        EventHandler<FlushedResponse>? flushed = null;
-        var nextClient = new Mock<DeepgramSpeakWebSocketClient>();
-        nextClient.As<IDisposable>().Setup(x => x.Dispose());
-        nextClient.Setup(x => x.Subscribe(It.IsAny<EventHandler<AudioResponse>>()))
-            .Callback<EventHandler<AudioResponse>>(handler => audio = handler).ReturnsAsync(true);
-        nextClient.Setup(x => x.Subscribe(It.IsAny<EventHandler<FlushedResponse>>()))
-            .Callback<EventHandler<FlushedResponse>>(handler => flushed = handler).ReturnsAsync(true);
-        nextClient.Setup(ConnectRequest).ReturnsAsync(true);
-        nextClient.Setup(x => x.SpeakWithText(It.IsAny<string>()))
-            .Callback(() => audio!(null, new AudioResponse { Stream = new MemoryStream(new byte[] { 4, 2 }) }));
-        nextClient.Setup(x => x.Flush()).Callback(() => flushed!(null, new FlushedResponse()));
-        var clients = new Queue<DeepgramSpeakWebSocketClient>(new[] { firstClient.Object, nextClient.Object });
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => clients.Dequeue());
+        var nextClient = CreateConnectedAudioClient([4, 2], MockBehavior.Loose);
+        SetUpDisposal(nextClient);
+        var factory = DelegatingDeepgramSpeakWebSocketClientFactory.FromQueue(firstClient.Object, nextClient.Object);
         var adapter = CreateAdapter(new DeepgramOptions { ApiKey = "synthetic", TtsMaxConcurrency = 1 }, factory);
         using var caller = new CancellationTokenSource();
         using var waitingCaller = new CancellationTokenSource();
@@ -62,8 +51,8 @@ public sealed class DeepgramTextToSpeechCancellationTests
             var received = await ReadSynthesisAsync(adapter, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(2));
             Assert.Equal(new byte[] { 4, 2 }, Assert.Single(received).Data);
             Assert.Equal(2, factory.CreateCalls);
-            firstClient.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
-            nextClient.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
+            VerifyDisposedOnce(firstClient);
+            VerifyDisposedOnce(nextClient);
         }
         finally
         {
@@ -89,13 +78,8 @@ public sealed class DeepgramTextToSpeechCancellationTests
         bool? cleanupWasCancelled = null;
         var client = CreateSubscribedClient();
         client.Setup(ConnectRequest).Callback(caller.Cancel).ReturnsAsync(true);
-        client.Setup(x => x.Stop(It.IsAny<CancellationTokenSource>(), false))
-            .Callback<CancellationTokenSource, bool>((source, _) => cleanupWasCancelled = source.IsCancellationRequested)
-            .ReturnsAsync(true);
-        client.As<IDisposable>().Setup(x => x.Dispose());
-        var adapter = CreateAdapter(
-            new DeepgramOptions { ApiKey = "synthetic" },
-            new DelegatingDeepgramSpeakWebSocketClientFactory(() => client.Object));
+        SetUpStopCancellationWitness(client, cancelled => cleanupWasCancelled = cancelled);
+        var (adapter, _) = CreateAdapterWithDisposableClient(client, new DeepgramOptions { ApiKey = "synthetic" });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ReadSynthesisAsync(adapter, caller.Token));
         Assert.False(cleanupWasCancelled);
         client.VerifyAll();

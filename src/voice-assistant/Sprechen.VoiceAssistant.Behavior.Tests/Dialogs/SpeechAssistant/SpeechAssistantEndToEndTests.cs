@@ -72,7 +72,6 @@ public sealed class SpeechAssistantEndToEndTests
             session.SpeechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            CatalogIntentParserFixtures.CreateParser(),
             userLanguageState);
 
         await using var assistant = session.CreateAssistant(wakeWordProvider, applicationCatalogDialog);

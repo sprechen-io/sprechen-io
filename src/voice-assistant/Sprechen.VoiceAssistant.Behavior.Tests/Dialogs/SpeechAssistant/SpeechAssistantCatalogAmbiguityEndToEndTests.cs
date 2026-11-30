@@ -146,7 +146,6 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             speechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            CatalogIntentParserFixtures.CreateParser(),
             CreateGermanUserLanguageState());
 
         await fixture.EnqueueUtterancesAsync(speechInputClient, recordingCount, transcripts);

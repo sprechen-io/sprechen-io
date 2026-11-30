@@ -29,6 +29,19 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
             .Returns(Task.CompletedTask);
     }
 
+    internal static void SetupReadbackConsent(
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        bool accepted,
+        string? prompt = null)
+        => speechService
+            .Setup(service => service.ConfirmYesNoAsync(
+                It.IsAny<FormVoiceCommandCaptureSettings>(),
+                It.Is<string>(spoken => prompt == null || spoken == prompt),
+                "de",
+                It.IsAny<SpeechCaptureTelemetryContext?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(accepted);
+
     internal static void SetupQueuedValueCapture(
         Mock<IFormVoiceCommandSpeechService> speechService,
         Queue<string?> transcripts)

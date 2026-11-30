@@ -16,22 +16,28 @@ internal static class SelectionRuntimeOwnerClosureFixture
         var matcher = new FormSelectionMatcher().CandidateMatcher;
         var candidates = CreateTurnSnapshot(
             matcher.CreateSnapshot(session.Forms, SelectionRevision.Initial));
-        var intentHandler = new SelectionDialogCommonIntentHandler<FormInfo>(
+        var intentHandler = CreateLaunchingIntentHandler(matcher, () => SelectionDialogPrompt.FromText("help"));
+
+        return (route, session, intentHandler, candidates);
+    }
+
+    internal static SelectionDialogCommonIntentHandler<TSelection> CreateLaunchingIntentHandler<TSelection>(
+        SelectionCandidateMatcher<TSelection> matcher,
+        Func<SelectionDialogPrompt> buildHelpPrompt)
+        where TSelection : class
+        => new(
             matcher,
             buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
             buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
             buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => SelectionDialogPrompt.FromText("help"),
+            buildHelpPrompt: buildHelpPrompt,
             buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
             buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
             transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
-                new SelectionDialogIntentStep<FormInfo>(
+                new SelectionDialogIntentStep<TSelection>(
                     SelectionDialogPhase.Launch,
-                    SelectionDialogCandidateTransition<FormInfo>.SelectUnique(selected, resolutionKind),
+                    SelectionDialogCandidateTransition<TSelection>.SelectUnique(selected, resolutionKind),
                     spokenPrompt: null)));
-
-        return (route, session, intentHandler, candidates);
-    }
 
     internal static SelectionCandidateMatcher<string> CreateStringMatcher()
         => new(

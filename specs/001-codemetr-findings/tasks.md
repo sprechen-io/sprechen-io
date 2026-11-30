@@ -1537,6 +1537,25 @@ and zero parse errors. All 96 previous affected declarations and 7,091
 original discoveries remain plus one acoustic cancellation case. All 2,178
 Speech Runtime and 4,942 Dialogs tests pass.
 
+### Eighty-fifth follow-up batch
+
+The comparison base is `2f1df82b5b497a45947b17ab081e48abb6140811`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORMS-CATALOG-INTENT-AND-SEARCH-TEST-CONFIGURATION` | Share catalog intent, search and application selection setup and reuse the same launching handler fixture. Retain the original catalog data, ambiguity cases, resolution and prompt assertions. |
+| T012 | `DUP-FORM-RULE-DATE-AND-NUMERIC-BOUNDS-TEST-OWNERSHIP` | Reuse form boundary setup across date, length, numeric, comparison and pattern cases. Keep the original bounds, data, error and result checks. |
+| T012 | `DUP-FORM-SENSITIVE-READBACK-AND-CONFIRMATION-TEST-ARRANGEMENTS` | Share sensitive field and confirmation test speech setup with the same consent, privacy and prompt assertions. |
+| T012 | `DUP-DEEPGRAM-SPEAK-CLEANUP-AND-CONNECTION-TEST-ARRANGEMENTS` | Share the fake speak connection, playback and disposal setup while preserving exact callback, cancellation and ownership checks. |
+
+Duplicated lines fall from 17,431 of 221,111
+(7.883%) to 16,973 of 220,923
+(7.683%). Clone groups fall from 1,335 to 1,296.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 93 affected declarations and 7,451 discovered
+case names remain. All 7,478 affected tests pass with one existing Behavior
+skip.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

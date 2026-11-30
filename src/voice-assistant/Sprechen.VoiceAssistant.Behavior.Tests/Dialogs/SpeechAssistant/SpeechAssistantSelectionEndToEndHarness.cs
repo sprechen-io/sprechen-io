@@ -45,7 +45,6 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
             SpeechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            CreateCatalogIntentParser(),
             UserLanguageState);
 
         return CreateContext(
@@ -128,18 +127,11 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
             LocalizedPrompt(CatalogDialogPromptIds.AppNoDescription, "No description available.")
         ]);
 
-        return new ApplicationSelectionDialog
-        {
-            SchemaVersion = "1",
-            ModelVersion = "1",
-            SelectionDialogId = "default.selectionDialog",
-            SupportedLanguages = ["de", "en"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Prompts = prompts,
-            Intents = [.. SpeechAssistantCatalogIntentHints.CreateIntents()],
-            NumberWords = [.. SpeechAssistantCatalogIntentHints.CreateNumberWords()]
-        };
+        var selectionDialog = FormsCatalogIntentTestCatalog.CreateSelectionDialog(
+            ["de", "en"],
+            FormsCatalogIntentTestCatalog.IntentVariant.SpeechAssistant);
+        selectionDialog.Prompts = prompts;
+        return selectionDialog;
     }
 
     internal static CatalogVoicePrompt CreatePrompt(string id, string german, string english)

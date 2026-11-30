@@ -1,6 +1,7 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantApplicationSelectionDialogFixture;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -27,15 +28,8 @@ internal static class SpeechAssistantApplicationConfidenceRecoveryCatalog
 
     private static ApplicationSelectionDialog CreateSelectionDialog()
     {
-        return new ApplicationSelectionDialog
-        {
-            SchemaVersion = "1",
-            ModelVersion = "5",
-            SelectionDialogId = "selection-confidence-recovery.behavior-test",
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Prompts =
+        return CreateVersionFiveSelectionDialog(
+            "selection-confidence-recovery.behavior-test",
             [
                 CreatePrompt(CatalogDialogPromptIds.AppAnnouncingMultiple, "Es gibt {{count}} Anwendungen."),
                 CreatePrompt(CatalogDialogPromptIds.AppConfirmation, "{{name}}. Ist das richtig?"),
@@ -58,10 +52,7 @@ internal static class SpeechAssistantApplicationConfidenceRecoveryCatalog
                 CreatePrompt(CatalogDialogPromptIds.AppUnrecognized, "Das habe ich nicht verstanden. Bitte wiederholen Sie."),
                 CreatePrompt(CatalogDialogPromptIds.AppNoMatch, "{{name}} wurde nicht gefunden."),
                 CreatePrompt(CatalogDialogPromptIds.AppInvalidNumber, "Bitte wählen Sie eine Zahl zwischen 1 und {{max}}.")
-            ],
-            Intents = [.. SpeechAssistantCatalogIntentHints.CreateIntents()],
-            NumberWords = [.. SpeechAssistantCatalogIntentHints.CreateNumberWords()]
-        };
+            ]);
     }
 
     private static ApplicationDescriptor CreateApplication(string id, string displayName)
@@ -85,15 +76,6 @@ internal static class SpeechAssistantApplicationConfidenceRecoveryCatalog
                     Sequence = 1
                 }
             ]
-        };
-    }
-
-    private static CatalogVoicePrompt CreatePrompt(string promptId, string text)
-    {
-        return new CatalogVoicePrompt
-        {
-            PromptId = promptId,
-            Text = new LocalizedText { ["de"] = text }
         };
     }
 }

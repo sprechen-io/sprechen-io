@@ -113,13 +113,7 @@ public sealed class FormNumericSetValueConstraintEvaluatorTests
     public void NumericOwner_WhenRangeMatchesIntegerValue_ReturnsTrue()
     {
         var evaluator = new FormNumericSetValueConstraintEvaluator();
-        var constraint = CreateConstraint(
-            ConstraintKinds.Range,
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal)
-            {
-                [ConstraintPropertyNames.Min] = JsonSerializer.SerializeToElement(10),
-                [ConstraintPropertyNames.Max] = JsonSerializer.SerializeToElement(20)
-            });
+        var constraint = CreateInclusiveRange(10, 20);
 
         var result = evaluator.IsSatisfied(ConstraintKinds.Range, constraint, FormValue.FromInteger(15));
 
@@ -134,13 +128,7 @@ public sealed class FormNumericSetValueConstraintEvaluatorTests
     public void NumericOwner_WhenRangeHasBothBounds_EnforcesRange(int actual, bool expected)
     {
         var evaluator = new FormNumericSetValueConstraintEvaluator();
-        var constraint = CreateConstraint(
-            ConstraintKinds.Range,
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal)
-            {
-                [ConstraintPropertyNames.Min] = JsonSerializer.SerializeToElement(10),
-                [ConstraintPropertyNames.Max] = JsonSerializer.SerializeToElement(20)
-            });
+        var constraint = CreateInclusiveRange(10, 20);
 
         var result = evaluator.IsSatisfied(ConstraintKinds.Range, constraint, FormValue.FromInteger(actual));
 
@@ -210,6 +198,15 @@ public sealed class FormNumericSetValueConstraintEvaluatorTests
         Assert.Throws<FormConstraintAuthoringException>(
             () => evaluator.IsSatisfied(kind, constraint, FormValue.FromInteger(12)));
     }
+
+    private static ConstraintDefinition CreateInclusiveRange(int min, int max)
+        => CreateConstraint(
+            ConstraintKinds.Range,
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+            {
+                [ConstraintPropertyNames.Min] = JsonSerializer.SerializeToElement(min),
+                [ConstraintPropertyNames.Max] = JsonSerializer.SerializeToElement(max)
+            });
 }
 
 [Collection(nameof(FormSetValueConstraintEvaluatorTests))]

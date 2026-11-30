@@ -26,7 +26,7 @@ public sealed class DeepgramTextToSpeechConnectionTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             DrainSynthesisAsync(adapter.SynthesizeAsync("Hello", AudioMimeType.Pcm, "de", CancellationToken.None)));
 
-        wsClient.As<IDisposable>().Verify(c => c.Dispose(), Times.Once);
+        VerifyDisposedOnce(wsClient);
         Assert.Equal(1, factory.CreateCalls);
 
         wsClient.VerifyAll();
@@ -51,7 +51,7 @@ public sealed class DeepgramTextToSpeechConnectionTests
         Assert.Contains("connection failed", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("wss://", exception.Message, StringComparison.OrdinalIgnoreCase);
 
-        wsClient.As<IDisposable>().Verify(c => c.Dispose(), Times.Once);
+        VerifyDisposedOnce(wsClient);
         Assert.Equal(1, factory.CreateCalls);
 
         wsClient.VerifyAll();
@@ -75,7 +75,7 @@ public sealed class DeepgramTextToSpeechConnectionTests
 
         wsClient.Verify(ConnectRequest, Times.Once);
 
-        wsClient.As<IDisposable>().Verify(c => c.Dispose(), Times.Once);
+        VerifyDisposedOnce(wsClient);
         Assert.Equal(1, factory.CreateCalls);
 
         wsClient.VerifyAll();
