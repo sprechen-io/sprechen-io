@@ -1,4 +1,3 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
@@ -366,37 +365,8 @@ internal static class FormConstraintViolationPromptTestData
             null);
 
     internal static FormContract CreateContractWithInvalidValueOverride(string overrideText)
-        => CreateContractWithPrompt(FormDialogPromptIds.ValidationInvalidValue, overrideText);
+        => FormPromptTestContract.CreatePromptContract(FormDialogPromptIds.ValidationInvalidValue, overrideText);
 
     internal static FormContract CreateContractWithoutOverride()
-        => CreateContractWithPrompt(FormDialogPromptIds.OptionsNone, "Keine Optionen.");
-
-    private static FormContract CreateContractWithPrompt(string promptId, string deText)
-    {
-        return new FormContract
-        {
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = promptId,
-                                Text = new LocalizedText
-                                {
-                                    ["de"] = deText
-                                }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
-    }
+        => FormPromptTestContract.CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen.");
 }

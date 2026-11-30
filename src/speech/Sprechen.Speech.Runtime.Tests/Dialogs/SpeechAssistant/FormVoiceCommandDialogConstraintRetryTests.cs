@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSingleFieldConstraintFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -12,24 +13,18 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
     [Fact]
     public async Task ExecuteAsync_WhenOneOfValueOutOfSet_RejectsAndRepromptsUntilValidValue()
     {
-        var contract = CreateSingleConstraintStringContract(
-            "oneOfForm",
-            "favoriteColor",
-            "Lieblingsfarbe",
-            new ConstraintDefinition
+        var constraint = CreateGermanFieldErrorConstraint(
+            "colorOneOf",
+            FieldId.From("favoriteColor"),
+            ConstraintKind.OneOf,
+            "form.oneOf.invalid",
+            "Diese Farbe ist nicht zulässig.",
+            new Dictionary<string, JsonElement>
             {
-                ConstraintId = "colorOneOf",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("favoriteColor") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.oneOf.invalid",
-                Message = new LocalizedText { ["de"] = "Diese Farbe ist nicht zulässig." },
-                Remediation = new LocalizedText { ["de"] = "Bitte rotes Auto oder blaues Auto nennen." },
-                Kind = ConstraintKind.OneOf,
-                AdditionalProperties = new Dictionary<string, JsonElement>
-                {
-                    ["values"] = JsonDocument.Parse("[\"rotes Auto\",\"blaues Auto\"]").RootElement
-                }
+                ["values"] = JsonDocument.Parse("[\"rotes Auto\",\"blaues Auto\"]").RootElement
             });
+        constraint.Remediation = new LocalizedText { ["de"] = "Bitte rotes Auto oder blaues Auto nennen." };
+        var contract = CreateSingleConstraintStringContract("oneOfForm", "favoriteColor", "Lieblingsfarbe", constraint);
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -43,24 +38,7 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
     [Fact]
     public async Task ExecuteAsync_WhenNumericRangeValueOutOfRange_RejectsAndRepromptsUntilValidValue()
     {
-        var contract = CreateSingleConstraintIntegerContract(
-            "rangeForm",
-            "guests",
-            "Personenzahl",
-            new ConstraintDefinition
-            {
-                ConstraintId = "guestsRange",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("guests") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.range.invalid",
-                Message = new LocalizedText { ["de"] = "Die Personenzahl muss zwischen 1 und 10 liegen." },
-                Kind = ConstraintKind.Range,
-                AdditionalProperties = new Dictionary<string, JsonElement>
-                {
-                    [ConstraintPropertyNames.Min] = JsonDocument.Parse("1").RootElement,
-                    [ConstraintPropertyNames.Max] = JsonDocument.Parse("10").RootElement
-                }
-            });
+        var contract = CreateGuestCountRangeContract("rangeForm");
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -78,19 +56,16 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
             "maxForm",
             "age",
             "Alter",
-            new ConstraintDefinition
-            {
-                ConstraintId = "ageMax",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("age") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.max.invalid",
-                Message = new LocalizedText { ["de"] = "Das Alter darf höchstens 120 sein." },
-                Kind = ConstraintKind.Max,
-                AdditionalProperties = new Dictionary<string, JsonElement>
+            CreateGermanFieldErrorConstraint(
+                "ageMax",
+                FieldId.From("age"),
+                ConstraintKind.Max,
+                "form.max.invalid",
+                "Das Alter darf höchstens 120 sein.",
+                new Dictionary<string, JsonElement>
                 {
                     [ConstraintPropertyNames.Max] = JsonDocument.Parse("120").RootElement
-                }
-            });
+                }));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -108,19 +83,16 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
             "minLengthForm",
             "comment",
             "Kommentar",
-            new ConstraintDefinition
-            {
-                ConstraintId = "commentMinLength",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("comment") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.minLength.invalid",
-                Message = new LocalizedText { ["de"] = "Der Kommentar ist zu kurz." },
-                Kind = ConstraintKind.MinLength,
-                AdditionalProperties = new Dictionary<string, JsonElement>
+            CreateGermanFieldErrorConstraint(
+                "commentMinLength",
+                FieldId.From("comment"),
+                ConstraintKind.MinLength,
+                "form.minLength.invalid",
+                "Der Kommentar ist zu kurz.",
+                new Dictionary<string, JsonElement>
                 {
                     ["minLength"] = JsonDocument.Parse("10").RootElement
-                }
-            });
+                }));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -138,19 +110,16 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
             "maxLengthForm",
             "nickname",
             "Spitzname",
-            new ConstraintDefinition
-            {
-                ConstraintId = "nicknameMaxLength",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("nickname") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.maxLength.invalid",
-                Message = new LocalizedText { ["de"] = "Der Spitzname ist zu lang." },
-                Kind = ConstraintKind.MaxLength,
-                AdditionalProperties = new Dictionary<string, JsonElement>
+            CreateGermanFieldErrorConstraint(
+                "nicknameMaxLength",
+                FieldId.From("nickname"),
+                ConstraintKind.MaxLength,
+                "form.maxLength.invalid",
+                "Der Spitzname ist zu lang.",
+                new Dictionary<string, JsonElement>
                 {
                     ["maxLength"] = JsonDocument.Parse("8").RootElement
-                }
-            });
+                }));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -168,19 +137,16 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
             "patternForm",
             "postalCode",
             "Postleitzahl",
-            new ConstraintDefinition
-            {
-                ConstraintId = "postalCodePattern",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("postalCode") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.pattern.invalid",
-                Message = new LocalizedText { ["de"] = "Die Postleitzahl ist ungültig." },
-                Kind = ConstraintKind.Pattern,
-                AdditionalProperties = new Dictionary<string, JsonElement>
+            CreateGermanFieldErrorConstraint(
+                "postalCodePattern",
+                FieldId.From("postalCode"),
+                ConstraintKind.Pattern,
+                "form.pattern.invalid",
+                "Die Postleitzahl ist ungültig.",
+                new Dictionary<string, JsonElement>
                 {
                     ["pattern"] = JsonSerializer.SerializeToDocument("^[0-9]{5}$").RootElement
-                }
-            });
+                }));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -201,20 +167,17 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
             "rangeForm",
             "quantity",
             "Anzahl",
-            new ConstraintDefinition
-            {
-                ConstraintId = "quantityRange",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("quantity") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.range.invalid",
-                Message = new LocalizedText { ["de"] = "Die Anzahl ist ungültig." },
-                Kind = ConstraintKind.Range,
-                AdditionalProperties = new Dictionary<string, JsonElement>
+            CreateGermanFieldErrorConstraint(
+                "quantityRange",
+                FieldId.From("quantity"),
+                ConstraintKind.Range,
+                "form.range.invalid",
+                "Die Anzahl ist ungültig.",
+                new Dictionary<string, JsonElement>
                 {
                     ["min"] = JsonDocument.Parse("3").RootElement,
                     ["max"] = JsonDocument.Parse("3").RootElement
-                }
-            });
+                }));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,

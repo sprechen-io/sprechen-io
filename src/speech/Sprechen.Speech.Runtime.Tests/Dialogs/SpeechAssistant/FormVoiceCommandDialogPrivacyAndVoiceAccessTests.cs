@@ -1,9 +1,8 @@
-using System.Collections.Immutable;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogPrivacyContracts;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -16,21 +15,15 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenOnlyFieldIsVoiceForbidden_DenialOnceThenCommandParkReachesCancel()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateSingleForbiddenFieldContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.Queue.EnqueueNoSpeechDetected();
-        speechClient.Queue.EnqueueTranscript("befehl abbrechen");
-        speechClient.Queue.EnqueueTranscript("ja");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateSingleForbiddenFieldContract,
+            async client =>
+            {
+                await EnqueueUtterancesAsync(client, 8);
+                client.Queue.EnqueueNoSpeechDetected();
+                client.Queue.EnqueueTranscript("befehl abbrechen");
+                client.Queue.EnqueueTranscript("ja");
+            });
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -58,24 +51,15 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenSpellingCommandOnSensitiveField_NoConsentQuestionAndOneSpellingTurnOpens()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateConsentGatedVoiceFirstContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 10);
-        speechClient.Queue.EnqueueTranscript("befehl buchstabieren");
-        speechClient.Queue.EnqueueTranscript("anton");
-        speechClient.Queue.EnqueueTranscript("fertig");
-        speechClient.Queue.EnqueueTranscript("nein");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateConsentGatedVoiceFirstContract,
+            10,
+            "befehl buchstabieren",
+            "anton",
+            "fertig",
+            "nein",
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -104,41 +88,21 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenSensitiveFieldIsCaptured_NoConsentQuestionSoundsAndValueCommits()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateConsentGatedContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, speechClient, tts, _, _) = await ArrangeOneFieldDialogAsync(
+            CreateConsentGatedContract,
+            8,
+            "g wie gustav",
+            "fertig",
+            "nein",
+            "übernehmen",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.Queue.EnqueueTranscript("g wie gustav");
-        speechClient.Queue.EnqueueTranscript("fertig");
-        speechClient.Queue.EnqueueTranscript("nein");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
-
-        var executionTask = dialog.ExecuteAsync(
-            "de",
+        var result = await RunDialogWithTimeoutAsync(
+            dialog,
             "one-field",
             formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Sensitive-field dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
-        }
-
-        var result = await executionTask;
+            tts,
+            prompts => $"Sensitive-field dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
 
         Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
         Assert.False(string.IsNullOrWhiteSpace(result.ValuesByVariableId["secret"]));
@@ -156,21 +120,12 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenVoiceInputForbiddenFieldIsDeniedOnce_DialogAdvancesWithoutRecording()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateForbiddenThenTextContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateForbiddenThenTextContract,
+            8,
+            "Max",
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -223,17 +178,8 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
         RecordingEvaluationTelemetry Telemetry,
         StructuredCapturingLogger<EvaluationTelemetry> TelemetryLogger)> ExecuteSensitiveReadbackAsync(string readbackAnswer)
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateReadbackOptInContract());
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, SensitiveSentinel, readbackAnswer, "übernehmen", "absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, telemetryLogger) = await ArrangeOneFieldDialogAsync(
+            CreateReadbackOptInContract, 4, SensitiveSentinel, readbackAnswer, "übernehmen", "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 

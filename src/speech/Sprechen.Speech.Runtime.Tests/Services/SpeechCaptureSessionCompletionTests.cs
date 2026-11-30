@@ -1,5 +1,5 @@
 using Bunit;
-using Microsoft.Extensions.Logging.Abstractions;
+using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureSessionCoordinatorTestSetup;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -9,134 +9,64 @@ public sealed class SpeechCaptureSessionCompletionTests : TestContext
     [Fact]
     public async Task SessionCompletion_IsPublishedBeforeTheTerminalCallback()
     {
-        var recorder = new ControlledMicrophoneRecorder();
-        var coordinator = new SpeechCaptureSessionCoordinator(
-            recorder,
-            new InMemorySpeechSampleRing(maxLookbackMs: 5_000),
-            new SpeechAudioMimeTypeResolver(),
-            NullLogger<SpeechCaptureSessionCoordinator>.Instance);
+        await using var session = new SpeechCaptureSessionCoordinatorTestSetup();
         SpeechCaptureSessionHandle handle = default;
         var callbackObservedCompletion = new TaskCompletionSource<bool>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
-        try
-        {
-            handle = await coordinator.EnsureSessionStartedAsync(
-                static (_, _) => Task.CompletedTask,
-                _ => callbackObservedCompletion.TrySetResult(handle.Completion.IsCompleted),
-                CancellationToken.None);
+        handle = await session.StartSessionAsync(
+            _ => callbackObservedCompletion.TrySetResult(handle.Completion.IsCompleted));
 
-            recorder.CompleteRecording();
+        session.Recorder.CompleteRecording();
 
-            Assert.True(await callbackObservedCompletion.Task.WaitAsync(TimeSpan.FromSeconds(2)));
-            Assert.True(handle.Completion.IsCompleted);
-        }
-        finally
-        {
-            await coordinator.StopAsync(static _ => { }, CancellationToken.None);
-            coordinator.Dispose();
-        }
+        Assert.True(await callbackObservedCompletion.Task.WaitAsync(SessionWaitTimeout));
+        Assert.True(handle.Completion.IsCompleted);
     }
 
     [Fact]
     public async Task ReplacementSession_WaitsUntilThePreviousTerminalCallbackHasFinished()
     {
-        var recorder = new ControlledMicrophoneRecorder();
-        var coordinator = new SpeechCaptureSessionCoordinator(
-            recorder,
-            new InMemorySpeechSampleRing(maxLookbackMs: 5_000),
-            new SpeechAudioMimeTypeResolver(),
-            NullLogger<SpeechCaptureSessionCoordinator>.Instance);
-        var callbackEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseCallback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var session = new SpeechCaptureSessionCoordinatorTestSetup();
 
-        try
-        {
-            var first = await coordinator.EnsureSessionStartedAsync(
-                static (_, _) => Task.CompletedTask,
-                _ =>
-                {
-                    callbackEntered.TrySetResult();
-                    releaseCallback.Task.GetAwaiter().GetResult();
-                },
-                CancellationToken.None);
+        var first = await session.StartSessionAsync(session.BlockTerminalCallback);
 
-            recorder.CompleteRecording();
-            await callbackEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
-            Assert.True(first.Completion.IsCompleted);
+        session.Recorder.CompleteRecording();
+        await session.WaitForCallbackAsync();
+        Assert.True(first.Completion.IsCompleted);
 
-            var replacement = coordinator.EnsureSessionStartedAsync(
-                static (_, _) => Task.CompletedTask,
-                static _ => { },
-                CancellationToken.None);
-            await Task.Delay(50);
+        var replacement = session.StartSessionAsync(CancellationToken.None);
+        await Task.Delay(50);
 
-            Assert.False(replacement.IsCompleted);
-            Assert.Equal(1, recorder.StartCallCount);
+        Assert.False(replacement.IsCompleted);
+        Assert.Equal(1, session.Recorder.StartCallCount);
 
-            releaseCallback.TrySetResult();
-            var second = await replacement.WaitAsync(TimeSpan.FromSeconds(2));
+        session.ReleaseCallback();
+        var second = await replacement.WaitAsync(SessionWaitTimeout);
 
-            Assert.False(second.Completion.IsCompleted);
-            Assert.Equal(2, recorder.StartCallCount);
-        }
-        finally
-        {
-            releaseCallback.TrySetResult();
-            await coordinator.StopAsync(static _ => { }, CancellationToken.None);
-            coordinator.Dispose();
-        }
+        Assert.False(second.Completion.IsCompleted);
+        Assert.Equal(2, session.Recorder.StartCallCount);
     }
 
     [Fact]
     public async Task RecordingCompletion_IsPublishedWhileAnEarlierChunkCallbackStillRuns()
     {
-        var recorder = new ControlledMicrophoneRecorder();
-        var coordinator = new SpeechCaptureSessionCoordinator(
-            recorder,
-            new InMemorySpeechSampleRing(maxLookbackMs: 5_000),
-            new SpeechAudioMimeTypeResolver(),
-            NullLogger<SpeechCaptureSessionCoordinator>.Instance);
-        var callbackEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseCallback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var session = new SpeechCaptureSessionCoordinatorTestSetup();
 
-        try
-        {
-            var first = await coordinator.EnsureSessionStartedAsync(
-                async (_, _) =>
-                {
-                    callbackEntered.TrySetResult();
-                    await releaseCallback.Task.ConfigureAwait(false);
-                },
-                static _ => { },
-                CancellationToken.None);
+        var first = await session.StartWithBlockedChunkCallbackAsync();
+        session.Recorder.CompleteRecording();
 
-            recorder.PushChunk([1, 2]);
-            await callbackEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
-            recorder.CompleteRecording();
+        Assert.True(first.RecordingCompletion.IsCompleted);
+        Assert.False(first.Completion.IsCompleted);
 
-            Assert.True(first.RecordingCompletion.IsCompleted);
-            Assert.False(first.Completion.IsCompleted);
+        var replacement = session.StartSessionAsync(CancellationToken.None);
+        await Task.Delay(50);
+        Assert.False(replacement.IsCompleted);
+        Assert.Equal(1, session.Recorder.StartCallCount);
 
-            var replacement = coordinator.EnsureSessionStartedAsync(
-                static (_, _) => Task.CompletedTask,
-                static _ => { },
-                CancellationToken.None);
-            await Task.Delay(50);
-            Assert.False(replacement.IsCompleted);
-            Assert.Equal(1, recorder.StartCallCount);
+        session.ReleaseCallback();
+        var second = await replacement.WaitAsync(SessionWaitTimeout);
 
-            releaseCallback.TrySetResult();
-            var second = await replacement.WaitAsync(TimeSpan.FromSeconds(2));
-
-            Assert.False(second.RecordingCompletion.IsCompleted);
-            Assert.Equal(2, recorder.StartCallCount);
-        }
-        finally
-        {
-            releaseCallback.TrySetResult();
-            await coordinator.StopAsync(static _ => { }, CancellationToken.None);
-            coordinator.Dispose();
-        }
+        Assert.False(second.RecordingCompletion.IsCompleted);
+        Assert.Equal(2, session.Recorder.StartCallCount);
     }
 }

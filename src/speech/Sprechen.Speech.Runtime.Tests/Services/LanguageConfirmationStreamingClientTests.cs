@@ -4,11 +4,11 @@ using Sprechen.Proto;
 using Moq;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using Sprechen.Speech.Tests.TestDoubles;
 using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
 using AppSupportedLanguage = Sprechen.Speech.LanguageContracts.SupportedLanguage;
 using AppSupportedLanguages = Sprechen.Speech.LanguageContracts.SupportedLanguages;
+using static Sprechen.Speech.Runtime.Tests.Services.SpeechStreamingTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -17,7 +17,7 @@ public sealed class LanguageConfirmationStreamingClientTests : TestContext
     [Fact]
     public async Task StartAsync_WhenInvoked_CreatesLocalChunkSourceAndReturnsSession()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var chunkSourceFactory = new FixedSpeechCaptureLocalSessionChunkSourceFactory(chunkSource);
 
         var bargeIn = new Mock<IUserSpeechBargeInHandler>();
@@ -30,13 +30,7 @@ public sealed class LanguageConfirmationStreamingClientTests : TestContext
         {
             CreateTranscriptFinalized("ok")
         });
-        var speechCall = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            speechRequestWriter,
-            speechResponseReader,
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var speechCall = CreateSpeechCall(speechRequestWriter, speechResponseReader, () => Status.DefaultSuccess);
 
         var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>(MockBehavior.Strict);
         supportedLanguagesClient
@@ -77,7 +71,7 @@ public sealed class LanguageConfirmationStreamingClientTests : TestContext
     [Fact]
     public async Task StartAsync_WhenRemoteOpenFails_DisposesChunkSource()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var chunkSourceFactory = new FixedSpeechCaptureLocalSessionChunkSourceFactory(chunkSource);
 
         var bargeIn = new Mock<IUserSpeechBargeInHandler>();
@@ -111,16 +105,4 @@ public sealed class LanguageConfirmationStreamingClientTests : TestContext
         Assert.Contains("boom", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, chunkSource.DisposeCallCount);
     }
-
-    private static SpeechConversationEventMessage CreateTranscriptFinalized(string text)
-    {
-        return new SpeechConversationEventMessage
-        {
-            TranscriptFinalized = new SpeechConversationTranscriptFinalized
-            {
-                Text = text
-            }
-        };
-    }
 }
-

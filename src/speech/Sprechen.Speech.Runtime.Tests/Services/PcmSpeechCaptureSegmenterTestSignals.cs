@@ -8,6 +8,30 @@ internal static class PcmSpeechCaptureSegmenterTestSignals
     internal const int BytesPerSample = 2;
     internal const short SpeechSampleValue = 1000;
 
+    internal static PcmSpeechCaptureSegmenter CreatePlaybackSegmenter(
+        SpeechCaptureStartContext startContext,
+        PcmSpeechCaptureSegmenterOptions options)
+        => new(SpeechAudioMimeType.Pcm, silenceDebounceMs: 3000, startContext, options);
+
+    internal static PcmSpeechCaptureSegmenterUpdate ProcessPlaybackChunk(
+        PcmSpeechCaptureSegmenter segmenter,
+        short sampleValue)
+        => segmenter.ProcessChunk(CreatePcmChunk(durationMs: 20, sampleValue));
+
+    internal static PcmSpeechCaptureSegmenterUpdate ProcessPlaybackChunks(
+        PcmSpeechCaptureSegmenter segmenter,
+        int count,
+        short sampleValue)
+    {
+        PcmSpeechCaptureSegmenterUpdate update = default;
+        for (var i = 0; i < count; i++)
+        {
+            update = ProcessPlaybackChunk(segmenter, sampleValue);
+        }
+
+        return update;
+    }
+
     // Each call allocates a fresh chunk so tests can track individual chunks by reference.
     internal static byte[] CreateSilenceChunkMs(int durationMs)
     {

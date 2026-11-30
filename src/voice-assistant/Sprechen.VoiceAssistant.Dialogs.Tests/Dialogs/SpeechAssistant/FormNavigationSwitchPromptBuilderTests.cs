@@ -1,6 +1,5 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormPromptTestContract;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -9,7 +8,7 @@ public sealed class FormNavigationSwitchPromptBuilderTests
     [Fact]
     public void GetAlreadyOnFormPrompt_WithContractPrompt_InterpolatesFormName()
     {
-        var contract = CreatePromptContract(
+        var contract = CreateNavigationPromptContract(
             FormDialogPromptIds.AlreadyOnForm,
             "{{formName}} kommt aus dem Modell.");
 
@@ -34,31 +33,4 @@ public sealed class FormNavigationSwitchPromptBuilderTests
         Assert.Contains("Antrag", result);
         Assert.Contains("Name, Adresse", result);
     }
-
-    private static FormContract CreatePromptContract(string promptId, string deText)
-        => new()
-        {
-            SupportedLanguages = ["de", "en"],
-            DefaultLanguage = "de",
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = promptId,
-                                Text = new LocalizedText
-                                {
-                                    ["de"] = deText
-                                }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
 }

@@ -1,6 +1,7 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.PromptTemplates;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogIntentRoutingFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -13,9 +14,8 @@ public sealed class FormsCatalogDialogIntentRouterTests
         PolitenessLevel politenessLevel,
         string expectedOpening)
     {
-        var applications = CreateApplications();
         var router = CreateRouter();
-        var context = CreateTurnContextWithModeledHelpPrompt(applications, politenessLevel);
+        var context = CreateTurnContextWithModeledHelpPrompt(politenessLevel);
         var intentParser = CatalogIntentParserFixtures.CreateParser();
 
         var helpIntent = intentParser.Parse(
@@ -42,9 +42,8 @@ public sealed class FormsCatalogDialogIntentRouterTests
     [Fact]
     public async Task ProcessIntentAsync_WithSearchResults_ReplacesVisibleCandidateSnapshot()
     {
-        var applications = CreateApplications();
         var router = CreateRouter();
-        var context = CreateTurnContext(applications);
+        var context = CreateTurnContext();
 
         var result = await router.ProcessIntentAsync(
             context,
@@ -65,9 +64,8 @@ public sealed class FormsCatalogDialogIntentRouterTests
     [Fact]
     public async Task ProcessIntentAsync_WithSearchWithoutResults_PreservesCandidateState()
     {
-        var applications = CreateApplications();
         var router = CreateRouter();
-        var context = CreateTurnContext(applications);
+        var context = CreateTurnContext();
 
         var result = await router.ProcessIntentAsync(
             context,
@@ -83,7 +81,6 @@ public sealed class FormsCatalogDialogIntentRouterTests
     [Fact]
     public async Task ProcessIntentAsync_WithChangeLanguage_DelegatesToLanguageChangeRoute()
     {
-        var applications = CreateApplications();
         string? observedLanguageTarget = null;
         var router = new FormsCatalogDialogIntentRouter(
             CatalogIntentParserFixtures.CreateParser(),
@@ -92,7 +89,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
                 observedLanguageTarget = rawLanguageTarget;
                 return Task.FromResult(FormsCatalogIntentHandlingResult.SilentRestartTerminal("en"));
             });
-        var context = CreateTurnContext(applications);
+        var context = CreateTurnContext();
 
         var result = await router.ProcessIntentAsync(
             context,
@@ -126,7 +123,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
                     SelectionDialogPrompt.FromText(languageTargetPrompt),
                     ExpectsLanguageTarget: true));
             });
-        var context = CreateTurnContext(CreateApplications());
+        var context = CreateTurnContext();
 
         var result = await router.ProcessPendingLanguageTargetAsync(
             context,
@@ -145,7 +142,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
     public async Task ProcessPendingLanguageTargetAsync_WithCancel_CompletesImmediately()
     {
         var router = CreateRouter();
-        var context = CreateTurnContext(CreateApplications());
+        var context = CreateTurnContext();
 
         var result = await router.ProcessPendingLanguageTargetAsync(
             context,
@@ -166,158 +163,20 @@ public sealed class FormsCatalogDialogIntentRouterTests
                 SelectionDialogCandidateTransition<ApplicationInfo>.Preserve(),
                 SpokenPrompt: null)));
 
-    private static FormsCatalogDialogTurnContext CreateTurnContext(List<ApplicationInfo> applications)
-    {
-        var selectionDialog = FormsCatalogIntentTestCatalog.Create().SelectionDialog;
-        selectionDialog.Prompts =
-        [
-            new CatalogVoicePrompt
-            {
-                PromptId = CatalogDialogPromptIds.AppSearchResultsIntro,
-                Text = new LocalizedText { ["de"] = "Gefunden: {{count}} Treffer fuer {{query}}." }
-            },
-            new CatalogVoicePrompt
-            {
-                PromptId = CatalogDialogPromptIds.AppSearchResultsItem,
-                Text = new LocalizedText { ["de"] = "Nummer {{number}}: {{name}}." }
-            },
-            new CatalogVoicePrompt
-            {
-                PromptId = CatalogDialogPromptIds.AppListSelectPrompt,
-                Text = new LocalizedText { ["de"] = "Sagen Sie die Nummer oder den Namen." }
-            },
-            new CatalogVoicePrompt
-            {
-                PromptId = CatalogDialogPromptIds.AppNoSearchResults,
-                Text = new LocalizedText { ["de"] = "Keine Anwendungen fuer '{{query}}' gefunden. Sagen Sie alle Anwendungen." }
-            }
-        ];
-        var catalog = new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            SelectionDialog = selectionDialog
-        };
-        var promptContext = CatalogPromptContext.CreateForCatalog(catalog);
-        var promptRuntime = new FormsCatalogDialogPromptRuntime(
-            promptContext,
-            new SelectionDialogInteractionSettings(1.0, 0, AllowBargeIn: true, 85, 65),
-            PolitenessLevel.Formal,
-            "de",
-            noInputTimeoutMs: 1000,
-            maxRetries: 1);
+    private static FormsCatalogDialogTurnContext CreateTurnContext()
+        => CreateSearchTurnContext(
+            CreatePrompt(CatalogDialogPromptIds.AppSearchResultsIntro, ("de", "Gefunden: {{count}} Treffer fuer {{query}}.")),
+            CreatePrompt(CatalogDialogPromptIds.AppSearchResultsItem, ("de", "Nummer {{number}}: {{name}}.")),
+            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("de", "Sagen Sie die Nummer oder den Namen.")));
 
-        return new FormsCatalogDialogTurnContext(
-            CreateIntentHandler(),
-            catalog,
-            "correlation",
-            new FormsCatalogDialogTurnSelection(
-                CreateTurnSnapshot(applications),
-                lastPrompt: null),
-            promptRuntime);
-    }
-
-    private static FormsCatalogDialogTurnContext CreateTurnContextWithModeledHelpPrompt(
-        List<ApplicationInfo> applications,
-        PolitenessLevel politenessLevel)
-    {
-        var selectionDialog = FormsCatalogIntentTestCatalog.Create().SelectionDialog;
-        selectionDialog.Prompts =
-        [
-            new CatalogVoicePrompt
-            {
-                PromptId = CatalogDialogPromptIds.AppHelp,
-                Text = new LocalizedText
-                {
-                    ["de@formal"] = "Sagen Sie alle Anwendungen, Suche nach, Name, Nummer, wiederholen oder abbrechen.",
-                    ["de@informal"] = "Sag alle Anwendungen, Suche nach, Name, Nummer, wiederholen oder abbrechen.",
-                    ["en"] = "Say all applications, search for, name, number, repeat or cancel."
-                }
-            }
-        ];
-
-        var catalog = new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            SelectionDialog = selectionDialog
-        };
-        var promptContext = CatalogPromptContext.CreateForCatalog(catalog);
-        var promptRuntime = new FormsCatalogDialogPromptRuntime(
-            promptContext,
-            new SelectionDialogInteractionSettings(1.0, 0, AllowBargeIn: true, 85, 65),
+    private static FormsCatalogDialogTurnContext CreateTurnContextWithModeledHelpPrompt(PolitenessLevel politenessLevel)
+        => FormsCatalogIntentRoutingFixture.CreateTurnContext(
+            [CreatePrompt(
+                CatalogDialogPromptIds.AppHelp,
+                ("de@formal", "Sagen Sie alle Anwendungen, Suche nach, Name, Nummer, wiederholen oder abbrechen."),
+                ("de@informal", "Sag alle Anwendungen, Suche nach, Name, Nummer, wiederholen oder abbrechen."),
+                ("en", "Say all applications, search for, name, number, repeat or cancel."))],
             politenessLevel,
-            "de",
-            noInputTimeoutMs: 1000,
-            maxRetries: 1);
-
-        return new FormsCatalogDialogTurnContext(
-            CreateIntentHandlerWithModeledHelpPrompt(promptContext, politenessLevel),
-            catalog,
-            "correlation",
-            new FormsCatalogDialogTurnSelection(
-                CreateTurnSnapshot(applications),
-                lastPrompt: null),
-            promptRuntime);
-    }
-
-    private static SelectionDialogCommonIntentHandler<ApplicationInfo> CreateIntentHandlerWithModeledHelpPrompt(
-        CatalogPromptContext promptContext,
-        PolitenessLevel politenessLevel)
-    {
-        var matcher = new ApplicationMatcher().CandidateMatcher;
-        return new(
-            matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => CatalogPromptComposer.BuildTextSelectionPrompt(
-                promptContext, CatalogDialogPromptIds.AppHelp, "de", politenessLevel),
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
-            transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
-                new SelectionDialogIntentStep<ApplicationInfo>(
-                    SelectionDialogPhase.Launch,
-                    SelectionDialogCandidateTransition<ApplicationInfo>.SelectUnique(selected, resolutionKind),
-                    spokenPrompt: null)));
-    }
-
-    private static SelectionDialogCommonIntentHandler<ApplicationInfo> CreateIntentHandler()
-    {
-        var matcher = new ApplicationMatcher().CandidateMatcher;
-        return new(
-            matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => SelectionDialogPrompt.FromText("help"),
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
-            transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
-                new SelectionDialogIntentStep<ApplicationInfo>(
-                    SelectionDialogPhase.Launch,
-                    SelectionDialogCandidateTransition<ApplicationInfo>.SelectUnique(selected, resolutionKind),
-                    spokenPrompt: null)));
-    }
-
-    private static SelectionDialogTurnSnapshot<ApplicationInfo> CreateTurnSnapshot(
-        IReadOnlyList<ApplicationInfo> applications)
-    {
-        var snapshot = new ApplicationMatcher().CandidateMatcher.CreateSnapshot(
-            applications,
-            SelectionRevision.Initial);
-        return new SelectionDialogTurnSnapshot<ApplicationInfo>(
-            snapshot,
-            snapshot,
-            activeAmbiguity: null,
-            selectedCandidate: null,
-            selectedResolutionKind: null);
-    }
-
-    private static List<ApplicationInfo> CreateApplications()
-        =>
-        [
-            new("alpha", "Alpha", "Alpha description", ["target"]),
-            new("beta", "Beta", "Beta description", ["other"])
-        ];
+            promptContext => CatalogPromptComposer.BuildTextSelectionPrompt(
+                promptContext, CatalogDialogPromptIds.AppHelp, "de", politenessLevel));
 }

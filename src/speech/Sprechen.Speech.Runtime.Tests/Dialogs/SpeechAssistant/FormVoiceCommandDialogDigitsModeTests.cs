@@ -1,8 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -15,26 +13,17 @@ public sealed class FormVoiceCommandDialogDigitsModeTests
     [Fact]
     public async Task ExecuteAsync_WhenDigitsModeWithCorrection_CapturesCorrectedDigitValue()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateDigitFriendlyInputModeContract(InputModes.Voice, InputModes.Digits));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
         // Sieben Aufnahmen sind vorgesehen; eine unerwartete achte würde auf weitere Eingabe warten.
-        await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.Queue.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.Queue.EnqueueTranscript("eins zwei drei");
-        speechClient.Queue.EnqueueTranscript("vier funf");
-        speechClient.Queue.EnqueueTranscript("letzten Block löschen");
-        speechClient.Queue.EnqueueTranscript("weiter");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, speechClient, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateDigitFriendlyInputModeContract(InputModes.Voice, InputModes.Digits),
+            7,
+            "befehl ziffernmodus",
+            "eins zwei drei",
+            "vier funf",
+            "letzten Block löschen",
+            "weiter",
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -60,22 +49,13 @@ public sealed class FormVoiceCommandDialogDigitsModeTests
     [Fact]
     public async Task ExecuteAsync_WhenDigitsCommandIsDeniedForTheFieldType_ModeStaysVoiceAndDialogContinues()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Digits));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 10);
-        speechClient.Queue.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Digits),
+            10,
+            "befehl ziffernmodus",
+            "Max",
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 

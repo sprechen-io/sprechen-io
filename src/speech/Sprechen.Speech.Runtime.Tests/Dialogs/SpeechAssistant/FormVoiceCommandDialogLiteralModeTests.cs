@@ -1,8 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -15,22 +13,13 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
     [Fact]
     public async Task ExecuteAsync_WhenLiteralModeActive_CapturesCommandWordAsValueUntilLiteralOff()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Literal));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
-        speechClient.Queue.EnqueueTranscript("weiter");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, speechClient, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+            4,
+            "befehl wörtlich an",
+            "weiter",
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -66,22 +55,13 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
         string spokenUtterance,
         string expectedStoredValue)
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Literal));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
-        speechClient.Queue.EnqueueTranscript(spokenUtterance);
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, speechClient, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+            4,
+            "befehl wörtlich an",
+            spokenUtterance,
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -102,21 +82,12 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
     public async Task ExecuteAsync_WhenLiteralModeActive_AnchoredOrPrefixedCommandExecutesInsteadOfCapture(
         string commandUtterance)
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Literal));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
-        speechClient.Queue.EnqueueTranscript(commandUtterance);
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, speechClient, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+            3,
+            "befehl wörtlich an",
+            commandUtterance,
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
@@ -141,23 +112,14 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
     public async Task ExecuteAsync_WhenLiteralModeActive_LiteralOffExitsAndRestoresCommandBehavior(
         string exitUtterance)
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(CreateInputModeContract(InputModes.Voice, InputModes.Literal));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
-
-        await EnqueueUtterancesAsync(speechClient, 5);
-        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
-        speechClient.Queue.EnqueueTranscript(exitUtterance);
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, speechClient, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+            5,
+            "befehl wörtlich an",
+            exitUtterance,
+            "Max",
+            "übernehmen",
+            "absenden");
 
         var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 

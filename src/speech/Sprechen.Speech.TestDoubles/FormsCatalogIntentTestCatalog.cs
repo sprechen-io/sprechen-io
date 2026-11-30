@@ -12,7 +12,7 @@ public static class FormsCatalogIntentTestCatalog
         {
             SchemaVersion = "1",
             CatalogVersion = "1",
-            SelectionDialog = CreateSelectionDialog(),
+            SelectionDialog = CreateSelectionDialog(["de", "en", "fr", "es", "it"], IntentVariant.FormsCatalog),
             Applications =
             [
                 new ApplicationDescriptor
@@ -38,17 +38,17 @@ public static class FormsCatalogIntentTestCatalog
         };
     }
 
-    private static ApplicationSelectionDialog CreateSelectionDialog()
+    internal static ApplicationSelectionDialog CreateSelectionDialog(List<string> supportedLanguages, IntentVariant variant)
     {
         return new ApplicationSelectionDialog
         {
             SchemaVersion = "1",
             ModelVersion = "1",
             SelectionDialogId = "default.selectionDialog",
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
+            SupportedLanguages = supportedLanguages,
             DefaultLanguage = "de",
             StrictLocalization = true,
-            Intents = [.. CreateIntents(IntentVariant.FormsCatalog)],
+            Intents = [.. CreateIntents(variant)],
             NumberWords = [.. CreateNumberWords()]
         };
     }

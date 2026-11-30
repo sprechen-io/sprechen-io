@@ -1,7 +1,7 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormPromptTestContract;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -78,34 +78,5 @@ public sealed class FormPromptOwnerTests
             includesValue: false);
 
         Assert.Equal("Feld ist erforderlich. Bitte eingeben.", result);
-    }
-
-    private static FormContract CreatePromptContract(string promptId, string deText)
-    {
-        return new FormContract
-        {
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = promptId,
-                                Text = new LocalizedText
-                                {
-                                    ["de"] = deText
-                                }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
     }
 }

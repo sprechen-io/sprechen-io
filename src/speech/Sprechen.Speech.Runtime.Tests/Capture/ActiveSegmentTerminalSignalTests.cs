@@ -1,3 +1,5 @@
+using static Sprechen.Speech.Runtime.Tests.Capture.CaptureTerminalTestSetup;
+
 namespace Sprechen.Speech.Runtime.Tests.Capture;
 
 public sealed class ActiveSegmentTerminalSignalTests
@@ -7,15 +9,12 @@ public sealed class ActiveSegmentTerminalSignalTests
     {
         var store = new ActiveSegmentSlotStore();
         var signal = new ActiveSegmentTerminalSignal(store);
-        using var slot = store.Arm(CreateSegmenter());
+        using var slot = store.Arm(CreateSlotSegmenter());
         var failure = new InvalidOperationException("forced failure");
 
-        signal.FailActiveCapture(failure);
-        signal.CancelActiveCapture(CaptureCancellationKind.Abort, CancellationToken.None);
+        FailThenAbort(signal.FailActiveCapture, signal.CancelActiveCapture, failure);
 
-        var actual = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => slot.CaptureTask.WaitAsync(TimeSpan.FromSeconds(5)));
-        Assert.Same(failure, actual);
+        await AssertSlotFailedWithAsync(slot, failure);
     }
 
     [Fact]
@@ -23,15 +22,13 @@ public sealed class ActiveSegmentTerminalSignalTests
     {
         var store = new ActiveSegmentSlotStore();
         var signal = new ActiveSegmentTerminalSignal(store);
-        using var slot = store.Arm(CreateSegmenter());
+        using var slot = store.Arm(CreateSlotSegmenter());
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
-        signal.CancelActiveCapture(CaptureCancellationKind.Abort, cancellation.Token);
-        signal.FailActiveCapture(new InvalidOperationException("late failure"));
+        CancelThenFail(signal.CancelActiveCapture, signal.FailActiveCapture, CaptureCancellationKind.Abort, cancellation.Token);
 
-        await Assert.ThrowsAsync<TaskCanceledException>(
-            () => slot.CaptureTask.WaitAsync(TimeSpan.FromSeconds(5)));
+        await AssertSlotCanceledAsync(slot);
     }
 
     [Fact]
@@ -43,11 +40,9 @@ public sealed class ActiveSegmentTerminalSignalTests
         var failure = new InvalidOperationException("session ended before segment arming");
 
         signal.FailActiveCapture(failure);
-        using var slot = store.Arm(CreateSegmenter(), attemptId);
+        using var slot = store.Arm(CreateSlotSegmenter(), attemptId);
 
-        var actual = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => slot.CaptureTask.WaitAsync(TimeSpan.FromSeconds(5)));
-        Assert.Same(failure, actual);
+        await AssertSlotFailedWithAsync(slot, failure);
     }
 
     [Fact]
@@ -58,10 +53,9 @@ public sealed class ActiveSegmentTerminalSignalTests
         var attemptId = store.BeginAttempt();
 
         signal.CancelActiveCapture(CaptureCancellationKind.Abort, CancellationToken.None);
-        using var slot = store.Arm(CreateSegmenter(), attemptId);
+        using var slot = store.Arm(CreateSlotSegmenter(), attemptId);
 
-        await Assert.ThrowsAsync<TaskCanceledException>(
-            () => slot.CaptureTask.WaitAsync(TimeSpan.FromSeconds(5)));
+        await AssertSlotCanceledAsync(slot);
     }
 
     [Fact]
@@ -72,18 +66,5 @@ public sealed class ActiveSegmentTerminalSignalTests
         signal.CancelActiveCapture(CaptureCancellationKind.Abort, CancellationToken.None);
         signal.CancelActiveCapture(CaptureCancellationKind.Drain, CancellationToken.None);
         signal.FailActiveCapture(new InvalidOperationException("ignored"));
-    }
-
-    private static PcmSpeechCaptureSegmenter CreateSegmenter()
-    {
-        return new PcmSpeechCaptureSegmenter(
-            SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 20,
-            new PcmSpeechCaptureSegmenterOptions
-            {
-                SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
-                TailSilence = TimeSpan.FromMilliseconds(20),
-                MaxInitialSilence = TimeSpan.FromSeconds(10),
-            });
     }
 }

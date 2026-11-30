@@ -985,6 +985,23 @@ worsened findings and zero parse errors. All 110 affected declarations and
 7,206 discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs and
 160 Schema Engine tests pass.
 
+### Fifty-fifth follow-up batch
+
+The comparison base is `8d5f00b83a75bb309a88609428969bf6f7ad5ab4`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-LOCALIZED-PROMPT-CONTRACTS`, `DUP-WAKE-SESSION-SETUP` | Prompt test contracts retain their localized values and exact selection. The wake cases share context setup and polling while preserving utterance order, settings writes, startup and test-owned disposal. |
+| T012 | `DUP-STREAMING-CALL-AND-SESSION-FIXTURES`, `TEST-STREAMING-TEST-FIXTURE-RESPONSIBILITY`, `DUP-CAPTURE-ADMISSION-AND-TERMINAL-FIXTURES` | Shared speech transport helpers own PCM and duplex call setup. The capture scenarios retain pending acknowledgments, stop ordering, active timing and terminal state assertions. The test classes keep their scenario responsibilities. |
+| T012 | `DUP-CATALOG-SELECTION-AND-INTENT-FIXTURES`, `TEST-CATALOG-LANGUAGE-LIST-SHAPE` | Common catalog defaults and routing setup preserve original ordered intents, prompts and language collections. The before and after probes matched serialized models, routing context and provider identity. |
+| T012 | `DUP-FORM-DIALOG-LITERAL-PRIVACY-AND-RETRY-SETUP`, `TEST-FORM-DIALOG-ARRANGEMENT-RESPONSIBILITY`, `TEST-FORM-DIALOG-LOCALIZED-TEXT-IMPORTS` | Dialog creation and test arrangement retain separate owners. Original transcript order, constraints, privacy prompts, scenario data and timeout behavior match. The input and result probes matched all 30 fingerprints. |
+
+Duplicated lines fall from 34,712 of 227,636 (15.25%) to 32,911 of 226,756
+(14.51%). Clone groups fall from 2,666 to 2,502. The scan reports zero new or
+worsened findings and zero parse errors. All 127 affected declarations and
+7,202 discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs and
+155 Behavior tests pass, with one existing Behavior skip.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
