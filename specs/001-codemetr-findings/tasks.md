@@ -602,7 +602,7 @@ Behavior test remains skipped.
 
 ### Thirty-fourth follow-up batch
 
-The comparison base is `0c7bb5c277cb248ad70c347f7f79d307054461e7`.
+The comparison base is `b7a264a89222ebb1ce89351fe7d16aef9de685f1`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
@@ -615,9 +615,9 @@ The comparison base is `0c7bb5c277cb248ad70c347f7f79d307054461e7`.
 | T010 | `CM-56306fdc3fd9e2e4` | Reuse the outbox infrastructure already passed to the constructor. Fields fall from 19 to 14. The identity-state follow-up owns the remaining closure, with atomic checkpoint and owner registration, wakeups and recovery ordering as its acceptance cases. |
 
 The count falls from 210 to 196, with zero new or worsened findings and zero
-parse errors. Duplicated lines fall from 45,608 of 232,107 (19.65%) to 45,491
-of 232,077 (19.60%). Clone groups fall from 3,618 to 3,615. The declaration
-comparison confirms 127 original declarations. All 343 Forms, 2,161 Speech
+parse errors. Duplicated lines fall from 45,608 of 232,158 (19.65%) to 45,491
+of 232,128 (19.60%). Clone groups fall from 3,618 to 3,615. The declaration
+comparison confirms 127 original declarations. All 343 Forms, 2,162 Speech
 Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests passed. One existing
 Behavior test remains skipped.
 
