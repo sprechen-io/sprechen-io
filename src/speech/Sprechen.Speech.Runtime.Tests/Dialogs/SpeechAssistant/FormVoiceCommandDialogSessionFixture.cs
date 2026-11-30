@@ -2,6 +2,9 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandDialogSessionFixture
 {
+    // Die lokale Stillstandsgrenze lässt bei gemeinsam ausgeführten Dialogtests Spielraum für Lastschwankungen.
+    internal static readonly TimeSpan DialogExecutionTimeout = TimeSpan.FromSeconds(15);
+
     internal static FormVoiceCommandSessionLifecycle CreateLifecycle(
         IEvaluationTelemetry telemetry,
         ISpeechCaptureFeedback speechCaptureFeedback,
@@ -19,4 +22,12 @@ internal static class FormVoiceCommandDialogSessionFixture
                 speechService,
                 earconPlayer,
                 new FormVoiceCommandTerminalWorkLifetime()));
+
+    internal static async Task EnqueueUtterancesAsync(QueuedSpeechInputClient client, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await client.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } }));
+        }
+    }
 }

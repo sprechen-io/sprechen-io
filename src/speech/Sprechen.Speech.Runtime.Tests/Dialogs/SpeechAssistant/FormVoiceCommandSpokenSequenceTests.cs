@@ -24,7 +24,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
         var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
+        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
 
         var fault = FormVoiceCommandDialogTests.CreateRecoverableCaptureFaultStep("stream-stalled");
@@ -81,7 +81,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
         var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
+        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
 
         var fault = FormVoiceCommandDialogTests.CreateRecoverableCaptureFaultStep("stream-stalled");
@@ -124,7 +124,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
         var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
+        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
 
         for (var i = 0; i < 6; i++)
@@ -179,7 +179,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
         var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
+        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTelemetryFixture.CreateTelemetry(
             telemetryLogger));
 
         for (var i = 0; i < 6; i++)
@@ -243,7 +243,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
             CancellationToken.None);
 
-        var completed = await Task.WhenAny(executionTask, Task.Delay(FormVoiceCommandDialogTests.DialogExecutionTimeout));
+        var completed = await Task.WhenAny(executionTask, Task.Delay(FormVoiceCommandDialogSessionFixture.DialogExecutionTimeout));
         var spoken = tts.Calls.Select(call => call.Text).ToArray();
 
         if (!ReferenceEquals(executionTask, completed))
