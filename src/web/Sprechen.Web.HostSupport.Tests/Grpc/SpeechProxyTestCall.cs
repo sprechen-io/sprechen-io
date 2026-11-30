@@ -1,6 +1,9 @@
 using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Core.Testing;
+using Sprechen.Proto.Transport;
+using Sprechen.Web.HostSupport.Grpc.Adapter;
+using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using SprechenProto = Sprechen.Proto;
 
 namespace Sprechen.Web.HostSupport.Tests.Grpc;
@@ -40,4 +43,61 @@ internal static class SpeechProxyTestCall
                 LanguageCode = "de"
             }
         });
+
+    internal static async Task<RecordingLogger<SpeechProxyService>> ForwardAnnouncementAsync(
+        string? announcementKind,
+        bool abortAfterFirstChunk = false,
+        string? sessionId = null)
+    {
+        var chunk = CreateAudioChunk();
+        var backend = new FakeLanguageClient((_, _) => CreateTextToSpeechCall(
+            [chunk],
+            abortAfterFirstChunk
+                ? new RpcException(new Status(StatusCode.Cancelled, "caller went away"))
+                : null));
+        var logger = new RecordingLogger<SpeechProxyService>();
+        var proxy = new SpeechProxyService(backend, logger);
+
+        var requestHeaders = new Metadata();
+        if (announcementKind is not null)
+        {
+            requestHeaders.Add(SprechenGrpcAnnouncementMetadata.AnnouncementKindHeaderName, announcementKind);
+        }
+
+        if (sessionId is not null)
+        {
+            SprechenGrpcSessionMetadata.AddOrReplaceSessionId(requestHeaders, sessionId);
+        }
+
+        await proxy.TextToSpeechToStream(
+            CreateTextRequest("hallo"),
+            new RecordingServerStreamWriter<SprechenProto.AudioResponse>(),
+            CreateContext("TextToSpeechToStream", CancellationToken.None, requestHeaders));
+
+        return logger;
+    }
+
+    internal static SprechenProto.AudioResponse CreateAudioChunk() => new()
+    {
+        MimeType = SprechenProto.AudioMimeType.AudioPcm,
+        SampleRateHz = 24_000,
+        Data = ByteString.CopyFrom(new byte[] { 0x1, 0x2 })
+    };
+
+    internal static SprechenProto.TextRequest CreateTextRequest(string text) => new()
+    {
+        Text = text,
+        LanguageCode = "de",
+        DesiredMimeType = SprechenProto.AudioMimeType.AudioPcm
+    };
+
+    internal static AsyncServerStreamingCall<SprechenProto.AudioResponse> CreateTextToSpeechCall(
+        IReadOnlyList<SprechenProto.AudioResponse> chunks,
+        RpcException? exceptionAfterItems) =>
+        new(
+            new SequenceAsyncStreamReader<SprechenProto.AudioResponse>(chunks, exceptionAfterItems),
+            Task.FromResult(new Metadata()),
+            static () => new Status(StatusCode.OK, string.Empty),
+            static () => new Metadata(),
+            static () => { });
 }

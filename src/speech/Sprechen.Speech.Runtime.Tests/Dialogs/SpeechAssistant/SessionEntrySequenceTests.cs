@@ -96,19 +96,23 @@ public sealed class SessionEntrySequenceTests
     [InlineData("it")]
     public async Task TheOnboarding_StartsImmediatelyAfterTheWindowCloses(string isoCode)
     {
-        // Die Doubles antworten sofort. Gemessen wird vom Aufnahmeaufruf bis zur nächsten
-        // Sprachausgabeanforderung; eine zusätzlich eingefügte Verzögerung ab 500 ms wird so sichtbar.
-        var harness = await SessionEntryStartHarness.StartWithAcceptedEntryAsync(isoCode);
+        // Gemessen wird die verstrichene Zeit vom Aufnahmeaufruf bis zur ersten folgenden
+        // Sprachausgabeanforderung.
+        var timing = new SessionEntryTimingTrace();
+        var harness = await SessionEntryStartHarness.StartWithAcceptedEntryAsync(isoCode, timing);
 
         var lastWindow = harness.Events.Last(entry => entry.Kind == "record");
         var firstAfter = harness.Events
             .SkipWhile(entry => entry.At <= lastWindow.At)
             .First(entry => entry.Kind == "speak");
 
+        var elapsed = firstAfter.At - lastWindow.At;
+        var passed = elapsed < TimeSpan.FromMilliseconds(500);
         Assert.True(
-            firstAfter.At - lastWindow.At < TimeSpan.FromMilliseconds(500),
-            $"the onboarding started {(firstAfter.At - lastWindow.At).TotalMilliseconds:F0}ms after the "
-            + "window closed; an accepted entry must run straight on");
+            passed,
+            passed ? null : $"the first TTS request followed the record call by {elapsed.TotalMilliseconds:F0} ms. "
+                + "An accepted entry must run straight on."
+                + Environment.NewLine + timing.Format(lastWindow.At, firstAfter.At));
     }
 
     [Theory]

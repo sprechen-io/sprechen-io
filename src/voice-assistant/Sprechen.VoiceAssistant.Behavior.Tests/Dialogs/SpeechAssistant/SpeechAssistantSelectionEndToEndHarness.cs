@@ -8,7 +8,9 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
 {
     private readonly SpeechAssistantEndToEndFixture fixture;
 
-    internal SpeechAssistantSelectionEndToEndHarness(SpeechAssistantEndToEndFixture fixture)
+    internal SpeechAssistantSelectionEndToEndHarness(
+        SpeechAssistantEndToEndFixture fixture,
+        PolitenessLevel? initialPoliteness = PolitenessLevel.Formal)
     {
         this.fixture = fixture;
         var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
@@ -16,18 +18,20 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
         SpeechInputClient = new QueuedSpeechInputClient(TimeSpan.FromMilliseconds(50));
         UserLanguageState = new UserLanguageState();
         UserLanguageState.SetSelectedIsoCode("de");
-        UserLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
+        UserLanguageState.SetSelectedPolitenessLevel(initialPoliteness);
     }
 
     internal ISpeechInteractionSignals InteractionSignals { get; }
     internal QueuedSpeechInputClient SpeechInputClient { get; }
     internal UserLanguageState UserLanguageState { get; }
 
-    internal async Task EnqueueSessionEntryAndUtterancesAsync(int utteranceCount)
+    internal async Task EnqueueSessionEntryAndUtterancesAsync(
+        int utteranceCount,
+        params (string Text, int? ConfidencePercent)[] transcripts)
     {
         // Die Zustimmung zur Sprache wird vor den Eingaben für den Dialog eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(SpeechInputClient, UserLanguageState);
-        await fixture.EnqueueUtterancesAsync(SpeechInputClient, utteranceCount);
+        await fixture.EnqueueUtterancesAsync(SpeechInputClient, utteranceCount, transcripts);
     }
 
     internal SpeechAssistantContext CreateCatalogContext(
@@ -50,7 +54,8 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
         RecordingTextToSpeechPlayer textToSpeechPlayer,
         IEarconPlayer earconPlayer,
         IFormsCatalogDialog catalogDialog,
-        IFormSelectionDialog formSelectionDialog)
+        IFormSelectionDialog formSelectionDialog,
+        IVoiceCommandDialog? voiceCommandDialog = null)
     {
         return SpeechAssistantContextTestFactory.Create(
             InteractionSignals,
@@ -61,7 +66,7 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
             SpeechAssistantContextTestFactory.CreateDialogs(
                 catalogDialog,
                 formSelectionDialog,
-                new EchoVoiceCommandDialog(SpeechInputClient, textToSpeechPlayer)),
+                voiceCommandDialog ?? new EchoVoiceCommandDialog(SpeechInputClient, textToSpeechPlayer)),
             NullLogger<SpeechAssistantService>.Instance);
     }
 

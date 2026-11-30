@@ -1040,6 +1040,23 @@ worsened findings and zero parse errors. All 81 affected declarations and
 7,389 discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs and
 343 Forms tests pass.
 
+### Fifty-eighth follow-up batch
+
+The comparison base is `41764729c708ce013d9fc51837715ae0baff8033`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-CQRS-NAVIGATION-TEST-SETUP`, `DUP-VOICE-PROMPT-ID-TEST-MODEL` | Navigation commands share test context. Prompt identity tests reuse their compatible model defaults. Command roles, traces, original IDs, response order and values match. |
+| T012 | `DUP-IN-SESSION-PREFERENCE-BEHAVIOR-FIXTURES` | Language and politeness scenarios share startup and the command-dialog test double. Each retains the original state transition, spoken feedback, waits and lifetime. |
+| T012 | `DUP-SPEECH-PROXY-ANNOUNCEMENT-TEST-LIFETIME` | Proxy tests share equivalent call and stream plumbing. Requests, deadlines, cancellation, announcement policy, completion events and assertions stay with their respective scenarios. |
+| T010 | `TEST-SESSION-ENTRY-WALL-CLOCK` | The five timing cases keep their original Stopwatch interval and strict 500 ms bound. On failure, they print record, recognition, offer-save and TTS markers and process-wide counters. Three 650 ms hold placements each failed the same five timing rows and localized the delays. Three unmodified phase-test runs each passed all 30 cases. |
+
+Duplicated lines fall from 31,548 of 226,215 (13.95%) to 31,178 of 226,129
+(13.79%). Clone groups fall from 2,383 to 2,358. The scan reports zero new or
+worsened findings and zero parse errors. All 41 affected declarations and 7,295
+discovered test names match. All 2,162 Speech Runtime, 4,912 Dialogs, 155 Behavior
+and 93 Web HostSupport tests pass, with one existing Behavior skip.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1062,3 +1079,7 @@ worsened findings and zero parse errors. All 81 affected declarations and
   The timing test and the accepted-entry path had the same source. The active
   follow-up repeats the scheduling and injected-delay probes before changing
   the assertion or its execution boundary.
+  The fifty-eighth batch adds and verifies failure-only phase diagnostics.
+  Alexander Bleissem will capture the phase trace on the next hosted failure
+  and use it to distinguish recognition dispatch, startup continuation and
+  first TTS delays. The cause of the earlier hosted failures remains open.
