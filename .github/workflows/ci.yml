@@ -97,8 +97,8 @@ jobs:
           feed="$RUNNER_TEMP/microsharp-reference"
           mkdir -p "$feed"
           curl --fail --silent --show-error --retry 3 \
-            https://api.nuget.org/v3-flatcontainer/microsharp.browser/0.3.1/microsharp.browser.0.3.1.nupkg \
-            --output "$feed/MicroSharp.Browser.0.3.1.nupkg"
+            https://api.nuget.org/v3-flatcontainer/microsharp.browser/0.5.1/microsharp.browser.0.5.1.nupkg \
+            --output "$feed/MicroSharp.Browser.0.5.1.nupkg"
           bash scripts/run-microphone-browser-harness.sh "$feed" "$RUNNER_TEMP/microphone-harness" --nuget-org
 
       - name: Verify MicroSharp playback in Chromium
@@ -120,7 +120,7 @@ jobs:
           mkdir -p "$NODE_PATH"
           ln -s "$PWD/$harness/bin/Release/net11.0/.playwright/package" "$NODE_PATH/playwright"
           node "$web/Tests/microSharpPlayback.browser.cjs" "$web/wwwroot/voice-support" \
-            "$cache/microsharp.browser.playback/0.5.0/staticwebassets"
+            "$cache/microsharp.browser.playback/0.5.1/staticwebassets"
 
       - name: Merge coverage reports
         run: |
