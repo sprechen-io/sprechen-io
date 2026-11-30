@@ -24,7 +24,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
 
         var apply = new FormVoiceCommandFieldApplyScenario("session-4", telemetry.Object, speechService.Object);
 
-        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
+        var context = CreateConfidenceContext();
         // Das Codefeld bleibt unterhalb der Bestätigungsschwelle gesperrt; die Ausnahme für Freitext gilt hier nicht.
         var field = CreateFieldSnapshot(codeStyle: true);
 
@@ -59,7 +59,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
         var apply = new FormVoiceCommandFieldApplyScenario(
             "session-nonspelling", telemetry.Object, speechService.Object, earconPlayer.Object);
 
-        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
+        var context = CreateConfidenceContext();
         // Das Codefeld verhindert, dass die Freitextausnahme die Ablehnung wegen niedriger Konfidenz umgeht.
         var field = CreateFieldSnapshot(codeStyle: true);
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
@@ -79,7 +79,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
 
         var apply = new FormVoiceCommandFieldApplyScenario("session-5", telemetry.Object, speechService.Object);
 
-        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
+        var context = CreateConfidenceContext();
         var field = CreateFieldSnapshot();
 
         ExpectFailedRecognition(telemetry, apply.Session, field.FieldId, 65, FormVoiceCommandFieldErrorCodes.UnrecognizedInput);
@@ -109,12 +109,11 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
 
         var apply = new FormVoiceCommandFieldApplyScenario("session-5b", telemetry.Object, speechService.Object);
 
-        var contract = CreateMinimalContract(formVoiceProfile: new FormVoiceProfile
+        var context = CreateConfidenceContext(new FormVoiceProfile
         {
             SttMinConfidenceToAccept = 95,
             SttMinConfidenceToConfirm = 75
         });
-        var context = CreateContext(contract, new VoiceDialogSettings { MaxRetries = 0 }, []);
         // Am Codefeld gilt die im Vertrag gesetzte Bestätigungsschwelle ohne Freitextausnahme.
         var field = CreateFieldSnapshot(codeStyle: true);
 
@@ -151,7 +150,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
 
         var apply = new FormVoiceCommandFieldApplyScenario("session-strict", telemetry.Object, speechService.Object);
 
-        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
+        var context = CreateConfidenceContext();
         var field = CreateFieldSnapshot(
             codeStyle: codeStyle,
             valueTypeKind: valueTypeKind,
@@ -166,6 +165,9 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
         apply.Router.VerifyNoOtherCalls();
         apply.SubmissionService.VerifyNoOtherCalls();
     }
+
+    private static FormVoiceCommandContext CreateConfidenceContext(FormVoiceProfile? profile = null) =>
+        CreateContext(CreateMinimalContract(formVoiceProfile: profile), new VoiceDialogSettings { MaxRetries = 0 }, []);
 
     private static Mock<IFormVoiceCommandSpeechService> CreateLooseSpeechWithConfirmationAndFeedback()
     {

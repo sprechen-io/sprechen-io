@@ -54,9 +54,8 @@ public sealed class MdaFormContractDataClientTests
                 return Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(variableCatalogJson)));
             });
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new MdaFormContractDataClient(scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+        using var scope = new FormContractClientScope(handler);
+        var client = scope.CreateClient();
 
         var first = await client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None);
         var second = await client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None);
@@ -84,9 +83,8 @@ public sealed class MdaFormContractDataClientTests
 
         var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog);
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new MdaFormContractDataClient(scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+        using var scope = new FormContractClientScope(handler);
+        var client = scope.CreateClient();
 
         var exception = await Assert.ThrowsAsync<FormContractLoadFailedException>(
             () => client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None));
@@ -128,9 +126,8 @@ public sealed class MdaFormContractDataClientTests
 
         var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog, formVoiceProfile);
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new MdaFormContractDataClient(scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+        using var scope = new FormContractClientScope(handler);
+        var client = scope.CreateClient();
 
         var contract = await client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None);
 
@@ -171,9 +168,8 @@ public sealed class MdaFormContractDataClientTests
 
         var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog);
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new MdaFormContractDataClient(scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+        using var scope = new FormContractClientScope(handler);
+        var client = scope.CreateClient();
 
         var exception = await Assert.ThrowsAsync<FormContractLoadFailedException>(
             () => client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None));
@@ -182,5 +178,32 @@ public sealed class MdaFormContractDataClientTests
             issue.Code == PreflightCodes.ErrorSettingsInvalid
             && issue.Path == "$.constraints[0].pattern"
             && issue.Id == "invalid-pattern");
+    }
+
+    private sealed class FormContractClientScope : IDisposable
+    {
+        private readonly ServiceProvider _provider;
+        private readonly IServiceScope _scope;
+
+        public FormContractClientScope(HttpMessageHandler handler)
+        {
+            _provider = CreateContractsApiClientProvider(handler);
+            _scope = _provider.CreateScope();
+        }
+
+        public MdaFormContractDataClient CreateClient() =>
+            new(_scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+
+        public void Dispose()
+        {
+            try
+            {
+                _scope.Dispose();
+            }
+            finally
+            {
+                _provider.Dispose();
+            }
+        }
     }
 }

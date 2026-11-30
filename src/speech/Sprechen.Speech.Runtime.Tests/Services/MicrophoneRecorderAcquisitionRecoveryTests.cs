@@ -13,18 +13,13 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
         var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
         jsRuntime.CompleteAcquisition();
         jsRuntime.HoldBrowserRelease();
-        var recorder = MicrophoneTestRecorder.Create(
-            jsRuntime,
-            releaseProgressTimeout: TimeSpan.FromMilliseconds(20));
+        var recorder = CreateRecorder(jsRuntime);
         await recorder.RequestAccessAsync(CancellationToken.None);
 
         await Assert.ThrowsAsync<TimeoutException>(
             () => recorder.ReleaseAsync(CancellationToken.None));
-        var unavailable = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        await AssertAccessUnavailableAfterTimeoutAsync(recorder);
 
-        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, unavailable.Code);
-        Assert.IsType<TimeoutException>(unavailable.InnerException);
         Assert.Equal(2, jsRuntime.ReleaseCallCount);
 
         jsRuntime.CompleteBrowserRelease();
@@ -38,22 +33,14 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
     public async Task RequestAccessAsync_WhenPendingAcquisitionNeverCompletes_RemainsTypedAndRetryable()
     {
         var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
-        var recorder = MicrophoneTestRecorder.Create(
-            jsRuntime,
-            releaseProgressTimeout: TimeSpan.FromMilliseconds(20));
+        var recorder = CreateRecorder(jsRuntime);
         using var accessCancellation = new CancellationTokenSource();
-        var access = recorder.RequestAccessAsync(accessCancellation.Token);
-        await jsRuntime.WaitForAcquisitionAsync();
-        accessCancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => access);
+        await CancelPendingAccessAsync(recorder, jsRuntime, accessCancellation);
 
         await Assert.ThrowsAsync<TimeoutException>(
             () => recorder.ReleaseAsync(CancellationToken.None));
-        var unavailable = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        await AssertAccessUnavailableAfterTimeoutAsync(recorder);
 
-        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, unavailable.Code);
-        Assert.IsType<TimeoutException>(unavailable.InnerException);
         Assert.Equal(0, jsRuntime.ReleaseCallCount);
 
         jsRuntime.CompleteAcquisition();
@@ -67,14 +54,9 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
     public async Task ReleaseAsync_WhenPendingAcquisitionCompletesLate_ReleasesWithoutAnotherLifecycleCall()
     {
         var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
-        var recorder = MicrophoneTestRecorder.Create(
-            jsRuntime,
-            releaseProgressTimeout: TimeSpan.FromMilliseconds(20));
+        var recorder = CreateRecorder(jsRuntime);
         using var accessCancellation = new CancellationTokenSource();
-        var access = recorder.RequestAccessAsync(accessCancellation.Token);
-        await jsRuntime.WaitForAcquisitionAsync();
-        accessCancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => access);
+        await CancelPendingAccessAsync(recorder, jsRuntime, accessCancellation);
         await Assert.ThrowsAsync<TimeoutException>(
             () => recorder.ReleaseAsync(CancellationToken.None));
 
@@ -89,14 +71,9 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
     public async Task ReleaseAsync_DuringPendingAcquisitionRecovery_SerializesBehindTheRecovery()
     {
         var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
-        var recorder = MicrophoneTestRecorder.Create(
-            jsRuntime,
-            releaseProgressTimeout: TimeSpan.FromMilliseconds(100));
+        var recorder = CreateRecorder(jsRuntime, releaseTimeoutMs: 100);
         using var accessCancellation = new CancellationTokenSource();
-        var initialAccess = recorder.RequestAccessAsync(accessCancellation.Token);
-        await jsRuntime.WaitForAcquisitionAsync();
-        accessCancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => initialAccess);
+        await CancelPendingAccessAsync(recorder, jsRuntime, accessCancellation);
         await Assert.ThrowsAsync<TimeoutException>(
             () => recorder.ReleaseAsync(CancellationToken.None));
 
@@ -116,9 +93,7 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
     {
         var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
         jsRuntime.CompleteAcquisition();
-        var recorder = MicrophoneTestRecorder.Create(
-            jsRuntime,
-            releaseProgressTimeout: TimeSpan.FromMilliseconds(20));
+        var recorder = CreateRecorder(jsRuntime);
         await recorder.RequestAccessAsync(CancellationToken.None);
         jsRuntime.SetSessionLive(false);
         jsRuntime.HoldBrowserRelease();
@@ -147,9 +122,7 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
     {
         var acquisition = JSInterop.ArrangeAcquiredSession();
         JSInterop.Setup<string>("micRecorder.connect", _ => true).SetResult("audio/pcm;rate=16000");
-        JSInterop.SetupVoid("micRecorder.disconnect", _ => true).SetVoidResult();
-        JSInterop.Setup<bool>("micRecorder.isLive", _ => true).SetResult(false);
-        JSInterop.SetupVoid("micRecorder.release", _ => true).SetVoidResult();
+        ArrangeDeadSessionCleanup();
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
         await using var first = await recorder.StartAsync(CancellationToken.None);
         await recorder.StopAsync(CancellationToken.None);
@@ -167,9 +140,7 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
     public async Task BrowserSessionEnded_StopsTheRecordingAndTheNextStartReacquires()
     {
         var acquisition = JSInterop.ArrangeAcquiredSession();
-        JSInterop.SetupVoid("micRecorder.disconnect", _ => true).SetVoidResult();
-        JSInterop.Setup<bool>("micRecorder.isLive", _ => true).SetResult(false);
-        JSInterop.SetupVoid("micRecorder.release", _ => true).SetVoidResult();
+        ArrangeDeadSessionCleanup();
         DotNetObjectReference<BrowserMicrophoneSession>? session = null;
         JSInterop.Setup<string>("micRecorder.connect", invocation =>
         {
@@ -187,5 +158,39 @@ public sealed class MicrophoneRecorderAcquisitionRecoveryTests : TestContext
         JSInterop.VerifyInvoke("micRecorder.isLive", calledTimes: 1);
         JSInterop.VerifyInvoke("micRecorder.release", calledTimes: 1);
         JSInterop.VerifyInvoke("micRecorder.acquire", calledTimes: 2);
+    }
+
+    private static MicrophoneRecorder CreateRecorder(
+        ControlledMicrophoneLifecycleJsRuntime jsRuntime,
+        int releaseTimeoutMs = 20)
+        => MicrophoneTestRecorder.Create(
+            jsRuntime,
+            releaseProgressTimeout: TimeSpan.FromMilliseconds(releaseTimeoutMs));
+
+    private static async Task CancelPendingAccessAsync(
+        MicrophoneRecorder recorder,
+        ControlledMicrophoneLifecycleJsRuntime jsRuntime,
+        CancellationTokenSource accessCancellation)
+    {
+        var access = recorder.RequestAccessAsync(accessCancellation.Token);
+        await jsRuntime.WaitForAcquisitionAsync();
+        accessCancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => access);
+    }
+
+    private static async Task AssertAccessUnavailableAfterTimeoutAsync(MicrophoneRecorder recorder)
+    {
+        var unavailable = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
+            () => recorder.RequestAccessAsync(CancellationToken.None));
+
+        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, unavailable.Code);
+        Assert.IsType<TimeoutException>(unavailable.InnerException);
+    }
+
+    private void ArrangeDeadSessionCleanup()
+    {
+        JSInterop.SetupVoid("micRecorder.disconnect", _ => true).SetVoidResult();
+        JSInterop.Setup<bool>("micRecorder.isLive", _ => true).SetResult(false);
+        JSInterop.SetupVoid("micRecorder.release", _ => true).SetVoidResult();
     }
 }

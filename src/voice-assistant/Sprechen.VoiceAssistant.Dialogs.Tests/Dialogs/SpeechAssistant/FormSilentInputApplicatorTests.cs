@@ -12,13 +12,7 @@ public sealed class FormSilentInputApplicatorTests
     public async Task ApplySilentInputAsync_Replace_CommitsValueAndReturnsSameRuntimeObservation()
     {
         IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var request = FormSilentInputRequest.Replace(
-            "de",
-            "app",
-            "form",
-            "nameField",
-            SpeechAssistantSilentInputControlKind.Text,
-            "Ada");
+        var request = CreateTextReplacement("nameField", "Ada");
 
         var result = await interpreter.SilentInput.ApplySilentInputAsync(request, CancellationToken.None);
 
@@ -34,15 +28,8 @@ public sealed class FormSilentInputApplicatorTests
     [Fact]
     public async Task ApplySilentInputAsync_ReplaceSameValue_MarksCanonicalSame()
     {
-        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(
-            ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("name", "Ada"));
-        var request = FormSilentInputRequest.Replace(
-            "de",
-            "app",
-            "form",
-            "nameField",
-            SpeechAssistantSilentInputControlKind.Text,
-            "Ada");
+        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(CreateStoredNameValues("Ada"));
+        var request = CreateTextReplacement("nameField", "Ada");
 
         var result = await interpreter.SilentInput.ApplySilentInputAsync(request, CancellationToken.None);
 
@@ -53,14 +40,8 @@ public sealed class FormSilentInputApplicatorTests
     [Fact]
     public async Task ApplySilentInputAsync_Clear_RemovesStoredValue()
     {
-        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(
-            ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("name", "Ada"));
-        var request = FormSilentInputRequest.Clear(
-            "de",
-            "app",
-            "form",
-            "nameField",
-            SpeechAssistantSilentInputControlKind.Text);
+        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(CreateStoredNameValues("Ada"));
+        var request = CreateNameClearRequest();
 
         var result = await interpreter.SilentInput.ApplySilentInputAsync(request, CancellationToken.None);
 
@@ -73,13 +54,7 @@ public sealed class FormSilentInputApplicatorTests
     public async Task ApplySilentInputAsync_WrongField_ReturnsStateChangedWithoutWriting()
     {
         IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var request = FormSilentInputRequest.Replace(
-            "de",
-            "app",
-            "form",
-            "cityField",
-            SpeechAssistantSilentInputControlKind.Text,
-            "Berlin");
+        var request = CreateTextReplacement("cityField", "Berlin");
 
         var result = await interpreter.SilentInput.ApplySilentInputAsync(request, CancellationToken.None);
 
@@ -106,13 +81,8 @@ public sealed class FormSilentInputApplicatorTests
         IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             contract,
             requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("name", "Ada"));
-        var request = FormSilentInputRequest.Clear(
-            "de",
-            "app",
-            "form",
-            "nameField",
-            SpeechAssistantSilentInputControlKind.Text);
+            CreateStoredNameValues("Ada"));
+        var request = CreateNameClearRequest();
 
         var result = await interpreter.SilentInput.ApplySilentInputAsync(request, CancellationToken.None);
 
@@ -132,4 +102,13 @@ public sealed class FormSilentInputApplicatorTests
             SpeechAssistantSilentInputControlKind.Text,
             "   "));
     }
+
+    private static ImmutableDictionary<string, string> CreateStoredNameValues(string value) =>
+        ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("name", value);
+
+    private static FormSilentInputRequest CreateTextReplacement(string fieldId, string value) =>
+        FormSilentInputRequest.Replace("de", "app", "form", fieldId, SpeechAssistantSilentInputControlKind.Text, value);
+
+    private static FormSilentInputRequest CreateNameClearRequest() =>
+        FormSilentInputRequest.Clear("de", "app", "form", "nameField", SpeechAssistantSilentInputControlKind.Text);
 }

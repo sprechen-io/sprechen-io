@@ -13,14 +13,12 @@ public sealed class IndexModelStudyLinkTests
     [Fact]
     public async Task OnGetAsync_OperationalProbeUsesMarkedSurveyAndNeverBindsParticipant()
     {
-        var model = new IndexModel(CreateRuntime(
-            _ => Task.FromResult(CreateStudyCatalog()),
-            (_, _, _, _) => Task.FromResult(CreateContract())))
-        {
-            Language = "de",
-            ApplicationId = "sample.other",
-            FormId = "arbitrary-form"
-        };
+        var model = CreateGermanModel(
+            CreateRuntime(
+                _ => Task.FromResult(CreateStudyCatalog()),
+                (_, _, _, _) => Task.FromResult(CreateContract())),
+            "sample.other",
+            "arbitrary-form");
         BindStudyLink(model, StudyLinkIdentity.OperationalProbe());
 
         await model.OnGetAsync(CancellationToken.None);
@@ -56,14 +54,9 @@ public sealed class IndexModelStudyLinkTests
         var contract = CreateContract();
         var expectedFields = CreateEmailFields();
 
-        var model = new IndexModel(CreateRuntime(
-            catalog,
-            contract,
-            (_, _, _) => CreateReferenceForm(expectedFields)))
-        {
-            Language = "de",
-            ApplicationId = "sample.other"
-        };
+        var model = CreateGermanModel(
+            CreateRuntime(catalog, contract, (_, _, _) => CreateReferenceForm(expectedFields)),
+            "sample.other");
         BindStudyLink(model, StudyLinkIdentity.Accepted("x9jdln"));
 
         await model.OnGetAsync(CancellationToken.None);
@@ -104,9 +97,7 @@ public sealed class IndexModelStudyLinkTests
     [Fact]
     public async Task OnGetAsync_WithoutStudyToken_DoesNotBindStudyForm()
     {
-        var catalog = CreateStudyCatalog();
-
-        var model = CreateGermanModel(CreateRuntime(catalog));
+        var model = CreateGermanModel(CreateRuntime(CreateStudyCatalog()));
 
         await model.OnGetAsync(CancellationToken.None);
 

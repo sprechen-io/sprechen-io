@@ -12,12 +12,16 @@ internal static class IndexModelTestRuntime
     internal static IndexModel CreateGermanModel(IndexPageRuntime runtime) =>
         new(runtime) { Language = "de" };
 
+    internal static IndexModel CreateGermanModel(
+        IndexPageRuntime runtime,
+        string applicationId,
+        string? formId = null) =>
+        new(runtime) { Language = "de", ApplicationId = applicationId, FormId = formId };
+
     internal static IndexModel CreateGermanCheckoutModel() =>
-        new(CreateRuntime(IndexModelTestData.CreateCatalog(), IndexModelTestData.CreateContract()))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+        CreateGermanModel(
+            CreateRuntime(IndexModelTestData.CreateCatalog(), IndexModelTestData.CreateContract()),
+            "sample.checkout");
 
     internal static IndexPageRuntime CreateRuntime(
         FormsCatalog catalog,

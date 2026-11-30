@@ -11,9 +11,7 @@ public sealed class FormDialogTargetResolutionTests
     [Fact]
     public void ResolveForm_MatchingFormId_ReturnsForm()
     {
-        var app = CreateApplicationWithForms(
-            ("form1", "Form 1"),
-            ("form2", "Form 2"));
+        var app = CreateNumberedFormPair();
 
         var result = FormDialogTextResolver.ResolveForm(app, "form2");
 
@@ -24,9 +22,7 @@ public sealed class FormDialogTargetResolutionTests
     [Fact]
     public void ResolveForm_NullFormId_ReturnsFirstForm()
     {
-        var app = CreateApplicationWithForms(
-            ("form1", "Form 1"),
-            ("form2", "Form 2"));
+        var app = CreateNumberedFormPair();
 
         var result = FormDialogTextResolver.ResolveForm(app, null);
 
@@ -56,10 +52,9 @@ public sealed class FormDialogTargetResolutionTests
     [Fact]
     public void TryResolveFormByArgument_ByNumber_ReturnsCorrectForm()
     {
-        var app = CreateApplicationWithForms(
+        var (app, orderedForms) = CreateOrderedFormCandidates(
             ("form1", "First Form"),
             ("form2", "Second Form"));
-        var orderedForms = app.Forms.ToList();
 
         var success = FormDialogTextResolver.TryResolveFormByArgument(
             app, orderedForms, "en", "2", out var form, out var name);
@@ -73,10 +68,9 @@ public sealed class FormDialogTargetResolutionTests
     [Fact]
     public void TryResolveFormByArgument_ByName_ReturnsCorrectForm()
     {
-        var app = CreateApplicationWithForms(
+        var (app, orderedForms) = CreateOrderedFormCandidates(
             ("form1", "First Form"),
             ("form2", "Second Form"));
-        var orderedForms = app.Forms.ToList();
 
         var success = FormDialogTextResolver.TryResolveFormByArgument(
             app, orderedForms, "en", "second", out var form, out var name);
@@ -89,8 +83,7 @@ public sealed class FormDialogTargetResolutionTests
     [Fact]
     public void TryResolveFormByArgument_InvalidNumber_ReturnsFalse()
     {
-        var app = CreateApplicationWithForms(("form1", "First Form"));
-        var orderedForms = app.Forms.ToList();
+        var (app, orderedForms) = CreateOrderedFormCandidates(("form1", "First Form"));
 
         var success = FormDialogTextResolver.TryResolveFormByArgument(
             app, orderedForms, "en", "5", out var form, out var name);
@@ -102,8 +95,7 @@ public sealed class FormDialogTargetResolutionTests
     [Fact]
     public void TryResolveFormByArgument_NoMatch_ReturnsFalse()
     {
-        var app = CreateApplicationWithForms(("form1", "First Form"));
-        var orderedForms = app.Forms.ToList();
+        var (app, orderedForms) = CreateOrderedFormCandidates(("form1", "First Form"));
 
         var success = FormDialogTextResolver.TryResolveFormByArgument(
             app, orderedForms, "en", "nonexistent", out var form, out var name);
@@ -115,8 +107,7 @@ public sealed class FormDialogTargetResolutionTests
     [Fact]
     public void TryResolveFormByArgument_PunctuationOnly_ReturnsFalse()
     {
-        var app = CreateApplicationWithForms(("form1", "First Form"));
-        var orderedForms = app.Forms.ToList();
+        var (app, orderedForms) = CreateOrderedFormCandidates(("form1", "First Form"));
 
         var success = FormDialogTextResolver.TryResolveFormByArgument(
             app, orderedForms, "en", "...", out var form, out var name);
@@ -124,6 +115,16 @@ public sealed class FormDialogTargetResolutionTests
         Assert.False(success);
         Assert.Null(form);
         Assert.Null(name);
+    }
+
+    private static ApplicationDescriptor CreateNumberedFormPair() =>
+        CreateApplicationWithForms(("form1", "Form 1"), ("form2", "Form 2"));
+
+    private static (ApplicationDescriptor Application, List<FormDescriptor> OrderedForms) CreateOrderedFormCandidates(
+        params (string formId, string name)[] forms)
+    {
+        var application = CreateApplicationWithForms(forms);
+        return (application, application.Forms.ToList());
     }
 
     private static ApplicationDescriptor CreateApplicationWithForms(params (string formId, string name)[] forms)

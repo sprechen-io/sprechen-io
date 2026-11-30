@@ -1,4 +1,3 @@
-using Sprechen.Contracts.ApiClient;
 using Xunit;
 
 namespace Sprechen.Contracts.Tests.ApiClient;
@@ -9,7 +8,8 @@ public sealed class MdaFormContractTypedClientTests
     public async Task GetFormContractAsync_LoadsTypedContractAndCachesResolvedContract()
     {
         var handler = new EmbeddedContractsHttpMessageHandler();
-        var client = CreateClient(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture(handler);
+        var client = fixture.CreateFormContractClient();
 
         var first = await client.GetFormContractAsync(
             " sample.simple ",
@@ -28,39 +28,5 @@ public sealed class MdaFormContractTypedClientTests
         Assert.Equal(1, handler.GetCallCount("form-contract:sample.simple/two-groups/1"));
         Assert.Equal(1, handler.GetCallCount("field-definitions:sample.simple.fields.multilingual/1"));
         Assert.Equal(1, handler.GetCallCount("variable-definitions:sample.simple.variables.multilingual/1"));
-    }
-
-    private static MdaFormContractTypedClient CreateClient(HttpMessageHandler handler)
-    {
-        var jsonReader = new ContractsApiJsonStreamReader();
-        var preflightFailureMapper = new ContractsApiPreflightFailureMapper();
-        var cacheKeyFactory = new ContractsApiResourceCacheKeyFactory();
-        var resources = new ContractsApiResourceStreamClient(
-            new ContractsApiResourceRoutes(),
-            new ContractsApiHttpStreamFetcher(new HttpClient(handler)
-            {
-                BaseAddress = new Uri("https://contracts.test", UriKind.Absolute)
-            }));
-        return new MdaFormContractTypedClient(
-            cacheKeyFactory,
-            new FormContractDocumentResourceClient(
-                resources,
-                jsonReader),
-            new FieldDefinitionsResourceClient(
-                resources,
-                jsonReader,
-                preflightFailureMapper,
-                cacheKeyFactory),
-            new VariableDefinitionsResourceClient(
-                resources,
-                jsonReader,
-                preflightFailureMapper,
-                cacheKeyFactory),
-            new FormVoiceProfileResourceClient(
-                resources,
-                jsonReader,
-                preflightFailureMapper,
-                cacheKeyFactory),
-            preflightFailureMapper);
     }
 }

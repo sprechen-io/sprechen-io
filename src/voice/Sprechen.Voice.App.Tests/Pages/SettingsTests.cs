@@ -1,6 +1,5 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
-using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Speech.App.Contracts.Services;
@@ -8,6 +7,7 @@ using Sprechen.Web.SpeechComponents;
 using Sprechen.Voice.App.Pages;
 using Sprechen.Voice.App.Tests.TestDoubles;
 using Xunit;
+using static Sprechen.Voice.App.Tests.Components.SessionSetupSettingsFixture;
 
 namespace Sprechen.Voice.App.Tests.Pages;
 
@@ -88,15 +88,11 @@ public sealed class SettingsTests
         userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
 
         UserLanguageSettings? capturedSettings = null;
-        var settingsStore = new Mock<IUserLanguageSettingsStore>(MockBehavior.Strict);
-        settingsStore
-            .Setup(store => store.SetAsync(It.IsAny<UserLanguageSettings>(), It.IsAny<CancellationToken>()))
-            .Callback<UserLanguageSettings, CancellationToken>((settings, _) => capturedSettings = settings)
-            .Returns(ValueTask.CompletedTask);
+        var settingsStore = RecordSettingsWrites(settings => capturedSettings = settings);
 
         var sessionSetupWorkflow = new InMemorySessionSetupSettingsWorkflow(
             userLanguageState,
-            settingsStore.Object);
+            settingsStore);
         var earconGuideWorkflow = new InMemoryEarconGuideWorkflow(userLanguageState);
 
         ctx.Services.AddSingleton<IUserLanguageState>(userLanguageState);
@@ -149,11 +145,5 @@ public sealed class SettingsTests
         ctx.ComponentFactories.AddStub<VoiceActivationSettingsTab>();
         ctx.ComponentFactories.AddStub<SpeechCaptureSettingsTab>();
         ctx.Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-    }
-
-    private static string ResolveResourceText(string resourceId, string isoCode)
-    {
-        Assert.True(VoiceInterfaceModelCatalog.Resources.TryGetResourceText(resourceId, isoCode, out var text));
-        return text;
     }
 }

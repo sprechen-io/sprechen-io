@@ -20,10 +20,7 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
         Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, failure.Code);
         var cleanupFailure = Assert.IsType<AggregateException>(failure.InnerException);
         Assert.Equal(2, cleanupFailure.InnerExceptions.Count);
-        var retryFailure = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
-        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, retryFailure.Code);
-        Assert.IsType<JSException>(retryFailure.InnerException);
+        await AssertReleaseRetryFailsAsync(recorder);
         release.SetVoidResult();
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "2" });
         await recorder.RequestAccessAsync(CancellationToken.None);
@@ -60,12 +57,11 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
         string browserErrorName,
         MicrophoneAcquisitionFailureCode expectedCode)
     {
-        JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true)
+        ArrangeAcquisition()
             .SetResult(new MicrophoneAcquisitionDto { ErrorName = browserErrorName });
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
-        var exception = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        var exception = await RequestAccessFailureAsync(recorder);
 
         Assert.Equal(expectedCode, exception.Code);
     }
@@ -83,37 +79,29 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
         string? sessionId,
         string? errorName)
     {
-        JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true)
+        ArrangeAcquisition()
             .SetResult(new MicrophoneAcquisitionDto { SessionId = sessionId, ErrorName = errorName });
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
-        var exception = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        var exception = await RequestAccessFailureAsync(recorder);
 
-        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, exception.Code);
-        Assert.Equal(
-            "The microphone acquisition result is malformed.",
-            Assert.IsType<InvalidOperationException>(exception.InnerException).Message);
+        AssertMalformedResult(exception);
     }
 
     [Fact]
     public async Task RequestAccessAsync_WhenMalformedResultContainsSession_ReleasesBeforePublishingFailure()
     {
-        var acquisition = JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true);
+        var acquisition = ArrangeAcquisition();
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "1", ErrorName = "NotAllowedError" });
         JSInterop.SetupVoid("micRecorder.release", invocation => invocation.Arguments[0] is string sessionId && sessionId == "1")
             .SetVoidResult();
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
-        var exception = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        var exception = await RequestAccessFailureAsync(recorder);
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "2" });
         await recorder.RequestAccessAsync(CancellationToken.None);
 
-        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, exception.Code);
-        Assert.Equal(
-            "The microphone acquisition result is malformed.",
-            Assert.IsType<InvalidOperationException>(exception.InnerException).Message);
+        AssertMalformedResult(exception);
         JSInterop.VerifyInvoke("micRecorder.release", calledTimes: 1);
         Assert.Equal(
             2,
@@ -123,20 +111,16 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
     [Fact]
     public async Task RequestAccessAsync_WhenMalformedSessionReleaseFails_QuarantinesItUntilReleaseRetry()
     {
-        var acquisition = JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true);
+        var acquisition = ArrangeAcquisition();
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "1", ErrorName = " " });
         var release = JSInterop.SetupVoid("micRecorder.release", _ => true);
         release.SetException(new JSException("teardown failed"));
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
-        var malformedFailure = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        var malformedFailure = await RequestAccessFailureAsync(recorder);
         Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, malformedFailure.Code);
         Assert.IsType<AggregateException>(malformedFailure.InnerException);
-        var retryFailure = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
-        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, retryFailure.Code);
-        Assert.IsType<JSException>(retryFailure.InnerException);
+        await AssertReleaseRetryFailsAsync(recorder);
         release.SetVoidResult();
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "2" });
         await recorder.RequestAccessAsync(CancellationToken.None);
@@ -150,27 +134,22 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
     [Fact]
     public async Task RequestAccessAsync_RejectsNullAcquisitionResult()
     {
-        JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true).SetResult(null!);
+        ArrangeAcquisition().SetResult(null!);
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
-        var exception = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        var exception = await RequestAccessFailureAsync(recorder);
 
-        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, exception.Code);
-        Assert.Equal(
-            "The microphone acquisition result is malformed.",
-            Assert.IsType<InvalidOperationException>(exception.InnerException).Message);
+        AssertMalformedResult(exception);
     }
 
     [Fact]
     public async Task RequestAccessAsync_AfterAcquisitionFailure_RetriesWithAFreshAcquisition()
     {
-        var acquisition = JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true);
+        var acquisition = ArrangeAcquisition();
         acquisition.SetException(new JSException("NotReadableError: device busy"));
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
-        var failure = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
-            () => recorder.RequestAccessAsync(CancellationToken.None));
+        var failure = await RequestAccessFailureAsync(recorder);
         Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, failure.Code);
         Assert.IsType<JSException>(failure.InnerException);
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "2" });
@@ -180,5 +159,27 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
         Assert.Equal(
             2,
             JSInterop.Invocations.Count(invocation => invocation.Identifier == "micRecorder.acquire"));
+    }
+
+    private JSRuntimeInvocationHandler<MicrophoneAcquisitionDto> ArrangeAcquisition()
+        => JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true);
+
+    private static Task<MicrophoneAcquisitionException> RequestAccessFailureAsync(MicrophoneRecorder recorder)
+        => Assert.ThrowsAsync<MicrophoneAcquisitionException>(
+            () => recorder.RequestAccessAsync(CancellationToken.None));
+
+    private static async Task AssertReleaseRetryFailsAsync(MicrophoneRecorder recorder)
+    {
+        var retryFailure = await RequestAccessFailureAsync(recorder);
+        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, retryFailure.Code);
+        Assert.IsType<JSException>(retryFailure.InnerException);
+    }
+
+    private static void AssertMalformedResult(MicrophoneAcquisitionException exception)
+    {
+        Assert.Equal(MicrophoneAcquisitionFailureCode.Unavailable, exception.Code);
+        Assert.Equal(
+            "The microphone acquisition result is malformed.",
+            Assert.IsType<InvalidOperationException>(exception.InnerException).Message);
     }
 }

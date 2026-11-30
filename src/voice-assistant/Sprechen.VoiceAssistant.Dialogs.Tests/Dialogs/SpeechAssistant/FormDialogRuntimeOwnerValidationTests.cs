@@ -226,20 +226,13 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     private static FormContract CreateTwoSectionCrossGroupContract()
     {
         var contract = CreateTwoSectionRequiredContract();
-        contract.Constraints.Add(new ConstraintDefinition
-        {
-            ConstraintId = "crossGroupGuard",
-            Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("firstNameField") },
-            Scope = ConstraintScope.CrossGroup,
-            Severity = ConstraintSeverity.Error,
-            Code = "form.crossGroup.invalid",
-            Message = new LocalizedText { ["de"] = "Ungueltige feldgruppenuebergreifende Kombination." },
-            Kind = ConstraintKind.Pattern,
-            AdditionalProperties = new Dictionary<string, JsonElement>
-            {
-                ["pattern"] = JsonDocument.Parse("\"^X$\"").RootElement
-            }
-        });
+        contract.Constraints.Add(CreatePatternConstraint(
+            "crossGroupGuard",
+            "firstNameField",
+            "form.crossGroup.invalid",
+            "Ungueltige feldgruppenuebergreifende Kombination.",
+            "\"^X$\"",
+            scope: ConstraintScope.CrossGroup));
 
         return contract;
     }
@@ -260,20 +253,35 @@ public sealed class FormDialogRuntimeOwnerValidationTests
             ]);
         contract.Constraints =
         [
-            new ConstraintDefinition
-            {
-                ConstraintId = "postalCodePattern",
-                Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("postalCodeField") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.pattern.invalid",
-                Message = new LocalizedText { ["de"] = "PLZ ungültig." },
-                Kind = ConstraintKind.Pattern,
-                AdditionalProperties = new Dictionary<string, JsonElement>
-                {
-                    ["pattern"] = JsonDocument.Parse("\"^[0-9]{5}$\"").RootElement
-                }
-            }
+            CreatePatternConstraint(
+                "postalCodePattern",
+                "postalCodeField",
+                "form.pattern.invalid",
+                "PLZ ungültig.",
+                "\"^[0-9]{5}$\"")
         ];
         return contract;
     }
+
+    private static ConstraintDefinition CreatePatternConstraint(
+        string constraintId,
+        string fieldId,
+        string code,
+        string message,
+        string patternJson,
+        ConstraintScope? scope = null) =>
+        new()
+        {
+            ConstraintId = constraintId,
+            Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From(fieldId) },
+            Scope = scope,
+            Severity = ConstraintSeverity.Error,
+            Code = code,
+            Message = new LocalizedText { ["de"] = message },
+            Kind = ConstraintKind.Pattern,
+            AdditionalProperties = new Dictionary<string, JsonElement>
+            {
+                ["pattern"] = JsonDocument.Parse(patternJson).RootElement
+            }
+        };
 }

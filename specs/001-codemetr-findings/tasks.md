@@ -1477,6 +1477,25 @@ and zero parse errors. All 204 previous affected declarations and 7,158
 discovered case names match, with one new registered caller cancellation
 case. All 2,177 Speech Runtime, 4,913 Dialogs and 97 Web HostSupport tests pass.
 
+### Eighty-second follow-up batch
+
+The comparison base is `916f3b8ad74cf4c36fb5ecd5ae0d006fbc12ec16`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-CAPTURE-DIAGNOSTICS-AND-ACQUISITION-TEST-CONTEXT` | Reuse diagnostic records, acquisition transitions and amplitude threshold cases while preserving each original outcome, call order and signal. |
+| T012 | `DUP-FORM-RUNTIME-OWNER-AND-SILENT-TRANSCRIPT-TEST-CONTEXT` | Reuse target, input and owner fixtures with the same validation, precedence, visibility and confidence assertions. |
+| T012 | `DUP-FORMS-NAVIGATION-AND-CATALOG-CLIENT-ARRANGEMENTS` | Share form page and typed catalog client setup while preserving form paths, inputs, request handling and route assertions. |
+| T012 | `DUP-VOICE-WEB-LANGUAGE-TESTER-AND-SETTINGS-ARRANGEMENTS` | Share speech language-test component and settings configuration while retaining the original displayed state, speech outcomes and event assertions. |
+
+Duplicated lines fall from 18,732 of 221,474
+(8.458%) to 18,328 of 221,353
+(8.280%). Clone groups fall from 1,429 to 1,398.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 127 affected declarations and 7,881 discovered
+cases remain. All 7,909 affected tests pass across Speech Runtime, Dialogs,
+Forms, Contracts and Voice App.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1488,6 +1507,17 @@ case. All 2,177 Speech Runtime, 4,913 Dialogs and 97 Web HostSupport tests pass.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
+- T012 tracks `TEST-WAKE-ACOUSTIC-REGISTERED-CALLER-CANCELLATION-COVERAGE`
+  in the eighty-fourth follow-up batch under Alexander Bleissem.
+  [PR #110](https://github.com/sprechen-io/sprechen-io/pull/110) hit lines 95
+  and 97 in `WakeAcousticDetectionPath` once. The same source shows zero
+  hits in the exact reports for PRs #102 through #109 and in the first
+  [PR #111](https://github.com/sprechen-io/sprechen-io/pull/111) run.
+  A directed Runtime test waits for the acoustic scorer to start, cancels
+  the caller token, and verifies the rethrown exception token and absence of
+  fallback, detection and failure events. Verify both lines in the isolated
+  and exact hosted reports and show that the test detects swallowed cancellation.
+
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms
