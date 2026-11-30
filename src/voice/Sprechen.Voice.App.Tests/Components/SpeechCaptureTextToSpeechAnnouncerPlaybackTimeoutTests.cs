@@ -7,7 +7,7 @@ using Moq;
 using Sprechen.Proto;
 using Sprechen.Speech.App.GrpcInfrastructure.Extensions;
 using Sprechen.Web.SpeechComponents;
-using static Sprechen.Voice.App.Tests.Components.SpeechCaptureTextToSpeechAnnouncerFixture;
+using static Sprechen.Voice.App.Tests.Components.SpeechCaptureAnnouncementFixture;
 
 namespace Sprechen.Voice.App.Tests.Components;
 

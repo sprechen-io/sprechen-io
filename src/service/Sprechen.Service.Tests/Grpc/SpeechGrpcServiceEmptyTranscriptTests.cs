@@ -1,7 +1,7 @@
-using Google.Protobuf;
 using Moq;
 using Sprechen.Service.Tests.Grpc.Endpoints;
 using Xunit;
+using static Sprechen.Service.Tests.Grpc.Endpoints.GrpcRecognitionStreamTestData;
 using SprechenProto = Sprechen.Proto;
 
 namespace Sprechen.Service.Tests.Grpc;
@@ -13,14 +13,7 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
     public async Task SpeechToText_WhenProviderReturnsNoTranscript_ReturnsEmptyTranscript()
     {
         var language = new Mock<ISpeechService>();
-        language.Setup(s => s.TranscribeStreamingAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de",
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<string?>()))
+        SetupPcmTranscription(language)
             .ReturnsAsync(new SpeechTranscript(string.Empty, null));
 
         var service = SpeechGrpcServiceTestFactory.Create(
@@ -28,15 +21,7 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
         var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
         using var meterListener = EmptyTranscriptMeterListener.Start(measurements);
 
-        var requestStream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>(new[]
-        {
-            new SprechenProto.AudioChunk
-            {
-                Data = ByteString.CopyFrom(new byte[] { 0x1 }),
-                MimeType = SprechenProto.AudioMimeType.AudioPcm,
-                LanguageCode = "de"
-            }
-        });
+        var requestStream = CreatePcmRequestStream(audio: [0x1]);
 
         var response = await service.SpeechToText(requestStream, GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
@@ -53,11 +38,7 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
     public async Task SpeechToTextStream_WhenProviderReturnsNoTranscript_WritesEmptyTranscript()
     {
         var language = new Mock<ISpeechService>();
-        language.Setup(s => s.StreamConversationAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de"))
+        SetupPcmConversation(language)
             .Returns(EmptyConversationFeed());
 
         var service = SpeechGrpcServiceTestFactory.Create(
@@ -65,7 +46,7 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
         var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
         using var meterListener = EmptyTranscriptMeterListener.Start(measurements);
 
-        var requestStream = GrpcRecognitionStreamTestData.CreatePcmRequestStream();
+        var requestStream = CreatePcmRequestStream();
 
         var responseWriter = new RecordingServerStreamWriter<SprechenProto.SpeechTranscript>();
 

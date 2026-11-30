@@ -1093,6 +1093,22 @@ worsened findings and zero parse errors. All 86 affected case declarations
 and 7,046 discovered test names match. All 2,162 Speech Runtime and 4,912
 Dialogs tests pass.
 
+### Sixty-first follow-up batch
+
+The comparison base is `fe3894b699016f23febf7474a96785e93bd1611a`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SPEECH-GRPC-PROVIDER-AND-VALIDATION-FIXTURES` | PCM request and provider setup are shared across gRPC recognition tests. The synthesis fixture owns request and recording arrangements. Original error, format, timeout, diagnostic metadata and mock expectations match. |
+| T012 | `DUP-MDA-AND-FORMS-TEST-DOCUMENTS` | Forms and MDA catalog cases reuse local document and field fixtures. Twenty-two original and candidate model and projection snapshots match. |
+| T012 | `DUP-VOICE-APP-LAYOUT-AND-ANNOUNCER-FIXTURES` | Layout tests share their ordered rendering setup. Capture announcers share compatible fixtures while retaining scenario-specific player outcomes. The 31 edited scenario sequences match. |
+
+Duplicated lines fall from 30,274 of 225,701 (13.41%) to 29,377 of 225,195 (13.05%).
+Clone groups fall from 2,285 to 2,219. The scan reports zero new or
+worsened findings and zero parse errors. All 77 affected case declarations and
+1,435 discovered test names match. All 147 Service, 343 Forms, 636 MDA Contracts
+and 347 Voice App tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1104,6 +1120,15 @@ Dialogs tests pass.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
+- T012 tracks `TEST-HOSTED-VOICE-CANCELLATION-TRACE-COVERAGE` under Alexander
+  Bleissem in the sixty-third follow-up batch. The hosted coverage comparison
+  between PRs #90 and #91 found eleven previously covered lines without hits
+  in the form selection cancellation trace, the trace observer's pending
+  success path, and external wake cancellation. All three source blobs are
+  identical across the twelve sampled integrated revisions. The selection and
+  wake lines showed prior run-to-run variation. The assigned follow-up adds
+  deterministic cases where missing, checks the original log and cancellation
+  behavior, and verifies hits for the eleven lines in the exact CI report.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

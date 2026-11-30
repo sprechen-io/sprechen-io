@@ -2,7 +2,7 @@ using Bunit;
 using Moq;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Web.SpeechComponents;
-using static Sprechen.Voice.App.Tests.Components.SpeechCaptureTextToSpeechAnnouncerFixture;
+using static Sprechen.Voice.App.Tests.Components.SpeechCaptureAnnouncementFixture;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
@@ -13,9 +13,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     public async Task OnStopped_WhenSpeakFails_PublishesFailure()
     {
         var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterLogger(Services);
+        var logger = RegisterTranscriptLogger(Services);
 
-        RegisterFailingPlayer(new InvalidOperationException("boom"));
+        RegisterTranscriptPlayer(Services, new InvalidOperationException("boom"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
@@ -36,9 +36,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     public async Task OnStopped_WhenSpeakCancelled_DoesNotPublishFailure()
     {
         var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterLogger(Services);
+        var logger = RegisterTranscriptLogger(Services);
 
-        var ttsPlayer = RegisterFailingPlayer(new OperationCanceledException("cancelled"));
+        var ttsPlayer = RegisterTranscriptPlayer(Services, new OperationCanceledException("cancelled"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
@@ -65,9 +65,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     public async Task OnStopped_WhenSpeakThrowsSpeechError_PublishesFailureWithErrorCode()
     {
         var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterLogger(Services);
+        var logger = RegisterTranscriptLogger(Services);
 
-        RegisterFailingPlayer(new SpeechErrorException(SpeechErrorCode.ProviderFailure, "down"));
+        RegisterTranscriptPlayer(Services, new SpeechErrorException(SpeechErrorCode.ProviderFailure, "down"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
@@ -88,9 +88,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     public async Task OnStopped_WhenSpeakThrowsOperationCanceled_DoesNotPublishFailure()
     {
         var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterLogger(Services);
+        var logger = RegisterTranscriptLogger(Services);
 
-        RegisterFailingPlayer(new OperationCanceledException("cancel"));
+        RegisterTranscriptPlayer(Services, new OperationCanceledException("cancel"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
@@ -101,19 +101,6 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
         var completed = await Task.WhenAny(failureTcs.Task, Task.Delay(200));
         Assert.NotSame(failureTcs.Task, completed);
         Assert.Empty(logger.Entries);
-    }
-
-    private Mock<ITextToSpeechPlayer> RegisterFailingPlayer(Exception exception)
-    {
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        ttsPlayer
-            .Setup(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(exception);
-        Services.AddSingleton(ttsPlayer.Object);
-        return ttsPlayer;
     }
 
     private static IDisposable SubscribeToCaptureFailure(

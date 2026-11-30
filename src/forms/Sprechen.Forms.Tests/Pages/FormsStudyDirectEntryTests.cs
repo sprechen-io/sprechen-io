@@ -3,6 +3,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Xunit;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Forms.Tests.Pages;
 
@@ -109,31 +110,16 @@ public sealed class FormsStudyDirectEntryTests
 
     private static FormsCatalog CreateStudyCatalog()
     {
+        var checkout = CreateCheckoutApplication();
+        checkout.Tags = null;
+        checkout.IsStudyApplication = true;
+        checkout.Forms[0].Sequence = 1;
+
         return new FormsCatalog
         {
             Applications =
             [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "sample.checkout",
-                    DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    IsStudyApplication = true,
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("address-demo"),
-                            DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"],
-                            Sequence = 1
-                        }
-                    ]
-                },
+                checkout,
                 new ApplicationDescriptor
                 {
                     ApplicationId = "sample.other",

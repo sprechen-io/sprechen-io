@@ -2,7 +2,7 @@ using Bunit;
 using Moq;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Web.SpeechComponents;
-using static Sprechen.Voice.App.Tests.Components.SpeechCaptureTextToSpeechAnnouncerFixture;
+using static Sprechen.Voice.App.Tests.Components.SpeechCaptureAnnouncementFixture;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
@@ -13,10 +13,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerTests : TestContext
     public async Task OnStopped_WhenTranscriptPresent_SpeaksTranscript()
     {
         var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterLogger(Services);
+        var logger = RegisterTranscriptLogger(Services);
 
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        Services.AddSingleton(ttsPlayer.Object);
+        var ttsPlayer = RegisterTranscriptPlayer(Services);
 
         var cut = Render<SpeechCaptureTextToSpeechAnnouncer>();
 
@@ -38,10 +37,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerTests : TestContext
     public async Task OnStopped_WhenTranscriptEmpty_DoesNotSpeak()
     {
         var messageBus = CreateGermanMessageBus(Services);
-        RegisterLogger(Services);
+        RegisterTranscriptLogger(Services);
 
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        Services.AddSingleton(ttsPlayer.Object);
+        var ttsPlayer = RegisterTranscriptPlayer(Services);
 
         Render<SpeechCaptureTextToSpeechAnnouncer>();
 
@@ -59,10 +57,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerTests : TestContext
     public async Task OnFailed_WhenVoiceCommandDialogFails_SpeaksLocalizedFailureAnnouncement()
     {
         var messageBus = CreateGermanMessageBus(Services);
-        RegisterLogger(Services);
+        RegisterTranscriptLogger(Services);
 
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        Services.AddSingleton(ttsPlayer.Object);
+        var ttsPlayer = RegisterTranscriptPlayer(Services);
 
         var cut = Render<SpeechCaptureTextToSpeechAnnouncer>();
 

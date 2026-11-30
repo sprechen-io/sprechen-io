@@ -40,15 +40,7 @@ public sealed class FormContractResolverTests
                     VariableDefinitionId = "sharedEmailVar"
                 }
             ],
-            Fields =
-            [
-                new FormFieldBindingDefinition
-                {
-                    FieldId = FieldId.From("localEmailField"),
-                    VariableId = VariableId.From("emailVar"),
-                    FieldDefinitionId = "sharedEmailField"
-                }
-            ],
+            Fields = [CreateSharedEmailBinding()],
             FieldGroups =
             [
                 new FieldGroupDefinition

@@ -40,20 +40,19 @@ internal static class ReferenceFormFieldBuilderTestData
                     Members = [CreateFieldMember("email"), CreateFieldMember("newsletter")]
                 }
             ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "required-email",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("email") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "E_REQUIRED",
-                    Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
-                    Kind = ConstraintKind.Required
-                }
-            ]
+            Constraints = [CreateRequiredEmailConstraint()]
         };
     }
+
+    internal static ConstraintDefinition CreateRequiredEmailConstraint() => new()
+    {
+        ConstraintId = "required-email",
+        Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("email") },
+        Severity = ConstraintSeverity.Error,
+        Code = "E_REQUIRED",
+        Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
+        Kind = ConstraintKind.Required
+    };
 
     internal static VariableDefinition CreateVariable(
         string variableId,

@@ -3,6 +3,7 @@ using Moq;
 using Sprechen.Service.Grpc;
 using Sprechen.Service.Tests.Grpc.Endpoints;
 using Xunit;
+using static Sprechen.Service.Tests.Grpc.SpeechGrpcServiceSynthesisTestFixture;
 using SprechenProto = Sprechen.Proto;
 
 namespace Sprechen.Service.Tests.Grpc;
@@ -15,20 +16,7 @@ public sealed class SpeechGrpcServiceSynthesisProviderErrorTests
     {
         var providerFailure = new RpcException(new Status(StatusCode.NotFound, "models/not-found"));
 
-        var service = CreateService(ThrowingSynthesis(providerFailure));
-
-        var request = new SprechenProto.TextRequest
-        {
-            Text = "hi",
-            LanguageCode = "de",
-            DesiredMimeType = SprechenProto.AudioMimeType.AudioPcm
-        };
-
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
-            service.TextToSpeechToStream(
-                request,
-                new RecordingServerStreamWriter<SprechenProto.AudioResponse>(),
-                GrpcEndpointTestFactory.CreateContext("TextToSpeechToStream")));
+        var ex = await GetProviderErrorAsync(ThrowingSynthesis(providerFailure));
 
         Assert.Equal(StatusCode.Internal, ex.StatusCode);
         SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.ProviderFailure);
@@ -39,20 +27,7 @@ public sealed class SpeechGrpcServiceSynthesisProviderErrorTests
     {
         var rateLimited = new SpeechProviderRateLimitedException("Deepgram", "TextToSpeechToStream");
 
-        var service = CreateService(ThrowingSynthesis(rateLimited));
-
-        var request = new SprechenProto.TextRequest
-        {
-            Text = "hi",
-            LanguageCode = "de",
-            DesiredMimeType = SprechenProto.AudioMimeType.AudioPcm
-        };
-
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
-            service.TextToSpeechToStream(
-                request,
-                new RecordingServerStreamWriter<SprechenProto.AudioResponse>(),
-                GrpcEndpointTestFactory.CreateContext("TextToSpeechToStream")));
+        var ex = await GetProviderErrorAsync(ThrowingSynthesis(rateLimited));
 
         Assert.Equal(StatusCode.ResourceExhausted, ex.StatusCode);
         SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.ProviderRateLimited);
@@ -61,23 +36,17 @@ public sealed class SpeechGrpcServiceSynthesisProviderErrorTests
     [Fact]
     public async Task TextToSpeechToStream_WhenProviderReturnsNoAudio_ReturnsCodedProviderFailure()
     {
-        var service = CreateService(EmptySynthesis());
-
-        var request = new SprechenProto.TextRequest
-        {
-            Text = "hi",
-            LanguageCode = "de",
-            DesiredMimeType = SprechenProto.AudioMimeType.AudioPcm
-        };
-
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
-            service.TextToSpeechToStream(
-                request,
-                new RecordingServerStreamWriter<SprechenProto.AudioResponse>(),
-                GrpcEndpointTestFactory.CreateContext("TextToSpeechToStream")));
+        var ex = await GetProviderErrorAsync(EmptySynthesis());
 
         Assert.Equal(StatusCode.Internal, ex.StatusCode);
         SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.ProviderFailure);
+    }
+
+    private static Task<RpcException> GetProviderErrorAsync(IAsyncEnumerable<AudioSynthesisChunk> synthesis)
+    {
+        var service = CreateService(synthesis);
+        var request = CreateSynthesisRequest();
+        return Assert.ThrowsAsync<RpcException>(() => SynthesizeAsync(service, request));
     }
 
     private static SpeechGrpcService CreateService(IAsyncEnumerable<AudioSynthesisChunk> synthesis)

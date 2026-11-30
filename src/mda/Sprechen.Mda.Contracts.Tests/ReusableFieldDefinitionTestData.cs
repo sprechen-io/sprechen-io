@@ -20,6 +20,13 @@ internal static class ReusableFieldDefinitionTestData
         Definitions = [definition]
     };
 
+    internal static FormFieldBindingDefinition CreateSharedEmailBinding() => new()
+    {
+        FieldId = FieldId.From("localEmailField"),
+        VariableId = VariableId.From("emailVar"),
+        FieldDefinitionId = "sharedEmailField"
+    };
+
     internal static ReusableFieldDefinition CreateSharedEmailField()
     {
         var field = CreateField("sharedEmailField", "E-Mail");

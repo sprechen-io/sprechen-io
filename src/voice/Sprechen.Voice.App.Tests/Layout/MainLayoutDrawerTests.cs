@@ -2,10 +2,6 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
-using Sprechen.Voice.App.Layout;
-using Sprechen.Voice.App.Tests.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.Layout;
 
@@ -17,25 +13,10 @@ public sealed class MainLayoutDrawerTests : TestContext
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
-    private IRenderedComponent<LayoutView> RenderLayout()
-    {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
-        Services.AddSingleton(Mock.Of<IEarconPlayer>());
-        Services.AddSingleton(Mock.Of<IThemeSettings>());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(Mock.Of<IBootStatusBrowserBridge>());
-
-        return Render<LayoutView>(parameters => parameters
-            .Add(p => p.Layout, typeof(MainLayout))
-            .Add<RenderFragment>(p => p.ChildContent, builder => builder.AddContent(0, "Body")));
-    }
-
     [Fact]
     public void WhenNavigationOpensAndUrlChanges_ClosesDrawer()
     {
-        var cut = RenderLayout();
+        var cut = this.RenderMainLayout();
 
         cut.Find("button.nav-open-button").Click();
 
@@ -59,7 +40,7 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenUrlChangesWithDrawerClosed_KeepsDrawerClosed()
     {
-        var cut = RenderLayout();
+        var cut = this.RenderMainLayout();
 
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("/language-tester");
@@ -74,11 +55,9 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenDrawerOpenAndCloseButtonClicked_ClosesDrawer()
     {
-        var cut = RenderLayout();
+        var cut = this.RenderMainLayout();
 
-        cut.Find("button.nav-open-button").Click();
-
-        cut.WaitForAssertion(() => Assert.Contains("show", cut.Find("#nav-drawer").ClassList, StringComparer.OrdinalIgnoreCase));
+        OpenDrawer(cut);
 
         cut.Find("button.nav-close-button").Click();
 
@@ -88,7 +67,7 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenDrawerOpen_KeepsOpenButtonInDomHiddenWithAriaExpandedTrue()
     {
-        var cut = RenderLayout();
+        var cut = this.RenderMainLayout();
 
         var openButton = cut.Find("button.nav-open-button");
         Assert.Equal("false", openButton.GetAttribute("aria-expanded"));
@@ -108,11 +87,9 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenDrawerOpenAndEscapePressed_ClosesDrawerAndRestoresOpenButton()
     {
-        var cut = RenderLayout();
+        var cut = this.RenderMainLayout();
 
-        cut.Find("button.nav-open-button").Click();
-
-        cut.WaitForAssertion(() => Assert.Contains("show", cut.Find("#nav-drawer").ClassList, StringComparer.OrdinalIgnoreCase));
+        OpenDrawer(cut);
 
         cut.Find("#nav-drawer").KeyDown(new KeyboardEventArgs { Key = "Escape" });
 
@@ -128,11 +105,9 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenNonEscapeKeyPressedOnDrawer_KeepsDrawerOpen()
     {
-        var cut = RenderLayout();
+        var cut = this.RenderMainLayout();
 
-        cut.Find("button.nav-open-button").Click();
-
-        cut.WaitForAssertion(() => Assert.Contains("show", cut.Find("#nav-drawer").ClassList, StringComparer.OrdinalIgnoreCase));
+        OpenDrawer(cut);
 
         cut.Find("#nav-drawer").KeyDown(new KeyboardEventArgs { Key = "Enter" });
 
@@ -142,14 +117,19 @@ public sealed class MainLayoutDrawerTests : TestContext
     [Fact]
     public void WhenDrawerOpenAndBackdropClicked_ClosesDrawer()
     {
-        var cut = RenderLayout();
+        var cut = this.RenderMainLayout();
 
-        cut.Find("button.nav-open-button").Click();
-
-        cut.WaitForAssertion(() => Assert.Contains("show", cut.Find("#nav-drawer").ClassList, StringComparer.OrdinalIgnoreCase));
+        OpenDrawer(cut);
 
         cut.Find("div.nav-backdrop").Click();
 
         cut.WaitForAssertion(() => Assert.DoesNotContain("show", cut.Find("#nav-drawer").ClassList, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private static void OpenDrawer(IRenderedComponent<LayoutView> cut)
+    {
+        cut.Find("button.nav-open-button").Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("show", cut.Find("#nav-drawer").ClassList, StringComparer.OrdinalIgnoreCase));
     }
 }

@@ -1,7 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Fields;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using static Sprechen.Mda.Contracts.Tests.ReusableFieldDefinitionTestData;
 
 namespace Sprechen.Mda.Contracts.Tests.FormContracts;
@@ -11,15 +10,7 @@ public sealed class FormContractFieldBindingResolverTests
     [Fact]
     public void Resolve_WhenReusableConstraintTargetsOwnFieldDefinition_RewritesConstraintTargetToLocalFieldId()
     {
-        var bindings = new[]
-        {
-            new FormFieldBindingDefinition
-            {
-                FieldId = FieldId.From("localEmailField"),
-                VariableId = VariableId.From("emailVar"),
-                FieldDefinitionId = "sharedEmailField"
-            }
-        };
+        var bindings = new[] { CreateSharedEmailBinding() };
         var definitionsById = new Dictionary<string, ReusableFieldDefinition>(StringComparer.Ordinal)
         {
             ["sharedEmailField"] = CreateSharedEmailField()

@@ -20,11 +20,7 @@ public sealed class SpeechCaptureErrorEarconSubscriberTests
         var messageBus = new ClientMessageBus(messageBusLogger);
         ctx.Services.AddSpeechInteractionSignals(messageBus);
 
-        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
-        earconPlayer
-            .Setup(player => player.PlayAsync(EarconId.ValidationAsrFail, CancellationToken.None))
-            .Returns(ValueTask.CompletedTask);
-        ctx.Services.AddSingleton(earconPlayer.Object);
+        var earconPlayer = RegisterErrorEarconPlayer(ctx.Services);
 
         ctx.Services.AddSingleton<ILogger<SpeechCaptureErrorEarconSubscriber>>(
             NullLogger<SpeechCaptureErrorEarconSubscriber>.Instance);
@@ -44,11 +40,7 @@ public sealed class SpeechCaptureErrorEarconSubscriberTests
         var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
         ctx.Services.AddSpeechInteractionSignals(messageBus);
 
-        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
-        earconPlayer
-            .Setup(player => player.PlayAsync(EarconId.ValidationAsrFail, CancellationToken.None))
-            .Throws(new InvalidOperationException("boom"));
-        ctx.Services.AddSingleton(earconPlayer.Object);
+        RegisterErrorEarconPlayer(ctx.Services, new InvalidOperationException("boom"));
 
         var logger = new RecordingLogger<SpeechCaptureErrorEarconSubscriber>();
         ctx.Services.AddSingleton<ILogger<SpeechCaptureErrorEarconSubscriber>>(logger);
@@ -71,11 +63,7 @@ public sealed class SpeechCaptureErrorEarconSubscriberTests
         var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
         ctx.Services.AddSpeechInteractionSignals(messageBus);
 
-        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
-        earconPlayer
-            .Setup(player => player.PlayAsync(EarconId.ValidationAsrFail, CancellationToken.None))
-            .Returns(ValueTask.CompletedTask);
-        ctx.Services.AddSingleton(earconPlayer.Object);
+        var earconPlayer = RegisterErrorEarconPlayer(ctx.Services);
 
         ctx.Services.AddSingleton<ILogger<SpeechCaptureErrorEarconSubscriber>>(
             NullLogger<SpeechCaptureErrorEarconSubscriber>.Instance);
@@ -88,6 +76,23 @@ public sealed class SpeechCaptureErrorEarconSubscriberTests
 
         earconPlayer.Verify(player => player.PlayAsync(EarconId.ValidationAsrFail, CancellationToken.None), Times.Once);
     }
+
+    private static Mock<IEarconPlayer> RegisterErrorEarconPlayer(
+        IServiceCollection services,
+        Exception? playbackFailure = null)
+    {
+        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
+        var playErrorEarcon = earconPlayer
+            .Setup(player => player.PlayAsync(EarconId.ValidationAsrFail, CancellationToken.None));
+        if (playbackFailure is null)
+        {
+            playErrorEarcon.Returns(ValueTask.CompletedTask);
+        }
+        else
+        {
+            playErrorEarcon.Throws(playbackFailure);
+        }
+        services.AddSingleton(earconPlayer.Object);
+        return earconPlayer;
+    }
 }
-
-

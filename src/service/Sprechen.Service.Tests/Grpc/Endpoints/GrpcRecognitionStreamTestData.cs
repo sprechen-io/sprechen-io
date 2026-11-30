@@ -1,5 +1,6 @@
 using Google.Protobuf;
 using Moq;
+using Moq.Language.Flow;
 using Sprechen.Service.Application;
 using SprechenProto = Sprechen.Proto;
 
@@ -8,12 +9,20 @@ namespace Sprechen.Service.Tests.Grpc.Endpoints;
 internal static class GrpcRecognitionStreamTestData
 {
     internal static SequenceAsyncStreamReader<SprechenProto.AudioChunk> CreatePcmRequestStream(
-        SprechenProto.RecognitionProfile recognitionProfile = SprechenProto.RecognitionProfile.Unspecified)
+        SprechenProto.RecognitionProfile recognitionProfile = SprechenProto.RecognitionProfile.Unspecified,
+        byte[]? audio = null)
+        => CreateRequestStream(SprechenProto.AudioMimeType.AudioPcm, recognitionProfile: recognitionProfile, audio: audio);
+
+    internal static SequenceAsyncStreamReader<SprechenProto.AudioChunk> CreateRequestStream(
+        SprechenProto.AudioMimeType mimeType,
+        bool diagnosticSession = false,
+        SprechenProto.RecognitionProfile recognitionProfile = SprechenProto.RecognitionProfile.Unspecified,
+        byte[]? audio = null)
     {
         var chunk = new SprechenProto.AudioChunk
         {
-            Data = ByteString.CopyFrom(new byte[] { 0x1, 0x2 }),
-            MimeType = SprechenProto.AudioMimeType.AudioPcm,
+            Data = ByteString.CopyFrom(audio ?? [0x1, 0x2]),
+            MimeType = mimeType,
             LanguageCode = "de",
         };
 
@@ -22,19 +31,43 @@ internal static class GrpcRecognitionStreamTestData
             chunk.RecognitionProfile = recognitionProfile;
         }
 
+        if (diagnosticSession)
+        {
+            chunk.DiagnosticSession = true;
+        }
+
         return new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]);
     }
+
+    internal static ISetup<TService, Task<SpeechTranscript>> SetupPcmTranscription<TService>(
+        Mock<TService> language,
+        string? correlationId = null,
+        bool? isDiagnostic = false)
+        where TService : class, ISpeechToTextService
+        => language.Setup(service => service.TranscribeStreamingAsync(
+            It.IsAny<IAsyncEnumerable<byte[]>>(),
+            AudioMimeType.Pcm,
+            It.IsAny<CancellationToken>(),
+            "de",
+            It.IsAny<RecognitionProfile>(),
+            It.IsAny<SpeechKeyterms?>(),
+            It.Is<string?>(actual => correlationId == null || actual == correlationId),
+            It.Is<bool>(actual => isDiagnostic == null || actual == isDiagnostic)));
+
+    internal static ISetup<TService, IAsyncEnumerable<SpeechConversationEvent>> SetupPcmConversation<TService>(
+        Mock<TService> language)
+        where TService : class, IConversationalSpeechToTextService
+        => language.Setup(service => service.StreamConversationAsync(
+            It.IsAny<IAsyncEnumerable<byte[]>>(),
+            AudioMimeType.Pcm,
+            It.IsAny<CancellationToken>(),
+            "de"));
 
     internal static Mock<IConversationalSpeechToTextService> CreatePcmConversationProvider(
         IAsyncEnumerable<SpeechConversationEvent> feed)
     {
         var language = new Mock<IConversationalSpeechToTextService>(MockBehavior.Strict);
-        language.Setup(service => service.StreamConversationAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de"))
-            .Returns(feed);
+        SetupPcmConversation(language).Returns(feed);
         return language;
     }
 
