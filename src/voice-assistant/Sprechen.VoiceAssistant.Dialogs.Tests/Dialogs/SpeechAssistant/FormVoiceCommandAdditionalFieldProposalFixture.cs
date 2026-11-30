@@ -8,7 +8,7 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 internal static class FormVoiceCommandAdditionalFieldProposalFixture
 {
     internal static (
-        FormInterpreterRuntimeOwner Interpreter,
+        IFormDialogRuntime Interpreter,
         Mock<IEvaluationCommandTelemetry> CommandTelemetry,
         FormVoiceCommandAdditionalFieldProposalHandler Handler,
         Mock<IFormVoiceCommandSpeechService> SpeechService,

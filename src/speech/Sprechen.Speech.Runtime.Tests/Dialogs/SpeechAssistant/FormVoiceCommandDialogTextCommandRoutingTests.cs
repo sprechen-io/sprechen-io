@@ -26,11 +26,11 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueTranscript("befehl weiter", 70);
-        speechClient.EnqueueTranscript("befehl hilfe");
-        speechClient.EnqueueTranscript("Max", 95);
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl weiter", 70);
+        speechClient.Queue.EnqueueTranscript("befehl hilfe");
+        speechClient.Queue.EnqueueTranscript("Max", 95);
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 
@@ -66,9 +66,9 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
 
         // Ohne Anker bleibt auch ein eingebettetes weiter Teil des vollständigen Feldwerts.
         await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.EnqueueTranscript("ich gehe weiter nach hause");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("ich gehe weiter nach hause");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 
@@ -104,9 +104,9 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.EnqueueTranscript("ich brauche Hilfe");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("ich brauche Hilfe");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 
@@ -138,10 +138,10 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("Okay Hilfe");
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Okay Hilfe");
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 
@@ -170,9 +170,9 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.EnqueueTranscript("ich frage mich was gibt es noch");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("ich frage mich was gibt es noch");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 
@@ -204,9 +204,9 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.EnqueueTranscript("eingabe Hilfe");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("eingabe Hilfe");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 
@@ -238,10 +238,10 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("befehl hilfe");
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl hilfe");
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 
@@ -270,10 +270,10 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
             telemetryLogger);
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript(commandTranscript);
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript(commandTranscript);
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
 

@@ -36,7 +36,10 @@ public sealed class QueuedSpeechInputClient : ISpeechInputClient, IModeAwareSpee
     public QueuedSpeechInputClient(TimeSpan recordDelay)
     {
         _capture = new QueuedSpeechCapture(_gate, recordDelay);
+        Queue = new SpeechInputQueue(_gate, _capture, _transcripts);
     }
+
+    public SpeechInputQueue Queue { get; }
 
     public IReadOnlyCollection<(string? LanguageCode, string Text)> SpeechToTextCalls => _speechToTextCalls.ToArray();
 
@@ -60,33 +63,6 @@ public sealed class QueuedSpeechInputClient : ISpeechInputClient, IModeAwareSpee
 
     public Task StopAsync(CancellationToken cancellationToken)
         => Task.CompletedTask;
-
-    public ValueTask EnqueueRecordingAsync(CapturedSpeechAudio utterance)
-        => _capture.EnqueueRecordingAsync(utterance);
-
-    public void EnqueueTranscript(string text, int? confidencePercent = null)
-    {
-        lock (_gate)
-        {
-            _transcripts.Enqueue(() => new AppSpeechTranscript(text, confidencePercent));
-        }
-    }
-
-    public void EnqueueSpeechToTextException(Exception exception)
-    {
-        ArgumentNullException.ThrowIfNull(exception);
-
-        lock (_gate)
-        {
-            _transcripts.Enqueue(() => throw exception);
-        }
-    }
-
-    public void EnqueueNoSpeechDetected()
-        => EnqueueSpeechToTextException(new NoSpeechDetectedException());
-
-    public void ArmVoiceInputPauseOnNextCancellation()
-        => _capture.ArmVoiceInputPauseOnNextCancellation();
 
     public Task<CapturedSpeechAudio> RecordAsync(CancellationToken cancellationToken)
         => _capture.RecordAsync(SpeechCaptureMode.Listening, initialSilenceTimeout: null, cancellationToken);

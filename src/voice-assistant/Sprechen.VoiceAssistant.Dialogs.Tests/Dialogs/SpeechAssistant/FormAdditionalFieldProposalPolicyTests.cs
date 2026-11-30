@@ -12,7 +12,7 @@ public sealed class FormAdditionalFieldProposalPolicyTests
     [Fact]
     public async Task Prepare_WhenTargetIsDeclaredReadOnly_ReturnsUnavailableWithoutOfferOrToken()
     {
-        var interpreter = CreateInterpreter(CreateContract(cityEditability: FieldEditability.ReadOnly));
+        IFormDialogAdditionalFieldProposalRuntime interpreter = CreateInterpreter(CreateContract(cityEditability: FieldEditability.ReadOnly));
 
         var preparation = await interpreter.PrepareAdditionalFieldProposalAsync(CreateCityCandidate());
 
@@ -24,7 +24,7 @@ public sealed class FormAdditionalFieldProposalPolicyTests
     [Fact]
     public async Task Prepare_WhenTargetIsComputed_ReturnsUnavailable()
     {
-        var interpreter = CreateInterpreter(CreateContract(cityEditability: FieldEditability.Computed));
+        IFormDialogAdditionalFieldProposalRuntime interpreter = CreateInterpreter(CreateContract(cityEditability: FieldEditability.Computed));
 
         var preparation = await interpreter.PrepareAdditionalFieldProposalAsync(CreateCityCandidate());
 
@@ -34,7 +34,7 @@ public sealed class FormAdditionalFieldProposalPolicyTests
     [Fact]
     public async Task Prepare_WhenVoiceInputIsForbidden_ReturnsUnavailable()
     {
-        var interpreter = CreateInterpreter(CreateContract(forbidCityVoiceInput: true));
+        IFormDialogAdditionalFieldProposalRuntime interpreter = CreateInterpreter(CreateContract(forbidCityVoiceInput: true));
 
         var preparation = await interpreter.PrepareAdditionalFieldProposalAsync(CreateCityCandidate());
 
@@ -44,7 +44,7 @@ public sealed class FormAdditionalFieldProposalPolicyTests
     [Fact]
     public async Task Prepare_WhenValueIsNotReadableForTheBoundType_ReturnsInvalid()
     {
-        var interpreter = CreateInterpreter(CreateContract(cityIsInteger: true));
+        IFormDialogAdditionalFieldProposalRuntime interpreter = CreateInterpreter(CreateContract(cityIsInteger: true));
 
         var preparation = await interpreter.PrepareAdditionalFieldProposalAsync(CreateCityCandidate());
 
@@ -55,7 +55,7 @@ public sealed class FormAdditionalFieldProposalPolicyTests
     [Fact]
     public async Task Prepare_WhenReadbackIsForbidden_OffersMaskedWordingInsteadOfTheValue()
     {
-        var interpreter = CreateInterpreter(CreateContract(protectCityReadback: true));
+        IFormDialogAdditionalFieldProposalRuntime interpreter = CreateInterpreter(CreateContract(protectCityReadback: true));
 
         var preparation = await interpreter.PrepareAdditionalFieldProposalAsync(CreateCityCandidate());
 
@@ -68,13 +68,14 @@ public sealed class FormAdditionalFieldProposalPolicyTests
     public async Task Prepare_LeavesValuesAndStateRevisionUnchanged()
     {
         var interpreter = CreateInterpreter(CreateContract());
+        IFormDialogAdditionalFieldProposalRuntime proposals = interpreter;
         var revisionBefore = interpreter.MutableState.StateRevision;
-        var valuesBefore = await interpreter.GetValuesSnapshotAsync();
+        var valuesBefore = await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync();
 
-        var preparation = await interpreter.PrepareAdditionalFieldProposalAsync(CreateCityCandidate());
+        var preparation = await proposals.PrepareAdditionalFieldProposalAsync(CreateCityCandidate());
 
         Assert.Equal(FormAdditionalFieldProposalPreparationStatus.Prepared, preparation.Status);
         Assert.Equal(revisionBefore, interpreter.MutableState.StateRevision);
-        Assert.Equal(valuesBefore, await interpreter.GetValuesSnapshotAsync());
+        Assert.Equal(valuesBefore, await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 }

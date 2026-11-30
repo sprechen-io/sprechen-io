@@ -9,8 +9,8 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class SpellingFormTestContext
 {
-    public static FormInterpreterRuntimeOwner CreateInterpreter(FormVoiceCommandContext context)
-        => new(
+    public static IFormDialogRuntime CreateInterpreter(FormVoiceCommandContext context)
+        => new FormInterpreterRuntimeOwner(
             context.Contract,
             context.IsoCode,
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));

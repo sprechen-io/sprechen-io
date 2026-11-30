@@ -12,7 +12,7 @@ public sealed class LexicalWakeListenerCaptureTests
     public async Task RunAsync_WhenContinuousSegmentStreamSourceIsAvailable_UsesItInsteadOfCompatibilityCapture()
     {
         var speechClient = new QueuedSpeechInputClient();
-        speechClient.EnqueueTranscript("Okay Hilfe");
+        speechClient.Queue.EnqueueTranscript("Okay Hilfe");
         var wakeSegmentSource = new QueuedContinuousSegmentStreamSource();
         await wakeSegmentSource.EnqueueSegmentAsync(CreatePcmAudio(1, 2, 3));
 

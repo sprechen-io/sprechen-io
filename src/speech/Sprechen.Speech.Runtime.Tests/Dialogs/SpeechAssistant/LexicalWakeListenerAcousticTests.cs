@@ -13,8 +13,8 @@ public sealed class LexicalWakeListenerAcousticTests
     public async Task RunAsync_WhenAcousticDetectorUnavailable_AppliesLexicalFallbackAndContinuesViaLexicalLoop()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1));
-        speechClient.EnqueueTranscript("Okay");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var inventory = new WakeWordInventory(["Okay"], []);
 

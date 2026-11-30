@@ -38,6 +38,6 @@ public sealed class GetDetailedFormStatusQueryHandlerTests
 
         Assert.Contains(result.Fields, field => field.FieldId == "nameField");
         Assert.Contains(result.Fields, field => field.FieldId == "cityField");
-        Assert.Null(await interpreter.GetFocusedFieldIdAsync());
+        Assert.Null(await ((IFormDialogSurfaceState)interpreter).GetFocusedFieldIdAsync());
     }
 }

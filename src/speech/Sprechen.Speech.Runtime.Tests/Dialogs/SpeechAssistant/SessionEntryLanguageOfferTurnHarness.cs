@@ -144,24 +144,24 @@ internal sealed class SessionEntryLanguageOfferTurnHarness
                 // NoSpeechDetectedException, keinen fehlgeschlagenen Mikrofonstart. Die vorbereiteten
                 // Aufnahmen vermeiden das Abwarten echter Antwortfenster.
                 SpeechClient
-                    .EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]))
+                    .Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]))
                     .AsTask()
                     .GetAwaiter()
                     .GetResult();
 
                 if (rung == recogniserFailsOnRung)
                 {
-                    SpeechClient.EnqueueSpeechToTextException(new InvalidOperationException("recogniser down"));
+                    SpeechClient.Queue.EnqueueSpeechToTextException(new InvalidOperationException("recogniser down"));
                     continue;
                 }
 
                 if (transcript is null)
                 {
-                    SpeechClient.EnqueueNoSpeechDetected();
+                    SpeechClient.Queue.EnqueueNoSpeechDetected();
                     continue;
                 }
 
-                SpeechClient.EnqueueTranscript(transcript);
+                SpeechClient.Queue.EnqueueTranscript(transcript);
             }
 
             Recognition = new SessionEntrySecondHearingSpeechClient(SpeechClient);

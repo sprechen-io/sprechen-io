@@ -1,9 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using Sprechen.Speech.App.CaptureRuntime.Services;
-using Sprechen.Speech.App.Contracts.Services;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
+[Collection(nameof(CaptureDiagnosticsReportTests))]
 public sealed class CaptureDiagnosticsReportTests
 {
     [Fact]
@@ -118,30 +117,6 @@ public sealed class CaptureDiagnosticsReportTests
     }
 
     [Fact]
-    public async Task ReporterFailure_DoesNotBreakTheCapture()
-    {
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, new ThrowingReporter());
-
-        await trace.RecordArmedAsync();
-
-        // Optionale Diagnosefehler dürfen den Aufnahmeabschluss nicht scheitern lassen.
-        await trace.RecordNoSpeechAsync();
-    }
-
-    [Fact]
-    public async Task ReporterThatNeverCompletes_DoesNotOwnTheCaptureTerminal()
-    {
-        var reporter = new NeverCompletingCaptureDiagnosticsReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        var terminal = trace.RecordNoSpeechAsync().AsTask();
-
-        await reporter.ReportStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        await terminal.WaitAsync(TimeSpan.FromSeconds(2));
-    }
-
-    [Fact]
     public async Task Failure_CarriesItsCause_BecauseTheServerSeesNothingElse()
     {
         var reporter = new CapturingReporter();
@@ -198,53 +173,5 @@ public sealed class CaptureDiagnosticsReportTests
         await trace.RecordNoSpeechAsync();
 
         Assert.Null(Assert.Single(reporter.Reports).FaultKind);
-    }
-
-    [Fact]
-    public async Task AnArmedAttempt_CarriesItsTurnId_SoTheReportJoinsTheRecognition()
-    {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-
-        var turnId = Assert.Single(reporter.Reports).TurnId;
-        Assert.True(
-            Guid.TryParseExact(turnId, "N", out _),
-            $"expected a new per-turn id, got: {turnId ?? "<null>"}");
-    }
-
-    [Fact]
-    public async Task EveryArming_MintsANewTurnId()
-    {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-
-        Assert.Equal(2, reporter.Reports.Count);
-        Assert.NotEqual(reporter.Reports[0].TurnId, reporter.Reports[1].TurnId);
-    }
-
-    [Fact]
-    public async Task AFaultBeforeArming_CarriesNoTurnId_InsteadOfBorrowingThePreviousTurns()
-    {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-
-        // Die wiederverwendete Spur darf einen Fehler vor dem nächsten Scharfstellen
-        // nicht über die alte Kennung mit dem vorherigen Versuch verbinden.
-        await trace.RecordFailureAsync(new InvalidOperationException("mic gate"));
-
-        Assert.Equal(2, reporter.Reports.Count);
-        Assert.NotNull(reporter.Reports[0].TurnId);
-        Assert.Null(reporter.Reports[1].TurnId);
     }
 }

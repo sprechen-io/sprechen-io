@@ -63,7 +63,7 @@ internal static class FormVoiceCommandFieldInteractionEntryPromptFixture
             submissionService.Object,
             router.Object);
 
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             contract,
             requestedIsoCode: isoCode,
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));

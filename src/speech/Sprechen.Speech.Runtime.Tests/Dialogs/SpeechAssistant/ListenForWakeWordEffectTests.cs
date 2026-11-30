@@ -53,9 +53,9 @@ public sealed class ListenForWakeWordEffectTests
     public async Task ExecuteAsync_WhenModeAwareCaptureClientIsAvailable_UsesActivationListeningMode()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }])));
-        speechClient.EnqueueTranscript("Okay Alpha", confidencePercent: 90);
+        speechClient.Script.EnqueueTranscript("Okay Alpha", confidencePercent: 90);
 
         var context = new WakeWordEffectScenario(speechClient).CreateContext();
 
@@ -77,9 +77,9 @@ public sealed class ListenForWakeWordEffectTests
     public async Task ExecuteAsync_WhenLexicalWakeWordDetected_DoesNotCarryPostWakeCaptureCursor()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }])));
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Script.EnqueueTranscript("Okay");
 
         var sampleRing = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
         sampleRing.WriteSamples(new byte[2048]);
@@ -99,13 +99,13 @@ public sealed class ListenForWakeWordEffectTests
     public async Task ExecuteAsync_WhenWakeWordAppearsAfterNoise_DispatchesWakeWordDetected()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(
+        await speechClient.Queue.EnqueueRecordingAsync(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } }));
-        await speechClient.EnqueueRecordingAsync(
+        await speechClient.Queue.EnqueueRecordingAsync(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 2 } }));
 
-        speechClient.EnqueueTranscript("ja");
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueTranscript("ja");
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var context = new WakeWordEffectScenario(speechClient).CreateContext();
 

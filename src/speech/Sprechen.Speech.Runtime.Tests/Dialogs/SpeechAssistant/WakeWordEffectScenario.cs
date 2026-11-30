@@ -58,9 +58,9 @@ internal sealed class WakeWordEffectScenario(
     internal static async Task<QueuedSpeechInputClient> QueueWakeWordAsync()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(
+        await speechClient.Queue.EnqueueRecordingAsync(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } }));
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueTranscript("Okay");
         return speechClient;
     }
 }

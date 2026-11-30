@@ -32,20 +32,20 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         const int FaultedTurns = 6;
         for (var i = 0; i < FaultedTurns; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(fault);
+            await speechClient.Script.EnqueueRecordStepAsync(fault);
         }
 
         // Die Feldfrage darf vor jeder Aufnahme erneut erscheinen; alle anderen Ansagen
         // müssen unter der Zahl der eingespeisten Fehler bleiben. Kein Fehler zählt als fehlende Sprache.
         for (var i = 0; i < 4; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
+            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
                 new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
         }
 
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Script.EnqueueTranscript("Markus");
+        speechClient.Script.EnqueueTranscript("übernehmen");
+        speechClient.Script.EnqueueTranscript("absenden");
 
         var spoken = await RunAndCaptureSpokenSequenceAsync(
             messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "six interrupted captures");
@@ -87,18 +87,18 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         var fault = FormVoiceCommandDialogSessionFixture.CreateRecoverableCaptureFaultStep("stream-stalled");
         for (var i = 0; i < 4; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(fault);
+            await speechClient.Script.EnqueueRecordStepAsync(fault);
         }
 
         for (var i = 0; i < 4; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
+            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
                 new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
         }
 
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Script.EnqueueTranscript("Markus");
+        speechClient.Script.EnqueueTranscript("übernehmen");
+        speechClient.Script.EnqueueTranscript("absenden");
 
         var spoken = await RunAndCaptureSpokenSequenceAsync(
             messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "four mic-gate faults");
@@ -129,15 +129,15 @@ public sealed class FormVoiceCommandSpokenSequenceTests
 
         for (var i = 0; i < 6; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
+            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
                 new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
         }
 
-        speechClient.EnqueueTranscript("befehl unsinn eins");
-        speechClient.EnqueueTranscript("befehl unsinn zwei");
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Script.EnqueueTranscript("befehl unsinn eins");
+        speechClient.Script.EnqueueTranscript("befehl unsinn zwei");
+        speechClient.Script.EnqueueTranscript("Markus");
+        speechClient.Script.EnqueueTranscript("übernehmen");
+        speechClient.Script.EnqueueTranscript("absenden");
 
         var spoken = await RunAndCaptureSpokenSequenceAsync(
             messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "two unrecognized utterances");
@@ -184,15 +184,15 @@ public sealed class FormVoiceCommandSpokenSequenceTests
 
         for (var i = 0; i < 6; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
+            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
                 new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
         }
 
         // Im Textfeld markiert der Aktivierungswort-Anker Zurück als Kommando; ohne Anker wäre es ein Feldwert.
-        speechClient.EnqueueTranscript("okay alex zurück");
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Script.EnqueueTranscript("okay alex zurück");
+        speechClient.Script.EnqueueTranscript("Markus");
+        speechClient.Script.EnqueueTranscript("übernehmen");
+        speechClient.Script.EnqueueTranscript("absenden");
 
         var spoken = await RunAndCaptureSpokenSequenceAsync(
             messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "back at the first field");

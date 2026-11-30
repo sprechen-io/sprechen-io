@@ -15,7 +15,7 @@ internal sealed class DeniedGuidedEntryFixture
 
     internal List<(string Kind, string Text)> Output { get; } = [];
 
-    internal DeniedGuidedEntryFixture(FormInterpreterRuntimeOwner interpreter)
+    internal DeniedGuidedEntryFixture(IFormDialogRuntime interpreter)
     {
         speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.Setup(x => x.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
@@ -39,7 +39,7 @@ internal sealed class DeniedGuidedEntryFixture
             Mock.Of<IFormVoiceCommandPromptService>());
     }
 
-    internal static FormInterpreterRuntimeOwner CreateInterpreter(bool keyboardMode, bool canMoveNext)
+    internal static IFormDialogRuntime CreateInterpreter(bool keyboardMode, bool canMoveNext)
     {
         var contract = canMoveNext ? CreateTwoGuidedGroupsContract() : CreateGuidedNamePairContract();
         if (!keyboardMode)

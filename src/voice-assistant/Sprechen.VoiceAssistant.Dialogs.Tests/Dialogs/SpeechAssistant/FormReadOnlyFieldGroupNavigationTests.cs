@@ -11,23 +11,24 @@ public sealed class FormReadOnlyFieldGroupNavigationTests
     public async Task NextBackAndFocusRepair_NeverRestOnReadOnlyField()
     {
         var interpreter = CreateInterpreter(CreateInstructionContract());
+        IFormDialogRuntime runtime = interpreter;
 
         // Der erste Eingabefokus liegt auf einem bearbeitbaren Feld.
-        Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.Equal("refField", (await runtime.GetFocusedFieldAsync()).FieldId);
 
         // Vorwärtsnavigation überspringt das schreibgeschützte Hinweisfeld.
-        Assert.True(await interpreter.TryMoveFocusNextAsync());
-        Assert.Equal("cityField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.True(await runtime.TryMoveFocusNextAsync());
+        Assert.Equal("cityField", (await runtime.GetFocusedFieldAsync()).FieldId);
 
         // Rückwärtsnavigation überspringt das Hinweisfeld ebenfalls.
-        Assert.True(await interpreter.TryMoveFocusBackAsync());
-        Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.True(await runtime.TryMoveFocusBackAsync());
+        Assert.Equal("refField", (await runtime.GetFocusedFieldAsync()).FieldId);
 
         // Ein absichtlich ungültig gesetzter Fokus auf dem Hinweisfeld wird
         // auf ein bearbeitbares Feld verschoben.
         interpreter.MutableState.SetFocusedField(FieldId.From("instructionField"));
         interpreter.Services.Navigator.EnsureFocusIsValid();
-        Assert.Equal("cityField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.Equal("cityField", (await runtime.GetFocusedFieldAsync()).FieldId);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public sealed class FormReadOnlyFieldGroupNavigationTests
         // Für die Hinweisgruppe werden Gruppentitel und vorhandener Inhalt zur Ausgabe
         // übergeben. Das leere Feld wird übersprungen; Fokus und Fehlertelemetrie bleiben unverändert.
         var jump = new FormReadOnlyFieldJumpFixture();
-        var interpreter = CreateInterpreter(CreateReadOnlyGroupContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateReadOnlyGroupContract());
         var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Hinweise");
 
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
@@ -82,7 +83,7 @@ public sealed class FormReadOnlyFieldGroupNavigationTests
     {
         // Schreibgeschützte Hinweise sind keine bearbeitbaren Schritte und erhöhen deshalb
         // nicht die Gesamtzahl der Eingabefelder im Fortschritt.
-        var interpreter = CreateInterpreter(CreateInstructionContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
 
         var statusSnapshot = await interpreter.GetStatusSnapshotAsync();
 
@@ -96,7 +97,7 @@ public sealed class FormReadOnlyFieldGroupNavigationTests
     {
         // Ein leeres schreibgeschütztes Pflichtfeld zählt als offen, kann aber nicht fokussiert werden.
         // Die Navigation überspringt es und meldet das aktuelle Eingabefeld als einziges erreichbares Ziel.
-        var interpreter = CreateInterpreter(CreateRequiredReadOnlyContract(seedInstructionValue: false));
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateRequiredReadOnlyContract(seedInstructionValue: false));
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
         var snapshot = await interpreter.GetStatusSnapshotAsync();
@@ -114,7 +115,7 @@ public sealed class FormReadOnlyFieldGroupNavigationTests
         // Für eine Hinweisgruppe ohne Werte wird nur der Gruppentitel zur Ausgabe übergeben.
         // Es entsteht kein Navigationsfehler, und der Eingabefokus bleibt bestehen.
         var jump = new FormReadOnlyFieldJumpFixture();
-        var interpreter = CreateInterpreter(CreateReadOnlyGroupContract(includeValuedInstruction: false));
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateReadOnlyGroupContract(includeValuedInstruction: false));
         var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Hinweise");
 
         await jump.HandleAsync(context);

@@ -27,10 +27,10 @@ public sealed class FormVoiceCommandSpeechServiceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = CreateUtterance();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        speechClient.EnqueueTranscript(unparseableAnswer, 70);
-        speechClient.EnqueueTranscript(YesNo.GetYesWord(isoCode), 95);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        speechClient.Script.EnqueueTranscript(unparseableAnswer, 70);
+        speechClient.Script.EnqueueTranscript(YesNo.GetYesWord(isoCode), 95);
 
         var textToSpeechPlayer = CreateCompletedPromptPlayer();
 
@@ -58,8 +58,8 @@ public sealed class FormVoiceCommandSpeechServiceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = CreateUtterance();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        speechClient.EnqueueTranscript(YesNo.GetYesWord(isoCode), 95);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        speechClient.Script.EnqueueTranscript(YesNo.GetYesWord(isoCode), 95);
 
         var textToSpeechPlayer = CreateCompletedPromptPlayer();
 
@@ -85,8 +85,8 @@ public sealed class FormVoiceCommandSpeechServiceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = CreateUtterance();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        speechClient.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        speechClient.Script.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
 
         var textToSpeechPlayer = CreateCompletedPromptPlayer();
 
@@ -110,8 +110,8 @@ public sealed class FormVoiceCommandSpeechServiceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = CreateUtterance();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        speechClient.EnqueueTranscript("übernehmen", 95);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        speechClient.Script.EnqueueTranscript("übernehmen", 95);
 
         var textToSpeechPlayer = CreateCompletedPromptPlayer();
 
@@ -146,8 +146,8 @@ public sealed class FormVoiceCommandSpeechServiceTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = CreateUtterance();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        speechClient.EnqueueTranscript(spokenAnswer, 95);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        speechClient.Script.EnqueueTranscript(spokenAnswer, 95);
 
         var textToSpeechPlayer = CreateCompletedPromptPlayer();
 

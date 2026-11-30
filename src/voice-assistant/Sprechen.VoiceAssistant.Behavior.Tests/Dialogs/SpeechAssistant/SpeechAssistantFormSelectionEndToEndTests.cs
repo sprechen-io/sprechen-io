@@ -35,7 +35,7 @@ public sealed class SpeechAssistantFormSelectionEndToEndTests
             CreateGermanUserLanguageState());
 
         await fixture.EnqueueUtterancesAsync(speechInputClient, 1);
-        speechInputClient.EnqueueTranscript("zwei", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("zwei", confidencePercent: 95);
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync(

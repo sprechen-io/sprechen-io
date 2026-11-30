@@ -18,7 +18,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalSequenceTests
     public async Task ProposeAsync_WhenTwoCandidatesAreAcceptedInSequence_AppliesBothAndKeepsFocus()
     {
         var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
         var (handler, _, spokenTexts) = CreateHandler(commandTelemetry.Object, "ja");
         var (turnContext, _) = CreateTurnContext(interpreter, contract);
@@ -44,7 +44,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalSequenceTests
     public async Task ProposeAsync_WhenTwoCandidatesArriveInOneUtterance_FirstAcceptedSecondDeclined_AppliesOnlyTheFirst()
     {
         var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
         var (handler, _, spokenTexts) = CreateHandler(commandTelemetry.Object, ["ja", "nein"]);
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
@@ -90,6 +90,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalSequenceTests
     {
         var contract = CreateContract();
         var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime runtime = interpreter;
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
         var (handler, _, spokenTexts) = CreateHandler(commandTelemetry.Object, "ja");
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
@@ -97,11 +98,11 @@ public sealed class FormVoiceCommandAdditionalFieldProposalSequenceTests
 
         await handler.ProposeAsync(turnContext, "Stadt: Berlin; Notiz: Park", CancellationToken.None);
 
-        var values = await interpreter.GetValuesSnapshotAsync();
+        var values = await runtime.GetValuesSnapshotAsync();
         Assert.Equal("Berlin", values["city"]);
         Assert.Equal("Park", values["note"]);
         Assert.Equal(revisionBefore + 2, interpreter.MutableState.StateRevision);
-        Assert.Equal("nameField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.Equal("nameField", (await runtime.GetFocusedFieldAsync()).FieldId);
         Assert.Contains(
             FormAdditionalFieldProposalPromptBuilder.GetAppliedPrompt(
                 contract, "de", "Stadt", "Berlin", PolitenessLevel.Formal),

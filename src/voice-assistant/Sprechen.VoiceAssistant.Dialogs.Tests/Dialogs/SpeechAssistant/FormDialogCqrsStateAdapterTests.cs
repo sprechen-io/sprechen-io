@@ -24,7 +24,7 @@ public sealed class FormDialogCqrsStateAdapterTests
         editableState.SetValue(VariableId.From("value1"), "Max");
 
         Assert.Equal("Max", editableState.GetCurrentValue(VariableId.From("value1")));
-        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["value1"]);
+        Assert.Equal("Max", (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["value1"]);
     }
 
     [Fact]

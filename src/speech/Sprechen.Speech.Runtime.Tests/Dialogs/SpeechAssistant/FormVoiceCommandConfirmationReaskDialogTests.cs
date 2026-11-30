@@ -18,10 +18,10 @@ public sealed class FormVoiceCommandConfirmationReaskDialogTests
         var spoken = new List<string>();
         var speechClient = new ScriptedSpeechInputClient();
         // Erste Antwort: Stille (kein Sprachbeginn im Fenster); zweite Antwort: das Annahmewort.
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        await speechClient.EnqueueRecordStepAsync(
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()])));
-        speechClient.EnqueueTranscript("übernehmen", confidencePercent: 99);
+        speechClient.Script.EnqueueTranscript("übernehmen", confidencePercent: 99);
 
         await using var recognitionWorker = new SpeechRecognitionWorker(speechClient);
         var speechService = FormVoiceCommandSpeechServiceTestFactory.CreateWithScriptedInput(

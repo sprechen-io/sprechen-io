@@ -14,7 +14,7 @@ public sealed class FormVoiceCommandFieldApplyValidationRejectionTests
     public async Task TryApplyTranscript_WhenOneOfValueOutOfSet_ProducesViolationThroughRealApplyPath()
     {
         var contract = OneOfColorFieldFixture.CreateOneOfContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         // „Gelb“ ist als Text lesbar, gehört aber nicht zu den drei erlaubten Farben.
         var inputResult = await interpreter.TryApplyTranscriptAsync("Gelb");

@@ -73,8 +73,8 @@ internal sealed class SpeechAssistantEndToEndFixture
         var isoCode = userLanguageState.SelectedIsoCode;
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
 
-        await client.EnqueueRecordingAsync(CreateUtterance());
-        client.EnqueueTranscript(
+        await client.Queue.EnqueueRecordingAsync(CreateUtterance());
+        client.Queue.EnqueueTranscript(
             VoiceInterfaceLanguageCatalog.CreateDefault().GetEndonym(LanguageCode.ParseIso6391(isoCode)));
     }
 
@@ -89,8 +89,29 @@ internal sealed class SpeechAssistantEndToEndFixture
 
         for (var i = 0; i < count; i++)
         {
-            await client.EnqueueRecordingAsync(CreateUtterance());
+            await client.Queue.EnqueueRecordingAsync(CreateUtterance());
         }
+    }
+
+    internal async Task EnqueueUtterancesAsync(
+        QueuedSpeechInputClient client,
+        int recordingCount,
+        params (string Text, int? ConfidencePercent)[] transcripts)
+    {
+        await EnqueueUtterancesAsync(client, recordingCount);
+
+        foreach (var (text, confidencePercent) in transcripts)
+        {
+            client.Queue.EnqueueTranscript(text, confidencePercent);
+        }
+    }
+
+    internal ValueTask<SpeechAssistantActivationState> PauseVoiceInputAsync(
+        SpeechAssistantService assistant,
+        QueuedSpeechInputClient client)
+    {
+        client.Queue.ArmVoiceInputPauseOnNextCancellation();
+        return assistant.ToggleVoiceInputAsync(CancellationToken.None);
     }
 
     internal async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)

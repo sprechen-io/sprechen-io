@@ -29,8 +29,8 @@ public sealed class SpeechAssistantWakeWordChangeEndToEndTests
         // Die Zustimmung zur Sprache wird vor dem Befehl mit dem eigenen Aktivierungswort eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 2);
-        speechInputClient.EnqueueTranscript("Nova bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript("hallo welt");
+        speechInputClient.Queue.EnqueueTranscript("Nova bitte Anwendungskatalog öffnen");
+        speechInputClient.Queue.EnqueueTranscript("hallo welt");
 
         var wakeWordProvider = new FixedWakeWordProvider(["Nova"]);
 

@@ -64,7 +64,7 @@ public sealed class FormDialogValueCaptureInputPortParityTests
         var result = await port.TryApplyComposedValueAsync("vielleicht");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await port.GetValuesSnapshotAsync());
     }
 
     private static FormInterpreterRuntimeOwner CreateInterpreter(

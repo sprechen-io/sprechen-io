@@ -18,7 +18,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalTransactionTests
     public async Task ProposeAsync_WhenValidationRejectsAcceptedValue_LeavesFormUnchangedAndRecordsCorrected()
     {
         var contract = CreateContract(constrainCity: true);
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
         var (handler, _, spokenTexts) = CreateHandler(commandTelemetry.Object, "ja");
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
@@ -84,7 +84,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalTransactionTests
         VerifyOutcome(commandTelemetry, session, TelemetryAmbiguityResults.Accepted);
     }
 
-    private static FormInterpreterRuntimeOwner CreateInterpreter(
+    private static IFormDialogRuntime CreateInterpreter(
         FormContract contract,
         IFormRuleLoopGuardFeedback loopGuardFeedback)
     {

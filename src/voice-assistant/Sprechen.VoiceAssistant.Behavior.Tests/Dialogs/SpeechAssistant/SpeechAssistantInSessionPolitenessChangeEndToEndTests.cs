@@ -28,7 +28,7 @@ public sealed class SpeechAssistantInSessionPolitenessChangeEndToEndTests
         // Die Zustimmung zur Sprache wird vor der Änderung der Anrede eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 1);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog oeffnen");
+        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog oeffnen");
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
         var voiceCommandDialog = new SwitchPolitenessThenEchoVoiceCommandDialog(

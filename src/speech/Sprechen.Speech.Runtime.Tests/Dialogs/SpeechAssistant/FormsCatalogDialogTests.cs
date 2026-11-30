@@ -622,13 +622,13 @@ public sealed class FormsCatalogDialogLanguageChangeTests
             },
             supportedLanguages: ["de", "en"]);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        await speechClient.EnqueueRecordStepAsync(
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromException<CapturedSpeechAudio>(
                 new OperationCanceledException("Synthetic language-confirmation capture interruption.")));
-        speechClient.EnqueueTranscript("sprache wechseln", confidencePercent: 95);
-        speechClient.EnqueueTranscript("englisch", confidencePercent: 95);
+        speechClient.Script.EnqueueTranscript("sprache wechseln", confidencePercent: 95);
+        speechClient.Script.EnqueueTranscript("englisch", confidencePercent: 95);
         var dialog = fixture.CreateDialog(catalog, trace);
 
         var result = await dialog.ExecuteAsync(
@@ -670,7 +670,7 @@ public sealed class FormsCatalogDialogTerminationTests
                 ConfirmationPolicy = ConfirmationPolicy.Never,
                 MaxRetries = 0
             });
-        await speechClient.EnqueueRecordStepAsync(
+        await speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromException<CapturedSpeechAudio>(
                 new OperationCanceledException("Synthetic capture interruption.")));
         var dialog = fixture.CreateDialog(catalog, trace);

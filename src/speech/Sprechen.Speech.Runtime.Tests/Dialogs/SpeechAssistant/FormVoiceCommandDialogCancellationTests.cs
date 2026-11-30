@@ -49,10 +49,8 @@ public sealed class FormVoiceCommandDialogCancellationTests
                 It.IsAny<string>(),
                 GlobalCommandIds.Cancel));
 
-        await EnqueueUtterancesAsync(speechClient, 2);
         // Im Textfeld benötigt Abbrechen den ausdrücklich gesetzten Befehlsanker.
-        speechClient.EnqueueTranscript("befehl abbrechen");
-        speechClient.EnqueueTranscript("ja");
+        await EnqueueUtterancesAsync(speechClient, "befehl abbrechen", "ja");
 
         var dialog = CreateDialog(
             messageBus.Signals,
@@ -108,13 +106,8 @@ public sealed class FormVoiceCommandDialogCancellationTests
         var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
             telemetryLogger));
 
-        await EnqueueUtterancesAsync(speechClient, 6);
-        speechClient.EnqueueTranscript("befehl abbrechen");
-        speechClient.EnqueueTranscript("nein");
-        speechClient.EnqueueTranscript("befehl abbrechen");
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        await EnqueueUtterancesAsync(
+            speechClient, "befehl abbrechen", "nein", "befehl abbrechen", "Max", "übernehmen", "absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, clock);
 

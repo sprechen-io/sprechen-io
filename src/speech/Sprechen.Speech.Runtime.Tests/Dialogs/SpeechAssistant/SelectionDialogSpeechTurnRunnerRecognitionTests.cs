@@ -19,10 +19,10 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
 
         for (var i = 0; i < 3; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(
+            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(
                 SpeechAudioMimeType.Pcm,
                 [Array.Empty<byte>()])));
-            speechClient.EnqueueTranscript(string.Empty);
+            speechClient.Script.EnqueueTranscript(string.Empty);
         }
 
         var result = await runner.SpeakAndListenAsync(
@@ -53,7 +53,7 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
         var firstTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
         await slowClient.WaitForFirstCallAsync(TimeSpan.FromSeconds(2));
         var secondTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
 
         var result = await runner.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
 
@@ -71,7 +71,7 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
     public async Task ListenAsync_WhenSpeechRecognitionBackoffExhausted_ReturnsRecoverableFailureCode()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
         await using var worker = new SpeechRecognitionWorker(
             new AlwaysFailingSpeechRecognitionClient(),
             backoff: new RecordingBackoffPolicy(maxRetries: 1),
@@ -91,7 +91,7 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
     {
         var speechClient = new ScriptedSpeechInputClient();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        await speechClient.EnqueueRecordStepAsync(async _ =>
+        await speechClient.Script.EnqueueRecordStepAsync(async _ =>
         {
             await textToSpeechPlayer.WaitForFirstCallAsync(TimeSpan.FromSeconds(1));
             return EmptyAudio();

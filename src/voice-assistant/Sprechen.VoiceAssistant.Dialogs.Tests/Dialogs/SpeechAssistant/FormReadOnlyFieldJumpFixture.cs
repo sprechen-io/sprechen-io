@@ -23,7 +23,7 @@ internal sealed class FormReadOnlyFieldJumpFixture
         => _handler.HandleAsync(context, CancellationToken.None);
 
     internal static FormVoiceCommandGlobalCommandContext CreateContext(
-        FormInterpreterRuntimeOwner interpreter,
+        IFormDialogRuntime interpreter,
         string argument)
     {
         var form = new FormDescriptor

@@ -12,8 +12,7 @@ public sealed class SpeechAssistantTraceCorrelationIdFlowTests
     public async Task WakeWordActivatedFlow_PropagatesActivationCorrelationIdAcrossActivatedTurnTraceEntries()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance()));
-        speechClient.EnqueueTranscript("Okay Alpha");
+        await SpeechAssistantWorkflowFixture.EnqueueUtteranceAsync(speechClient, "Okay Alpha");
 
         var trace = new RecordingSpeechAssistantTrace();
         var voiceCommandDialogCalled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -85,7 +84,4 @@ public sealed class SpeechAssistantTraceCorrelationIdFlowTests
                 && entry.CorrelationId == activatedTurnCorrelationId
                 && entry.Message == "Wake word detected with inline command.");
     }
-
-    private static CapturedSpeechAudio CreateUtterance()
-        => new(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }]);
 }

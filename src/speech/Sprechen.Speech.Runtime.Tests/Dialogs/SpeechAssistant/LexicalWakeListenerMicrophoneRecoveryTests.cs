@@ -15,7 +15,7 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
         // Nach wieder verfügbarem Gerät muss die erste erfolgreiche Aufnahme die
         // Wiederherstellung melden, bevor die erkannte Aktivierung weitergegeben wird.
         var speechClient = new QueuedSpeechInputClient();
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueTranscript("Okay");
         var wakeSegmentSource = new QueuedContinuousSegmentStreamSource
         {
             BeginListeningFailure = new ContinuousSegmentStreamUnavailableException(
@@ -57,7 +57,7 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
         string failureKind)
     {
         var speechClient = new QueuedSpeechInputClient();
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueTranscript("Okay");
         var wakeSegmentSource = new QueuedContinuousSegmentStreamSource
         {
             CaptureNextSegmentFailure = failureKind == "stall"
@@ -95,7 +95,7 @@ public sealed class LexicalWakeListenerMicrophoneRecoveryTests
     public async Task RunAsync_WhenOutagePlaybackFails_RetriesOutageBeforeAnnouncingRecovery()
     {
         var speechClient = new QueuedSpeechInputClient();
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueTranscript("Okay");
         var wakeSegmentSource = new QueuedContinuousSegmentStreamSource
         {
             CaptureNextSegmentFailure = new SpeechCaptureStreamStalledException(),

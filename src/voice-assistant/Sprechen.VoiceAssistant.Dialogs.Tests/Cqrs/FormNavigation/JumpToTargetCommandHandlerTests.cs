@@ -21,7 +21,7 @@ public sealed class JumpToTargetCommandHandlerTests
         var result = await handler.HandleAsync(new JumpToTargetCommand(FormJumpTarget.From("Stadt")));
 
         Assert.Equal(FormJumpExecutionKind.Focused, result.Kind);
-        Assert.Equal("cityField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.Equal("cityField", (await ((IFormDialogRuntimeState)interpreter).GetFocusedFieldAsync()).FieldId);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class JumpToTargetCommandHandlerTests
 
         Assert.Equal(FormJumpExecutionKind.AudibleOnlyTarget, result.Kind);
         Assert.Equal(new FormJumpTargetResolution(FormJumpTargetKind.Field, "cityField"), result.Resolution);
-        Assert.Equal("nameField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.Equal("nameField", (await ((IFormDialogRuntimeState)interpreter).GetFocusedFieldAsync()).FieldId);
     }
 
     [Fact]

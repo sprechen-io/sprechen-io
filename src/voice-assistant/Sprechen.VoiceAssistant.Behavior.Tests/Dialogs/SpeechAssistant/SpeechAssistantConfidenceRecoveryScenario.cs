@@ -58,7 +58,7 @@ internal sealed class SpeechAssistantConfidenceRecoveryScenario
         await fixture.EnqueueUtterancesAsync(SpeechInputClient, utterances.Length);
         foreach (var (text, confidencePercent) in utterances)
         {
-            SpeechInputClient.EnqueueTranscript(text, confidencePercent);
+            SpeechInputClient.Queue.EnqueueTranscript(text, confidencePercent);
         }
     }
 

@@ -26,8 +26,8 @@ public sealed class SpeechAssistantInSessionLanguageChangeEndToEndTests
         // Die Zustimmung zur anfänglichen Sprache wird vor dem späteren Sprachwechsel eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 2);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog oeffnen");
-        speechInputClient.EnqueueTranscript("hello world");
+        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog oeffnen");
+        speechInputClient.Queue.EnqueueTranscript("hello world");
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
         var voiceCommandDialog = new SwitchLanguageThenEchoVoiceCommandDialog(

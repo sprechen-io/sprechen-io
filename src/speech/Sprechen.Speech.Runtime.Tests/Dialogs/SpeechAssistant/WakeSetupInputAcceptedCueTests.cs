@@ -12,8 +12,8 @@ public sealed class WakeSetupInputAcceptedCueTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("ja");
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("ja");
         var worker = new SpeechRecognitionWorker(speechClient);
         var interactor = new WakeWordSetupSpeechInteractor(
             speechClient,
@@ -34,7 +34,7 @@ public sealed class WakeSetupInputAcceptedCueTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         var worker = new SpeechRecognitionWorker(speechClient);
         var interactor = new WakeWordSetupSpeechInteractor(
             speechClient,

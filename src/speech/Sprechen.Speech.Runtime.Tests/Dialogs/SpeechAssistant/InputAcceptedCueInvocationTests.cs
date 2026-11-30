@@ -12,8 +12,8 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("eins");
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("eins");
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -27,7 +27,7 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -41,9 +41,10 @@ public sealed class InputAcceptedCueInvocationTests
     {
         // Die Bestätigung übergibt ShortConfirmation ohne eigenen Startcursor; die Cursorwahl bleibt bei der Aufnahmeschicht.
         var indicator = CreateRecordingIndicatorSpy();
-        var speechClient = new ScriptedSpeechInputClient { LiveCaptureCursor = new SampleCursor(7) };
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("ja");
+        var speechClient = new ScriptedSpeechInputClient();
+        speechClient.Script.LiveCaptureCursor = new SampleCursor(7);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("ja");
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync(
@@ -62,9 +63,10 @@ public sealed class InputAcceptedCueInvocationTests
     {
         // Auch Listening überlässt die Startcursorwahl der Aufnahmeschicht.
         var indicator = CreateRecordingIndicatorSpy();
-        var speechClient = new ScriptedSpeechInputClient { LiveCaptureCursor = new SampleCursor(7) };
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("eins");
+        var speechClient = new ScriptedSpeechInputClient();
+        speechClient.Script.LiveCaptureCursor = new SampleCursor(7);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("eins");
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -92,8 +94,8 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("zwei");
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("zwei");
         var turn = CreateBargeInTurn(indicator.Object, speechClient);
 
         var result = await turn.SpeakAndListenAsync(
@@ -112,7 +114,7 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         var turn = CreateBargeInTurn(indicator.Object, speechClient);
 
         var result = await turn.SpeakAndListenAsync(

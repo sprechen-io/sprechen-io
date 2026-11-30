@@ -24,12 +24,12 @@ public sealed class FormVoiceCommandDialogCrossFieldConstraintTests
 
         // Ein Enddatum vor dem Beginn verletzt die feldübergreifende Bedingung; die Korrektur muss nur das Endfeld erneut abfragen.
         await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.EnqueueTranscript("2026-04-10");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("2026-04-01");
-        speechClient.EnqueueTranscript("2026-04-20");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("2026-04-10");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("2026-04-01");
+        speechClient.Queue.EnqueueTranscript("2026-04-20");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

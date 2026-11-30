@@ -14,7 +14,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     public async Task ValidateAll_WhenRequiredMissing_ReturnsViolation()
     {
         var contract = CreateRequiredContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var violations = await interpreter.ValidateAllAsync();
 
@@ -38,7 +38,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
         var initialValues = ImmutableDictionary<string, string>.Empty
             .Add("startDate", "2026-04-10")
             .Add("endDate", "2026-04-01");
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
 
         var violation = Assert.Single(await interpreter.ValidateAllAsync());
         Assert.Equal("endAfterStart", violation.ConstraintId);
@@ -53,7 +53,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
         var initialValues = ImmutableDictionary<string, string>.Empty
             .Add("startDate", "2026-04-01")
             .Add("endDate", "2026-04-10");
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
 
         Assert.Empty(await interpreter.ValidateAllAsync());
     }
@@ -67,7 +67,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
         var initialValues = ImmutableDictionary<string, string>.Empty
             .Add("startDate", "2026-04-10")
             .Add("endDate", "2026-04-01");
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
 
         var violation = Assert.Single(await interpreter.ValidateAllAsync());
         Assert.Equal("endAfterStart", violation.ConstraintId);
@@ -77,7 +77,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     public async Task GetStatusSnapshot_TracksCompletionAcrossFieldsAndFieldGroups()
     {
         var contract = CreateTwoSectionRequiredContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var initial = (await interpreter.GetStatusSnapshotAsync());
 
@@ -115,7 +115,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     public async Task GetStatusSnapshot_WhenCrossGroupConstraintFails_KeepsUnrelatedFieldGroupsComplete()
     {
         var contract = CreateTwoSectionCrossGroupContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var firstApply = await interpreter.TryApplyTranscriptAsync("Max");
         Assert.True(firstApply.ValueCaptured);
@@ -139,7 +139,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
         var contract = CreatePatternOnlyContract();
         var initialValues = ImmutableDictionary.Create<string, string>()
             .Add("postalCode", "abc");
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
 
         var status = (await interpreter.GetStatusSnapshotAsync());
 

@@ -57,13 +57,13 @@ public sealed class WakeListenerLoopStitcherCleanupTests
         var wakeWordProvider = CreateTwoCycleWakeWordProvider();
 
         var firstSpeechClient = new ScriptedSpeechInputClient();
-        await firstSpeechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(1)));
-        await firstSpeechClient.EnqueueRecordStepAsync(async ct =>
+        await firstSpeechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(1)));
+        await firstSpeechClient.Script.EnqueueRecordStepAsync(async ct =>
         {
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return CreateUtterance(9);
         });
-        firstSpeechClient.EnqueueTranscript("Okay", confidencePercent: 80);
+        firstSpeechClient.Script.EnqueueTranscript("Okay", confidencePercent: 80);
 
         var firstDispatchedEvents = new List<SpeechAssistantEvent>();
 
@@ -77,13 +77,13 @@ public sealed class WakeListenerLoopStitcherCleanupTests
         Assert.DoesNotContain(firstDispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
 
         var secondSpeechClient = new ScriptedSpeechInputClient();
-        await secondSpeechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(2)));
-        await secondSpeechClient.EnqueueRecordStepAsync(async ct =>
+        await secondSpeechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(2)));
+        await secondSpeechClient.Script.EnqueueRecordStepAsync(async ct =>
         {
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return CreateUtterance(3);
         });
-        secondSpeechClient.EnqueueTranscript("Hilfe", confidencePercent: 94);
+        secondSpeechClient.Script.EnqueueTranscript("Hilfe", confidencePercent: 94);
 
         var secondDispatchedEvents = new List<SpeechAssistantEvent>();
         var secondEarconPlayer = new RecordingEarconPlayer();
@@ -105,17 +105,17 @@ public sealed class WakeListenerLoopStitcherCleanupTests
     {
         var wakeWordProvider = CreateTwoCycleWakeWordProvider();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(1)));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(2)));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(3)));
-        await speechClient.EnqueueRecordStepAsync(async ct =>
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(1)));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(2)));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(3)));
+        await speechClient.Script.EnqueueRecordStepAsync(async ct =>
         {
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return CreateUtterance(4);
         });
-        speechClient.EnqueueTranscript("Okay", confidencePercent: 80);
-        speechClient.EnqueueTranscript("Thema", confidencePercent: 41);
-        speechClient.EnqueueTranscript("Hilfe", confidencePercent: 94);
+        speechClient.Script.EnqueueTranscript("Okay", confidencePercent: 80);
+        speechClient.Script.EnqueueTranscript("Thema", confidencePercent: 41);
+        speechClient.Script.EnqueueTranscript("Hilfe", confidencePercent: 94);
 
         var playAttempt = 0;
         var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
@@ -160,13 +160,13 @@ public sealed class WakeListenerLoopMissEarconPlaybackTests
     public async Task ExecuteAsync_WhenWakeMissEarconPlaybackIsPending_DoesNotArmNextActivationListeningUntilPlaybackCompletes()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(1)));
-        await speechClient.EnqueueRecordStepAsync(async ct =>
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance(1)));
+        await speechClient.Script.EnqueueRecordStepAsync(async ct =>
         {
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             return CreateUtterance(2);
         });
-        speechClient.EnqueueTranscript("Thema", confidencePercent: 38);
+        speechClient.Script.EnqueueTranscript("Thema", confidencePercent: 38);
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"], EarconId.WakeWordNotRecognized);
         var playbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -88,10 +88,10 @@ public sealed class FormVoiceCommandSpeechServiceFailureTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = CreateUtterance();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        speechClient.EnqueueTranscript("blubberdiblub", 70);
-        speechClient.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        speechClient.Script.EnqueueTranscript("blubberdiblub", 70);
+        speechClient.Script.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
 
         var attempts = new List<FormVoiceCommandAttempt>();
         var observer = new Mock<IFormVoiceCommandAttemptObserver>();
@@ -126,12 +126,12 @@ public sealed class FormVoiceCommandSpeechServiceFailureTests
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = CreateUtterance();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
 
         // Aufgenommenes Audio ohne Erkennungstext ist UnrecognizedAnswer, kein Ablauf der Anfangsstillefrist.
-        speechClient.EnqueueTranscript(string.Empty, 12);
-        speechClient.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
+        speechClient.Script.EnqueueTranscript(string.Empty, 12);
+        speechClient.Script.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
 
         var attempts = new List<FormVoiceCommandAttempt>();
         var observer = new Mock<IFormVoiceCommandAttemptObserver>();

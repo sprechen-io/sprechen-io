@@ -19,7 +19,7 @@ public sealed class FormAdvisoryConstraintReportingTests
     [Fact]
     public async Task ValidateAll_ReportsAnAdvisoryRuleWithTheSeverityItWasAuthoredWith()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             CreateAdvisoryPatternContract(), "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.True((await interpreter.TryApplyTranscriptAsync("abc")).ValueCaptured);
@@ -32,7 +32,7 @@ public sealed class FormAdvisoryConstraintReportingTests
     [Fact]
     public async Task StatusSnapshot_DoesNotCountAnAdvisoryRuleAsAValidationError()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             CreateAdvisoryPatternContract(), "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.True((await interpreter.TryApplyTranscriptAsync("abc")).ValueCaptured);

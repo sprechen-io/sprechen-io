@@ -26,10 +26,10 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
         var (dialog, speechInputClient, textToSpeechPlayer) = CreateCatalogDialog(catalog);
 
         await fixture.EnqueueUtterancesAsync(speechInputClient, 4);
-        speechInputClient.EnqueueTranscript("Team", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("alle Anwendungen", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("fuenf", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("Team", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("alle Anwendungen", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("fuenf", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("ja", confidencePercent: 95);
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync("de", "ambiguity-four", cts.Token);
@@ -77,9 +77,9 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
         var (dialog, speechInputClient, textToSpeechPlayer) = CreateCatalogDialog(catalog);
 
         await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.EnqueueTranscript("Gemeinsam", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("drei", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("Gemeinsam", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("drei", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("ja", confidencePercent: 95);
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync("de", "ambiguity-duplicate", cts.Token);
@@ -119,9 +119,9 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
         var (dialog, speechInputClient, textToSpeechPlayer) = CreateCatalogDialog(catalog);
 
         await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.EnqueueTranscript("beschreibe Reise", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("zwei", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("vier", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("beschreibe Reise", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("zwei", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("vier", confidencePercent: 95);
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync("de", "ambiguity-describe", cts.Token);

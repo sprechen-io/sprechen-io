@@ -24,7 +24,7 @@ public sealed class FormVoiceCommandDialogKeyboardModeTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("befehl tastatureingabe");
+        speechClient.Queue.EnqueueTranscript("befehl tastatureingabe");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

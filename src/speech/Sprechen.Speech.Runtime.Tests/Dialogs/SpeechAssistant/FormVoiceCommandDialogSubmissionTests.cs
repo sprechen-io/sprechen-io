@@ -41,15 +41,15 @@ public sealed class FormVoiceCommandDialogSubmissionTests
                 It.IsAny<string?>()));
 
         await EnqueueUtterancesAsync(speechClient, 9);
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("Mustermann");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("max@example.com");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("max@example.com");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("Mustermann");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("max@example.com");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("max@example.com");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
             messageBus.Signals,
@@ -127,10 +127,10 @@ public sealed class FormVoiceCommandDialogSubmissionTests
             telemetryLogger);
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("zusammenfassung");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("zusammenfassung");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
             messageBus.Signals,

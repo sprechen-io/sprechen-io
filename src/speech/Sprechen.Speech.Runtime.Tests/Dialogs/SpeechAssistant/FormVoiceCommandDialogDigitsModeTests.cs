@@ -27,13 +27,13 @@ public sealed class FormVoiceCommandDialogDigitsModeTests
 
         // Sieben Aufnahmen sind vorgesehen; eine unerwartete achte würde auf weitere Eingabe warten.
         await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("eins zwei drei");
-        speechClient.EnqueueTranscript("vier funf");
-        speechClient.EnqueueTranscript("letzten Block löschen");
-        speechClient.EnqueueTranscript("weiter");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl ziffernmodus");
+        speechClient.Queue.EnqueueTranscript("eins zwei drei");
+        speechClient.Queue.EnqueueTranscript("vier funf");
+        speechClient.Queue.EnqueueTranscript("letzten Block löschen");
+        speechClient.Queue.EnqueueTranscript("weiter");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -77,10 +77,10 @@ public sealed class FormVoiceCommandDialogDigitsModeTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 10);
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl ziffernmodus");
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

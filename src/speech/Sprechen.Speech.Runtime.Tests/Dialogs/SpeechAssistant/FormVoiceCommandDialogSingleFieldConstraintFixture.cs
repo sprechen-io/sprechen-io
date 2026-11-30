@@ -25,10 +25,10 @@ internal static class FormVoiceCommandDialogSingleFieldConstraintFixture
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.EnqueueTranscript(violatingValue);
-        speechClient.EnqueueTranscript(validValue);
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript(violatingValue);
+        speechClient.Queue.EnqueueTranscript(validValue);
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

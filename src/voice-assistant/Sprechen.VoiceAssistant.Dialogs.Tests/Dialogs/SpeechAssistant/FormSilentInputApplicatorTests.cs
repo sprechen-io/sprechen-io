@@ -11,7 +11,7 @@ public sealed class FormSilentInputApplicatorTests
     [Fact]
     public async Task ApplySilentInputAsync_Replace_CommitsValueAndReturnsSameRuntimeObservation()
     {
-        var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
+        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
         var request = FormSilentInputRequest.Replace(
             "de",
             "app",
@@ -34,7 +34,7 @@ public sealed class FormSilentInputApplicatorTests
     [Fact]
     public async Task ApplySilentInputAsync_ReplaceSameValue_MarksCanonicalSame()
     {
-        var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(
+        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(
             ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("name", "Ada"));
         var request = FormSilentInputRequest.Replace(
             "de",
@@ -53,7 +53,7 @@ public sealed class FormSilentInputApplicatorTests
     [Fact]
     public async Task ApplySilentInputAsync_Clear_RemovesStoredValue()
     {
-        var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(
+        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter(
             ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("name", "Ada"));
         var request = FormSilentInputRequest.Clear(
             "de",
@@ -72,7 +72,7 @@ public sealed class FormSilentInputApplicatorTests
     [Fact]
     public async Task ApplySilentInputAsync_WrongField_ReturnsStateChangedWithoutWriting()
     {
-        var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
+        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
         var request = FormSilentInputRequest.Replace(
             "de",
             "app",
@@ -103,7 +103,7 @@ public sealed class FormSilentInputApplicatorTests
                 Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("nameField") }
             }
         ];
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             contract,
             requestedIsoCode: "de",
             ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("name", "Ada"));

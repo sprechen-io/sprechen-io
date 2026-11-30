@@ -27,17 +27,17 @@ public sealed class FormVoiceCommandDialogDiscoveryTests
 
         await EnqueueUtterancesAsync(speechClient, DiscoveryDemoSetupRecordingCount);
         await EnqueueUtterancesAsync(speechClient, 1);
-        speechClient.EnqueueTranscript("Okay welche feldgruppen");
-        speechClient.EnqueueTranscript("Okay gehe zu notizen");
-        speechClient.EnqueueTranscript("Okay welche felder");
-        speechClient.EnqueueTranscript("Okay gehe zu parkhinweis");
-        speechClient.EnqueueTranscript("garage links");
-        speechClient.EnqueueTranscript("Okay bearbeiten");
-        speechClient.EnqueueTranscript("garage rechts");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("max@example.com");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Okay welche feldgruppen");
+        speechClient.Queue.EnqueueTranscript("Okay gehe zu notizen");
+        speechClient.Queue.EnqueueTranscript("Okay welche felder");
+        speechClient.Queue.EnqueueTranscript("Okay gehe zu parkhinweis");
+        speechClient.Queue.EnqueueTranscript("garage links");
+        speechClient.Queue.EnqueueTranscript("Okay bearbeiten");
+        speechClient.Queue.EnqueueTranscript("garage rechts");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("max@example.com");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
             messageBus.Signals,

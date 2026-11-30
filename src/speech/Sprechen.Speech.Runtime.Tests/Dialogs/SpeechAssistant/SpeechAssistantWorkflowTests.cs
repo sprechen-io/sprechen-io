@@ -46,13 +46,13 @@ public sealed class SpeechAssistantWorkflowTests
     public async Task Workflow_WhenWakeWordDetectedWithoutCommand_OpensFormsCatalogAnnouncementWithoutGenericInvitation()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance()));
-        await speechClient.EnqueueRecordStepAsync(async cancellationToken =>
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance()));
+        await speechClient.Script.EnqueueRecordStepAsync(async cancellationToken =>
         {
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             return CreateUtterance();
         });
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Script.EnqueueTranscript("Okay");
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
         // Ein reines Aktivierungswort öffnet den Katalog ohne vorweggenommenes Transkript.
@@ -121,11 +121,11 @@ public sealed class SpeechAssistantWorkflowTests
     public async Task Workflow_WhenArmedAndNoWakeWord_DoesNotInvokeVoiceCommandDialog()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreateUtterance());
-        await speechClient.EnqueueRecordingAsync(CreateUtterance());
+        await speechClient.Queue.EnqueueRecordingAsync(CreateUtterance());
+        await speechClient.Queue.EnqueueRecordingAsync(CreateUtterance());
 
-        speechClient.EnqueueTranscript("ja");
-        speechClient.EnqueueTranscript("nein");
+        speechClient.Queue.EnqueueTranscript("ja");
+        speechClient.Queue.EnqueueTranscript("nein");
 
         var voiceCommandDialog = new Mock<IVoiceCommandDialog>(MockBehavior.Strict);
 

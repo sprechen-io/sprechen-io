@@ -24,14 +24,14 @@ public sealed class FormVoiceCommandDialogAnchoredHelpTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueTranscript("befehl buchstabieren an");
-        speechClient.EnqueueTranscript("a wie anton", 40);
-        speechClient.EnqueueTranscript("fertig");
-        speechClient.EnqueueTranscript("befehl hilfe");
-        speechClient.EnqueueTranscript("b wie berta", 90);
-        speechClient.EnqueueTranscript("fertig");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl buchstabieren an");
+        speechClient.Queue.EnqueueTranscript("a wie anton", 40);
+        speechClient.Queue.EnqueueTranscript("fertig");
+        speechClient.Queue.EnqueueTranscript("befehl hilfe");
+        speechClient.Queue.EnqueueTranscript("b wie berta", 90);
+        speechClient.Queue.EnqueueTranscript("fertig");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

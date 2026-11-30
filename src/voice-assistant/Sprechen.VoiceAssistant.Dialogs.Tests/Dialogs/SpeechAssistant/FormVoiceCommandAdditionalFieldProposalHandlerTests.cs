@@ -17,7 +17,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
     [Fact]
     public async Task ProposeAsync_WhenCandidateAccepted_AppliesValueAndRecordsAccepted()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
         var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, "ja");
         var (turnContext, session) = CreateTurnContext(interpreter);
@@ -49,7 +49,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
     [Fact]
     public async Task ProposeAsync_WhenCandidateDeclined_DiscardsValueAndRecordsCorrected()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
         var (handler, _, _) = CreateHandler(commandTelemetry.Object, "nein");
         var (turnContext, session) = CreateTurnContext(interpreter);

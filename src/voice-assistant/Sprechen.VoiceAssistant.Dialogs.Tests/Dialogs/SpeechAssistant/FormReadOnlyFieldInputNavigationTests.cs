@@ -14,7 +14,7 @@ public sealed class FormReadOnlyFieldInputNavigationTests
         // Ein Sprung zu einem Eingabefeld verschiebt den Fokus. Der Sprunghandler
         // gibt dabei keinen Text aus und meldet keinen Navigationsfehler.
         var jump = new FormReadOnlyFieldJumpFixture();
-        var interpreter = CreateInterpreter(CreateInstructionContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
         var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Stadt");
 
         await jump.HandleAsync(context);
@@ -30,7 +30,7 @@ public sealed class FormReadOnlyFieldInputNavigationTests
     public async Task JumpToUnknownTarget_KeepsNotFoundTelemetryAndPrompt()
     {
         var jump = new FormReadOnlyFieldJumpFixture();
-        var interpreter = CreateInterpreter(CreateInstructionContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
         var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "gibt es nicht");
 
         await jump.HandleAsync(context);
@@ -51,7 +51,7 @@ public sealed class FormReadOnlyFieldInputNavigationTests
         // Aufnahme oder Navigationsfehler. Die Reihenfolge einer gesprochenen Anleitung
         // wird in diesem Test nicht ausgeführt.
         var jump = new FormReadOnlyFieldJumpFixture();
-        var interpreter = CreateInterpreter(CreateGuidedNamePairContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateGuidedNamePairContract());
         var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Vorname");
 
         Assert.Equal("nameField", (await interpreter.GetFocusedFieldAsync()).FieldId);

@@ -59,10 +59,10 @@ public sealed class SelectionDialogSilentRelistenTests
         // behalten, damit kein neuer Bereitschaftshinweis angefordert wird.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("");
-        speechClient.EnqueueTranscript("Einfaches Beispiel");
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("");
+        speechClient.Script.EnqueueTranscript("Einfaches Beispiel");
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -84,8 +84,8 @@ public sealed class SelectionDialogSilentRelistenTests
         var speechClient = new ScriptedSpeechInputClient();
         for (var i = 0; i < 3; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-            speechClient.EnqueueTranscript("");
+            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+            speechClient.Script.EnqueueTranscript("");
         }
 
         var turn = CreateListeningTurn(indicator.Object, speechClient);
@@ -107,8 +107,8 @@ public sealed class SelectionDialogSilentRelistenTests
         var speechClient = new ScriptedSpeechInputClient();
         for (var i = 0; i < 3; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-            speechClient.EnqueueTranscript("");
+            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+            speechClient.Script.EnqueueTranscript("");
         }
 
         var logger = new RecordingLogger<SelectionDialogSilentRelistenTests>();
@@ -129,10 +129,10 @@ public sealed class SelectionDialogSilentRelistenTests
         // Ein leerer Versuch mit anschließendem brauchbarem Text ist erfolgreiche Wiederherstellung, keine Warnung über ausgeschöpfte Versuche.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("");
-        speechClient.EnqueueTranscript("Einfaches Beispiel");
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("");
+        speechClient.Script.EnqueueTranscript("Einfaches Beispiel");
 
         var logger = new RecordingLogger<SelectionDialogSilentRelistenTests>();
         var turn = CreateListeningTurn(indicator.Object, speechClient, logger);
@@ -152,8 +152,8 @@ public sealed class SelectionDialogSilentRelistenTests
         // Erkennungsergebnis. Er muss nach einer Aufnahme als behebbarer Fehler zurückkehren.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueSpeechToTextFault(new OperationCanceledException("recognition did not complete"));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueSpeechToTextFault(new OperationCanceledException("recognition did not complete"));
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -172,7 +172,7 @@ public sealed class SelectionDialogSilentRelistenTests
         // Stille vor einem erfassten Segment liefert keinen Text und kein RecognizedAsEmpty; sie startet keine Schleife für leere Erkennungsergebnisse.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -188,12 +188,12 @@ public sealed class SelectionDialogSilentRelistenTests
         var speechClient = new ScriptedSpeechInputClient();
         var transcriber = new SelectionDialogSpeechTranscriber(new SpeechRecognitionWorker(speechClient));
 
-        speechClient.EnqueueTranscript("   ");
+        speechClient.Script.EnqueueTranscript("   ");
         var empty = await transcriber.TranscribeAsync(Utterance(), "de", CancellationToken.None);
         Assert.Null(empty.Transcript);
         Assert.True(empty.RecognizedAsEmpty);
 
-        speechClient.EnqueueTranscript("ja");
+        speechClient.Script.EnqueueTranscript("ja");
         var speech = await transcriber.TranscribeAsync(Utterance(), "de", CancellationToken.None);
         Assert.Equal("ja", speech.Transcript);
         Assert.False(speech.RecognizedAsEmpty);

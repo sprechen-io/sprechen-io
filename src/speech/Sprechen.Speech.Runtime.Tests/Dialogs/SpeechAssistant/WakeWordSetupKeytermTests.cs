@@ -14,8 +14,8 @@ public sealed class WakeWordSetupKeytermTests
     public async Task YesNoTurn_HearsYesAndNo_AndNothingElse()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("ja");
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("ja");
         var interactor = CreateInteractor(speechClient);
 
         var answer = await interactor.PromptYesNoAsync("Ist das richtig?", "de", 1, CancellationToken.None);
@@ -36,8 +36,8 @@ public sealed class WakeWordSetupKeytermTests
     public async Task DictationTurn_AsksForNoBiasAtAll()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("hallo computer");
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
+        speechClient.Script.EnqueueTranscript("hallo computer");
         var interactor = CreateInteractor(speechClient);
 
         await interactor.PromptSpeechToTextAsync("Sagen Sie Ihr Weckwort", "de", CancellationToken.None);

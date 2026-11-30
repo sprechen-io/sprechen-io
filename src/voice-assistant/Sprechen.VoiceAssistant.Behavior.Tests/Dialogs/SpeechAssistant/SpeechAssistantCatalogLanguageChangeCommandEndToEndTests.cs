@@ -23,11 +23,11 @@ public sealed class SpeechAssistantCatalogLanguageChangeCommandEndToEndTests
 
         // Die vorbereitete Zustimmung behält beim vorgeschalteten Spracheinstieg Deutsch bereits im ersten Angebot.
         await harness.EnqueueSessionEntryAndUtterancesAsync(5);
-        speechInputClient.EnqueueTranscript("Okay, Hilfe.");
-        speechInputClient.EnqueueTranscript("sprache wechseln englisch");
-        speechInputClient.EnqueueTranscript("ja");
-        speechInputClient.EnqueueTranscript("one", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("hello world");
+        speechInputClient.Queue.EnqueueTranscript("Okay, Hilfe.");
+        speechInputClient.Queue.EnqueueTranscript("sprache wechseln englisch");
+        speechInputClient.Queue.EnqueueTranscript("ja");
+        speechInputClient.Queue.EnqueueTranscript("one", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("hello world");
 
         var catalog = CreateCatalog(
             new VoiceDialogSettings { ConfirmationPolicy = ConfirmationPolicy.Never },

@@ -10,12 +10,12 @@ internal static class SelectionDialogTestSpeech
     {
         foreach (var _ in utterances)
         {
-            await speechClient.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } }));
+            await speechClient.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } }));
         }
 
         foreach (var (text, confidencePercent) in utterances)
         {
-            speechClient.EnqueueTranscript(text, confidencePercent);
+            speechClient.Queue.EnqueueTranscript(text, confidencePercent);
         }
     }
 
