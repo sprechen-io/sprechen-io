@@ -54,14 +54,14 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
     {
         return SpeechAssistantContextTestFactory.Create(
             InteractionSignals,
-            UserLanguageState,
-            SpeechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
+            SpeechAssistantContextTestFactory.CreateSetup(UserLanguageState),
+            new(SpeechInputClient),
+            new(textToSpeechPlayer, earconPlayer),
             new FixedWakeWordProvider(["Okay"]),
-            catalogDialog,
-            formSelectionDialog,
-            new EchoVoiceCommandDialog(SpeechInputClient, textToSpeechPlayer),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                catalogDialog,
+                formSelectionDialog,
+                new EchoVoiceCommandDialog(SpeechInputClient, textToSpeechPlayer)),
             NullLogger<SpeechAssistantService>.Instance);
     }
 

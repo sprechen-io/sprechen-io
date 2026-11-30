@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -106,23 +105,6 @@ public sealed class FormVoiceCommandFieldTurnContextTests
 
     private static FormVoiceCommandContext CreateContext()
     {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Form" },
-            Description = new LocalizedText { ["de"] = "Form" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
         var contract = new FormContract
         {
             SchemaVersion = "1",
@@ -137,20 +119,11 @@ public sealed class FormVoiceCommandFieldTurnContextTests
             FieldGroups = []
         };
 
-        return new FormVoiceCommandContext(
-            new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "form",
-                WakeWordActivationForms: []),
-            new FormVoiceCommandSelectionContext(
-                new VoiceDialogSettings(),
-                application,
-                ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                form,
-                contract),
-            new FormVoiceCommandValueSnapshot(
-                ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                []));
+        return NameFieldFormTestFixture.CreateContext(
+            contract,
+            new VoiceDialogSettings(),
+            [],
+            formDisplayName: "Form",
+            formId: "form");
     }
 }

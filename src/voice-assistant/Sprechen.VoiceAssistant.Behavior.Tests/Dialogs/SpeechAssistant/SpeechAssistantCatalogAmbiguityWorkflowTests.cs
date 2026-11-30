@@ -43,16 +43,15 @@ public sealed class SpeechAssistantCatalogAmbiguityWorkflowTests
             userLanguageState);
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            new NoOpEarconPlayer(),
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, catalogClient),
+            new(speechInputClient),
+            new(textToSpeechPlayer, new NoOpEarconPlayer()),
             new FixedWakeWordProvider(["Okay"]),
-            catalogDialog,
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
-            NullLogger<SpeechAssistantService>.Instance,
-            catalogClient);
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                catalogDialog,
+                new FixedFormSelectionDialog("main-form"),
+                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
+            NullLogger<SpeechAssistantService>.Instance);
 
         await using var assistant = new SpeechAssistantService(assistantContext);
         await assistant.StartAsync(CancellationToken.None);

@@ -237,14 +237,14 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, earconPlayer),
             new FixedWakeWordProvider(wakeWordActivationForms ?? ["Okay"]),
-            applicationCatalogDialog,
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                applicationCatalogDialog,
+                new FixedFormSelectionDialog("main-form"),
+                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
             NullLogger<SpeechAssistantService>.Instance);
 
         return new SpeechAssistantService(assistantContext);

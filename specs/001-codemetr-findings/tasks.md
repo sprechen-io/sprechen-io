@@ -751,10 +751,29 @@ comparison confirms 51 original declarations, parameters and attributes.
 All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
 passed. One existing Behavior test remains skipped.
 
+### Forty-second follow-up batch
+
+The comparison base is `19305f5b973816a9f04b56253f89c50577da57c4`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-dee9b5c5a89e47cb`, `CM-26e4aa69f5ae0410`, `CM-cf01528166529ad4`, `CM-6e8a9b476a9737c1` | Accumulation, anchored command and bare-anchor cases use focused turn setup and scenario fixtures. The original declarations and inputs retain their routing, capture, fallback and privacy behavior. |
+| T010 | `DUP-FIELD-TURN-AND-MODE-MODELS` | Field turn and input-mode fixtures reuse context and single-field definition construction. Independent group IDs and raw input-mode JSON remain explicit. Model snapshots match and all 24 focused cases passed before and after. The scoped 242- and 232-token matches are gone and the remaining match has 91 tokens. |
+| T010 | `CM-13ae8b9fdbf8ea08`, `CM-22870875f175e646`, `CM-8837386d312422a8`, `CM-984ba73e5e2ae99b`, `CM-140ff122ecaee39f` | Runtime and Behavior context test factories use existing dependency groups and local wake-runtime setup. Both factories take seven arguments. Coupling falls from 63 to 35 and from 54 to 29. A source comparison preserves all 408 original expressions across 33 calls. The catalog workflow retains the same calling inputs after its earlier move. |
+| T010 | `CM-6f43de4268f81f6a`, `CM-50fde5bd87f3009a`, `CM-d6796173d8b531e8`, `CM-c461ed95702f81ab`, `CM-014a7d4a7be5f43c`, `CM-eff46eed70a13572` | Rule evaluation, telemetry model and task-card cases group by behavior. All 40 declarations and 38 inline rows match, as do table rows, member enumerators, serialized models and assertions. Each test family retains its serial collection. |
+| T010 | `TEST-RULE-TABLE-REGEX-BOUND` | The two rule-table comparison patterns have an explicit one-second execution bound. Their patterns, regex options, inputs and expected results remain. |
+
+The count falls from 134 to 119, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 43,918 of 231,760 (18.95%) to 43,593
+of 231,625 (18.82%). Clone groups fall from 3,487 to 3,476. The declaration
+comparison confirms 123 original declarations, parameters and attributes.
+All 2,162 Speech Runtime, 4,909 Dialogs and 155 Behavior tests passed. All
+4,909 Dialogs tests passed again on the exact regex-bound correction. One
+existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 129 original findings open. Continue accumulation command and
-  form rules scenarios, field turn and mode fixtures, and speech assistant
-  context test inputs.
+- T010 has 114 original findings open. Continue playback faults and mapping,
+  field rejection and readback, ambiguity and session entry scenarios.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

@@ -35,22 +35,26 @@ internal static class LexicalWakeListenerTestContext
     {
         return SpeechAssistantContextTestFactory.Create(
             new NoOpClientMessageBus().Signals,
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechClient,
-            ModeAwareSpeechCapture.Required(speechClient),
-            speechClient,
-            scorer ?? new UnavailableAcousticWakeWordScorer(),
-            triggerPolicy ?? new ThresholdAcousticWakeWordTriggerPolicy(),
-            new NoOpTextToSpeechPlayer(),
-            earconPlayer ?? new NoOpEarconPlayer(),
-            new FixedWakeWordProvider(["Okay"]),
-            new AcousticWakeWordDetectorConfigurationResolver(new FirstProfileSelector()),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance,
-            speechAssistantTrace: trace,
-            ContinuousSegmentStreamSource: segmentSource);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(
+                speechClient,
+                ModeAwareSpeechCapture.Required(speechClient),
+                speechClient,
+                SegmentSource: segmentSource),
+            new(
+                new NoOpTextToSpeechPlayer(),
+                earconPlayer ?? new NoOpEarconPlayer()),
+            new(
+                new FixedWakeWordProvider(["Okay"]),
+                new AcousticWakeWordDetectorConfigurationResolver(new FirstProfileSelector()),
+                scorer ?? new UnavailableAcousticWakeWordScorer(),
+                triggerPolicy ?? new ThresholdAcousticWakeWordTriggerPolicy()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                new NoOpVoiceCommandDialog()),
+            new(NullLogger<SpeechAssistantService>.Instance, trace));
     }
 }

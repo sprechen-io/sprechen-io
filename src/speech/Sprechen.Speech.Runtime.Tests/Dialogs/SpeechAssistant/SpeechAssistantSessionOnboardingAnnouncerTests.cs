@@ -140,18 +140,18 @@ public sealed class SpeechAssistantSessionOnboardingAnnouncerTests
         userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
         var context = SpeechAssistantContextTestFactory.Create(
             SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            userLanguageState,
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            Mock.Of<ISpeechInputClient>(),
-            null,
-            Mock.Of<ISpeechInputClient>(),
-            textToSpeechPlayer,
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance);
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(
+                Mock.Of<ISpeechInputClient>(),
+                null,
+                Mock.Of<ISpeechInputClient>()),
+            new(textToSpeechPlayer, Mock.Of<IEarconPlayer>()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                Mock.Of<IVoiceCommandDialog>()),
+            new(NullLogger<SpeechAssistantService>.Instance));
 
         return new SpeechAssistantSessionOnboardingAnnouncer(
             context.SetupDependencies,

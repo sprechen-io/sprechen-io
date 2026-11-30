@@ -53,17 +53,18 @@ internal sealed class SpeechAssistantWorkflowFixture
     {
         return SpeechAssistantContextTestFactory.Create(
             new NoOpClientMessageBus().Signals,
-            LanguageState ?? new UserLanguageState(),
-            LanguageSettings ?? Mock.Of<IUserLanguageSettingsWorkflow>(),
-            captureClient,
-            modeAwareCaptureClient!, // The context factory uses its capture adapter when this argument is null.
-            recognitionClient,
-            TextToSpeech ?? new NoOpTextToSpeechPlayer(),
-            new NoOpEarconPlayer(),
-            new FixedWakeWordProvider(["Okay"]),
-            Catalog ?? new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            VoiceCommand ?? new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                LanguageState ?? new UserLanguageState(),
+                LanguageSettings ?? Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(captureClient, modeAwareCaptureClient, recognitionClient),
+            new(
+                TextToSpeech ?? new NoOpTextToSpeechPlayer(),
+                new NoOpEarconPlayer()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(new FixedWakeWordProvider(["Okay"])),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                Catalog ?? new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                VoiceCommand ?? new NoOpVoiceCommandDialog()),
+            new(NullLogger<SpeechAssistantService>.Instance));
     }
 }

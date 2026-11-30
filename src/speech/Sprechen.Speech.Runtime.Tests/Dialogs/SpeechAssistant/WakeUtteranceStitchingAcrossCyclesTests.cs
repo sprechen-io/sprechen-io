@@ -208,18 +208,16 @@ file sealed class WakeUtteranceStitchingFixture
     {
         return SpeechAssistantContextTestFactory.Create(
             new NoOpClientMessageBus().Signals,
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            SpeechClient,
-            SpeechClient,
-            SpeechClient,
-            new NoOpTextToSpeechPlayer(),
-            EarconPlayer,
-            wakeWordProvider,
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance,
-            speechAssistantTrace: Trace);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(SpeechClient, SpeechClient, SpeechClient),
+            new(new NoOpTextToSpeechPlayer(), EarconPlayer),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(wakeWordProvider),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                new NoOpVoiceCommandDialog()),
+            new(NullLogger<SpeechAssistantService>.Instance, Trace));
     }
 }

@@ -68,14 +68,14 @@ public sealed class SpeechAssistantApplicationLoadRegressionEndToEndTests
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            new NoOpEarconPlayer(),
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, new NoOpEarconPlayer()),
             new FixedWakeWordProvider(["Okay"]),
-            applicationCatalogDialog,
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                applicationCatalogDialog,
+                new FixedFormSelectionDialog("main-form"),
+                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
             new RecordingLogger<SpeechAssistantService>());
 
         var assistant = new SpeechAssistantService(assistantContext);

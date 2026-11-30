@@ -71,18 +71,15 @@ public sealed class SessionEntryCancelTests
 
         var context = SpeechAssistantContextTestFactory.Create(
             SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            userLanguageState,
-            settingsWorkflow.Object,
-            queued,
-            queued,
-            queued,
-            textToSpeech.Object,
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance);
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, settingsWorkflow.Object),
+            new(queued, queued, queued),
+            new(textToSpeech.Object, Mock.Of<IEarconPlayer>()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                Mock.Of<IVoiceCommandDialog>()),
+            new(NullLogger<SpeechAssistantService>.Instance));
 
         await using var service = new SpeechAssistantService(context, () => host.Object);
         await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
@@ -215,18 +212,15 @@ public sealed class SessionEntryCancelTests
 
         var context = SpeechAssistantContextTestFactory.Create(
             SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            userLanguageState,
-            settingsWorkflow.Object,
-            queued,
-            queued,
-            queued,
-            textToSpeech.Object,
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance);
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, settingsWorkflow.Object),
+            new(queued, queued, queued),
+            new(textToSpeech.Object, Mock.Of<IEarconPlayer>()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                Mock.Of<IVoiceCommandDialog>()),
+            new(NullLogger<SpeechAssistantService>.Instance));
 
         await using var service = new SpeechAssistantService(context, () => host.Object);
         var outcome = await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));

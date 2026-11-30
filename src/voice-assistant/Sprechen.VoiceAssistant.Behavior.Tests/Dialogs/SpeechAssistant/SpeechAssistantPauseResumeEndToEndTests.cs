@@ -42,14 +42,14 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, earconPlayer),
             wakeWordProvider,
-            new FixedFormsCatalogDialog(ApplicationId, "Test Application", 1, FormId),
-            new FixedFormSelectionDialog(FormId),
-            voiceCommandDialog,
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new FixedFormsCatalogDialog(ApplicationId, "Test Application", 1, FormId),
+                new FixedFormSelectionDialog(FormId),
+                voiceCommandDialog),
             NullLogger<SpeechAssistantService>.Instance);
 
         await using var assistant = new SpeechAssistantService(assistantContext);
@@ -131,14 +131,14 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
         var voiceCommandDialog = new AbandonWithValueThenFailVoiceCommandDialog(FieldVariableId, DictatedValue);
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, earconPlayer),
             new FixedWakeWordProvider(["Okay"]),
-            new FixedFormsCatalogDialog(ApplicationId, "Test Application", 1, FormId),
-            new FixedFormSelectionDialog(FormId),
-            voiceCommandDialog,
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new FixedFormsCatalogDialog(ApplicationId, "Test Application", 1, FormId),
+                new FixedFormSelectionDialog(FormId),
+                voiceCommandDialog),
             NullLogger<SpeechAssistantService>.Instance);
 
         await using var assistant = new SpeechAssistantService(assistantContext);

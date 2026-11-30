@@ -11,6 +11,15 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 internal static class AnchoredCommandFlowTestFactory
 {
+    internal static CharacterAccumulationAnchoredCommandFlow CreateForRouter(
+        Mock<IFormVoiceCommandGlobalCommandRouter> router,
+        Func<IFormVoiceCommandSpeechService> getSpeechService)
+        => Create(
+            new FormVoiceCommandGlobalCommandExecutionService(
+                new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose).Object,
+                router.Object),
+            getSpeechService());
+
     public static CharacterAccumulationAnchoredCommandFlow Create(
         FormVoiceCommandGlobalCommandExecutionService? executionService = null,
         IFormVoiceCommandSpeechService? speechService = null)

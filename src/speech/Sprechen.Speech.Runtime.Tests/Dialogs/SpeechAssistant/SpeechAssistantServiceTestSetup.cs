@@ -16,21 +16,25 @@ internal static class SpeechAssistantServiceTestSetup
     {
         return SpeechAssistantContextTestFactory.Create(
             SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            userLanguageState,
-            settingsWorkflow,
-            Mock.Of<ISpeechInputClient>(),
-            null,
-            Mock.Of<ISpeechInputClient>(),
-            textToSpeech ?? Mock.Of<ITextToSpeechPlayer>(),
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance,
-            formsCatalogDataClient: formsCatalogDataClient,
-            studyTelemetryContext: studyTelemetryContext,
-            operationalProbeSession: operationalProbeSession);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                userLanguageState,
+                settingsWorkflow,
+                formsCatalogDataClient: formsCatalogDataClient,
+                studyTelemetryContext: studyTelemetryContext,
+                operationalProbeSession: operationalProbeSession),
+            new(
+                Mock.Of<ISpeechInputClient>(),
+                null,
+                Mock.Of<ISpeechInputClient>()),
+            new(
+                textToSpeech ?? Mock.Of<ITextToSpeechPlayer>(),
+                Mock.Of<IEarconPlayer>()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                Mock.Of<IVoiceCommandDialog>()),
+            new(NullLogger<SpeechAssistantService>.Instance));
     }
 
     internal static Mock<IUserLanguageSettingsWorkflow> CreateSettingsWorkflow(

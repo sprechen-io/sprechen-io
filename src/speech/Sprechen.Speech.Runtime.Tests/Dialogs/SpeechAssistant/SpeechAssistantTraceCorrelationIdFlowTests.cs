@@ -45,19 +45,17 @@ public sealed class SpeechAssistantTraceCorrelationIdFlowTests
 
         var context = SpeechAssistantContextTestFactory.Create(
             new NoOpClientMessageBus().Signals,
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechClient,
-            speechClient,
-            speechClient,
-            new NoOpTextToSpeechPlayer(),
-            new NoOpEarconPlayer(),
-            new FixedWakeWordProvider(["Okay"]),
-            catalogDialog.Object,
-            new NoOpFormSelectionDialog(),
-            voiceCommandDialog.Object,
-            NullLogger<SpeechAssistantService>.Instance,
-            speechAssistantTrace: trace);
+            SpeechAssistantContextTestFactory.CreateSetup(
+                new UserLanguageState(),
+                Mock.Of<IUserLanguageSettingsWorkflow>()),
+            new(speechClient, speechClient, speechClient),
+            new(new NoOpTextToSpeechPlayer(), new NoOpEarconPlayer()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(new FixedWakeWordProvider(["Okay"])),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                catalogDialog.Object,
+                new NoOpFormSelectionDialog(),
+                voiceCommandDialog.Object),
+            new(NullLogger<SpeechAssistantService>.Instance, trace));
 
         await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
         await host.StartAsync(
