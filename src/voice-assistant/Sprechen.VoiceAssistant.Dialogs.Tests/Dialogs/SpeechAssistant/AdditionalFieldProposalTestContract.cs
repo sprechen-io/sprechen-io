@@ -10,10 +10,22 @@ internal static class AdditionalFieldProposalTestContract
         bool constrainCity = false,
         bool protectCityReadback = false,
         bool addNonConvergingRule = false)
-    {
-        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
-        var booleanValueType = JsonDocument.Parse("{\"kind\":\"boolean\"}").RootElement;
+        => CreateContract(
+            includeFlag: true,
+            cityEditability: cityEditability,
+            constrainCity: constrainCity,
+            protectCityReadback: protectCityReadback,
+            addNonConvergingRule: addNonConvergingRule);
 
+    internal static FormContract CreateContract(
+        bool includeFlag,
+        FieldEditability cityEditability = FieldEditability.UserEditable,
+        bool constrainCity = false,
+        bool cityIsInteger = false,
+        bool forbidCityVoiceInput = false,
+        bool protectCityReadback = false,
+        bool addNonConvergingRule = false)
+    {
         return new FormContract
         {
             SchemaVersion = "1",
@@ -37,22 +49,7 @@ internal static class AdditionalFieldProposalTestContract
             DefaultLanguage = "de",
             EntryFieldGroupId = FieldGroupId.From("main"),
             StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition { VariableId = VariableId.From("name"), Name = "name", ValueType = stringValueType },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("city"),
-                    Name = "city",
-                    ValueType = stringValueType,
-                    PrivacyClass = protectCityReadback ? PrivacyClass.Sensitive : null,
-                    SensitiveDataPolicy = protectCityReadback
-                        ? new SensitiveDataPolicy { ReadbackPolicy = SensitiveDataPolicyDefaults.ReadbackNever }
-                        : null
-                },
-                new VariableDefinition { VariableId = VariableId.From("note"), Name = "note", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("flag"), Name = "flag", ValueType = booleanValueType }
-            ],
+            Variables = CreateVariables(includeFlag, cityIsInteger, forbidCityVoiceInput, protectCityReadback),
             Fields =
             [
                 new FieldDefinition
@@ -110,5 +107,55 @@ internal static class AdditionalFieldProposalTestContract
                 ]
                 : []
         };
+    }
+
+    private static List<VariableDefinition> CreateVariables(
+        bool includeFlag,
+        bool cityIsInteger,
+        bool forbidCityVoiceInput,
+        bool protectCityReadback)
+    {
+        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
+        List<VariableDefinition> variables =
+        [
+            new VariableDefinition { VariableId = VariableId.From("name"), Name = "name", ValueType = stringValueType },
+            new VariableDefinition
+            {
+                VariableId = VariableId.From("city"),
+                Name = "city",
+                ValueType = cityIsInteger ? JsonDocument.Parse("{\"kind\":\"integer\"}").RootElement : stringValueType,
+                PrivacyClass = protectCityReadback ? PrivacyClass.Sensitive : null,
+                SensitiveDataPolicy = CreateCitySensitiveDataPolicy(forbidCityVoiceInput, protectCityReadback)
+            },
+            new VariableDefinition { VariableId = VariableId.From("note"), Name = "note", ValueType = stringValueType }
+        ];
+
+        if (includeFlag)
+        {
+            variables.Add(new VariableDefinition
+            {
+                VariableId = VariableId.From("flag"),
+                Name = "flag",
+                ValueType = JsonDocument.Parse("{\"kind\":\"boolean\"}").RootElement
+            });
+        }
+
+        return variables;
+    }
+
+    private static SensitiveDataPolicy? CreateCitySensitiveDataPolicy(bool forbidCityVoiceInput, bool protectCityReadback)
+    {
+        if (forbidCityVoiceInput)
+        {
+            return new SensitiveDataPolicy
+            {
+                VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputForbidden,
+                SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
+            };
+        }
+
+        return protectCityReadback
+            ? new SensitiveDataPolicy { ReadbackPolicy = SensitiveDataPolicyDefaults.ReadbackNever }
+            : null;
     }
 }

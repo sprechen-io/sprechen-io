@@ -7,6 +7,73 @@ namespace Sprechen.Mda.Contracts.Tests.Telemetry;
 public sealed class CanonicalTransitionProjectionTableTests
 {
     [Fact]
+    public void ToProjectionPayload_UsesOrdinalKeysAndOverwritesValuesInPlace()
+    {
+        using var document = JsonDocument.Parse("""
+            {
+                "field_id": "first",
+                "canonical_transitions": ["old"],
+                "FIELD_ID": "upper",
+                "field_id": "last",
+                "CANONICAL_TRANSITIONS": [],
+                "canonical_transitions": ["newer"]
+            }
+            """);
+        var field = new TelemetryCanonicalTransition(
+            TelemetryCanonicalClasses.FieldTargetChanged,
+            TelemetryTransitionScopes.Field,
+            "contactEmail",
+            TelemetryResultingStates.Targeted);
+        var group = new TelemetryCanonicalTransition(
+            TelemetryCanonicalClasses.FieldGroupTargetChanged,
+            TelemetryTransitionScopes.FieldGroup,
+            "contact",
+            TelemetryResultingStates.Targeted);
+        var recorded = new[] { field, group };
+
+        var payload = TelemetryCanonicalTransitionProjection.ToProjectionPayload(document.RootElement, recorded);
+
+        Assert.Equal(["field_id", "canonical_transitions", "FIELD_ID", "CANONICAL_TRANSITIONS"], payload.Keys);
+        Assert.Equal("last", payload["field_id"]);
+        Assert.Equal("upper", payload["FIELD_ID"]);
+        Assert.Equal(JsonValueKind.Array, Assert.IsType<JsonElement>(payload["CANONICAL_TRANSITIONS"]).ValueKind);
+        var transitions = Assert.IsType<object[]>(payload["canonical_transitions"]);
+        Assert.Collection(transitions, item => Assert.Same(field, item), item => Assert.Same(group, item));
+    }
+
+    [Fact]
+    public void ToProjectionPayload_ConvertsScalarsAndRetainsOtherJsonElements()
+    {
+        using var document = JsonDocument.Parse("""
+            {
+                "true": true, "false": false, "null": null,
+                "min": -2147483648, "max": 2147483647, "wide": 2147483648,
+                "fraction": 1.5, "exponent": 1e0, "object": {"member": 1}, "array": [2]
+            }
+            """);
+
+        var payload = TelemetryCanonicalTransitionProjection.ToProjectionPayload(document.RootElement, []);
+
+        Assert.True(Assert.IsType<bool>(payload["true"]));
+        Assert.False(Assert.IsType<bool>(payload["false"]));
+        Assert.Null(payload["null"]);
+        Assert.Equal(int.MinValue, Assert.IsType<int>(payload["min"]));
+        Assert.Equal(int.MaxValue, Assert.IsType<int>(payload["max"]));
+        Assert.Equal("2147483648", Assert.IsType<JsonElement>(payload["wide"]).GetRawText());
+        Assert.Equal("1.5", Assert.IsType<JsonElement>(payload["fraction"]).GetRawText());
+        Assert.Equal("1e0", Assert.IsType<JsonElement>(payload["exponent"]).GetRawText());
+        var nested = Assert.IsType<JsonElement>(payload["object"]);
+        Assert.Equal(1, nested.GetProperty("member").GetInt32());
+        Assert.Equal(2, Assert.IsType<JsonElement>(payload["array"])[0].GetInt32());
+        Assert.Empty(Assert.IsType<object[]>(payload["canonical_transitions"]));
+        Assert.Equal("canonical_transitions", payload.Keys.Last());
+
+        document.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => nested.GetRawText());
+    }
+
+    [Fact]
     public void DeduplicationKey_CountsAReturnToTheSameTargetOnlyAtAHigherStateVersion()
     {
         var transition = new TelemetryCanonicalTransition(
