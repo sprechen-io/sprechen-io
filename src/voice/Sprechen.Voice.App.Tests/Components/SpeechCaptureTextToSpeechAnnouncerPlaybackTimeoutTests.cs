@@ -1,6 +1,8 @@
 using Bunit;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Sprechen.Proto;
 using Sprechen.Speech.App.GrpcInfrastructure.Extensions;
@@ -31,7 +33,6 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackTimeoutTests : Tes
             }));
         Services.AddSingleton(logger.Object);
         Services.AddLogging();
-        Services.AddSpeechGrpcInfrastructure(TimeSpan.FromMilliseconds(50), EarconId.ValidationAsrFail);
         Services.AddSingleton(Mock.Of<IUserLanguagePreferences>());
         Services.AddSingleton<IBargeInCoordinator>(new BargeInCoordinator());
         Services.AddSingleton(Mock.Of<ITextToSpeechPlaybackState>());
@@ -47,7 +48,7 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackTimeoutTests : Tes
         Services.AddSingleton(earcon.Object);
         var calls = 0;
         var disposed = 0;
-        SpeechCapturePlaybackTimeoutFixture.AddStalledSpeechStream(
+        SpeechCapturePlaybackTimeoutFixture.AddStalledSpeechPlayback(
             Services, () => Interlocked.Increment(ref calls), () => Interlocked.Increment(ref disposed));
         var failures = 0;
         using var subscription = messageBus.Subscribe<SpeechCaptureFailed>(_ =>
@@ -77,12 +78,33 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackTimeoutTests : Tes
 
 internal static class SpeechCapturePlaybackTimeoutFixture
 {
-    public static void AddStalledSpeechStream(IServiceCollection services, Action onCall, Action onDispose)
+    public static void AddStalledSpeechPlayback(IServiceCollection services, Action onCall, Action onDispose)
+    {
+        var timeout = TimeSpan.FromMilliseconds(50);
+        var clock = new FakeTimeProvider();
+        services.AddSpeechGrpcInfrastructure(timeout, EarconId.ValidationAsrFail);
+        services.Replace(ServiceDescriptor.Scoped<TextToSpeechPlaybackRunner>(provider => new(
+            provider.GetRequiredService<TextToSpeechStreamClient>(),
+            provider.GetRequiredService<TextToSpeechPcmStreamPlayer>(),
+            provider.GetRequiredService<TextToSpeechEarconFeedback>(),
+            provider.GetRequiredService<TextToSpeechPlaybackLifetime>(),
+            timeout,
+            provider.GetService<ILogger<TextToSpeechPlaybackRunner>>())
+        {
+            TimeProvider = clock
+        }));
+        AddStalledSpeechStream(services, onCall, onDispose, () => clock.Advance(timeout));
+    }
+
+    private static void AddStalledSpeechStream(
+        IServiceCollection services, Action onCall, Action onDispose, Action onRead)
     {
         var reader = new Mock<IAsyncStreamReader<AudioResponse>>(MockBehavior.Strict);
         reader.Setup(r => r.MoveNext(It.IsAny<CancellationToken>())).Returns(async (CancellationToken token) =>
         {
-            await Task.Delay(Timeout.Infinite, token);
+            var pendingRead = Task.Delay(Timeout.Infinite, token);
+            onRead();
+            await pendingRead;
             return false;
         });
         var grpc = new Mock<Sprechen.Proto.Speech.SpeechClient>(MockBehavior.Strict, new Mock<CallInvoker>().Object);

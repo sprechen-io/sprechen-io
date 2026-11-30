@@ -704,13 +704,16 @@ The comparison base is `4b8d0ff4d9ec0e05671a027251578c27765e3bb1`.
 | T010 | `CM-2be9fdcc20215395`, `CM-f8f599be77b5373c` | Dialog host tests group lifecycle, push and replace, pop, and event dispatch behavior. The 31 original declarations remain. Maintainability rises from 11 to at least 29, and each fixture has at most ten public methods. |
 | T010 | `DUP-LANGUAGE-TESTER-STREAMING-SETUP` | Successful streaming cases share strict session setup. Each case retains its own events, start and stop assertions and displayed transcript. The largest within-file match falls from 248 to 210 tokens. |
 | T010 | `CM-0a76516736052470` | Voice interaction registration follows the existing composition helpers for context, global commands, transcript processing, field completion and dispatch. All 119 flattened registration statements match in order. The public extension signature, null guard and collection identity remain. Coupling falls from 99 to seven. |
+| T010 | `TEST-VOICE-PLAYBACK-TIMEOUT-CLOCK` | The hosted forwarder test observed one of the two expected streams when its wall-clock budget expired during preparation. The same playback runner now uses a test clock that advances on each stalled read. The case retains its two opened and disposed streams, two playback errors, failure publication, three cues and alert assertions. |
 
 The count falls from 159 to 151, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 44,387 of 231,769 (19.15%) to 44,364
-of 231,844 (19.14%). Clone groups rise from 3,519 to 3,521. The declaration
-comparison confirms 86 original declarations, parameters and attributes.
+of 231,863 (19.13%). Clone groups rise from 3,519 to 3,521. The declaration
+comparisons confirm 87 original declarations, parameters and attributes.
 All 76 Speech State, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347
-Voice App tests passed. One existing Behavior test remains skipped.
+Voice App tests passed on the refactor. The qualified clock correction passed
+all 2,162 Speech Runtime and 347 Voice App tests again. One existing Behavior
+test remains skipped.
 
 ### Open batches
 
