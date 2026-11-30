@@ -32,13 +32,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasCancelled, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
 
@@ -83,13 +77,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
         Assert.Equal("a", result.ValuesByVariableId["secret"]);
@@ -184,13 +172,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
@@ -253,13 +235,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         return (result, tts, telemetry, telemetryLogger);
     }

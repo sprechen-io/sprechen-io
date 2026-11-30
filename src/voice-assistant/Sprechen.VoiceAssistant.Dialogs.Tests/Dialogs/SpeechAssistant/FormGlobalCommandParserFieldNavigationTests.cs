@@ -9,15 +9,8 @@ public sealed class FormGlobalCommandParserFieldNavigationTests
     [Fact]
     public void TryParse_GeheZuWithArgument_ResolvesJumpTo()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "gehe zu nachname",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("gehe zu nachname")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.JumpTo, commandId);
@@ -27,15 +20,8 @@ public sealed class FormGlobalCommandParserFieldNavigationTests
     [Fact]
     public void TryParse_GeheZurWithArgument_ResolvesJumpTo()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "gehe zur bonusfrage",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("gehe zur bonusfrage")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.JumpTo, commandId);
@@ -45,15 +31,8 @@ public sealed class FormGlobalCommandParserFieldNavigationTests
     [Fact]
     public void TryParse_GeheZumWithArgument_ResolvesJumpTo()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "gehe zum hauptpreis",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("gehe zum hauptpreis")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.JumpTo, commandId);
@@ -63,15 +42,8 @@ public sealed class FormGlobalCommandParserFieldNavigationTests
     [Fact]
     public void TryParse_SpringeZuWithArgument_ResolvesJumpTo()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "springe zu nachname",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("springe zu nachname")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.JumpTo, commandId);
@@ -83,15 +55,8 @@ public sealed class FormGlobalCommandParserFieldNavigationTests
     [InlineData("zum nachsten auszufullenden feld")]
     public void TryParse_NextOpenRequiredFieldUtterance_ResolvesToNextOpenRequiredField(string transcript)
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript,
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out _);
+        var parsed = new FormalCommandInput(transcript)
+            .TryParse(out var commandId, out _);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.NextOpenRequiredField, commandId);
@@ -102,15 +67,8 @@ public sealed class FormGlobalCommandParserFieldNavigationTests
     [InlineData("nächstes feld")]
     public void TryParse_PlainNextUtterance_StillResolvesToNext_NotShadowedByOpenRequired(string transcript)
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript,
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out _);
+        var parsed = new FormalCommandInput(transcript)
+            .TryParse(out var commandId, out _);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.Next, commandId);

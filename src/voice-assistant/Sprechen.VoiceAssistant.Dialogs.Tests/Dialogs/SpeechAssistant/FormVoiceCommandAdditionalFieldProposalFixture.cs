@@ -55,17 +55,8 @@ internal static class FormVoiceCommandAdditionalFieldProposalFixture
         var spokenTexts = new List<string>();
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
         speechService.ForwardConfirmationCaptureToValueCapture();
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
+        speechService.SetupValueCapture()
+            .ReturnsCapture(
                 (_, _, _, onStartListening, _, _, _, _) =>
                 {
                     onStartListening();

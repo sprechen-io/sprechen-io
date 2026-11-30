@@ -2,6 +2,7 @@ using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -45,25 +46,8 @@ internal static class FormDialogRuntimeContractFixture
                     ValueType = stringValueType
                 }
             ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nameField") }]
-                }
-            ],
+            Fields = [GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable)],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "nameField")],
             Constraints =
             [
                 CreateRequiredConstraint("nameRequired", "nameField", "Dieses Feld ist erforderlich.")
@@ -108,16 +92,11 @@ internal static class FormDialogRuntimeContractFixture
                     Title = new LocalizedText { ["de"] = "Root" },
                     Members =
                     [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From(gate.Id) },
+                        GermanFormTestBuilder.CreateFieldMember(gate.Id),
                         new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From(group.Id) }
                     ]
                 },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From(group.Id),
-                    Title = new LocalizedText { ["de"] = group.Title },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From(entry.Id) }]
-                }
+                GermanFormTestBuilder.CreateGroup(group.Id, group.Title, entry.Id)
             ],
             Rules = [CreateVisibilityRule(ruleId, gate.VariableId, group.Id, visibleWhen)]
         };
@@ -155,13 +134,7 @@ internal static class FormDialogRuntimeContractFixture
         };
 
     private static FieldDefinition CreateField(ConditionalField field) =>
-        new()
-        {
-            FieldId = FieldId.From(field.Id),
-            VariableId = VariableId.From(field.VariableId),
-            Label = new LocalizedText { ["de"] = field.Label },
-            Editability = FieldEditability.UserEditable
-        };
+        GermanFormTestBuilder.CreateField(field.Id, field.VariableId, field.Label, FieldEditability.UserEditable);
 
     private sealed record ConditionalField(string VariableId, string Id, string Label);
 }

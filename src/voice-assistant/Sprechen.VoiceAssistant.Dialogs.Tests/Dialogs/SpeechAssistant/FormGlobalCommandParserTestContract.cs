@@ -60,4 +60,18 @@ internal static class FormGlobalCommandParserTestContract
             }
         };
     }
+
+    internal readonly record struct FormalCommandInput(string Transcript, string IsoCode = "de")
+    {
+        internal bool TryParse(out string commandId, out string? argument)
+        {
+            return FormGlobalCommandParser.TryParse(
+                CreateContract(),
+                Transcript,
+                IsoCode,
+                PolitenessLevel.Formal,
+                out commandId,
+                out argument);
+        }
+    }
 }

@@ -48,17 +48,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalEligibilityTests
             FormAdditionalFieldProposalPromptBuilder.GetUnavailablePrompt(
                 contract, "de", "Stadt", "Berlin", PolitenessLevel.Formal),
             spokenTexts);
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
     }
 
     [Fact]
@@ -71,17 +61,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalEligibilityTests
 
         await handler.ProposeAsync(turnContext, "Max Mustermann", CancellationToken.None);
 
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
         commandTelemetry.VerifyNoOtherCalls();
     }
 
@@ -96,17 +76,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalEligibilityTests
 
         await handler.ProposeAsync(turnContext, "Stadt Park ist schoen", CancellationToken.None);
 
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        speechService.VerifyValueCapture(Times.Never());
         commandTelemetry.VerifyNoOtherCalls();
     }
 }

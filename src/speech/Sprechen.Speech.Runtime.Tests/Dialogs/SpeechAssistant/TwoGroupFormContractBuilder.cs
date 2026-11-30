@@ -1,4 +1,5 @@
 using Sprechen.Mda.Contracts.V1;
+using Sprechen.Speech.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -25,8 +26,8 @@ internal static class TwoGroupFormContractBuilder
             Variables = [CreateStringVariable(firstGroup.FieldId), CreateStringVariable(secondGroup.FieldId)],
             Fields =
             [
-                CreateField(firstGroup.FieldId, firstGroup.FieldLabel),
-                CreateField(secondGroup.FieldId, secondGroup.FieldLabel)
+                GermanFormTestBuilder.CreateField(firstGroup.FieldId, firstGroup.FieldId, firstGroup.FieldLabel),
+                GermanFormTestBuilder.CreateField(secondGroup.FieldId, secondGroup.FieldId, secondGroup.FieldLabel)
             ],
             FieldGroups =
             [
@@ -40,26 +41,10 @@ internal static class TwoGroupFormContractBuilder
                         new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From(secondGroup.Id) }
                     ]
                 },
-                CreateSingleFieldGroup(firstGroup.Id, firstGroup.Title, firstGroup.FieldId),
-                CreateSingleFieldGroup(secondGroup.Id, secondGroup.Title, secondGroup.FieldId)
+                GermanFormTestBuilder.CreateGroup(firstGroup.Id, firstGroup.Title, firstGroup.FieldId),
+                GermanFormTestBuilder.CreateGroup(secondGroup.Id, secondGroup.Title, secondGroup.FieldId)
             ],
             Constraints = [createSecondFieldConstraint(FieldId.From(secondGroup.FieldId))]
         };
     }
-
-    private static FieldDefinition CreateField(string fieldId, string label)
-        => new()
-        {
-            FieldId = FieldId.From(fieldId),
-            VariableId = VariableId.From(fieldId),
-            Label = new LocalizedText { ["de"] = label }
-        };
-
-    private static FieldGroupDefinition CreateSingleFieldGroup(string groupId, string title, string fieldId)
-        => new()
-        {
-            FieldGroupId = FieldGroupId.From(groupId),
-            Title = new LocalizedText { ["de"] = title },
-            Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From(fieldId) }]
-        };
 }

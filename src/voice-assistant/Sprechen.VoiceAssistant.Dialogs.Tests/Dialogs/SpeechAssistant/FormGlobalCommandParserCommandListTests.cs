@@ -9,15 +9,8 @@ public sealed class FormGlobalCommandParserCommandListTests
     [Fact]
     public void TryParse_WhenFallbackContainsFieldGroupListCommand_ParsesFieldGroupListCommand()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "welche feldgruppen",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("welche feldgruppen")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.FieldGroupList, commandId);
@@ -27,15 +20,8 @@ public sealed class FormGlobalCommandParserCommandListTests
     [Fact]
     public void TryParse_WhenFallbackContainsFieldListCommand_ParsesFieldListCommand()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "welche felder",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("welche felder")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.FieldList, commandId);
@@ -47,15 +33,8 @@ public sealed class FormGlobalCommandParserCommandListTests
     [InlineData("was kann ich sagen")]
     public void TryParse_WhenFallbackContainsCommandListUtterance_ParsesCommandListCommand(string transcript)
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript,
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput(transcript)
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.CommandList, commandId);
@@ -65,15 +44,8 @@ public sealed class FormGlobalCommandParserCommandListTests
     [Fact]
     public void TryParse_WhenFieldListUtteranceUsed_DoesNotShadowToCommandList()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "welche felder",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out _);
+        var parsed = new FormalCommandInput("welche felder")
+            .TryParse(out var commandId, out _);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.FieldList, commandId);

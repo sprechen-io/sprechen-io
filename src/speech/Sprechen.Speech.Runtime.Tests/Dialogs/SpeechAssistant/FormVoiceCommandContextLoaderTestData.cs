@@ -6,6 +6,7 @@ using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -114,24 +115,8 @@ internal static class FormVoiceCommandContextLoaderTestData
                         FormVoiceProfile = formVoiceProfile
                     }
                 },
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" }
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
-                }
-            ]
+            Fields = [GermanFormTestBuilder.CreateField("name", "name", "Name")],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "name")]
         };
     }
 }

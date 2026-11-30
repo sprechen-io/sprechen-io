@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
@@ -35,13 +34,7 @@ public sealed class FormVoiceCommandDialogAnchoredHelpTests
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 
         var spoken = tts.Calls.Select(call => call.Text).ToList();
         var joined = string.Join(" || ", spoken);

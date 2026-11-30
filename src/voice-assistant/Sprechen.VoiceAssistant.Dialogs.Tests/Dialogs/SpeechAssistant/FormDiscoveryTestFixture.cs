@@ -1,6 +1,7 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -33,20 +34,11 @@ internal static class FormDiscoveryTestFixture
                     Title = new LocalizedText { ["de"] = "Persönliche Daten" },
                     Members =
                     [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("firstNameField") },
+                        GermanFormTestBuilder.CreateFieldMember("firstNameField"),
                         new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("address") }
                     ]
                 },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("address"),
-                    Title = new LocalizedText { ["de"] = "Adresse" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("streetField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("houseNumberField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("address", "Adresse", "streetField", "houseNumberField")
             ]
         };
     }

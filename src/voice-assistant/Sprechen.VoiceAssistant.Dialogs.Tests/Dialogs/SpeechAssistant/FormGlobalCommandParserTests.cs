@@ -49,15 +49,8 @@ public sealed class FormGlobalCommandParserTests
     [Fact]
     public void TryParse_WhenExactCommandMatch_ReturnsCommand()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "weiter",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out _);
+        var parsed = new FormalCommandInput("weiter")
+            .TryParse(out var commandId, out _);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.Next, commandId);
@@ -66,15 +59,8 @@ public sealed class FormGlobalCommandParserTests
     [Fact]
     public void TryParse_WhenCommandWordIsEmbeddedInOkayPrefix_ReturnsCommand()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "okay weiter",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out _);
+        var parsed = new FormalCommandInput("okay weiter")
+            .TryParse(out var commandId, out _);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.Next, commandId);

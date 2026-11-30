@@ -12,17 +12,8 @@ internal sealed class FormClosingReviewCapture
     {
         _transcripts = new Queue<string?>(transcripts);
         Speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        Speech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
+        Speech.SetupValueCapture()
+            .ReturnsCapture(
                 (prompt, _, _, onStartListening, _, _, _, _) =>
                 {
                     _capturePrompts.Add(prompt);

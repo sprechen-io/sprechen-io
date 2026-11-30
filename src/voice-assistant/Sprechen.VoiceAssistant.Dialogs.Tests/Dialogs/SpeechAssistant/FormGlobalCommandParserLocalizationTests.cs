@@ -44,15 +44,8 @@ public sealed class FormGlobalCommandParserLocalizationTests
     [Fact]
     public void TryParse_WhenFallbackContainsEditCommand_ParsesEditValueCommand()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "korrigieren",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("korrigieren")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.EditValue, commandId);
@@ -62,15 +55,8 @@ public sealed class FormGlobalCommandParserLocalizationTests
     [Fact]
     public void TryParse_WhenFallbackContainsFrenchEditCommand_ParsesEditValueCommand()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "modifier",
-            isoCode: "fr",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("modifier", IsoCode: "fr")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.EditValue, commandId);
@@ -80,15 +66,8 @@ public sealed class FormGlobalCommandParserLocalizationTests
     [Fact]
     public void TryParse_WhenFallbackContainsChangeLanguageCommand_ParsesChangeLanguage()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "change language",
-            isoCode: "en",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("change language", IsoCode: "en")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.ChangeLanguage, commandId);
@@ -98,15 +77,8 @@ public sealed class FormGlobalCommandParserLocalizationTests
     [Fact]
     public void TryParse_WhenChangeLanguageCommandContainsTarget_ExtractsArgument()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "change language to english please",
-            isoCode: "en",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("change language to english please", IsoCode: "en")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.ChangeLanguage, commandId);
@@ -116,15 +88,8 @@ public sealed class FormGlobalCommandParserLocalizationTests
     [Fact]
     public void TryParse_WhenFallbackContainsChangePolitenessCommand_ParsesChangePoliteness()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "anrede wechseln",
-            isoCode: "de",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("anrede wechseln")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.ChangePoliteness, commandId);
@@ -134,15 +99,8 @@ public sealed class FormGlobalCommandParserLocalizationTests
     [Fact]
     public void TryParse_WhenChangePolitenessCommandContainsTarget_ExtractsArgument()
     {
-        var contract = CreateContract();
-
-        var parsed = FormGlobalCommandParser.TryParse(
-            contract,
-            transcript: "change politeness to informal please",
-            isoCode: "en",
-            politenessLevel: PolitenessLevel.Formal,
-            out var commandId,
-            out var argument);
+        var parsed = new FormalCommandInput("change politeness to informal please", IsoCode: "en")
+            .TryParse(out var commandId, out var argument);
 
         Assert.True(parsed);
         Assert.Equal(GlobalCommandIds.ChangePoliteness, commandId);

@@ -1,7 +1,7 @@
-using System.Security.Cryptography;
-using System.Text;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormSelectionDialogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogScenarioAssertions;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -12,43 +12,13 @@ public sealed class FormSelectionDialogTests
     public async Task ExecuteAsync_WhenPrerequisitesNotMet_DoesNotSelectFormAndKeepsListening()
     {
         var fixture = new FormSelectionDialogFixture();
-        var catalog = FormSelectionDialogTestCatalog.Create(
-            application: new ApplicationDescriptor
-            {
-                ApplicationId = "multi",
-                DisplayName = new LocalizedText { ["de"] = "multi" },
-                Description = new LocalizedText { ["de"] = "multi" },
-                SupportedLanguages = ["de"],
-                DefaultLanguage = "de",
-                Forms =
-                [
-                    new FormDescriptor
-                    {
-                        FormId = FormId.From("part1"),
-                        DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-                        Description = new LocalizedText { ["de"] = "Teil 1" },
-                        LatestContractVersion = "1",
-                        AvailableContractVersions = ["1"]
-                    },
-                    new FormDescriptor
-                    {
-                        FormId = FormId.From("part2"),
-                        DisplayName = new LocalizedText { ["de"] = "Teil 2" },
-                        Description = new LocalizedText { ["de"] = "Teil 2" },
-                        LatestContractVersion = "1",
-                        AvailableContractVersions = ["1"],
-                        PrerequisiteForms = ["part1"]
-                    }
-                ]
-            });
+        var application = FormSelectionDialogTestCatalog.CreateApplication(("part1", "Teil 1"), ("part2", "Teil 2"));
+        application.Forms[1].PrerequisiteForms = ["part1"];
+        var catalog = FormSelectionDialogTestCatalog.Create(application: application);
 
-        await fixture.EnqueueUtterancesAsync(("zwei", 95), ("eins", 95));
-        var dialog = fixture.CreateDialog(catalog);
+        var result = await fixture.RunListeningAsync([("zwei", 95), ("eins", 95)], catalog);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
-
-        Assert.False(result.WasCancelled);
-        Assert.Equal("part1", result.SelectedFormId);
+        AssertFormSelected("part1", result);
 
         var calls = fixture.Tts.Calls.ToArray();
         Assert.Equal(6, calls.Length);
@@ -64,17 +34,10 @@ public sealed class FormSelectionDialogTests
     public async Task ExecuteAsync_WhenListeningInputIsUnrecognized_SpeaksUnrecognizedPromptAndReListens()
     {
         var fixture = new FormSelectionDialogFixture();
-        await fixture.EnqueueUtterancesAsync(("ja", 95), ("eins", 95));
-        var dialog = fixture.CreateDialog();
+        var result = await fixture.RunListeningAsync([("ja", 95), ("eins", 95)]);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
-
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
-        Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
-        Assert.Contains(
-            fixture.Tts.Calls,
-            call => call.Text.Contains("Das habe ich nicht verstanden", StringComparison.Ordinal));
+        AssertFormSelected("a", result);
+        AssertUnrecognizedRetry(fixture.SpeechClient, fixture.Tts);
     }
 
     [Fact]
@@ -83,13 +46,9 @@ public sealed class FormSelectionDialogTests
         var fixture = new FormSelectionDialogFixture();
         fixture.LanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Informal);
 
-        await fixture.EnqueueUtterancesAsync(("eins", 95));
-        var dialog = fixture.CreateDialog();
+        var result = await fixture.RunListeningAsync([("eins", 95)]);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
-
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
+        AssertFormSelected("a", result);
 
         var calls = fixture.Tts.Calls.ToArray();
         Assert.NotEmpty(calls);
@@ -108,16 +67,11 @@ public sealed class FormSelectionDialogConfirmationTests
             new VoiceDialogSettings { ConfirmationPolicy = ConfirmationPolicy.Ambiguous },
             FormSelectionDialogTestCatalog.CreateApplication(("address", "Adressdaten"), ("summary", "Zusammenfassung")));
 
-        await fixture.EnqueueUtterancesAsync(("adress", 95), ("ja", 95));
-        var dialog = fixture.CreateDialog(catalog);
+        var result = await fixture.RunListeningAsync([("adress", 95), ("ja", 95)], catalog);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
+        AssertFormSelected("address", result);
 
-        Assert.False(result.WasCancelled);
-        Assert.Equal("address", result.SelectedFormId);
-
-        Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
-        Assert.Equal(2, fixture.SpeechClient.SpeechToTextCallCount);
+        AssertSpeechTurns(fixture.SpeechClient, 2);
 
         var calls = fixture.Tts.Calls.ToArray();
         Assert.Equal(6, calls.Length);
@@ -132,13 +86,9 @@ public sealed class FormSelectionDialogConfirmationTests
     {
         // Niedrige Konfidenz verlangt auch bei sonst automatischem Start eine Bestätigung mit dem verstandenen Wert.
         var fixture = new FormSelectionDialogFixture();
-        await fixture.EnqueueUtterancesAsync(("eins", 40), ("ja", 95));
-        var dialog = fixture.CreateDialog();
+        var result = await fixture.RunListeningAsync([("eins", 40), ("ja", 95)]);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
-
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
+        AssertFormSelected("a", result);
         Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
         Assert.Contains(fixture.Tts.Calls, call => call.Text.Contains("Ich habe Alpha verstanden", StringComparison.Ordinal));
     }
@@ -148,13 +98,9 @@ public sealed class FormSelectionDialogConfirmationTests
     {
         // Konfidenz im Bestätigungsbereich führt zur neutralen Rückfrage.
         var fixture = new FormSelectionDialogFixture();
-        await fixture.EnqueueUtterancesAsync(("eins", 70), ("ja", 95));
-        var dialog = fixture.CreateDialog();
+        var result = await fixture.RunListeningAsync([("eins", 70), ("ja", 95)]);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
-
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
+        AssertFormSelected("a", result);
         Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
         Assert.Contains(fixture.Tts.Calls, call => call.Text.Contains("Alpha. Ist das richtig?", StringComparison.Ordinal));
         Assert.DoesNotContain(fixture.Tts.Calls, call => call.Text.Contains("verstanden", StringComparison.Ordinal));
@@ -165,13 +111,9 @@ public sealed class FormSelectionDialogConfirmationTests
     {
         // Ab der Annahmeschwelle ist keine zusätzliche Bestätigung erforderlich.
         var fixture = new FormSelectionDialogFixture();
-        await fixture.EnqueueUtterancesAsync(("eins", 95));
-        var dialog = fixture.CreateDialog();
+        var result = await fixture.RunListeningAsync([("eins", 95)]);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
-
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
+        AssertFormSelected("a", result);
         Assert.Equal(1, fixture.SpeechClient.RecordCallCount);
         var calls = fixture.Tts.Calls.ToArray();
         Assert.Equal(5, calls.Length);
@@ -185,13 +127,9 @@ public sealed class FormSelectionDialogConfirmationTests
         // Fehlende Konfidenz bleibt unbekannt und verlangt eine Bestätigung;
         // erst die anschließend ausreichend sichere Zustimmung erlaubt den Start.
         var fixture = new FormSelectionDialogFixture();
-        await fixture.EnqueueUtterancesAsync(("eins", null), ("ja", 95));
-        var dialog = fixture.CreateDialog();
+        var result = await fixture.RunListeningAsync([("eins", null), ("ja", 95)]);
 
-        var result = await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
-
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
+        AssertFormSelected("a", result);
         Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
         Assert.Contains(fixture.Tts.Calls, call => call.Text.Contains("Ist das richtig", StringComparison.Ordinal));
     }
@@ -205,8 +143,7 @@ public sealed class FormSelectionDialogEvidenceTests
     {
         var fixture = new FormSelectionDialogFixture();
         var trace = new RecordingSpeechAssistantTrace();
-        await fixture.EnqueueUtterancesAsync(("eins", 95));
-        var dialog = fixture.CreateDialog(trace: trace);
+        var dialog = await fixture.CreateListeningDialogAsync([("eins", 95)], trace: trace);
 
         var result = await dialog.ExecuteAsync(
             "de",
@@ -215,11 +152,9 @@ public sealed class FormSelectionDialogEvidenceTests
             Array.Empty<string>(),
             CancellationToken.None);
 
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
+        AssertFormSelected("a", result);
 
-        Assert.Equal(1, fixture.SpeechClient.RecordCallCount);
-        Assert.Equal(1, fixture.SpeechClient.SpeechToTextCallCount);
+        AssertSpeechTurns(fixture.SpeechClient, 1);
 
         var calls = fixture.Tts.Calls.ToArray();
         Assert.Equal(5, calls.Length);
@@ -228,29 +163,12 @@ public sealed class FormSelectionDialogEvidenceTests
         Assert.Contains("Nummer 2", calls[2].Text, StringComparison.Ordinal);
         Assert.Contains("Beta", calls[2].Text, StringComparison.Ordinal);
         Assert.Contains("Alpha", calls[^1].Text, StringComparison.Ordinal);
-        var evidenceEntries = trace.Entries
-            .Where(static entry => entry.Message.StartsWith("catalog-selection event=", StringComparison.Ordinal))
-            .ToArray();
-        Assert.Collection(
-            evidenceEntries,
-            entry => Assert.Equal(
-                "catalog-selection event=prompt_scheduled promptId=selection.announce promptSha256=" +
-                ComputePromptSha256(string.Join(' ', calls.Take(4).Select(static call => call.Text))),
-                entry.Message),
-            entry => Assert.Equal(
-                "catalog-selection event=candidates_matched candidateIds=[a]",
-                entry.Message),
-            entry => Assert.Equal(
-                "catalog-selection event=candidate_chosen candidateId=a",
-                entry.Message),
-            entry => Assert.Equal(
-                "catalog-selection event=prompt_scheduled promptId=selection.launch candidateId=a promptSha256=" +
-                ComputePromptSha256(calls[^1].Text),
-                entry.Message),
-            entry => Assert.Equal(
-                "catalog-selection event=selection_launch candidateId=a",
-                entry.Message));
-        Assert.All(evidenceEntries, entry => Assert.Equal("form-selection", entry.CorrelationId));
+        SelectionDialogEvidence.AssertLaunch(
+            trace,
+            "form-selection",
+            "a",
+            string.Join(' ', calls.Take(4).Select(static call => call.Text)),
+            calls[^1].Text);
     }
 
     [Fact]
@@ -259,8 +177,7 @@ public sealed class FormSelectionDialogEvidenceTests
         const string secretName = "form-geheimnis-xqz-7391";
         var fixture = new FormSelectionDialogFixture();
         var trace = new RecordingSpeechAssistantTrace();
-        await fixture.EnqueueUtterancesAsync((secretName, 95), ("eins", 95));
-        var dialog = fixture.CreateDialog(trace: trace);
+        var dialog = await fixture.CreateListeningDialogAsync([(secretName, 95), ("eins", 95)], trace: trace);
 
         var result = await dialog.ExecuteAsync(
             "de",
@@ -269,23 +186,8 @@ public sealed class FormSelectionDialogEvidenceTests
             Array.Empty<string>(),
             CancellationToken.None);
 
-        Assert.False(result.WasCancelled);
-        Assert.Equal("a", result.SelectedFormId);
-        var userDerivedPrompt = Assert.Single(
-            fixture.Tts.Calls,
-            call => call.Text.Contains(secretName, StringComparison.Ordinal));
-        var expectedDigest = ComputePromptSha256(userDerivedPrompt.Text);
-        var evidenceEntries = trace.Entries
-            .Where(static entry => entry.Message.StartsWith("catalog-selection event=", StringComparison.Ordinal))
-            .ToArray();
-        Assert.Contains(
-            evidenceEntries,
-            entry => entry.Message ==
-                $"catalog-selection event=prompt_scheduled promptId=selection.listening promptSha256={expectedDigest}");
-        Assert.All(trace.Entries, entry => Assert.DoesNotContain(secretName, entry.Message, StringComparison.Ordinal));
-        Assert.All(
-            evidenceEntries.Where(static entry => entry.Message.Contains("event=prompt_scheduled", StringComparison.Ordinal)),
-            entry => Assert.DoesNotContain(" text=", entry.Message, StringComparison.Ordinal));
+        AssertFormSelected("a", result);
+        SelectionDialogEvidence.AssertPrivateListeningPrompt(trace, fixture.Tts, secretName);
     }
 
     [Fact]
@@ -293,8 +195,7 @@ public sealed class FormSelectionDialogEvidenceTests
     {
         var fixture = new FormSelectionDialogFixture();
         var trace = new RecordingSpeechAssistantTrace();
-        await fixture.EnqueueUtterancesAsync(("abbrechen", 95));
-        var dialog = fixture.CreateDialog(trace: trace);
+        var dialog = await fixture.CreateListeningDialogAsync([("abbrechen", 95)], trace: trace);
 
         var result = await dialog.ExecuteAsync(
             "de",
@@ -305,25 +206,13 @@ public sealed class FormSelectionDialogEvidenceTests
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.UserCancelled, result.CancellationReason);
-        var terminalPrompt = Assert.Single(
-            fixture.Tts.Calls,
-            call => call.Text.Contains("abgebrochen", StringComparison.Ordinal));
-        var terminalDigest = ComputePromptSha256(terminalPrompt.Text);
-        Assert.Contains(
-            trace.Entries,
-            entry => entry.Message ==
-                $"catalog-selection event=prompt_scheduled promptId=selection.cancelled promptSha256={terminalDigest}");
-        Assert.DoesNotContain(
-            trace.Entries,
-            entry => entry.Message ==
-                $"catalog-selection event=prompt_scheduled promptId=selection.listening promptSha256={terminalDigest}");
+        SelectionDialogEvidence.AssertCancelledPromptReplacesListening(trace, fixture.Tts, "abgebrochen");
     }
 
     [Fact]
     public async Task ExecuteAsync_WhenMaxRetriesIsZero_FirstCaptureFailureTerminatesWithoutConstructionCrash()
     {
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
+        var speech = new SelectionDialogSpeechFixture<ScriptedSpeechInputClient>(new());
         var trace = new RecordingSpeechAssistantTrace();
         var catalog = FormSelectionDialogTestCatalog.Create(
             new VoiceDialogSettings
@@ -331,29 +220,16 @@ public sealed class FormSelectionDialogEvidenceTests
                 ConfirmationPolicy = ConfirmationPolicy.Never,
                 MaxRetries = 0
             });
-        await speechClient.Script.EnqueueRecordStepAsync(
-            _ => Task.FromException<CapturedSpeechAudio>(
-                new OperationCanceledException("Synthetic capture interruption.")));
-        var turnRunner = FormSelectionDialogFixture.CreateTurnRunner(speechClient, speechClient, speechClient, tts);
-        var dialog = FormSelectionDialogFixture.CreateDialog(catalog, turnRunner, new UserLanguageState(), trace);
+        await SelectionDialogCaptureScript.EnqueueInterruptionAsync(speech.SpeechClient, "Synthetic capture interruption.");
+        var dialog = CreateDialog(catalog, speech.CreateTurnRunner(), speech.LanguageState, trace);
 
         var result = await dialog.ExecuteAsync("de", "multi", [], CancellationToken.None);
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.CaptureFaultBudgetExhausted, result.CancellationReason);
-        Assert.Equal(1, speechClient.RecordCallCount);
-        var terminalPrompt = Assert.Single(
-            tts.Calls,
-            call => call.Text.Contains("Aufnahmefehler", StringComparison.Ordinal));
-        Assert.Contains(
-            trace.Entries,
-            entry => entry.Message ==
-                "catalog-selection event=prompt_scheduled promptId=selection.cancelled promptSha256=" +
-                ComputePromptSha256(terminalPrompt.Text));
+        Assert.Equal(1, speech.SpeechClient.RecordCallCount);
+        SelectionDialogEvidence.AssertCancelledPrompt(trace, speech.Tts, "Aufnahmefehler");
     }
-
-    private static string ComputePromptSha256(string text)
-        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 }
 
 [Collection(nameof(FormSelectionDialogTests))]
@@ -398,7 +274,7 @@ public sealed class FormSelectionDialogValidationTests
 
     private static FormSelectionDialog CreateDialogWithUnusedSpeechInputs(FormsCatalog catalog)
     {
-        var turnRunner = FormSelectionDialogFixture.CreateTurnRunner(
+        var turnRunner = SelectionDialogTestSpeech.CreateTurnRunner(
             new QueuedSpeechInputClient(),
             new QueuedSpeechInputClient(),
             new QueuedSpeechInputClient(),

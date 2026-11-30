@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -30,25 +31,8 @@ internal static class OneOfColorFieldFixture
                     ValueType = stringValueType
                 }
             ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("colorField"),
-                    VariableId = VariableId.From("color"),
-                    Label = new LocalizedText { ["de"] = "Farbe" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("colorField") }]
-                }
-            ],
+            Fields = [GermanFormTestBuilder.CreateField("colorField", "color", "Farbe", FieldEditability.UserEditable)],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "colorField")],
             Constraints =
             [
                 new ConstraintDefinition

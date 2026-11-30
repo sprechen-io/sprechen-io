@@ -1,4 +1,5 @@
 using Sprechen.Mda.Contracts.V1;
+using Sprechen.Speech.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
 
@@ -47,14 +48,9 @@ internal static class FormVoiceCommandDialogPrivacyContracts
             },
             ValueType = CreateValueType("string")
         });
-        contract.Fields.Insert(0, new FieldDefinition
-        {
-            FieldId = FieldId.From("secretField"),
-            VariableId = VariableId.From("secret"),
-            Label = new LocalizedText { ["de"] = "Geheimnis" },
-            Editability = FieldEditability.UserEditable
-        });
-        contract.FieldGroups[0].Members.Insert(0, new FieldGroupMember { Kind = "field", FieldId = FieldId.From("secretField") });
+        contract.Fields.Insert(0, GermanFormTestBuilder.CreateField(
+            "secretField", "secret", "Geheimnis", FieldEditability.UserEditable));
+        contract.FieldGroups[0].Members.Insert(0, GermanFormTestBuilder.CreateFieldMember("secretField"));
         return contract;
     }
 
@@ -85,25 +81,8 @@ internal static class FormVoiceCommandDialogPrivacyContracts
                     }
                 }
             ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("secret"),
-                    VariableId = VariableId.From("secret"),
-                    Label = new LocalizedText { ["de"] = "Geheim" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("secret") }]
-                }
-            ]
+            Fields = [GermanFormTestBuilder.CreateField("secret", "secret", "Geheim", FieldEditability.UserEditable)],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "secret")]
         };
     }
 }

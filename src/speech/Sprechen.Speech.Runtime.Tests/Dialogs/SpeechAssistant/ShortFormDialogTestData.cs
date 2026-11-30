@@ -1,5 +1,6 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Speech.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -59,45 +60,15 @@ internal static class ShortFormDialogTestData
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("firstName"),
-                    VariableId = VariableId.From("firstName"),
-                    Label = new LocalizedText { ["de"] = "Vorname" }
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("lastName"),
-                    VariableId = VariableId.From("lastName"),
-                    Label = new LocalizedText { ["de"] = "Nachname" }
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("email"),
-                    Label = new LocalizedText { ["de"] = "E-Mail" }
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("emailConfirm"),
-                    VariableId = VariableId.From("emailConfirm"),
-                    Label = new LocalizedText { ["de"] = "E-Mail wiederholen" }
-                }
+                GermanFormTestBuilder.CreateField("firstName", "firstName", "Vorname"),
+                GermanFormTestBuilder.CreateField("lastName", "lastName", "Nachname"),
+                GermanFormTestBuilder.CreateField("email", "email", "E-Mail"),
+                GermanFormTestBuilder.CreateField("emailConfirm", "emailConfirm", "E-Mail wiederholen")
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("contact"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("firstName") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("lastName") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("email") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("emailConfirm") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup(
+                    "contact", "Kontakt", "firstName", "lastName", "email", "emailConfirm")
             ]
         };
     }

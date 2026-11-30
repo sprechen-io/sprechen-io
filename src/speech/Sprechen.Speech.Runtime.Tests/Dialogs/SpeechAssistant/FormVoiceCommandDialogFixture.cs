@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -5,6 +6,19 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandDialogFixture
 {
+    internal static Task<VoiceCommandDialogResult> ExecuteEmptySessionAsync(
+        FormVoiceCommandDialog dialog,
+        string languageCode,
+        string applicationId,
+        string? formId)
+        => dialog.ExecuteAsync(
+            languageCode,
+            applicationId,
+            formId,
+            SpeechAssistantApplicationSessionState.Empty,
+            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
+            CancellationToken.None);
+
     internal static FormVoiceCommandDialog CreateDialog(
         ISpeechInteractionSignals messageBus,
         ISpeechInputClient speechClient,

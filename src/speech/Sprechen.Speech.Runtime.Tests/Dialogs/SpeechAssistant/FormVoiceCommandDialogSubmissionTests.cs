@@ -59,13 +59,7 @@ public sealed class FormVoiceCommandDialogSubmissionTests
             mdaFormContracts,
             telemetry.Object);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "short-form",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await ExecuteEmptySessionAsync(dialog, "de", "short-form", formId: null);
 
         Assert.Equal(9, speechClient.RecordCallCount);
         Assert.Equal(9, speechClient.SpeechToTextCallCount);

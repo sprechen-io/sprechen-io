@@ -26,17 +26,8 @@ internal sealed class AnchoredAccumulationSpeech
                 Spoken.Add(text);
                 return Task.CompletedTask;
             });
-        _speech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
+        _speech.SetupValueCapture()
+            .ReturnsCapture(
                 (_, _, _, onStartListening, _, _, _, _) =>
                 {
                     onStartListening();

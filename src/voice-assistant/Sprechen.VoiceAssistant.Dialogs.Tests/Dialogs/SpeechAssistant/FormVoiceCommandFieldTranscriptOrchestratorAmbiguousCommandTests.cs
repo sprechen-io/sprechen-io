@@ -196,7 +196,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
                 It.IsAny<RecognitionProfile>(),
                 It.IsAny<SpeechKeyterms?>(),
                 It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
+            .ReturnsCapture((_, _, _, onStartListening, _, _, _, _) =>
             {
                 onStartListening();
                 // Der Befehl mit Aktivierungswort liegt mit 70 Prozent Konfidenz im Bereich für eine Bestätigungsfrage.
