@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Speech.App.Contracts.Services;
@@ -23,6 +24,19 @@ internal sealed class SetKeytermVocabulary
     ];
 
     private readonly SpeechKeytermProjectionPolicy _projectionPolicy = new();
+    private readonly FieldChoiceKeytermVocabulary _choiceKeyterms = new();
+
+    public SpeechKeyterms? CreateCaptureKeyterms(
+        FormVoiceCommandContext context,
+        ImmutableArray<FormChoiceOption> options)
+    {
+        var optionLabels = _choiceKeyterms.GetKeyterms(options.IsDefaultOrEmpty ? [] : options);
+        return optionLabels.Count == 0
+            ? null
+            : new SpeechKeyterms(
+                GetKeyterms(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel(), optionLabels),
+                KeytermComposition.WithoutServerBase);
+    }
 
     public IReadOnlyList<string> GetKeyterms(
         FormContract contract,

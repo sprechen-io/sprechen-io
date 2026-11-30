@@ -15,7 +15,7 @@ internal sealed class FormVoiceCommandSetWorkflowService
     private readonly SetWorkflowCommandActionFlow _commandActionFlow;
     private readonly SetWorkflowInputRejectionFlow _inputRejectionFlow;
     private readonly IFormTranscriptParser _transcriptParser;
-    private readonly IFormVoiceCommandSpeechService _speechService;
+    private readonly SetWorkflowSpeech _speech;
 
     public FormVoiceCommandSetWorkflowService(
         CharacterAccumulationWorkflowDriver driver,
@@ -32,7 +32,7 @@ internal sealed class FormVoiceCommandSetWorkflowService
         _commandActionFlow = commandActionFlow ?? throw new ArgumentNullException(nameof(commandActionFlow));
         _inputRejectionFlow = inputRejectionFlow ?? throw new ArgumentNullException(nameof(inputRejectionFlow));
         _transcriptParser = transcriptParser ?? throw new ArgumentNullException(nameof(transcriptParser));
-        _speechService = speechService ?? throw new ArgumentNullException(nameof(speechService));
+        _speech = new SetWorkflowSpeech(speechService);
     }
 
     public Task<CharacterAccumulationResult> CaptureSetTranscriptAsync(
@@ -56,8 +56,7 @@ internal sealed class FormVoiceCommandSetWorkflowService
             _commandActionFlow,
             _inputRejectionFlow,
             _transcriptParser,
-            _speechService,
-            field.Options,
+            _speech,
             initialConfidencePercent);
 
         return _driver.RunAsync(
