@@ -81,9 +81,10 @@ public sealed class RunFormSelectionDialogEffectTests
         return dispatcher;
     }
 
-    private static SpeechAssistantContext CreateContext(
+    internal static SpeechAssistantContext CreateContext(
         IFormSelectionDialog formSelectionDialog,
-        IClientMessageBus? messageBus = null)
+        IClientMessageBus? messageBus = null,
+        ISpeechAssistantTrace? trace = null)
     {
         ArgumentNullException.ThrowIfNull(formSelectionDialog);
 
@@ -104,6 +105,6 @@ public sealed class RunFormSelectionDialogEffectTests
                 new NoOpFormsCatalogDialog(),
                 formSelectionDialog,
                 new NoOpVoiceCommandDialog()),
-            new(NullLogger<SpeechAssistantService>.Instance));
+            new(NullLogger<SpeechAssistantService>.Instance, trace));
     }
 }

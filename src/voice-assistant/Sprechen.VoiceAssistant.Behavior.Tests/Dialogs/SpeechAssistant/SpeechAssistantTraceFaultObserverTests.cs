@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Threading.Tasks.Sources;
 using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
 using Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
 using Xunit;
@@ -6,8 +7,7 @@ using Xunit;
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Prüft die Beobachtung bereits abgeschlossener Trace-ValueTasks: Fehler werden auf Debug protokolliert, Abbrüche ohne Logeintrag behandelt.
-/// Die vorab abgeschlossenen Testwerte erlauben unmittelbare Assertions ohne zeitgesteuertes Warten.
+/// Prüft die Beobachtung von Trace-ValueTasks: Fehler werden auf Debug protokolliert, Erfolge und Abbrüche ohne Logeintrag behandelt.
 /// </summary>
 public sealed class SpeechAssistantTraceFaultObserverTests
 {
@@ -18,6 +18,21 @@ public sealed class SpeechAssistantTraceFaultObserverTests
 
         SpeechAssistantTraceFaultObserver.Observe(ValueTask.CompletedTask, logger);
 
+        Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
+    public void Observe_pending_trace_consumes_successful_completion_without_logging()
+    {
+        var logger = new RecordingLogger<ISpeechAssistantService>();
+        var pending = new PendingTrace();
+
+        SpeechAssistantTraceFaultObserver.Observe(pending.Operation, logger);
+        Assert.False(pending.ResultConsumed);
+
+        pending.Complete();
+
+        Assert.True(pending.ResultConsumed);
         Assert.Empty(logger.Entries);
     }
 
@@ -43,5 +58,27 @@ public sealed class SpeechAssistantTraceFaultObserverTests
         SpeechAssistantTraceFaultObserver.Observe(canceled, logger);
 
         Assert.Empty(logger.Entries);
+    }
+
+    private sealed class PendingTrace : IValueTaskSource
+    {
+        private ManualResetValueTaskSourceCore<bool> _source = new() { RunContinuationsAsynchronously = false };
+
+        public ValueTask Operation => new(this, _source.Version);
+
+        public bool ResultConsumed { get; private set; }
+
+        public void Complete() => _source.SetResult(true);
+
+        public ValueTaskSourceStatus GetStatus(short token) => _source.GetStatus(token);
+
+        public void OnCompleted(Action<object?> continuation, object? state, short token, ValueTaskSourceOnCompletedFlags flags)
+            => _source.OnCompleted(continuation, state, token, flags);
+
+        public void GetResult(short token)
+        {
+            _source.GetResult(token);
+            ResultConsumed = true;
+        }
     }
 }

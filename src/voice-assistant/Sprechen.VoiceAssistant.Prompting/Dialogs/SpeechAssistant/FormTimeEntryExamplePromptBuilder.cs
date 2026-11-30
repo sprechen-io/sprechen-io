@@ -18,7 +18,7 @@ public static class FormTimeEntryExamplePromptBuilder
     /// Englisch verwendet „2:30 PM“, die vier anderen unterstützten Sprachen „14:30“.
     /// </summary>
     public static string? GetTimeEntryExamplePhrase(string isoCode)
-        => LanguagePrefix(isoCode) switch
+        => FormPromptComposition.GetEntryExampleLanguagePrefix(isoCode) switch
         {
             "en" => "2:30 PM",
             "de" => "14:30",
@@ -39,24 +39,12 @@ public static class FormTimeEntryExamplePromptBuilder
     {
         ArgumentNullException.ThrowIfNull(contract);
 
-        var phrase = GetTimeEntryExamplePhrase(isoCode);
-        if (phrase is null)
-        {
-            return null;
-        }
-
-        var parameters = new Dictionary<string, string?>
-        {
-            [FormPromptTemplateParameterNames.Example] = phrase
-        };
-
-        return PromptComposition.ResolvePromptOrFallback(
+        return PromptComposition.ResolveEntryExamplePrompt(
             contract,
             FormDialogPromptIds.TimeFieldEntryExample,
             isoCode,
             politenessLevel,
-            PromptComposition.ResolveFallbackPrompt(isoCode, FormDialogPromptIds.TimeFieldEntryExample, parameters),
-            parameters);
+            GetTimeEntryExamplePhrase(isoCode));
     }
 
     /// <summary>
@@ -71,36 +59,11 @@ public static class FormTimeEntryExamplePromptBuilder
     {
         ArgumentNullException.ThrowIfNull(contract);
 
-        var phrase = GetTimeEntryExamplePhrase(isoCode);
-        if (phrase is null)
-        {
-            return null;
-        }
-
-        var parameters = new Dictionary<string, string?>
-        {
-            [FormPromptTemplateParameterNames.Example] = phrase
-        };
-
-        return PromptComposition.ResolvePromptOrFallback(
+        return PromptComposition.ResolveEntryExamplePrompt(
             contract,
             FormDialogPromptIds.TimeFieldEntryStructureHint,
             isoCode,
             politenessLevel,
-            PromptComposition.ResolveFallbackPrompt(isoCode, FormDialogPromptIds.TimeFieldEntryStructureHint, parameters),
-            parameters);
-    }
-
-    private static string LanguagePrefix(string isoCode)
-    {
-        if (string.IsNullOrWhiteSpace(isoCode))
-        {
-            return string.Empty;
-        }
-
-        var trimmed = isoCode.Trim();
-        var separator = trimmed.IndexOfAny(['-', '_']);
-        var prefix = separator >= 0 ? trimmed[..separator] : trimmed;
-        return prefix.ToLowerInvariant();
+            GetTimeEntryExamplePhrase(isoCode));
     }
 }
