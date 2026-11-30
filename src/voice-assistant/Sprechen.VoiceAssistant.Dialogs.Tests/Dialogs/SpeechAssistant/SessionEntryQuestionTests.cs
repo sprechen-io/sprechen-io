@@ -37,7 +37,7 @@ public sealed class SessionEntryQuestionTests
             });
         var telemetry = SetUpNoSpeechTelemetry();
         await using var recognition = new SpeechRecognitionWorker(Mock.Of<ISpeechRecognitionClient>());
-        var question = CreateQuestion(
+        var question = SessionEntryQuestionTestSetup.CreateQuestion(
             capture.Object,
             modeAwareCapture.Object,
             textToSpeech.Object,
@@ -99,7 +99,7 @@ public sealed class SessionEntryQuestionTests
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()));
         var telemetry = SetUpNoSpeechTelemetry();
         await using var recognition = new SpeechRecognitionWorker(Mock.Of<ISpeechRecognitionClient>());
-        var question = CreateQuestion(
+        var question = SessionEntryQuestionTestSetup.CreateQuestion(
             capture.Object,
             modeAwareCapture.Object,
             textToSpeech.Object,
@@ -134,7 +134,7 @@ public sealed class SessionEntryQuestionTests
         var modeAwareCapture = new Mock<IModeAwareSpeechCaptureClient>(MockBehavior.Strict);
         var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
         await using var recognition = new SpeechRecognitionWorker(Mock.Of<ISpeechRecognitionClient>());
-        var question = CreateQuestion(
+        var question = SessionEntryQuestionTestSetup.CreateQuestion(
             capture.Object,
             modeAwareCapture.Object,
             textToSpeech.Object,
@@ -177,32 +177,5 @@ public sealed class SessionEntryQuestionTests
         var telemetry = new Mock<IEvaluationSessionTelemetry>(MockBehavior.Strict);
         telemetry.Setup(candidate => candidate.TrackNoSpeechDetected());
         return telemetry;
-    }
-
-    private static SessionEntryQuestion CreateQuestion(
-        ISpeechCaptureClient capture,
-        IModeAwareSpeechCaptureClient modeAwareCapture,
-        ITextToSpeechPlayer textToSpeech,
-        SpeechRecognitionWorker recognition,
-        ILogger logger,
-        IEvaluationSessionTelemetry telemetry)
-    {
-        var indicator = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Strict);
-        indicator
-            .Setup(candidate => candidate.BeginRecordingAsync())
-            .ReturnsAsync(Mock.Of<IAsyncDisposable>());
-
-        return new SessionEntryQuestion(
-            new SessionEntryLanguageOfferDependencies(
-                new UserLanguageState(),
-                Mock.Of<IUserLanguageSettingsWorkflow>(),
-                textToSpeech,
-                indicator.Object,
-                capture,
-                modeAwareCapture,
-                recognition,
-                Mock.Of<ISessionEntryCancelVocabulary>(),
-                logger,
-                telemetry));
     }
 }

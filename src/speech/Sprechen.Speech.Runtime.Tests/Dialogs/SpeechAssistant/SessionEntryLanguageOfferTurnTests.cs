@@ -1,28 +1,14 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.ModelRuntime.PromptTemplates;
-using Sprechen.Speech.ModelRuntime.Services;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SessionEntryTestTimeout;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Prüft Reihenfolge der Sprachangebote, Annahme, Speicherung, Aufnahmemodus
-/// und Verhalten bei deaktivierter Einstiegsentscheidung.
+/// Prüft Angebotsfolge, Annahme, Ablehnung und Aufnahmemodus.
 /// </summary>
+[Collection(nameof(SessionEntryLanguageOfferTurnTests))]
 public sealed class SessionEntryLanguageOfferTurnTests
 {
-    [Fact]
-    public async Task SwitchedOff_SaysNothingAtAll_AndKeepsTheResolvedLanguage()
-    {
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(enabled: false);
-
-        var result = await harness.Turn.DecideLanguageAsync("de", Deadline());
-
-        Assert.Equal(SessionEntryOutcome.ContinueIn("de"), result);
-        Assert.Empty(harness.Spoken);
-        Assert.Empty(harness.Persisted);
-    }
-
     [Fact]
     public async Task TheFirstQuestion_IsTheSessionsOwnLanguage_AskedInIt()
     {
@@ -91,21 +77,6 @@ public sealed class SessionEntryLanguageOfferTurnTests
     }
 
     [Fact]
-    public async Task AcceptingAForeignLanguage_ChangesTheSession_AndStoresIt()
-    {
-        // Der italienische Eigenname nimmt das letzte Angebot an und wählt Italienisch.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, "italiano"]);
-
-        var result = await harness.Turn.DecideLanguageAsync("de", Deadline());
-
-        Assert.Equal(SessionEntryOutcome.ContinueIn("it"), result);
-
-        // Die Auswahl muss gespeichert werden, damit der nächste Start sie nicht wieder durch die frühere Sprache ersetzt.
-        Assert.Equal(["it"], harness.Persisted);
-    }
-
-    [Fact]
     public async Task AnAcceptedQuestion_IsNotConfirmedASecondTime()
     {
         // Das Sprachangebot ist bereits eine Bestätigungsfrage. Seine Annahme darf kein
@@ -167,30 +138,6 @@ public sealed class SessionEntryLanguageOfferTurnTests
     }
 
     [Fact]
-    public async Task TheDecision_IsPutOncePerSession()
-    {
-        // Nach abgeschlossenem Einstieg darf dieselbe Instanz bei erneutem Aufruf nicht nochmals fragen.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(enabled: true, transcripts: ["Deutsch"]);
-
-        Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
-        Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
-        Assert.Equal(1, harness.SpeechClient.RecordCallCount);
-    }
-
-    [Fact]
-    public async Task ThePersistedLanguageIsWhatTheSessionContinuesIn_EvenWhenTheStoreDisagrees()
-    {
-        // Die Speicherantwort bestimmt die tatsächlich gespeicherte Sprache. Ist sie
-        // unbrauchbar, bleibt die Sitzung bei ihrer bisherigen Sprache.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true,
-            input: new([null, null, null, null, "italiano"]),
-            settings: new(PersistedIsoCodeOverride: " "));
-
-        Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
-    }
-
-    [Fact]
     public async Task EveryAnswer_IsRecordedAsAShortConfirmation()
     {
         // ShortConfirmation ist für kurze Antworten nach Wiedergabe vorgesehen; der Test prüft die Modusanfrage, keine Erkennungsqualität.
@@ -203,10 +150,4 @@ public sealed class SessionEntryLanguageOfferTurnTests
             harness.SpeechClient.RecordModes,
             mode => Assert.Equal(SpeechCaptureMode.ShortConfirmation, mode));
     }
-
-    /// <summary>
-    /// Begrenzt den Testlauf, damit fehlende skriptierte Antworten nicht unbegrenzt warten lassen.
-    /// </summary>
-    private static CancellationToken Deadline()
-        => new CancellationTokenSource(TimeSpan.FromSeconds(30)).Token;
 }

@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.App.Contracts.Services;
@@ -43,7 +41,7 @@ internal sealed class SessionEntryStartHarness
     /// Derselbe angenommene Erstkontakt mit gebundenem Studientoken und markierter Studienanwendung.
     /// </summary>
     public static Task<SessionEntryStartHarness> StartWithAcceptedStudyEntryAsync(string isoCode)
-        => StartCoreAsync(isoCode, studyCatalog: CreateStudyCatalog());
+        => StartCoreAsync(isoCode, studyCatalog: SessionEntryStartTestSetup.CreateStudyCatalog());
 
     private static async Task<SessionEntryStartHarness> StartCoreAsync(
         string isoCode,
@@ -114,8 +112,8 @@ internal sealed class SessionEntryStartHarness
             studyTelemetryContext = boundStudy;
         }
 
-        var context = SpeechAssistantContextTestFactory.Create(
-            SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
+        var context = SessionEntryStartTestSetup.CreateContext(
+            SessionEntryStartTestSetup.CreateSignals(),
             SpeechAssistantContextTestFactory.CreateSetup(
                 userLanguageState,
                 settingsWorkflow.Object,
@@ -124,55 +122,11 @@ internal sealed class SessionEntryStartHarness
                     : new FixedFormsCatalogDataClient(studyCatalog),
                 studyTelemetryContext: studyTelemetryContext),
             new(speechClient, speechClient, speechClient),
-            new(textToSpeech.Object, Mock.Of<IEarconPlayer>()),
-            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
-            SpeechAssistantContextTestFactory.CreateDialogs(
-                new NoOpFormsCatalogDialog(),
-                new NoOpFormSelectionDialog(),
-                Mock.Of<IVoiceCommandDialog>()),
-            new(NullLogger<SpeechAssistantService>.Instance));
+            textToSpeech.Object);
 
         await using var service = new SpeechAssistantService(context, () => host.Object);
         await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
 
         return new SessionEntryStartHarness(events);
-    }
-
-    private static FormsCatalog CreateStudyCatalog()
-    {
-        return new FormsCatalog
-        {
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "study.umfrage",
-                    DisplayName = new LocalizedText
-                    {
-                        ["de"] = "Umfrage",
-                        ["en"] = "Survey",
-                        ["fr"] = "Enquête",
-                        ["es"] = "Encuesta",
-                        ["it"] = "Sondaggio"
-                    },
-                    Description = new LocalizedText { ["de"] = "Studie" },
-                    SupportedLanguages = ["de", "en", "fr", "es", "it"],
-                    DefaultLanguage = "de",
-                    IsStudyApplication = true,
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("hintergrund-und-setup"),
-                            DisplayName = new LocalizedText { ["de"] = "Quizabend" },
-                            Description = new LocalizedText { ["de"] = "Form" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"],
-                            Sequence = 1
-                        }
-                    ]
-                }
-            ]
-        };
     }
 }

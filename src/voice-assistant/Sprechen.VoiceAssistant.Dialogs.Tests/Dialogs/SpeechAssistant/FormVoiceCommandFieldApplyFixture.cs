@@ -11,7 +11,8 @@ internal static class FormVoiceCommandFieldApplyFixture
         IFormVoiceCommandSpeechService speechService,
         IFormVoiceCommandGlobalCommandRouter commandRouter,
         IFormVoiceCommandSubmissionService submissionService,
-        IEarconPlayer? earconPlayer = null)
+        IEarconPlayer? earconPlayer = null,
+        IEarconPlayer? spellingEarconPlayer = null)
     {
         var commandExecutionService = new FormVoiceCommandGlobalCommandExecutionService(telemetry, commandRouter);
         var confirmationDecisionService = CreateConfirmationDecisionService(speechService, new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()));
@@ -34,7 +35,7 @@ internal static class FormVoiceCommandFieldApplyFixture
             presenter,
             confirmationDecisionService,
             new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService),
-            earcon);
+            spellingEarconPlayer ?? earcon);
 
         return new FormVoiceCommandFieldApplyService(
             telemetry,

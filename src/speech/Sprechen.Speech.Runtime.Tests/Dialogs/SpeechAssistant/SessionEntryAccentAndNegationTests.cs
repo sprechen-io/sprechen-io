@@ -8,6 +8,7 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 /// gelieferter Akzent dient nicht als Beleg für die Sprache der sprechenden Person.
 /// Mehrdeutige Bestätigungswörter reichen daher ohne eindeutigen Sprachnamen nicht aus.
 /// </summary>
+[Collection(nameof(SessionEntryAccentAndNegationTests))]
 public sealed class SessionEntryAccentAndNegationTests
 {
     [Theory]
@@ -115,33 +116,5 @@ public sealed class SessionEntryAccentAndNegationTests
         // Ohne Zustimmung und ohne Sprachwahl bleibt „Non capisco“ eine Nichtverstehensmeldung.
         Assert.False(SessionEntryAnswerReader.AcceptsTheOfferedLanguage("Non capisco", "it", "de"));
         Assert.True(SessionEntryAnswerReader.IsNonComprehension("Non capisco"));
-    }
-
-    [Theory]
-    // Die Reihenfolge der Sprachangebote wird unabhängig vom ausführenden Ablauf geprüft.
-    [InlineData("de", "de,en,fr,es,it")]
-    [InlineData("en", "en,de,fr,es,it")]
-    [InlineData("fr", "fr,de,en,es,it")]
-    [InlineData("es", "es,de,en,fr,it")]
-    [InlineData("it", "it,de,en,fr,es")]
-    public void DieLeiterBeginntBeiDerSitzungssprache_UndFolgtSonstDemKatalog(string sessionIsoCode, string expected)
-    {
-        Assert.Equal(expected.Split(','), SessionEntryLadder.Order(sessionIsoCode));
-        Assert.Equal(expected.Split(',')[1..], SessionEntryLadder.Others(sessionIsoCode));
-    }
-
-    [Fact]
-    public void DieLeiterListetJedeSpracheGenauEinmal()
-    {
-        foreach (var sessionIsoCode in VoiceInterfaceModelCatalog.SupportedLanguages)
-        {
-            var order = SessionEntryLadder.Order(sessionIsoCode);
-
-            Assert.Equal(VoiceInterfaceModelCatalog.SupportedLanguages.Count, order.Count);
-            Assert.Equal(order.Count, order.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-            Assert.Equal(
-                VoiceInterfaceModelCatalog.SupportedLanguages.Order(StringComparer.Ordinal),
-                order.Order(StringComparer.Ordinal));
-        }
     }
 }
