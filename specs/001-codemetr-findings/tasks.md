@@ -401,23 +401,31 @@ parse errors. Duplicated lines fall from 51,298 of 234,459 (21.88%) to 50,380
 of 233,947 (21.53%). Clone groups fall from 4,020 to 3,933. The declaration
 comparison confirms 179 existing test declarations, parameters and attributes.
 
+### Twenty-fourth follow-up batch
+
+The comparison base is `8fb00cd4924f95b96a2a4bb3fc66b4fb735f8685`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-b86c08a0736ceb86`, `CM-bebf040dec45f0cf`, `CM-866ae71cbd4cf68e`, `CM-1f261f316fea7d11` | The remaining field interaction tests group guidance, command routing, input availability, readback and confirmation. All 16 declarations, 18 cases and 50 assertion and verification calls were preserved. The original class and the extracted fixtures meet the measured limits. |
+| T010 | `DUP-FIELD-JUMP-SCAN` | Field name and label resolution reuse one ordered scan with separate selectors. The resolver still checks spoken names across all fields before inspecting labels. A regression case covers an earlier label collision with a later audible-only spoken name and checks that focus stays put. All 4,909 Dialogs tests passed. |
+| T011 | `CM-36d4d8ebf8338523`, `CM-b85bb4f4725bb8f6`, `CM-f6c98b813d1804fe` | Voice layout and copy tests group drawer, offline, prerendering and localization behavior. The fixed-location navigation double retains all four callers. All 347 Voice App tests passed. |
+| T011 | `DUP-DIAGNOSTICS-REQUEST-FLOW` | Four routes share JSON parsing, field projection and response lifecycle. Their ordered allowlists, log categories, payload errors and endpoint metadata stay with each route. All 93 Web HostSupport and 12 existing field-coverage cases passed. |
+| T011 | `DUP-DEEPGRAM-KEYTERM-LANGUAGE-MAP` | Command and confirmation vocabularies share language map normalization and ordered lookup. Their separate resource readers, normalized-key collisions and first occurrence order retain their behavior. All 202 Deepgram tests passed. |
+| T011 | `DUP-LANGUAGE-CODE-NORMALIZATION` | Service, Speech and FormSurfaces compile the same normalization function. Both public record types and the FormSurfaces failure value are preserved. Parity matched for 422 inputs in two cultures and for public API shape and default values. The 85-token overlap is gone and the 208-token record clone drops to 143 tokens. All 54 Service Core, 129 Contracts and 2,162 Speech Runtime tests passed. |
+
+The count falls from 365 to 358, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 50,380 of 233,947 (21.53%) to 49,690
+of 233,683 (21.26%). Clone groups fall from 3,933 to 3,869. The declaration
+comparison confirms 46 existing declarations and one new regression case.
+
 ### Open batches
 
-- T010 has 339 original findings open. Continue the residual field interaction
-  and full dialog fixtures. For `DUP-FIELD-JUMP-SCAN`, share the ordered field
-  scan and run the precedence and audibility tests. For the selection prompts
-  and accumulation strategies, check whether re-listen composition and
-  next-turn capture classification respectively can share their ownership
-  while keeping distinct model IDs, buffers and confidence rules.
-- T011 has 26 original findings open. Verify Voice App navigation and copy
-  fixtures (`CM-36d4d8ebf8338523`, `CM-b85bb4f4725bb8f6`, `CM-f6c98b813d1804fe`).
-  For `DUP-DIAGNOSTICS-REQUEST-FLOW`, verify the request parser and projection
-  with the route-specific allowlists, metadata and logs. For
-  `DUP-DEEPGRAM-KEYTERM-LANGUAGE-MAP`, verify normalized key collisions and
-  ordered lookup with the existing provider tests. For
-  `DUP-LANGUAGE-CODE-NORMALIZATION`, review pure normalization sharing with
-  both record identities and all public signatures preserved. The schema
-  catalog entries specify distinct schema files, model areas and descriptions.
-  Their existing lookup and production-mode tests establish the data boundary.
-  Keep public signature findings open pending compatible resolution or
-  explicit maintainer disposition.
+- T010 has 335 original findings open. Verify the remaining form dialog
+  input-mode fixtures and the microphone gate playback owner
+  (`CM-cecad0502f1ad19b`). Verify set and spelling capture classification
+  with independent confidence, readback and capture traces. Review catalog
+  re-listen composition against modeled form and application prompt IDs.
+- T011 has 23 original findings open. Continue remaining compiler and
+  telemetry findings, and verify the existing public signature findings
+  with compatible source changes or explicit maintainer disposition.

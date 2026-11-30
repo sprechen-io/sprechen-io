@@ -1,0 +1,105 @@
+using System.Linq.Expressions;
+using Moq;
+using Sprechen.Mda.Contracts.V1.Catalog;
+using Moq.Language;
+using Moq.Language.Flow;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
+
+internal static class FormVoiceCommandFieldInteractionSpeechFixture
+{
+    internal static void SetupQueuedValueCapture(
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        Queue<string?> transcripts)
+        => SetupValueCapture(speechService, () => transcripts.Count > 0 ? transcripts.Dequeue() : "absenden");
+
+    internal static void SetupValueCapture(
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        string transcript)
+        => SetupValueCapture(speechService, () => transcript);
+
+    internal static void SetupValueCapture(
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        Queue<string?> transcripts,
+        Expression<Func<string, bool>> promptMatches)
+        => SetupValueCapture(speechService, () => transcripts.Count > 0 ? transcripts.Dequeue() : "absenden", promptMatches);
+
+    internal static void SetupCommandCapture(
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        string transcript)
+    {
+        speechService
+            .Setup(s => s.CaptureConfirmationTranscriptAsync(
+                It.IsAny<string>(),
+                "de",
+                It.IsAny<FormVoiceCommandCaptureSettings>(),
+                It.IsAny<Action>(),
+                It.IsAny<SpeechCaptureTelemetryContext?>(),
+                It.IsAny<SpeechKeyterms?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _) =>
+            {
+                onStartListening();
+                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult(transcript, null));
+            });
+    }
+
+    internal static void SetupOrderedEntrySpeech(
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        string groupIntro,
+        string? voiceSummary = null,
+        Expression<Func<string, bool>>? promptMatches = null)
+    {
+        var sequence = new MockSequence();
+        SetupOrderedAnnouncement(speechService.InSequence(sequence), groupIntro);
+        if (voiceSummary is not null)
+        {
+            SetupOrderedAnnouncement(speechService.InSequence(sequence), voiceSummary);
+        }
+
+        var capture = speechService.InSequence(sequence).Setup(ValueCapture(promptMatches));
+        CompleteValueCapture(capture, () => "okay weiter");
+    }
+
+    private static void SetupOrderedAnnouncement(
+        ISetupConditionResult<IFormVoiceCommandSpeechService> speech,
+        string prompt)
+    {
+        speech.Setup(s => s.SpeakSafeAsync(
+                prompt,
+                "de",
+                It.IsAny<VoiceDialogSettings>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+    }
+
+    private static void SetupValueCapture(
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        Func<string?> getTranscript,
+        Expression<Func<string, bool>>? promptMatches = null)
+        => CompleteValueCapture(speechService.Setup(ValueCapture(promptMatches)), getTranscript);
+
+    private static Expression<Func<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>>> ValueCapture(
+        Expression<Func<string, bool>>? promptMatches)
+        => promptMatches is null
+            ? s => s.CaptureTranscriptAsync(
+                It.IsAny<string>(), "de", It.IsAny<FormVoiceCommandCaptureSettings>(), It.IsAny<Action>(),
+                It.IsAny<SpeechCaptureTelemetryContext?>(), It.IsAny<RecognitionProfile>(),
+                It.IsAny<SpeechKeyterms?>(), It.IsAny<CancellationToken>())
+            : s => s.CaptureTranscriptAsync(
+                It.Is(promptMatches), "de", It.IsAny<FormVoiceCommandCaptureSettings>(), It.IsAny<Action>(),
+                It.IsAny<SpeechCaptureTelemetryContext?>(), It.IsAny<RecognitionProfile>(),
+                It.IsAny<SpeechKeyterms?>(), It.IsAny<CancellationToken>());
+
+    private static void CompleteValueCapture(
+        ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> capture,
+        Func<string?> getTranscript)
+    {
+        capture.Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
+            (_, _, _, onStartListening, _, _, _, _) =>
+            {
+                onStartListening();
+                return Task.FromResult(new SpeechCaptureResult(getTranscript(), null));
+            });
+    }
+}

@@ -1,3 +1,5 @@
+using Sprechen.Shared;
+
 namespace Sprechen.Service.Abstractions;
 
 /// <summary>
@@ -30,21 +32,7 @@ public readonly record struct LanguageCode
     {
         code = default;
 
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return false;
-        }
-
-        var token = raw.Trim();
-        var dashIndex = token.IndexOf('-', StringComparison.Ordinal);
-        if (dashIndex > 0)
-        {
-            token = token[..dashIndex];
-        }
-
-        token = token.ToLowerInvariant();
-
-        if (token.Length != 2 || !token.All(char.IsLetter))
+        if (!LanguageCodeShape.TryNormalize(raw, out var token))
         {
             return false;
         }

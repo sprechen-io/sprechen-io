@@ -43,7 +43,7 @@ public sealed class WebSprechenClientServiceCollectionExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<NavigationManager>(new FixedNavigationManager("https://example.test/app/"));
+        services.AddSingleton<NavigationManager>(new FixedLocationNavigation("https://example.test/app/"));
 
         var jsRuntime = new FakeJsRuntime();
         jsRuntime.SetResult("userLanguageSettings.get", new UserLanguageSettings(null, null));
