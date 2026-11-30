@@ -33,6 +33,8 @@ public sealed class EvaluationTelemetryTaskOutboxTransitionAdoptionTests
             case "assessability":
                 checkpoint["step_metric_not_assessable"] = true;
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(corruption), corruption, "Unknown test corruption.");
         }
         store.Write(key, checkpoint.ToJsonString());
         var transport = new RecordingEvaluationTelemetryDeliveryTransport();
