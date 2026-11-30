@@ -2,6 +2,7 @@ using Bunit;
 using Moq;
 using Sprechen.Speech.App.Contracts.Services;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureClientTestSetup;
+using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureRecordingArrangement;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -12,10 +13,7 @@ public sealed class SpeechCaptureListeningTests : TestContext
     {
         await using var recording = CreateInjectedRecording(JSInterop);
 
-        var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
-        bargeInHandler
-            .Setup(handler => handler.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var bargeInHandler = CreateBargeInHandler(allowCaptureStarting: true);
 
         var textToSpeechPlaybackState = new Mock<ITextToSpeechPlaybackState>(MockBehavior.Strict);
         textToSpeechPlaybackState.SetupGet(state => state.IsPlaying).Returns(false);
@@ -26,25 +24,20 @@ public sealed class SpeechCaptureListeningTests : TestContext
             .Returns(false)
             .Returns(false);
 
-        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
-
-        await using var client = CreateClient(
-            CreateRecorder(recording).Object,
+        var (captureClient, browserDebugConsole) = await CreateRecordingClientAsync(
+            recording,
             bargeInHandler.Object,
-            textToSpeechPlaybackState.Object,
-            browserDebugConsole);
+            textToSpeechPlaybackState.Object);
+        await using var client = captureClient;
 
         var recordTask = client.RecordAsync(CancellationToken.None);
 
-        await browserDebugConsole.WaitForEntryAsync(
-            "speech-capture: capture armed mode=Listening startContext=AssistantPlaybackRecentlySettledIdle",
-            TimeSpan.FromSeconds(1));
+        await WaitForCaptureArmedAsync(
+            browserDebugConsole,
+            SpeechCaptureMode.Listening,
+            SpeechCaptureStartContext.AssistantPlaybackRecentlySettledIdle);
 
-        for (var i = 0; i < 14; i++)
-        {
-            recording.OnChunk(CreatePcmChunk(20, sampleValue: 1400));
-        }
-
+        FeedPcmChunks(recording, count: 14, sampleValue: 1400);
         FeedClosingSilence(recording, SpeechCaptureMode.Listening);
 
         var utterance = await recordTask;
@@ -77,31 +70,21 @@ public sealed class SpeechCaptureListeningTests : TestContext
     public async Task RecordAsync_WhenInitialSilenceTimeoutOverrideIsProvided_UsesOverrideForNoSpeechDetection()
     {
         await using var recording = CreateInjectedRecording(JSInterop);
-
-        var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
-        var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
-
-        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
-
-        await using var client = CreateClient(
-            CreateRecorder(recording).Object,
-            bargeInHandler.Object,
-            textToSpeechPlaybackState.Object,
-            browserDebugConsole);
+        var (captureClient, browserDebugConsole) = await CreateRecordingClientAsync(
+            recording,
+            CreateBargeInHandler().Object,
+            CreateTextToSpeechPlaybackState().Object);
+        await using var client = captureClient;
 
         var captureTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(
             SpeechCaptureMode.Listening,
             TimeSpan.FromMilliseconds(60),
             CancellationToken.None);
 
-        await browserDebugConsole.WaitForEntryAsync(
-            "speech-capture: capture armed mode=Listening startContext=CleanListening",
-            TimeSpan.FromSeconds(1));
+        await WaitForCaptureArmedAsync(
+            browserDebugConsole, SpeechCaptureMode.Listening, SpeechCaptureStartContext.CleanListening);
 
-        recording.OnChunk(CreateSilenceChunkMs(20));
-        recording.OnChunk(CreateSilenceChunkMs(20));
-        recording.OnChunk(CreateSilenceChunkMs(20));
-        recording.OnChunk(CreateSilenceChunkMs(20));
+        FeedSilenceChunks(recording, count: 4);
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(() => captureTask);
     }
@@ -110,29 +93,18 @@ public sealed class SpeechCaptureListeningTests : TestContext
     public async Task RecordAsync_WhenListeningModeDetectsSpeech_DoesNotTriggerBargeInHandler()
     {
         await using var recording = CreateInjectedRecording(JSInterop);
-
-        var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
-
-        var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
-
-        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
-
-        await using var client = CreateClient(
-            CreateRecorder(recording).Object,
+        var bargeInHandler = CreateBargeInHandler();
+        var (captureClient, browserDebugConsole) = await CreateRecordingClientAsync(
+            recording,
             bargeInHandler.Object,
-            textToSpeechPlaybackState.Object,
-            browserDebugConsole);
+            CreateTextToSpeechPlaybackState().Object);
+        await using var client = captureClient;
 
         var recordTask = client.RecordAsync(CancellationToken.None);
-        await browserDebugConsole.WaitForEntryAsync(
-            "speech-capture: capture armed mode=Listening startContext=CleanListening",
-            TimeSpan.FromSeconds(1));
+        await WaitForCaptureArmedAsync(
+            browserDebugConsole, SpeechCaptureMode.Listening, SpeechCaptureStartContext.CleanListening);
 
-        for (var i = 0; i < 6; i++)
-        {
-            recording.OnChunk(CreateSpeechChunkMs(20));
-        }
-
+        FeedSpeechChunks(recording, count: 6);
         FeedClosingSilence(recording, SpeechCaptureMode.Listening);
 
         var utterance = await recordTask;

@@ -1,5 +1,6 @@
-using Moq;
 using System.Collections.Immutable;
+using System.Linq.Expressions;
+using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
@@ -9,26 +10,27 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 public sealed class FormVoiceCommandChangePolitenessHandlerTests
 {
+    private static readonly Expression<Func<string, bool>> PolitenessChoicesPrompt = text =>
+        text.Contains("sie", StringComparison.OrdinalIgnoreCase)
+        && text.Contains("du", StringComparison.OrdinalIgnoreCase);
+
+    private readonly Mock<IFormVoiceCommandSpeechService> speechService = new(MockBehavior.Strict);
+    private readonly Mock<IEvaluationTelemetry> telemetry = new(MockBehavior.Strict);
+    private readonly FormVoiceCommandChangePolitenessHandler handler;
+
+    public FormVoiceCommandChangePolitenessHandlerTests()
+    {
+        handler = new FormVoiceCommandChangePolitenessHandler(
+            telemetry.Object,
+            new FormVoiceCommandPolitenessResolver(),
+            speechService.Object);
+    }
+
     [Fact]
     public async Task HandleAsync_WhenLanguageHasNoPolitenessProfile_SpeaksUnavailablePromptAndReturnsNull()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.SpeakSafeAsync(
-                It.Is<string>(text => text.Contains("addressing mode", StringComparison.Ordinal)),
-                "pt",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.TrackNavigationError(
-                It.IsAny<EvaluationSession>(),
-                NavigationErrorCodes.PolitenessUnavailable,
-                ConstraintScopes.CrossGroup));
-
-        var handler = CreateHandler(telemetry.Object, speechService.Object);
+        speechService.ExpectFeedback("pt", text => text.Contains("addressing mode", StringComparison.Ordinal));
+        telemetry.ExpectCrossGroupNavigationError(NavigationErrorCodes.PolitenessUnavailable);
 
         var result = await handler.HandleAsync(CreateContext(argument: "formal", isoCode: "pt"), CancellationToken.None);
 
@@ -40,25 +42,8 @@ public sealed class FormVoiceCommandChangePolitenessHandlerTests
     [Fact]
     public async Task HandleAsync_WhenArgumentIsMissing_SpeaksPromptAndReturnsNull()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.SpeakSafeAsync(
-                It.Is<string>(text =>
-                    text.Contains("sie", StringComparison.OrdinalIgnoreCase)
-                    && text.Contains("du", StringComparison.OrdinalIgnoreCase)),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.TrackNavigationError(
-                It.IsAny<EvaluationSession>(),
-                NavigationErrorCodes.PolitenessMissingArgument,
-                ConstraintScopes.CrossGroup));
-
-        var handler = CreateHandler(telemetry.Object, speechService.Object);
+        speechService.ExpectFeedback("de", PolitenessChoicesPrompt);
+        telemetry.ExpectCrossGroupNavigationError(NavigationErrorCodes.PolitenessMissingArgument);
 
         var result = await handler.HandleAsync(CreateContext(argument: null), CancellationToken.None);
 
@@ -70,25 +55,8 @@ public sealed class FormVoiceCommandChangePolitenessHandlerTests
     [Fact]
     public async Task HandleAsync_WhenArgumentIsUnsupported_SpeaksPromptAndReturnsNull()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.SpeakSafeAsync(
-                It.Is<string>(text =>
-                    text.Contains("sie", StringComparison.OrdinalIgnoreCase)
-                    && text.Contains("du", StringComparison.OrdinalIgnoreCase)),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.TrackNavigationError(
-                It.IsAny<EvaluationSession>(),
-                NavigationErrorCodes.PolitenessNotSupported,
-                ConstraintScopes.CrossGroup));
-
-        var handler = CreateHandler(telemetry.Object, speechService.Object);
+        speechService.ExpectFeedback("de", PolitenessChoicesPrompt);
+        telemetry.ExpectCrossGroupNavigationError(NavigationErrorCodes.PolitenessNotSupported);
 
         var result = await handler.HandleAsync(CreateContext(argument: "klingon"), CancellationToken.None);
 
@@ -100,23 +68,8 @@ public sealed class FormVoiceCommandChangePolitenessHandlerTests
     [Fact]
     public async Task HandleAsync_WhenPolitenessIsAlreadySelected_SpeaksPromptAndReturnsNull()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.SpeakSafeAsync(
-                It.Is<string>(text => text.Contains("sie", StringComparison.OrdinalIgnoreCase)),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.TrackNavigationError(
-                It.IsAny<EvaluationSession>(),
-                NavigationErrorCodes.PolitenessAlreadySelected,
-                ConstraintScopes.CrossGroup));
-
-        var handler = CreateHandler(telemetry.Object, speechService.Object);
+        speechService.ExpectFeedback("de", text => text.Contains("sie", StringComparison.OrdinalIgnoreCase));
+        telemetry.ExpectCrossGroupNavigationError(NavigationErrorCodes.PolitenessAlreadySelected);
 
         var result = await handler.HandleAsync(CreateContext(argument: "auf sie"), CancellationToken.None);
 
@@ -128,18 +81,7 @@ public sealed class FormVoiceCommandChangePolitenessHandlerTests
     [Fact]
     public async Task HandleAsync_WhenPolitenessIsConfirmed_ReturnsPolitenessChangeResult()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.ConfirmYesNoAsync(
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.Is<string>(text => text.Contains("du", StringComparison.OrdinalIgnoreCase)),
-                "de",
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var handler = CreateHandler(telemetry.Object, speechService.Object);
+        speechService.ExpectConfirmation("de", text => text.Contains("du", StringComparison.OrdinalIgnoreCase), answer: true);
 
         var result = await handler.HandleAsync(CreateContext(argument: "zu du"), CancellationToken.None);
 
@@ -149,16 +91,6 @@ public sealed class FormVoiceCommandChangePolitenessHandlerTests
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
         speechService.VerifyAll();
         telemetry.VerifyNoOtherCalls();
-    }
-
-    private static FormVoiceCommandChangePolitenessHandler CreateHandler(
-        IEvaluationTelemetry telemetry,
-        IFormVoiceCommandSpeechService speechService)
-    {
-        return new FormVoiceCommandChangePolitenessHandler(
-            telemetry,
-            new FormVoiceCommandPolitenessResolver(),
-            speechService);
     }
 
     private static FormVoiceCommandGlobalCommandContext CreateContext(string? argument, string isoCode = "de")

@@ -12,8 +12,7 @@ public sealed class FormStatusPromptBuilderTests
     [Fact]
     public void BuildStatusPrompt_RequiredFieldsOnly_UsesRequiredProgress()
     {
-        var app = CreateApplicationWithForms(("main", "Main Form"));
-        var form = app.Forms[0];
+        var (app, form) = CreateMainForm("Main Form");
         var status = CreateStatus();
 
         var result = FormStatusPromptBuilder.BuildStatusPrompt(
@@ -29,8 +28,7 @@ public sealed class FormStatusPromptBuilderTests
     [Fact]
     public void BuildStatusPrompt_FieldGroupBased_UsesFieldGroupProgress()
     {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
+        var (app, form) = CreateMainForm("Hauptformular");
         var status = CreateStatus();
 
         var result = FormStatusPromptBuilder.BuildStatusPrompt(
@@ -47,33 +45,19 @@ public sealed class FormStatusPromptBuilderTests
     [Fact]
     public void BuildStatusPrompt_French_UsesLocalizedStatusText()
     {
-        var app = CreateApplicationWithForms(("main", "Formulaire principal"));
+        var (app, form) = CreateMainForm("Formulaire principal");
         app.DefaultLanguage = "fr";
         app.SupportedLanguages = ["fr", "en"];
-        app.Forms[0].DisplayName = new LocalizedText { ["fr"] = "Formulaire principal", ["en"] = "Main form" };
-
-        var status = new FormStatusSnapshot(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "field-group-1",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "field-1"),
-            Progress: new FormStatusCompletionProgress(
-                AllFields: new FormStatusProgressDimension(2, 5),
-                RequiredFieldsOnly: new FormStatusProgressDimension(1, 3),
-                FieldGroupBased: new FormStatusProgressDimension(1, 2)),
-            CurrentFieldLabel: "Prénom",
-            CurrentFieldIndex: 2,
-            CurrentFieldGroupTitle: "Données personnelles",
-            OpenRequiredFieldCount: 3,
-            ValidationErrorCount: 1);
+        form.DisplayName = new LocalizedText { ["fr"] = "Formulaire principal", ["en"] = "Main form" };
+        var status = CreateStatus() with
+        {
+            CurrentFieldLabel = "Prénom",
+            CurrentFieldGroupTitle = "Données personnelles"
+        };
 
         var result = FormStatusPromptBuilder.BuildStatusPrompt(
             app,
-            app.Forms[0],
+            form,
             status,
             "fr",
             CreateVoiceSettings(progressBasis: ProgressCalculationBasis.FieldGroupBased));
@@ -86,26 +70,20 @@ public sealed class FormStatusPromptBuilderTests
     [Fact]
     public void BuildStatusPrompt_RequiredFieldsOnlyWithoutRequiredFields_UsesSpecialText()
     {
-        var app = CreateApplicationWithForms(("main", "Main Form"));
-        var form = app.Forms[0];
-        var status = new FormStatusSnapshot(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "field-group-1",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "field-1"),
-            Progress: new FormStatusCompletionProgress(
-                AllFields: new FormStatusProgressDimension(2, 5),
-                RequiredFieldsOnly: new FormStatusProgressDimension(0, 0),
-                FieldGroupBased: new FormStatusProgressDimension(0, 2)),
-            CurrentFieldLabel: "First name",
-            CurrentFieldIndex: 2,
-            CurrentFieldGroupTitle: "Personal Data",
-            OpenRequiredFieldCount: 0,
-            ValidationErrorCount: 0);
+        var (app, form) = CreateMainForm("Main Form");
+        var baseline = CreateStatus();
+        var status = baseline with
+        {
+            Progress = baseline.Progress with
+            {
+                RequiredFieldsOnly = new FormStatusProgressDimension(0, 0),
+                FieldGroupBased = new FormStatusProgressDimension(0, 2)
+            },
+            CurrentFieldLabel = "First name",
+            CurrentFieldGroupTitle = "Personal Data",
+            OpenRequiredFieldCount = 0,
+            ValidationErrorCount = 0
+        };
 
         var result = FormStatusPromptBuilder.BuildStatusPrompt(
             app,
@@ -121,8 +99,7 @@ public sealed class FormStatusPromptBuilderTests
     [Fact]
     public void BuildStatusPrompt_NullInputs_ReturnsEmpty()
     {
-        var app = CreateApplicationWithForms(("main", "Form"));
-        var form = app.Forms[0];
+        var (app, form) = CreateMainForm("Form");
         var status = CreateStatus();
         var settings = CreateVoiceSettings();
 
@@ -136,8 +113,7 @@ public sealed class FormStatusPromptBuilderTests
     [Fact]
     public void BuildStatusPrompt_WithModelTemplate_UsesContractPrompt()
     {
-        var app = CreateApplicationWithForms(("main", "Hauptformular"));
-        var form = app.Forms[0];
+        var (app, form) = CreateMainForm("Hauptformular");
         var status = CreateStatus();
         var contract = FormPromptTestContract.CreatePromptContract(
             (FormDialogPromptIds.StatusSummary, "MODEL {{formName}} | {{currentField}} | {{progressText}}"));
@@ -366,6 +342,12 @@ public sealed class FormStatusListPromptTests
 
 internal static class FormStatusPromptTestData
 {
+    internal static (ApplicationDescriptor Application, FormDescriptor Form) CreateMainForm(string name)
+    {
+        var application = CreateApplicationWithForms(("main", name));
+        return (application, application.Forms[0]);
+    }
+
     internal static ApplicationDescriptor CreateApplicationWithForms(params (string formId, string name)[] forms)
     {
         return new ApplicationDescriptor

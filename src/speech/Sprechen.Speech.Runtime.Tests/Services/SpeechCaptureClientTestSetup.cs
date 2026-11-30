@@ -13,6 +13,8 @@ internal static class SpeechCaptureClientTestSetup
 {
     private const int SampleRateHz = 16_000;
     private const int BytesPerSample = 2;
+    private const int ChunkDurationMs = 20;
+    private const short SpeechSampleValue = 1000;
 
     internal static void ConfigureMicrophoneInterop(BunitJSInterop jsInterop)
     {
@@ -22,10 +24,24 @@ internal static class SpeechCaptureClientTestSetup
     }
 
     internal static byte[] CreateSpeechChunkMs(int durationMs)
-        => CreatePcmChunk(durationMs, sampleValue: 1000);
+        => CreatePcmChunk(durationMs, SpeechSampleValue);
 
     internal static byte[] CreateSilenceChunkMs(int durationMs)
         => CreatePcmChunk(durationMs, sampleValue: 0);
+
+    internal static void FeedSpeechChunks(ScriptedMicrophoneRecording recording, int count)
+        => FeedPcmChunks(recording, count, SpeechSampleValue);
+
+    internal static void FeedSilenceChunks(ScriptedMicrophoneRecording recording, int count)
+        => FeedPcmChunks(recording, count, sampleValue: 0);
+
+    internal static void FeedPcmChunks(ScriptedMicrophoneRecording recording, int count, short sampleValue)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            recording.OnChunk(CreatePcmChunk(ChunkDurationMs, sampleValue));
+        }
+    }
 
     /// <summary>
     /// Speist für diese Testkonfiguration Stille über den modellierten Mindestwert hinaus ein.

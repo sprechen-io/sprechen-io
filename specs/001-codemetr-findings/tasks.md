@@ -1109,6 +1109,22 @@ worsened findings and zero parse errors. All 77 affected case declarations and
 1,435 discovered test names match. All 147 Service, 343 Forms, 636 MDA Contracts
 and 347 Voice App tests pass.
 
+### Sixty-second follow-up batch
+
+The comparison base is `8855de2975e10c6f59dac08d60496ceae00b16cf`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-VOICE-COMMAND-PREFERENCE-ARRANGEMENTS` | Language, politeness, input-mode and barge-in cases share matching setup and trace expectations. The active settings, prompt results, request values, effect outcomes and case identities remain preserved. |
+| T012 | `DUP-SPEECH-CAPTURE-ACTIVATION-AND-PLAYBACK-TEST-SETUP` | Capture tests share the recording and arming sequence and reuse PCM feeding. The recording arrangement owns the new capture dependencies. Ten comparisons retain original PCM sequences, arming, barge-in, disposal and exception behavior. |
+| T012 | `DUP-FORM-STATUS-VISIBILITY-REPAIR-AND-CHOICE-ARRANGEMENTS` | The four suites reuse eligible status, visibility, repair and localization setup within their respective roles. All 153 input and output records match across 47 focused cases. |
+
+Duplicated lines fall from 29,377 of 225,195 (13.05%) to 28,458 of 224,842
+(12.66%). Clone groups fall from 2,219 to 2,163. The scan reports zero new or
+worsened findings and zero parse errors. All 84 affected case declarations
+and 7,046 discovered test names match. All 2,162 Speech Runtime and 4,912
+Dialogs tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

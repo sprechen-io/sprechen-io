@@ -12,8 +12,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenVariableNotFound_ReturnsEmpty()
     {
-        var variables = CreateVariables();
-        var resolver = CreateResolver("de", variables);
+        var resolver = CreateResolver("de");
 
         var result = resolver.ResolveChoiceOptions("nonExistentVar");
 
@@ -23,8 +22,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValueTypeIsNotObject_ReturnsEmpty()
     {
-        var variables = CreateVariables(("testVar", CreateSimpleVariable()));
-        var resolver = CreateResolver("de", variables);
+        var resolver = CreateChoiceResolver("\"string\"");
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -34,9 +32,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValuesIsMissing_ReturnsEmpty()
     {
-        var valueType = JsonDocument.Parse("""{ "kind": "enum" }""").RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("de", variables);
+        var resolver = CreateChoiceResolver("""{ "kind": "enum" }""");
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -46,9 +42,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValuesIsNotArray_ReturnsEmpty()
     {
-        var valueType = JsonDocument.Parse("""{ "kind": "enum", "values": "not-an-array" }""").RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("de", variables);
+        var resolver = CreateChoiceResolver("""{ "kind": "enum", "values": "not-an-array" }""");
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -58,16 +52,14 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenCodeIsMissing_SkipsValue()
     {
-        var valueType = JsonDocument.Parse("""
+        var resolver = CreateChoiceResolver("""
         {
             "kind": "enum",
             "values": [
                 { "displayName": { "de": "Test" } }
             ]
         }
-        """).RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("de", variables);
+        """);
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -77,16 +69,14 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenCodeIsEmpty_SkipsValue()
     {
-        var valueType = JsonDocument.Parse("""
+        var resolver = CreateChoiceResolver("""
         {
             "kind": "enum",
             "values": [
                 { "code": "", "displayName": { "de": "Test" } }
             ]
         }
-        """).RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("de", variables);
+        """);
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -96,7 +86,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValidCode_ReturnsOption()
     {
-        var valueType = JsonDocument.Parse("""
+        var resolver = CreateChoiceResolver("""
         {
             "kind": "enum",
             "values": [
@@ -104,9 +94,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
                 { "code": "opt2", "displayName": { "de": "Option Zwei", "en": "Option Two" } }
             ]
         }
-        """).RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("de", variables);
+        """);
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -120,16 +108,14 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenNoDisplayName_UsesCode()
     {
-        var valueType = JsonDocument.Parse("""
+        var resolver = CreateChoiceResolver("""
         {
             "kind": "enum",
             "values": [
                 { "code": "myCode" }
             ]
         }
-        """).RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("de", variables);
+        """);
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -141,16 +127,14 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_UsesRequestedLanguage()
     {
-        var valueType = JsonDocument.Parse("""
+        var resolver = CreateChoiceResolver("""
         {
             "kind": "enum",
             "values": [
                 { "code": "opt1", "displayName": { "de": "Deutsch", "en": "English" } }
             ]
         }
-        """).RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("en", variables);
+        """, language: "en");
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -161,16 +145,14 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_TrimsCode()
     {
-        var valueType = JsonDocument.Parse("""
+        var resolver = CreateChoiceResolver("""
         {
             "kind": "enum",
             "values": [
                 { "code": "  spacedCode  " }
             ]
         }
-        """).RootElement;
-        var variables = CreateVariables(("testVar", CreateVariableWithValueType(valueType)));
-        var resolver = CreateResolver("de", variables);
+        """);
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -178,22 +160,13 @@ public sealed class FormLocalizationResolverChoiceOptionTests
         Assert.Equal("spacedCode", result[0].Code);
     }
 
-
-    private static VariableDefinition CreateSimpleVariable()
+    private static FormLocalizationResolver CreateChoiceResolver(string valueTypeJson, string language = "de")
     {
-        return new VariableDefinition
+        var variable = new VariableDefinition
         {
             VariableId = VariableId.From("testVar"),
-            ValueType = JsonDocument.Parse("\"string\"").RootElement
+            ValueType = JsonSerializer.Deserialize<JsonElement>(valueTypeJson)
         };
-    }
-
-    private static VariableDefinition CreateVariableWithValueType(JsonElement valueType)
-    {
-        return new VariableDefinition
-        {
-            VariableId = VariableId.From("testVar"),
-            ValueType = valueType
-        };
+        return CreateResolver(language, CreateVariables(("testVar", variable)));
     }
 }

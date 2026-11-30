@@ -1,4 +1,5 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormPromptTestContract;
 
@@ -10,18 +11,10 @@ public sealed class FormConstraintViolationRepairPromptTests
     [Fact]
     public void FormatViolationPrompt_WithRemediation_CombinesMessageAndRemediation()
     {
-        var violation = new FormConstraintViolation(
-            "field1",
-            "constraint1",
-            "error",
-            "required",
-            "Feld ist erforderlich.",
-            "Bitte geben Sie einen Wert ein.",
-            ConstraintScopes.Field,
-            null);
+        var violation = CreateRequiredFieldViolation("Bitte geben Sie einen Wert ein.");
 
         var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen."),
+            CreateRepairPromptContract(),
             "de",
             PolitenessLevel.Formal,
             violation,
@@ -39,18 +32,10 @@ public sealed class FormConstraintViolationRepairPromptTests
         // Ohne modellierten Korrekturhinweis wird eine allgemeine Aufforderung zur erneuten
         // Eingabe ergänzt. Die Entscheidung hängt von der Textquelle ab, nicht von einer
         // inhaltlichen Bewertung der Meldung; weitere Fälle stehen in FormConstraintViolationPromptFormatterTests.
-        var violation = new FormConstraintViolation(
-            "field1",
-            "constraint1",
-            "error",
-            "required",
-            "Feld ist erforderlich.",
-            null,
-            ConstraintScopes.Field,
-            null);
+        var violation = CreateRequiredFieldViolation(null);
 
         var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen."),
+            CreateRepairPromptContract(),
             "de",
             PolitenessLevel.Formal,
             violation,
@@ -64,18 +49,10 @@ public sealed class FormConstraintViolationRepairPromptTests
     [Fact]
     public void FormatViolationPrompt_WithWhitespaceRemediation_AppendsTheGenericRepairPrompt()
     {
-        var violation = new FormConstraintViolation(
-            "field1",
-            "constraint1",
-            "error",
-            "required",
-            "Feld ist erforderlich.",
-            "   ",
-            ConstraintScopes.Field,
-            null);
+        var violation = CreateRequiredFieldViolation("   ");
 
         var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen."),
+            CreateRepairPromptContract(),
             "de",
             PolitenessLevel.Formal,
             violation,
@@ -100,7 +77,7 @@ public sealed class FormConstraintViolationRepairPromptTests
             null);
 
         var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen."),
+            CreateRepairPromptContract(),
             "de",
             PolitenessLevel.Formal,
             violation,
@@ -127,7 +104,7 @@ public sealed class FormConstraintViolationRepairPromptTests
             null);
 
         var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen."),
+            CreateRepairPromptContract(),
             "de",
             PolitenessLevel.Formal,
             violation,
@@ -154,7 +131,7 @@ public sealed class FormConstraintViolationRepairPromptTests
             null);
 
         var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen."),
+            CreateRepairPromptContract(),
             "de",
             PolitenessLevel.Formal,
             violation,
@@ -170,7 +147,7 @@ public sealed class FormConstraintViolationRepairPromptTests
     public void FormatViolationPrompt_NullViolation_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen."),
+            CreateRepairPromptContract(),
             "de",
             PolitenessLevel.Formal,
             violation: null!,
@@ -178,4 +155,18 @@ public sealed class FormConstraintViolationRepairPromptTests
             understoodValue: null,
             includesValue: false));
     }
+
+    private static FormContract CreateRepairPromptContract()
+        => CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen.");
+
+    private static FormConstraintViolation CreateRequiredFieldViolation(string? remediation)
+        => new(
+            "field1",
+            "constraint1",
+            "error",
+            "required",
+            "Feld ist erforderlich.",
+            remediation,
+            ConstraintScopes.Field,
+            null);
 }
