@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SpeechAssistantPausedVoiceCommandTestState;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -52,22 +53,7 @@ public sealed class SpeechAssistantReducerVoicePauseTests
     public void Reduce_WhenPausedAndVoiceInputResumedFromVoiceCommand_RestoresVoiceCommandDialog()
     {
         var reducer = new SpeechAssistantReducer();
-        var paused = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            ActiveDialog = SpeechAssistantDialogKind.VoiceCommand,
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "app",
-            SelectedFormId = "form",
-            CorrelationId = "corr",
-            PauseSnapshot = new SpeechAssistantPauseSnapshot(
-                SpeechAssistantPhase.Engaged,
-                SpeechAssistantDialogKind.VoiceCommand,
-                "corr",
-                "de",
-                "app",
-                "form")
-        };
+        var paused = CreatePausedVoiceCommandState(CreateVoiceCommandPauseSnapshot());
 
         var update = reducer.Reduce(paused, new SpeechAssistantVoiceInputResumedEvent());
 
@@ -81,33 +67,12 @@ public sealed class SpeechAssistantReducerVoicePauseTests
     public void Reduce_WhenPausedAndVoiceCommandPaused_MergesDictatedValuesAndKeepsPausedState()
     {
         var reducer = new SpeechAssistantReducer();
-        var snapshot = new SpeechAssistantPauseSnapshot(
-            SpeechAssistantPhase.Engaged,
-            SpeechAssistantDialogKind.VoiceCommand,
-            "corr",
-            "de",
-            "app",
-            "form");
-        var paused = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            ActiveDialog = SpeechAssistantDialogKind.VoiceCommand,
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "app",
-            SelectedFormId = "form",
-            CorrelationId = "corr",
-            PauseSnapshot = snapshot
-        };
+        var snapshot = CreateVoiceCommandPauseSnapshot();
+        var paused = CreatePausedVoiceCommandState(snapshot);
 
         var update = reducer.Reduce(
             paused,
-            new SpeechAssistantVoiceCommandPausedEvent(
-                VoiceCommandDialogResult.Paused(
-                    "app",
-                    "form",
-                    ImmutableDictionary.CreateRange(
-                        StringComparer.OrdinalIgnoreCase,
-                        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["firstName"] = "Max" }))));
+            CreatePausedValuesEvent());
 
         // Die neuen Werte werden im pausierten Zustand übernommen.
         // Der gespeicherte Fortsetzungszustand bleibt für den späteren Neustart erhalten.
@@ -136,13 +101,7 @@ public sealed class SpeechAssistantReducerVoicePauseTests
 
         var update = reducer.Reduce(
             engaged,
-            new SpeechAssistantVoiceCommandPausedEvent(
-                VoiceCommandDialogResult.Paused(
-                    "app",
-                    "form",
-                    ImmutableDictionary.CreateRange(
-                        StringComparer.OrdinalIgnoreCase,
-                        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["firstName"] = "Max" }))));
+            CreatePausedValuesEvent());
 
         // Nach Verlassen der Pause darf ein verspätetes Werteereignis
         // weder Werte übernehmen noch neue Effekte auslösen.
@@ -186,4 +145,22 @@ public sealed class SpeechAssistantReducerVoicePauseTests
         Assert.Same(state, update.State);
         Assert.Empty(update.Effects);
     }
+
+    private static SpeechAssistantPauseSnapshot CreateVoiceCommandPauseSnapshot()
+        => new(
+            SpeechAssistantPhase.Engaged,
+            SpeechAssistantDialogKind.VoiceCommand,
+            "corr",
+            "de",
+            "app",
+            "form");
+
+    private static SpeechAssistantVoiceCommandPausedEvent CreatePausedValuesEvent()
+        => new(
+            VoiceCommandDialogResult.Paused(
+                "app",
+                "form",
+                ImmutableDictionary.CreateRange(
+                    StringComparer.OrdinalIgnoreCase,
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["firstName"] = "Max" })));
 }

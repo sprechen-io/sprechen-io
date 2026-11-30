@@ -13,10 +13,8 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
     [Fact]
     public async Task ExecuteAsync_WhenLiteralModeActive_CapturesCommandWordAsValueUntilLiteralOff()
     {
-        var (dialog, speechClient, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+        var (dialog, speechClient, tts, telemetry, _) = await ArrangeLiteralModeDialogAsync(
             4,
-            "befehl wörtlich an",
             "weiter",
             "übernehmen",
             "absenden");
@@ -55,10 +53,8 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
         string spokenUtterance,
         string expectedStoredValue)
     {
-        var (dialog, speechClient, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+        var (dialog, speechClient, _, telemetry, _) = await ArrangeLiteralModeDialogAsync(
             4,
-            "befehl wörtlich an",
             spokenUtterance,
             "übernehmen",
             "absenden");
@@ -82,10 +78,8 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
     public async Task ExecuteAsync_WhenLiteralModeActive_AnchoredOrPrefixedCommandExecutesInsteadOfCapture(
         string commandUtterance)
     {
-        var (dialog, speechClient, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+        var (dialog, speechClient, _, telemetry, _) = await ArrangeLiteralModeDialogAsync(
             3,
-            "befehl wörtlich an",
             commandUtterance,
             "absenden");
 
@@ -112,10 +106,8 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
     public async Task ExecuteAsync_WhenLiteralModeActive_LiteralOffExitsAndRestoresCommandBehavior(
         string exitUtterance)
     {
-        var (dialog, speechClient, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+        var (dialog, speechClient, _, telemetry, _) = await ArrangeLiteralModeDialogAsync(
             5,
-            "befehl wörtlich an",
             exitUtterance,
             "Max",
             "übernehmen",
@@ -137,4 +129,12 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
             call => call.Method == nameof(RecordingEvaluationTelemetry.TrackInputModeChanged)
                 && call.StringArguments.SequenceEqual(["name", InputModes.Literal, InputModes.Voice, TelemetryInputModeTriggers.ExplicitCommand]));
     }
+
+    private static Task<DialogArrangement<QueuedSpeechInputClient, RecordingEvaluationTelemetry>> ArrangeLiteralModeDialogAsync(
+        int recordingCount,
+        params string[] transcripts)
+        => ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Literal),
+            recordingCount,
+            ["befehl wörtlich an", .. transcripts]);
 }

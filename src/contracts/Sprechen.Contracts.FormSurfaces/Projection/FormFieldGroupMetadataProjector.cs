@@ -1,7 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
-using Sprechen.Mda.Contracts.V1.Localization;
 
 namespace Sprechen.Contracts.FormSurfaces;
 
@@ -23,51 +22,13 @@ internal sealed class FormFieldGroupMetadataProjector
             throw new ArgumentException("FieldGroupId must be provided.", nameof(fieldGroup));
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(requestedLanguage);
-
-        if (!Enum.IsDefined(politenessLevel))
-        {
-            throw new ArgumentOutOfRangeException(nameof(politenessLevel), politenessLevel, "Unknown politeness level.");
-        }
+        FormSurfaceLocalizedText.ValidateLanguageAndPoliteness(requestedLanguage, politenessLevel);
 
         var fieldGroupId = fieldGroup.FieldGroupId.Value;
-        var title = TryResolveTrimmed(contract, fieldGroup.Title, requestedLanguage, politenessLevel, out var resolvedTitle)
-            ? resolvedTitle
-            : fieldGroupId;
-        var voiceSummary = fieldGroup.VoiceSummary is not null
-            && TryResolveTrimmed(contract, fieldGroup.VoiceSummary, requestedLanguage, politenessLevel, out var resolvedSummary)
-                ? resolvedSummary
-                : null;
-        var description = fieldGroup.Description is not null
-            && TryResolveTrimmed(contract, fieldGroup.Description, requestedLanguage, politenessLevel, out var resolvedDescription)
-                ? resolvedDescription
-                : null;
+        var title = FormSurfaceLocalizedText.ResolveTrimmed(contract, fieldGroup.Title, requestedLanguage, politenessLevel) ?? fieldGroupId;
+        var voiceSummary = FormSurfaceLocalizedText.ResolveOptionalTrimmed(contract, fieldGroup.VoiceSummary, requestedLanguage, politenessLevel);
+        var description = FormSurfaceLocalizedText.ResolveOptionalTrimmed(contract, fieldGroup.Description, requestedLanguage, politenessLevel);
 
         return new FormSurfaceFieldGroupInfo(fieldGroupId, title, description, voiceSummary);
-    }
-
-    private static bool TryResolveTrimmed(
-        FormContract contract,
-        IReadOnlyDictionary<string, string> text,
-        string requestedLanguage,
-        PolitenessLevel politenessLevel,
-        out string resolved)
-    {
-        resolved = string.Empty;
-        if (!LocalizedTextResolver.TryResolve(
-                text,
-                requestedLanguage,
-                contract.DefaultLanguage,
-                contract.SupportedLanguages,
-                contract.StrictLocalization,
-                politenessLevel,
-                out var candidate)
-            || string.IsNullOrWhiteSpace(candidate))
-        {
-            return false;
-        }
-
-        resolved = candidate.Trim();
-        return true;
     }
 }

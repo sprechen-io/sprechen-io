@@ -121,7 +121,7 @@ public sealed class SelectionDialogSilentRelistenTests
         // Stille vor einem erfassten Segment liefert keinen Text und kein RecognizedAsEmpty; sie startet keine Schleife für leere Erkennungsergebnisse.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await EnqueueNoSpeechRecordingAsync(speechClient.Script);
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);

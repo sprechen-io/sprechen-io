@@ -178,12 +178,8 @@ public sealed partial class SelectionConfirmationTransitionPolicy<TSelection>
                 confidencePercent,
                 state,
                 selected),
-            SelectionConfirmationCaptureStage.ExplicitAuthorization => EvaluateExplicitAuthorization(
-                input,
-                confidencePercent,
-                state,
-                selected),
-            SelectionConfirmationCaptureStage.ConfidenceFaultRetry => EvaluateConfidenceFaultRetry(
+            SelectionConfirmationCaptureStage.ExplicitAuthorization or
+            SelectionConfirmationCaptureStage.ConfidenceFaultRetry => EvaluateFollowUpConfirmation(
                 input,
                 confidencePercent,
                 state,

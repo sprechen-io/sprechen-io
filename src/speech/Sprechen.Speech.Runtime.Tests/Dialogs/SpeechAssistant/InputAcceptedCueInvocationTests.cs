@@ -13,8 +13,7 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.Script.EnqueueTranscript("eins");
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "eins");
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -28,7 +27,7 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await EnqueueNoSpeechRecordingAsync(speechClient.Script);
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -44,8 +43,7 @@ public sealed class InputAcceptedCueInvocationTests
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
         speechClient.Script.LiveCaptureCursor = new SampleCursor(7);
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.Script.EnqueueTranscript("ja");
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "ja");
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync(
@@ -66,8 +64,7 @@ public sealed class InputAcceptedCueInvocationTests
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
         speechClient.Script.LiveCaptureCursor = new SampleCursor(7);
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.Script.EnqueueTranscript("eins");
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "eins");
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -81,16 +78,8 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.Script.EnqueueTranscript("zwei");
-        var turn = CreateBargeInTurn(indicator.Object, speechClient);
-
-        var result = await turn.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromText("prompt"),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, true, 85, 65),
-            noInputTimeoutMs: 500,
-            CancellationToken.None);
+        await EnqueueRecordedTranscriptAsync(speechClient.Script, "zwei");
+        var result = await SpeakAndListenWithBargeInAsync(indicator.Object, speechClient);
 
         Assert.Equal("zwei", result.Transcript);
         indicator.Verify(i => i.PlayInputAcceptedCueAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -101,33 +90,33 @@ public sealed class InputAcceptedCueInvocationTests
     {
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        var turn = CreateBargeInTurn(indicator.Object, speechClient);
-
-        var result = await turn.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromText("prompt"),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, true, 85, 65),
-            noInputTimeoutMs: 500,
-            CancellationToken.None);
+        await EnqueueNoSpeechRecordingAsync(speechClient.Script);
+        var result = await SpeakAndListenWithBargeInAsync(indicator.Object, speechClient);
 
         Assert.Null(result.Transcript);
         indicator.Verify(i => i.PlayInputAcceptedCueAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private static SelectionDialogBargeInTurn CreateBargeInTurn(
+    private static Task<SpeechCaptureResult> SpeakAndListenWithBargeInAsync(
         ISpeechCaptureRecordingIndicator indicator,
         ScriptedSpeechInputClient speechClient)
     {
         var transcriber = new SelectionDialogSpeechTranscriber(new SpeechRecognitionWorker(speechClient));
         var failureMapper = new SelectionDialogRecoverableSpeechFailureMapper(NullLogger.Instance);
         var promptSpeaker = new SelectionDialogPromptSpeaker(new RecordingTextToSpeechPlayer(), NullLogger.Instance);
-        return new SelectionDialogBargeInTurn(
+        var turn = new SelectionDialogBargeInTurn(
             indicator,
             speechClient,
             promptSpeaker,
             transcriber,
             failureMapper,
             NullLogger.Instance);
+
+        return turn.SpeakAndListenAsync(
+            SelectionDialogPrompt.FromText("prompt"),
+            "de",
+            new SelectionDialogInteractionSettings(1.0d, 0, true, 85, 65),
+            noInputTimeoutMs: 500,
+            CancellationToken.None);
     }
 }

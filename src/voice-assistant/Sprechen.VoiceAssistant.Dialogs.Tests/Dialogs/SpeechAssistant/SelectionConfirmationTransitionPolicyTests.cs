@@ -104,6 +104,11 @@ public sealed class SelectionConfirmationTransitionPolicyTests
         Assert.Equal(expectedKind, decision.Kind);
         Assert.Equal(expectedPromptKind, decision.PromptKind);
         Assert.Equal(expectedKind != SelectionConfirmationTransitionKind.Launch, decision.ConsumesRepairFailure);
+        Assert.True(decision.ResetsRecoverableFailure);
+        Assert.Equal(SelectionConfirmationCaptureStage.ConfidenceFaultRetry, decision.NextStage);
+        Assert.Null(decision.ProposedStep);
+        Assert.Same(selected, decision.ExpectedCandidate);
+        Assert.Equal(selected.Revision, decision.ExpectedRevision);
     }
 
     [Theory]

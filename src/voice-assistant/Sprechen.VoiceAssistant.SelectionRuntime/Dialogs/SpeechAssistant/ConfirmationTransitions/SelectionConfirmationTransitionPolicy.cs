@@ -51,7 +51,7 @@ sealed partial class SelectionConfirmationTransitionPolicy<TSelection>
         return CreateRepairFailureDecision(state, selected, systemOwnedFailure: true, enterFaultRetry: true);
     }
 
-    private SelectionConfirmationTransitionDecision<TSelection> EvaluateExplicitAuthorization(
+    private SelectionConfirmationTransitionDecision<TSelection> EvaluateFollowUpConfirmation(
         SelectionDialogCommonIntentParseResult input,
         int? confidencePercent,
         SelectionConfirmationStateSnapshot<TSelection> state,
@@ -63,38 +63,6 @@ sealed partial class SelectionConfirmationTransitionPolicy<TSelection>
                                                        confidencePercent.HasValue &&
                                                        confidencePercent.Value >= _minimumConfidenceToConfirm;
         if (hasSufficientBoundConfirmation || hasSufficientExactCandidateAuthorization)
-        {
-            return CreateConfirmationDecision(
-                SelectionConfirmationTransitionKind.Launch,
-                state,
-                selected,
-                promptKind: null,
-                consumesRepairFailure: false,
-                resetsRecoverableFailure: true);
-        }
-
-        return CreateRepairFailureDecision(
-            state,
-            selected,
-            systemOwnedFailure: (IsUnconflictedBoundConfirmation(input) ||
-                                 isExactCandidateAuthorization) &&
-                                !confidencePercent.HasValue,
-            enterFaultRetry: false);
-    }
-
-    private SelectionConfirmationTransitionDecision<TSelection> EvaluateConfidenceFaultRetry(
-        SelectionDialogCommonIntentParseResult input,
-        int? confidencePercent,
-        SelectionConfirmationStateSnapshot<TSelection> state,
-        SelectionCandidate<TSelection> selected)
-    {
-        var hasSufficientBoundConfirmation = HasSufficientBoundConfirmation(input, confidencePercent);
-        var isExactCandidateAuthorization = IsExactCandidateAuthorization(input, state, selected);
-        var hasSufficientExactCandidateAuthorization = isExactCandidateAuthorization &&
-                                                       confidencePercent.HasValue &&
-                                                       confidencePercent.Value >= _minimumConfidenceToConfirm;
-        if (hasSufficientBoundConfirmation ||
-            hasSufficientExactCandidateAuthorization)
         {
             return CreateConfirmationDecision(
                 SelectionConfirmationTransitionKind.Launch,

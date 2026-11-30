@@ -24,7 +24,7 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
             .Callback(() => calls.Add("begin"))
             .Returns(new ValueTask<IAsyncDisposable>(lease));
 
-        var decorator = new ListeningCueRecordingIndicatorDecorator(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
+        var decorator = CreateDecorator(inner, earconPlayer);
 
         var result = await decorator.BeginRecordingAsync();
 
@@ -46,12 +46,9 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
             .Setup(player => player.PlayAsync(EarconId.FlowListening, CancellationToken.None))
             .Returns(new ValueTask(cueNeverCompletes.Task));
 
-        var inner = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Strict);
-        inner
-            .Setup(indicator => indicator.BeginRecordingAsync())
-            .Returns(new ValueTask<IAsyncDisposable>(lease));
+        var inner = CreateRecordingIndicator(lease);
 
-        var decorator = new ListeningCueRecordingIndicatorDecorator(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
+        var decorator = CreateDecorator(inner, earconPlayer);
 
         var result = await decorator.BeginRecordingAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -69,7 +66,7 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
             .Setup(player => player.StopLoopingAsync(CancellationToken.None))
             .Returns(ValueTask.CompletedTask);
         var inner = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Strict);
-        var decorator = new ListeningCueRecordingIndicatorDecorator(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
+        var decorator = CreateDecorator(inner, earconPlayer);
 
         await decorator.StopProcessingCueAsync(CancellationToken.None);
         earconPlayer.Verify(player => player.StopLoopingAsync(CancellationToken.None), Times.Once);
@@ -90,12 +87,9 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
             .Setup(player => player.PlayAsync(EarconId.FlowListening, CancellationToken.None))
             .Returns(() => ValueTask.FromException(new InvalidOperationException("boom")));
 
-        var inner = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Strict);
-        inner
-            .Setup(indicator => indicator.BeginRecordingAsync())
-            .Returns(new ValueTask<IAsyncDisposable>(lease));
+        var inner = CreateRecordingIndicator(lease);
 
-        var decorator = new ListeningCueRecordingIndicatorDecorator(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
+        var decorator = CreateDecorator(inner, earconPlayer);
 
         var result = await decorator.BeginRecordingAsync();
 
@@ -116,7 +110,7 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
 
         var inner = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Strict);
 
-        var decorator = new ListeningCueRecordingIndicatorDecorator(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
+        var decorator = CreateDecorator(inner, earconPlayer);
 
         await decorator.PlayInputAcceptedCueAsync(CancellationToken.None);
 
@@ -136,7 +130,7 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
 
         var inner = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Strict);
 
-        var decorator = new ListeningCueRecordingIndicatorDecorator(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
+        var decorator = CreateDecorator(inner, earconPlayer);
 
         await decorator.PlayInputAcceptedCueAsync(CancellationToken.None);
 
@@ -170,7 +164,7 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
             .Setup(indicator => indicator.SubscribeToRecordingStateChanged(handler))
             .Returns(subscription);
 
-        var decorator = new ListeningCueRecordingIndicatorDecorator(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
+        var decorator = CreateDecorator(inner, earconPlayer);
 
         var isRecording = decorator.IsRecording;
         decorator.EnsureStoppedAsync();
@@ -185,4 +179,18 @@ public sealed class ListeningCueRecordingIndicatorDecoratorTests
             player => player.PlayAsync(It.IsAny<EarconId>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
+
+    private static Mock<ISpeechCaptureRecordingIndicator> CreateRecordingIndicator(IAsyncDisposable lease)
+    {
+        var inner = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Strict);
+        inner
+            .Setup(indicator => indicator.BeginRecordingAsync())
+            .Returns(new ValueTask<IAsyncDisposable>(lease));
+        return inner;
+    }
+
+    private static ListeningCueRecordingIndicatorDecorator CreateDecorator(
+        Mock<ISpeechCaptureRecordingIndicator> inner,
+        Mock<IEarconPlayer> earconPlayer)
+        => new(inner.Object, earconPlayer.Object, NullLogger<ListeningCueRecordingIndicatorDecorator>.Instance);
 }
