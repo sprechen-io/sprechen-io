@@ -582,7 +582,7 @@ App tests passed. One existing Behavior test remains skipped.
 
 ### Thirty-third follow-up batch
 
-The comparison base is `cda329ef53c5adc64d7acf43ee2824a7a91e3959`.
+The comparison base is `927c59877c724394f8804573c115951b9947e183`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
@@ -594,9 +594,9 @@ The comparison base is `cda329ef53c5adc64d7acf43ee2824a7a91e3959`.
 | T010 | `CM-df01f1de148920db`, `DUP-CHARACTER-WORKFLOW-CONTEXT` | Digit and spelling tests use one fixture for the same multilingual form. The fixture preserves independent contracts and the supplied wake forms. Coupling falls from 53 to 34 and the former 275-token match is gone. All 219 scoped tests passed. |
 
 The count falls from 223 to 210, with zero new or worsened findings and zero
-parse errors. Duplicated lines fall from 45,889 of 232,161 (19.77%) to 45,608
-of 232,107 (19.65%). Clone groups fall from 3,638 to 3,618. The declaration
-comparison confirms 66 original declarations. All 2,161 Speech Runtime,
+parse errors. Duplicated lines fall from 45,889 of 232,212 (19.76%) to 45,608
+of 232,158 (19.65%). Clone groups fall from 3,638 to 3,618. The declaration
+comparison confirms 66 original declarations. All 2,162 Speech Runtime,
 4,909 Dialogs, 155 Behavior and 347 Voice App tests passed. One existing
 Behavior test remains skipped.
 
