@@ -12,10 +12,7 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
     [Fact]
     public async Task StartSession_EmitsTaskStart()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         Assert.Equal("test-app", session.ApplicationId);
         Assert.Equal("form-1", session.FormId);
@@ -31,11 +28,8 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
     [Fact]
     public async Task StartSession_WithStudyContext_UsesParticipantAndTheRunningFormAsTask()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
         var studyContext = new TestStudyTelemetryContext("P123");
-        var telemetry = CreateTelemetry(logger, studyContext);
-
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice, studyTelemetryContext: studyContext);
         telemetry.TrackGlobalCommand(session, "status");
 
         Assert.Equal(2, logger.Entries.Count);
@@ -60,16 +54,13 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
     [Fact]
     public async Task EndSession_EmitsTaskEndWithSubmittedOutcome()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
-        await telemetry.EndSessionAsync(
-            session,
+        await EndSessionAndWaitForEntriesAsync(
+            telemetry, session, logger,
             EvaluationOutcome.Submitted,
             new EvaluationTaskCompletion(3, 3, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.None),
-            CancellationToken.None);
-        await WaitForEntriesAsync(logger, 2);
+            expectedCount: 2);
 
         Assert.Equal(2, logger.Entries.Count);
         var endEntry = logger.Entries[1];
@@ -82,16 +73,13 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
     public async Task EndSession_WhenTheTargetIsReachedWithoutSubmitting_RecordsAReachedTarget()
     {
         // Ein erreichtes Aufgabenziel kann auch ohne Absenden des gesamten Ablaufs gemeldet werden.
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
-        await telemetry.EndSessionAsync(
-            session,
+        await EndSessionAndWaitForEntriesAsync(
+            telemetry, session, logger,
             EvaluationOutcome.Aborted,
             new EvaluationTaskCompletion(4, 4, 0, ParticipantTaskTerminationClassification.SessionAbandoned, TelemetryMismatchCodes.None),
-            CancellationToken.None);
-        await WaitForEntriesAsync(logger, 2);
+            expectedCount: 2);
 
         var endEntry = logger.Entries[^1];
         var data = Assert.IsType<string>(endEntry.Values["data"]);
@@ -120,19 +108,18 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
     {
         // Die Prüfung liest die vom Telemetrieerzeuger protokollierten Fokusübergänge
         // und leitet deren Anzahl daraus ab.
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger, new TestStudyTelemetryContext("P123"));
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(
+            EvaluationChannel.Voice,
+            studyTelemetryContext: new TestStudyTelemetryContext("P123"));
 
         telemetry.TrackFieldFocus(session, "contactEmail");
         telemetry.TrackFieldFocus(session, "contactPhone");
 
-        await telemetry.EndSessionAsync(
-            session,
+        await EndSessionAndWaitForEntriesAsync(
+            telemetry, session, logger,
             EvaluationOutcome.Submitted,
             new EvaluationTaskCompletion(2, 2, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.None),
-            CancellationToken.None);
-        await WaitForEntriesAsync(logger, 4);
+            expectedCount: 4);
 
         Assert.Equal(
             ["task_start", "focus_change", "focus_change", "task_end"],
@@ -157,18 +144,15 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
     [Fact]
     public async Task EndSession_WhenARequiredFieldIsStillOpen_WritesTheSuppliedMismatchCode()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         // Das übergebene Ergebnis meldet Absenden, obwohl noch erforderliche Felder offen sind.
         // Die Telemetrie schreibt den gelieferten Abweichungscode und leitet ihn nicht aus den Zählern ab.
-        await telemetry.EndSessionAsync(
-            session,
+        await EndSessionAndWaitForEntriesAsync(
+            telemetry, session, logger,
             EvaluationOutcome.Submitted,
             new EvaluationTaskCompletion(4, 2, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.MissingRequired),
-            CancellationToken.None);
-        await WaitForEntriesAsync(logger, 2);
+            expectedCount: 2);
 
         var data = Assert.IsType<string>(logger.Entries[^1].Values["data"]);
         using var document = JsonDocument.Parse(data);
@@ -181,17 +165,14 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
     [Fact]
     public async Task EndSession_AfterRepairAttempt_EmitsTaskEnd()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackRepairAttempt(session, "field-1", "no_input");
-        await telemetry.EndSessionAsync(
-            session,
+        await EndSessionAndWaitForEntriesAsync(
+            telemetry, session, logger,
             EvaluationOutcome.Submitted,
             new EvaluationTaskCompletion(3, 3, 0, ParticipantTaskTerminationClassification.Completed, TelemetryMismatchCodes.None),
-            CancellationToken.None);
-        await WaitForEntriesAsync(logger, 4);
+            expectedCount: 4);
 
         Assert.Equal(4, logger.Entries.Count);
         var endEntry = logger.Entries[3];
@@ -200,10 +181,16 @@ public sealed class EvaluationTelemetryTaskLifecycleTests
         Assert.Contains("\"end_state\":\"process_submitted\"", data, StringComparison.Ordinal);
     }
 
-    private static async Task WaitForEntriesAsync(
+    private static async Task EndSessionAndWaitForEntriesAsync(
+        IEvaluationTelemetry telemetry,
+        EvaluationSession session,
         CapturingLogger<EvaluationTelemetryImpl> logger,
+        EvaluationOutcome outcome,
+        EvaluationTaskCompletion completion,
         int expectedCount)
     {
+        await telemetry.EndSessionAsync(session, outcome, completion, CancellationToken.None);
+
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
         while (logger.Entries.Count < expectedCount)
         {

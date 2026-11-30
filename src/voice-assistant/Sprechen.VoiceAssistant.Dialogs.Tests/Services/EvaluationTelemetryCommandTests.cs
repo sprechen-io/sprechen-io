@@ -63,8 +63,7 @@ public sealed class EvaluationTelemetryCommandTests
         Assert.Equal(3, logger.Entries.Count);
         Assert.Equal("intent_recognized", logger.Entries[1].Values["event"]);
         using var document = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(document.RootElement, "signal_type", "command_id");
-        Assert.Equal(expectedSignalType, document.RootElement.GetProperty("signal_type").GetString());
+        AssertPacingSignal(document.RootElement, expectedSignalType, "command_id");
         Assert.Equal(commandId, document.RootElement.GetProperty("command_id").GetString());
     }
 
@@ -98,8 +97,7 @@ public sealed class EvaluationTelemetryCommandTests
         Assert.Equal("next", document.RootElement.GetProperty("command_id").GetString());
 
         using var pacingDocument = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(pacingDocument.RootElement, "signal_type", "command_id", "failure_reason");
-        Assert.Equal("command_recognition_failure", pacingDocument.RootElement.GetProperty("signal_type").GetString());
+        AssertPacingSignal(pacingDocument.RootElement, "command_recognition_failure", "command_id", "failure_reason");
     }
 
     [Fact]
@@ -115,8 +113,7 @@ public sealed class EvaluationTelemetryCommandTests
         Assert.Equal("unknown_command", document.RootElement.GetProperty("failure_reason").GetString());
 
         using var pacingDocument = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(pacingDocument.RootElement, "signal_type", "failure_reason");
-        Assert.Equal("command_recognition_failure", pacingDocument.RootElement.GetProperty("signal_type").GetString());
+        AssertPacingSignal(pacingDocument.RootElement, "command_recognition_failure", "failure_reason");
     }
 
     [Fact]

@@ -10,13 +10,7 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
     [Fact]
     public async Task GetSilenceDebounceMsAsync_WhenSettingExceedsTheModeledFloor_KeepsTheUserSetting()
     {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(2750));
-        var resolver = new SpeechCaptureSilenceDebounceResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
+        var resolver = CreateResolver(2750);
 
         var result = await resolver.GetSilenceDebounceMsAsync(SpeechCaptureMode.Listening, CancellationToken.None);
 
@@ -34,13 +28,7 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
     public async Task EveryMode_StillResolvesAUsableDebounce_WhenTheBrowserReportsNotSet(SpeechCaptureMode mode)
     {
         // Auch ein gelesener Nullwert muss für jeden aufgeführten Modus zu einer positiven Stillegrenze führen.
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(0));
-        var resolver = new SpeechCaptureSilenceDebounceResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
+        var resolver = CreateResolver(0);
 
         var result = await resolver.GetSilenceDebounceMsAsync(mode, CancellationToken.None);
 
@@ -53,13 +41,7 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
         var modeledFloor = SpeechCaptureProfileCatalogReader.GetSilenceDebounceMs(SpeechCaptureMode.ActivationListening) ?? 0;
         Assert.True(modeledFloor > 500, "The modeled activation floor must exceed the listening minimum.");
 
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(500));
-        var resolver = new SpeechCaptureSilenceDebounceResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
+        var resolver = CreateResolver(500);
 
         var result = await resolver.GetSilenceDebounceMsAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
 
@@ -70,13 +52,7 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
     [Fact]
     public async Task GetSilenceDebounceMsAsync_ActivationListeningWhenSettingAboveModeledFloor_KeepsLongerSetting()
     {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(3000));
-        var resolver = new SpeechCaptureSilenceDebounceResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
+        var resolver = CreateResolver(3000);
 
         var result = await resolver.GetSilenceDebounceMsAsync(SpeechCaptureMode.ActivationListening, CancellationToken.None);
 
@@ -86,13 +62,7 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
     [Fact]
     public async Task GetSilenceDebounceMsAsync_UnmodeledMode_StillClearsTheModeledListeningFloor()
     {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(275));
-        var resolver = new SpeechCaptureSilenceDebounceResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
+        var resolver = CreateResolver(275);
 
         var result = await resolver.GetSilenceDebounceMsAsync((SpeechCaptureMode)999, CancellationToken.None);
 
@@ -107,9 +77,7 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
         settings
             .Setup(service => service.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("boom"));
-        var resolver = new SpeechCaptureSilenceDebounceResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
+        var resolver = CreateResolver(settings.Object);
 
         var result = await resolver.GetSilenceDebounceMsAsync(SpeechCaptureMode.Listening, CancellationToken.None);
 
@@ -134,7 +102,7 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
         var failure = new OperationCanceledException(exceptionUsesCallerToken ? caller.Token : foreign.Token);
         var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
         settings.Setup(owner => owner.GetSilenceDebounceMsAsync(caller.Token)).ThrowsAsync(failure);
-        var resolver = new SpeechCaptureSilenceDebounceResolver(settings.Object, NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
+        var resolver = CreateResolver(settings.Object);
 
         if (callerCancelled)
         {
@@ -148,4 +116,16 @@ public sealed class SpeechCaptureSilenceDebounceResolverTests
 
         settings.Verify(owner => owner.GetSilenceDebounceMsAsync(caller.Token), Times.Once);
     }
+
+    private static SpeechCaptureSilenceDebounceResolver CreateResolver(int silenceDebounceMs)
+    {
+        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
+        settings
+            .Setup(service => service.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
+            .Returns(new ValueTask<int>(silenceDebounceMs));
+        return CreateResolver(settings.Object);
+    }
+
+    private static SpeechCaptureSilenceDebounceResolver CreateResolver(ISpeechCaptureSilenceDebounceSettings settings)
+        => new(settings, NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
 }

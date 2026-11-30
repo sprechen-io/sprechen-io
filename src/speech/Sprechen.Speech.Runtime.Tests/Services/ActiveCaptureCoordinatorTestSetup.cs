@@ -35,6 +35,27 @@ internal static class ActiveCaptureCoordinatorTestSetup
             }));
     }
 
+    internal static SpeechCaptureActiveCaptureCoordinator CreateCoordinatorForCancellation(
+        IMicGateState micGateState,
+        out InMemorySpeechSampleRing ring)
+    {
+        ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
+        var factory = ActiveCaptureCoordinatorTestFactory.CreateSegmenterFactory(
+            new SpeechCaptureClientOptions(),
+            new PcmSpeechCaptureSegmenterOptions
+            {
+                SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
+                TailSilence = TimeSpan.FromMilliseconds(80),
+                MaxInitialSilence = TimeSpan.FromSeconds(10),
+            });
+        return ActiveCaptureCoordinatorTestFactory.Create(
+            new NoOpUserSpeechBargeInHandler(),
+            new NoOpBrowserDebugConsole(),
+            factory,
+            ring,
+            micGateState);
+    }
+
     internal static PcmSpeechCaptureSegmenterOptions CreateFastSegmenterOptions()
     {
         return new PcmSpeechCaptureSegmenterOptions
@@ -47,22 +68,25 @@ internal static class ActiveCaptureCoordinatorTestSetup
 
     internal static Task<CapturedSpeechAudio> StartListeningCapture(
         SpeechCaptureActiveCaptureCoordinator coordinator,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int silenceDebounceMs = 20)
     {
         return StartListeningCaptureWithInitialSilence(
             coordinator,
             initialSilenceTimeout: null,
-            cancellationToken);
+            cancellationToken,
+            silenceDebounceMs);
     }
 
     internal static Task<CapturedSpeechAudio> StartListeningCaptureWithInitialSilence(
         SpeechCaptureActiveCaptureCoordinator coordinator,
         TimeSpan? initialSilenceTimeout,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int silenceDebounceMs = 20)
     {
         return coordinator.CaptureAsync(
             SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 20,
+            silenceDebounceMs,
             SpeechCaptureStartContext.CleanListening,
             SpeechCaptureModeBehavior.For(SpeechCaptureMode.Listening),
             initialSilenceTimeout,

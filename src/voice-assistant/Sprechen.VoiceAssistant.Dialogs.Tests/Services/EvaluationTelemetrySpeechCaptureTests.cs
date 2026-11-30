@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
+using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
@@ -21,8 +22,7 @@ public sealed class EvaluationTelemetrySpeechCaptureTests
         Assert.Equal("field-1", document.RootElement.GetProperty("field_id").GetString());
 
         using var pacingDocument = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(pacingDocument.RootElement, "signal_type", "field_id");
-        Assert.Equal("no_input", pacingDocument.RootElement.GetProperty("signal_type").GetString());
+        AssertPacingSignal(pacingDocument.RootElement, "no_input", "field_id");
     }
 
     [Fact]
@@ -45,9 +45,7 @@ public sealed class EvaluationTelemetrySpeechCaptureTests
     [Fact]
     public void TrackNoSpeechDetected_WithoutAFormSession_WhenStudyContextIsPresent_CarriesParticipantAndTask()
     {
-        var studyContext = new StudyTelemetryContext();
-        studyContext.SetStudyContext("p942demo");
-        var (telemetry, logger) = CreateCapture(studyContext);
+        var (telemetry, logger) = CreateParticipantCapture("p942demo");
 
         telemetry.TrackNoSpeechDetected();
 
@@ -61,9 +59,7 @@ public sealed class EvaluationTelemetrySpeechCaptureTests
     [Fact]
     public void TrackNoSpeechDetected_WhenAParticipantTokenIsBound_KeepsTheTokenAndUsesPlaceholderTask()
     {
-        var studyContext = new StudyTelemetryContext();
-        studyContext.SetStudyContext("x9jdln");
-        var (telemetry, logger) = CreateCapture(studyContext);
+        var (telemetry, logger) = CreateParticipantCapture("x9jdln");
 
         telemetry.TrackNoSpeechDetected();
 
@@ -89,15 +85,14 @@ public sealed class EvaluationTelemetrySpeechCaptureTests
         Assert.Equal(3, logger.Entries.Count);
         Assert.Equal("value_change", logger.Entries[1].Values["event"]);
         using var document = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(
+        AssertPacingSignal(
             document.RootElement,
-            "signal_type",
+            "field_attempt",
             "field_id",
             "input_mode",
             "success",
             "attempt_number",
             "stt_confidence");
-        Assert.Equal("field_attempt", document.RootElement.GetProperty("signal_type").GetString());
         Assert.Equal(1, document.RootElement.GetProperty("attempt_number").GetInt32());
         Assert.False(document.RootElement.TryGetProperty("response_latency_ms", out _));
     }
@@ -118,8 +113,7 @@ public sealed class EvaluationTelemetrySpeechCaptureTests
         Assert.False(noInputDocument.RootElement.TryGetProperty("response_latency_ms", out _));
 
         using var retryDocument = ParseEventData(logger.Entries[3], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(retryDocument.RootElement, "signal_type", "attempt_number");
-        Assert.Equal("capture_retry", retryDocument.RootElement.GetProperty("signal_type").GetString());
+        AssertPacingSignal(retryDocument.RootElement, "capture_retry", "attempt_number");
         Assert.Equal(2, retryDocument.RootElement.GetProperty("attempt_number").GetInt32());
     }
 
@@ -137,7 +131,14 @@ public sealed class EvaluationTelemetrySpeechCaptureTests
         Assert.Contains("\"interrupted_prompt_id\":\"dialog.help\"", data, StringComparison.Ordinal);
 
         using var pacingDocument = ParseEventData(logger.Entries[3], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(pacingDocument.RootElement, "signal_type", "field_id", "interrupted_prompt_id");
-        Assert.Equal("barge_in", pacingDocument.RootElement.GetProperty("signal_type").GetString());
+        AssertPacingSignal(pacingDocument.RootElement, "barge_in", "field_id", "interrupted_prompt_id");
+    }
+
+    private static (IEvaluationTelemetry Telemetry, CapturingLogger<EvaluationTelemetryImpl> Logger)
+        CreateParticipantCapture(string participantId)
+    {
+        var studyContext = new StudyTelemetryContext();
+        studyContext.SetStudyContext(participantId);
+        return CreateCapture(studyContext);
     }
 }
