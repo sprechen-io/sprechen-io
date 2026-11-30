@@ -23,9 +23,7 @@ public sealed class SchemaIntrospectorReferenceTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         var modeProp = result.Properties![0];
         Assert.Equal(SchemaNodeType.String, modeProp.Type);
@@ -119,9 +117,7 @@ public sealed class SchemaIntrospectorReferenceTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         Assert.NotNull(result.Definitions);
         Assert.Contains("Status", result.Definitions.Keys);
@@ -140,9 +136,7 @@ public sealed class SchemaIntrospectorReferenceTests
         }
         """;
 
-        var introspector = CreateIntrospector(("test.schema.json", schema));
-
-        var result = introspector.Introspect("test.schema.json");
+        var result = IntrospectRoot("test.schema.json", schema);
 
         // Auf der ersten Ebene wird der zirkuläre Verweis noch zum Zieltyp aufgelöst.
         var childProp = result.Properties![0];

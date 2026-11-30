@@ -12,15 +12,11 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
     [Fact]
     public void ProcessChunk_WhenSpeechStartIsConfirmed_SignalsSpeechStartOnce()
     {
-        var segmenter = new PcmSpeechCaptureSegmenter(SpeechAudioMimeType.Pcm, silenceDebounceMs: 3000, SegmenterOptions);
+        var segmenter = CreateCleanListeningSegmenter(silenceDebounceMs: 3000, SegmenterOptions);
 
         segmenter.ProcessChunk(CreateSilenceChunkMs(20));
 
-        PcmSpeechCaptureSegmenterUpdate first = default;
-        for (var i = 0; i < 6; i++)
-        {
-            first = segmenter.ProcessChunk(CreateSpeechChunkMs(20));
-        }
+        var first = ProcessSpeechChunks(segmenter, count: 6);
 
         Assert.True(first.SpeechStarted);
         Assert.Null(first.CompletedUtterance);
@@ -36,7 +32,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
     [Fact]
     public void ProcessChunk_WhenSpeechEndsBeforeConfirmation_ResetsConservesAudioAndWaitsForRealSpeech()
     {
-        var segmenter = new PcmSpeechCaptureSegmenter(SpeechAudioMimeType.Pcm, silenceDebounceMs: 200, SegmenterOptions);
+        var segmenter = CreateCleanListeningSegmenter(silenceDebounceMs: 200, SegmenterOptions);
 
         // Die Referenzen der kurzen Kandidaten aufbewahren, um ihren Erhalt nach dem Zurücksetzen zu prüfen.
         var firstCandidate = CreateSpeechChunkMs(20);
@@ -53,25 +49,13 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
         Assert.Null(reset.CompletedUtterance);
         Assert.Null(reset.CompletionException);
 
-        PcmSpeechCaptureSegmenterUpdate confirmed = default;
-        for (var i = 0; i < 6; i++)
-        {
-            confirmed = segmenter.ProcessChunk(CreateSpeechChunkMs(20));
-        }
+        var confirmed = ProcessSpeechChunks(segmenter, count: 6);
 
         Assert.True(confirmed.SpeechStarted);
         Assert.Null(confirmed.CompletedUtterance);
         Assert.Null(confirmed.CompletionException);
 
-        PcmSpeechCaptureSegmenterUpdate completed = default;
-        for (var i = 0; i < 200; i++)
-        {
-            completed = segmenter.ProcessChunk(CreateSilenceChunkMs(20));
-            if (completed.CompletedUtterance is not null)
-            {
-                break;
-            }
-        }
+        var completed = ProcessSilenceUntilUtteranceCompletes(segmenter, maxChunks: 200);
 
         Assert.NotNull(completed.CompletedUtterance);
 
@@ -82,7 +66,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
     [Fact]
     public void ProcessChunk_WhenManyFalseStartsOccur_ConservedAudioStaysBoundedByPreRoll()
     {
-        var segmenter = new PcmSpeechCaptureSegmenter(SpeechAudioMimeType.Pcm, silenceDebounceMs: 200, SegmenterOptions);
+        var segmenter = CreateCleanListeningSegmenter(silenceDebounceMs: 200, SegmenterOptions);
 
         // Wiederholte kurze Kandidaten dürfen den gepufferten Vorlauf nicht unbegrenzt wachsen lassen.
         for (var cycle = 0; cycle < 50; cycle++)
@@ -92,20 +76,9 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
             segmenter.ProcessChunk(CreateSilenceChunkMs(20));
         }
 
-        for (var i = 0; i < 10; i++)
-        {
-            segmenter.ProcessChunk(CreateSpeechChunkMs(20));
-        }
+        ProcessSpeechChunks(segmenter, count: 10);
 
-        PcmSpeechCaptureSegmenterUpdate completed = default;
-        for (var i = 0; i < 200; i++)
-        {
-            completed = segmenter.ProcessChunk(CreateSilenceChunkMs(20));
-            if (completed.CompletedUtterance is not null)
-            {
-                break;
-            }
-        }
+        var completed = ProcessSilenceUntilUtteranceCompletes(segmenter, maxChunks: 200);
 
         Assert.NotNull(completed.CompletedUtterance);
 
@@ -119,7 +92,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
     public void ProcessChunk_WhenSpeechStarts_DoesNotDuplicateFirstSpeechChunkAndKeepsBufferedPreRoll()
     {
         const int debounceMs = 3000;
-        var segmenter = new PcmSpeechCaptureSegmenter(SpeechAudioMimeType.Pcm, silenceDebounceMs: debounceMs, SegmenterOptions);
+        var segmenter = CreateCleanListeningSegmenter(silenceDebounceMs: debounceMs, SegmenterOptions);
 
         var silenceChunks = new List<byte[]>(capacity: 10);
         for (var i = 0; i < 10; i++)
@@ -137,15 +110,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
             segmenter.ProcessChunk(chunk);
         }
 
-        PcmSpeechCaptureSegmenterUpdate update = default;
-        for (var i = 0; i < 150; i++)
-        {
-            update = segmenter.ProcessChunk(CreateSilenceChunkMs(20));
-            if (update.CompletedUtterance is not null)
-            {
-                break;
-            }
-        }
+        var update = ProcessSilenceUntilUtteranceCompletes(segmenter, maxChunks: 150);
 
         Assert.NotNull(update.CompletedUtterance);
         var chunks = update.CompletedUtterance!.Chunks;
@@ -167,7 +132,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
         const int chunkMs = 20;
         const int minLeadInMs = 250;
         const int debounceMs = 3000;
-        var segmenter = new PcmSpeechCaptureSegmenter(SpeechAudioMimeType.Pcm, silenceDebounceMs: debounceMs, SegmenterOptions);
+        var segmenter = CreateCleanListeningSegmenter(silenceDebounceMs: debounceMs, SegmenterOptions);
 
         // Mehr als die geforderte Mindestdauer an Vorlauf bereitstellen.
         const int preOnsetChunks = 20;
@@ -181,20 +146,9 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
 
         var firstSpeechChunk = CreateSpeechChunkMs(chunkMs);
         segmenter.ProcessChunk(firstSpeechChunk);
-        for (var i = 0; i < 9; i++)
-        {
-            segmenter.ProcessChunk(CreateSpeechChunkMs(chunkMs));
-        }
+        ProcessSpeechChunks(segmenter, count: 9);
 
-        PcmSpeechCaptureSegmenterUpdate update = default;
-        for (var i = 0; i < 150; i++)
-        {
-            update = segmenter.ProcessChunk(CreateSilenceChunkMs(chunkMs));
-            if (update.CompletedUtterance is not null)
-            {
-                break;
-            }
-        }
+        var update = ProcessSilenceUntilUtteranceCompletes(segmenter, maxChunks: 150);
 
         Assert.NotNull(update.CompletedUtterance);
         var chunks = update.CompletedUtterance!.Chunks;
@@ -211,7 +165,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
     [Fact]
     public void ProcessChunk_WhenSilenceExceedsMaxInitialSilence_CompletesWithNoSpeechDetected()
     {
-        var segmenter = new PcmSpeechCaptureSegmenter(SpeechAudioMimeType.Pcm, silenceDebounceMs: 3000, SegmenterOptions);
+        var segmenter = CreateCleanListeningSegmenter(silenceDebounceMs: 3000, SegmenterOptions);
 
         PcmSpeechCaptureSegmenterUpdate update = new(false, null, null);
 
@@ -237,7 +191,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
             MaxInitialSilence = TimeSpan.FromMilliseconds(100),
             SpeechStartConfirmation = TimeSpan.FromMilliseconds(120),
         };
-        var segmenter = new PcmSpeechCaptureSegmenter(SpeechAudioMimeType.Pcm, silenceDebounceMs: 200, options);
+        var segmenter = CreateCleanListeningSegmenter(silenceDebounceMs: 200, options);
 
         for (var i = 0; i < 4; i++)
         {
@@ -254,10 +208,7 @@ public sealed class PcmSpeechCaptureSegmenterSpeechOnsetTests
 
         Assert.Null(dip.CompletionException);
 
-        for (var i = 0; i < 6; i++)
-        {
-            segmenter.ProcessChunk(CreateSpeechChunkMs(20));
-        }
+        ProcessSpeechChunks(segmenter, count: 6);
 
         PcmSpeechCaptureSegmenterUpdate completed = default;
         for (var i = 0; i < 200; i++)

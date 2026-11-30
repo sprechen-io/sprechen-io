@@ -11,7 +11,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
     [Fact]
     public void ProcessChunk_WhenCaptureStartsDuringPlayback_DoesNotTreatPromptLeakageAsSpeech()
     {
-        var segmenter = CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
+        var segmenter = CreateActivePlaybackSegmenter();
 
         var first = ProcessPlaybackChunk(segmenter, sampleValue: 600);
         var second = ProcessPlaybackChunk(segmenter, sampleValue: 600);
@@ -31,7 +31,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
     [Fact]
     public void ProcessChunk_WhenCaptureStartsDuringPlayback_TriggersOnSpeechAboveLeakageFloor()
     {
-        var segmenter = CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
+        var segmenter = CreateActivePlaybackSegmenter();
 
         ProcessPlaybackChunks(segmenter, SegmenterOptions.ActivePlaybackCalibrationChunkCount, sampleValue: 600);
 
@@ -45,7 +45,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
     [Fact]
     public void ProcessChunk_WhenCaptureStartsDuringPlayback_DoesNotConfirmSpeechFromSingleLeakageSpike()
     {
-        var segmenter = CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
+        var segmenter = CreateActivePlaybackSegmenter();
 
         PcmSpeechCaptureSegmenterUpdate first = default;
         PcmSpeechCaptureSegmenterUpdate second = default;
@@ -84,7 +84,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
     public void ProcessChunk_WhenCaptureStartsDuringPlayback_IdleFloorCapDoesNotLowerBargeInThreshold()
     {
         // Bei aktiver Wiedergabe darf dieselbe Begrenzung wie im Idle-Kontext keinen zu frühen Sprachbeginn auslösen.
-        var segmenter = CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
+        var segmenter = CreateActivePlaybackSegmenter();
 
         ProcessPlaybackChunks(segmenter, SegmenterOptions.ActivePlaybackCalibrationChunkCount, sampleValue: 600);
 
@@ -102,7 +102,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
     [Fact]
     public void ProcessChunk_WhenCaptureStartsDuringPlayback_UsesExtendedCalibrationWindowForRisingPromptLeakage()
     {
-        var segmenter = CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
+        var segmenter = CreateActivePlaybackSegmenter();
 
         for (var i = 0; i < SegmenterOptions.ActivePlaybackCalibrationChunkCount; i++)
         {
@@ -123,7 +123,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
     [Fact]
     public void ProcessChunk_WhenCaptureStartsDuringPlayback_CalibratesAgainstLoudPromptLeakage()
     {
-        var segmenter = CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
+        var segmenter = CreateActivePlaybackSegmenter();
 
         var first = ProcessPlaybackChunk(segmenter, sampleValue: 1200);
         var second = ProcessPlaybackChunk(segmenter, sampleValue: 1200);
@@ -143,7 +143,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
     [Fact]
     public void ProcessChunk_WhenCaptureStartsDuringPlayback_DoesNotIncludePromptPreRollInCompletedUtterance()
     {
-        var segmenter = CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
+        var segmenter = CreateActivePlaybackSegmenter();
 
         var promptChunks = Enumerable.Range(0, SegmenterOptions.ActivePlaybackCalibrationChunkCount)
             .Select(_ => CreatePcmChunk(durationMs: 20, sampleValue: 600))
@@ -160,15 +160,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
         segmenter.ProcessChunk(speechChunkB);
         ProcessPlaybackChunks(segmenter, count: 4, sampleValue: 1400);
 
-        PcmSpeechCaptureSegmenterUpdate update = default;
-        for (var i = 0; i < 150; i++)
-        {
-            update = segmenter.ProcessChunk(CreateSilenceChunkMs(20));
-            if (update.CompletedUtterance is not null)
-            {
-                break;
-            }
-        }
+        var update = ProcessSilenceUntilUtteranceCompletes(segmenter, maxChunks: 150);
 
         Assert.NotNull(update.CompletedUtterance);
 
@@ -179,4 +171,7 @@ public sealed class PcmSpeechCaptureSegmenterActivePlaybackTests
             Assert.DoesNotContain(promptChunk, chunks);
         }
     }
+
+    private static PcmSpeechCaptureSegmenter CreateActivePlaybackSegmenter()
+        => CreatePlaybackSegmenter(SpeechCaptureStartContext.AssistantPlaybackActive, SegmenterOptions);
 }

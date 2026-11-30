@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.State;
@@ -61,17 +60,13 @@ internal sealed class ApplyVoiceCommandPolitenessChangeEffect(PolitenessLevel ta
         }
         catch (Exception ex)
         {
-            context.InteractionDependencies.Logger.LogDebug(ex, "Applying in-session politeness change failed.");
-            await context.InteractionDependencies.SpeechAssistantTrace
-                .WriteIfConfiguredAsync(
+            await SpeechAssistantPreferenceChangeFailure.ReportAsync(
+                    context.InteractionDependencies,
                     resolvedCorrelationId,
                     SpeechAssistantTraceScope.PolitenessChangeEffect,
-                    SpeechAssistantTraceLevel.Error,
+                    SpeechErrorCode.VoiceCommandPolitenessChangeFailed,
                     "Applying in-session politeness change failed.",
-                    SpeechAssistantTerminalCancellation.ForRequiredTerminalWork())
-                .ConfigureAwait(false);
-            await context.InteractionDependencies.SpeechInteractionSignals
-                .ReportFailureAsync(SpeechErrorCode.VoiceCommandPolitenessChangeFailed, "Applying in-session politeness change failed.")
+                    ex)
                 .ConfigureAwait(false);
 
             await dispatcher.DispatchAsync(

@@ -9,33 +9,29 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 public sealed class FormVoiceCommandNavigationAidNoTargetTelemetryTests
 {
+    private readonly Mock<IEvaluationFormTelemetry> _telemetry = new();
+    private readonly IFormVoiceCommandSpeechService _speechService = CreateSpeechService();
+    private readonly Mock<IFormDialogRuntime> _interpreter = new();
+
     [Fact]
     public async Task NextError_WhenNoOpenError_EmitsNavigationAidNoTargetOnce()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextErrorAsync())
             .ReturnsAsync((FormConstraintViolation?)null);
 
-        var handler = new FormVoiceCommandErrorHandler(telemetry.Object, speechService);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextError);
+        var handler = new FormVoiceCommandErrorHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextError);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(t => t.TrackNavigationAidNoTarget(context.Session, GlobalCommandIds.NextError), Times.Once);
+        _telemetry.Verify(t => t.TrackNavigationAidNoTarget(context.Session, GlobalCommandIds.NextError), Times.Once);
     }
 
     [Fact]
     public async Task NextError_WhenErrorFound_NeverEmitsNavigationAidNoTarget()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextErrorAsync())
             .ReturnsAsync(new FormConstraintViolation(
                 FieldId: "name",
@@ -47,12 +43,12 @@ public sealed class FormVoiceCommandNavigationAidNoTargetTelemetryTests
                 Scope: "field",
                 FieldGroupId: null));
 
-        var handler = new FormVoiceCommandErrorHandler(telemetry.Object, speechService);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextError);
+        var handler = new FormVoiceCommandErrorHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextError);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(
+        _telemetry.Verify(
             t => t.TrackNavigationAidNoTarget(It.IsAny<EvaluationSession>(), It.IsAny<string>()),
             Times.Never);
     }
@@ -60,48 +56,40 @@ public sealed class FormVoiceCommandNavigationAidNoTargetTelemetryTests
     [Fact]
     public async Task NextOpenRequiredField_WhenNoOpenRequiredField_EmitsNavigationAidNoTargetOnce()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextOpenRequiredFieldAsync())
             .ReturnsAsync(new FocusNextOpenRequiredFieldResult(
                 FocusNextOpenRequiredFieldResultKind.NoOpenRequiredField,
                 TargetFieldId: null,
                 RemainingOpenRequiredCount: 0));
 
-        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(telemetry.Object, speechService);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextOpenRequiredField);
+        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextOpenRequiredField);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(t => t.TrackNavigationAidNoTarget(context.Session, GlobalCommandIds.NextOpenRequiredField), Times.Once);
+        _telemetry.Verify(t => t.TrackNavigationAidNoTarget(context.Session, GlobalCommandIds.NextOpenRequiredField), Times.Once);
     }
 
     [Fact]
     public async Task NextOpenRequiredField_WhenMoved_NeverEmitsNavigationAidNoTarget()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextOpenRequiredFieldAsync())
             .ReturnsAsync(new FocusNextOpenRequiredFieldResult(
                 FocusNextOpenRequiredFieldResultKind.Moved,
                 TargetFieldId: "name",
                 RemainingOpenRequiredCount: 1));
-        interpreter
+        _interpreter
             .Setup(i => i.GetFocusedFieldAsync())
             .ReturnsAsync(NameFieldFormTestFixture.CreateFieldSnapshot());
 
-        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(telemetry.Object, speechService);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextOpenRequiredField);
+        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextOpenRequiredField);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(
+        _telemetry.Verify(
             t => t.TrackNavigationAidNoTarget(It.IsAny<EvaluationSession>(), It.IsAny<string>()),
             Times.Never);
     }

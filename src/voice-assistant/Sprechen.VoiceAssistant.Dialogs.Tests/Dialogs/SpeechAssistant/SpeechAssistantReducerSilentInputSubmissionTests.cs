@@ -16,22 +16,7 @@ public sealed class SpeechAssistantReducerSilentInputSubmissionTests
             "app",
             "form",
             "nameField");
-        var editing = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            CorrelationId = "corr",
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "app",
-            SelectedFormId = "form",
-            SessionId = "run",
-            SurfaceRevision = 2,
-            SilentInput = new SpeechAssistantFormSurfaceInteractionState(
-                SpeechAssistantSilentInputPhase.Editing,
-                "nameField",
-                SpeechAssistantSilentInputControlKind.Text,
-                OriginSurfaceRevision: 0,
-                RepairKind: null)
-        };
+        var editing = CreateEditingState();
 
         var update = reducer.Reduce(
             editing,
@@ -48,22 +33,7 @@ public sealed class SpeechAssistantReducerSilentInputSubmissionTests
     public void Reduce_WhenSilentInputSubmitIsStale_LeavesStateUnchanged()
     {
         var reducer = new SpeechAssistantReducer();
-        var editing = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Paused,
-            CorrelationId = "corr",
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "app",
-            SelectedFormId = "form",
-            SessionId = "run",
-            SurfaceRevision = 2,
-            SilentInput = new SpeechAssistantFormSurfaceInteractionState(
-                SpeechAssistantSilentInputPhase.Editing,
-                "nameField",
-                SpeechAssistantSilentInputControlKind.Text,
-                OriginSurfaceRevision: 0,
-                RepairKind: null)
-        };
+        var editing = CreateEditingState();
 
         var update = reducer.Reduce(
             editing,
@@ -125,4 +95,22 @@ public sealed class SpeechAssistantReducerSilentInputSubmissionTests
         Assert.Equal(1, accepted.Accepted.OriginSurfaceRevision);
         Assert.Equal(4, accepted.Accepted.PublishedSurfaceRevision);
     }
+
+    private static SpeechAssistantState CreateEditingState()
+        => SpeechAssistantState.Initial with
+        {
+            Phase = SpeechAssistantPhase.Paused,
+            CorrelationId = "corr",
+            SelectedIsoCode = "de",
+            SelectedApplicationId = "app",
+            SelectedFormId = "form",
+            SessionId = "run",
+            SurfaceRevision = 2,
+            SilentInput = new SpeechAssistantFormSurfaceInteractionState(
+                SpeechAssistantSilentInputPhase.Editing,
+                "nameField",
+                SpeechAssistantSilentInputControlKind.Text,
+                OriginSurfaceRevision: 0,
+                RepairKind: null)
+        };
 }

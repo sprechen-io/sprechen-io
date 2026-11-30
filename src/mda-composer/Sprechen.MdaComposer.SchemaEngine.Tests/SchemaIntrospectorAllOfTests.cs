@@ -1,4 +1,5 @@
 using Sprechen.MdaComposer.SchemaEngine;
+using static Sprechen.MdaComposer.SchemaEngine.Tests.SchemaIntrospectorTestSetup;
 
 namespace Sprechen.MdaComposer.SchemaEngine.Tests;
 
@@ -40,11 +41,7 @@ public sealed class SchemaIntrospectorAllOfTests
     [Fact]
     public void AllOf_Inheritance_MergesPropertiesFromBaseAndExtension()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("base-event.schema.json", BaseEventSchema);
-
-        var root = sut.Introspect("base-event.schema.json");
-        var taskStartEvent = root.Properties!.Single(p => p.Name == "event");
+        var taskStartEvent = IntrospectProperty("base-event.schema.json", BaseEventSchema, "event");
 
         Assert.Equal(SchemaNodeType.Object, taskStartEvent.Type);
         Assert.NotNull(taskStartEvent.Properties);
@@ -58,11 +55,7 @@ public sealed class SchemaIntrospectorAllOfTests
     [Fact]
     public void AllOf_Required_IsUnionAcrossBranches()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("base-event.schema.json", BaseEventSchema);
-
-        var root = sut.Introspect("base-event.schema.json");
-        var taskStartEvent = root.Properties!.Single(p => p.Name == "event");
+        var taskStartEvent = IntrospectProperty("base-event.schema.json", BaseEventSchema, "event");
 
         var requiredNames = taskStartEvent.Properties!
             .Where(p => p.IsRequired)
@@ -91,11 +84,7 @@ public sealed class SchemaIntrospectorAllOfTests
               }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("conflict.schema.json", schema);
-
-        var root = sut.Introspect("conflict.schema.json");
-        var value = root.Properties!.Single(p => p.Name == "value");
+        var value = IntrospectProperty("conflict.schema.json", schema, "value");
         var x = value.Properties!.Single(p => p.Name == "x");
 
         Assert.Equal("from last", x.Description);
@@ -129,11 +118,7 @@ public sealed class SchemaIntrospectorAllOfTests
               }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("nested.schema.json", schema);
-
-        var root = sut.Introspect("nested.schema.json");
-        var node = root.Properties!.Single(p => p.Name == "node");
+        var node = IntrospectProperty("nested.schema.json", schema, "node");
 
         Assert.Equal(SchemaNodeType.OneOf, node.Type);
         Assert.NotNull(node.OneOf);
@@ -159,11 +144,7 @@ public sealed class SchemaIntrospectorAllOfTests
               }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("mismatch.schema.json", schema);
-
-        var root = sut.Introspect("mismatch.schema.json");
-        var value = root.Properties!.Single(p => p.Name == "value");
+        var value = IntrospectProperty("mismatch.schema.json", schema, "value");
 
         Assert.Equal(SchemaNodeType.Unknown, value.Type);
     }
@@ -171,13 +152,12 @@ public sealed class SchemaIntrospectorAllOfTests
     [Fact]
     public void AllOf_PreservesBranchListForInspection()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("base-event.schema.json", BaseEventSchema);
-
-        var root = sut.Introspect("base-event.schema.json");
-        var taskStartEvent = root.Properties!.Single(p => p.Name == "event");
+        var taskStartEvent = IntrospectProperty("base-event.schema.json", BaseEventSchema, "event");
 
         Assert.NotNull(taskStartEvent.AllOf);
         Assert.Equal(2, taskStartEvent.AllOf!.Count);
     }
+
+    private static SchemaNode IntrospectProperty(string schemaName, string schemaJson, string propertyName)
+        => IntrospectRoot(schemaName, schemaJson).Properties!.Single(property => property.Name == propertyName);
 }

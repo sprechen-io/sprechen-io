@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using static Sprechen.MdaComposer.SchemaEngine.Tests.ExampleAuthoringTestSetup;
 
 namespace Sprechen.MdaComposer.SchemaEngine.Tests;
 
@@ -7,9 +8,9 @@ public sealed class ExampleAuthoringSessionTests
     [Fact]
     public void SelectRootSchema_CreatesDefaultDocument_AndStartsAsExportableSchemaDraft()
     {
-        var session = CreateSession("test.schema.json", CreateSimpleSchemaText());
+        var session = CreateSimpleSession();
 
-        session.SelectRootSchema(CreateRootInfo(), CreateRootSchema());
+        session.SelectRootSchema(CreateTestRootInfo(), CreateRootSchema());
 
         Assert.NotNull(session.CurrentRootSchema);
         Assert.NotNull(session.Document);
@@ -26,8 +27,8 @@ public sealed class ExampleAuthoringSessionTests
     [Fact]
     public void ImportJsonDocument_WithMissingRequiredValue_ProducesRepairAction_AndBecomesExportableAfterRepair()
     {
-        var session = CreateSession("test.schema.json", CreateSimpleSchemaText());
-        session.SelectRootSchema(CreateRootInfo(), CreateRootSchema());
+        var session = CreateSimpleSession();
+        session.SelectRootSchema(CreateTestRootInfo(), CreateRootSchema());
 
         session.ImportJsonDocument("""{"notes":"nur optional"}""");
 
@@ -90,10 +91,10 @@ public sealed class ExampleAuthoringSessionTests
     [Fact]
     public void AddOptionalProperty_IsOwnedBySessionHistory()
     {
-        var session = CreateSession("test.schema.json", CreateSimpleSchemaText());
+        var session = CreateSimpleSession();
         var schema = CreateRootSchema();
 
-        session.SelectRootSchema(CreateRootInfo(), schema);
+        session.SelectRootSchema(CreateTestRootInfo(), schema);
         var notesProperty = schema.Properties!.Single(property => property.Name == "notes");
 
         session.Objects.AddObjectProperty(JsonPointer.Root, notesProperty.Name, notesProperty);
@@ -118,8 +119,8 @@ public sealed class ExampleAuthoringSessionTests
                     [schemaFileName] = schemaText,
                 }));
 
-    private static ComposerRootSchemaInfo CreateRootInfo()
-        => new("test.schema.json", "Test Root", "Tests", "Test root schema");
+    private static ExampleAuthoringSession CreateSimpleSession()
+        => CreateSession(TestSchemaFileName, CreateSimpleSchemaText());
 
     private static ComposerRootSchemaInfo CreateNestedRootInfo()
         => new("nested.schema.json", "Nested Root", "Tests", "Nested root schema");
@@ -128,93 +129,51 @@ public sealed class ExampleAuthoringSessionTests
         => new("union.schema.json", "Union Root", "Tests", "Union root schema");
 
     private static SchemaNode CreateRootSchema()
-        => new()
+        => CreateRootWithRequiredTitle(new SchemaNode
         {
-            Name = "(root)",
-            Type = SchemaNodeType.Object,
-            Properties =
-            [
-                new SchemaNode
-                {
-                    Name = "title",
-                    Type = SchemaNodeType.String,
-                    IsRequired = true,
-                },
-                new SchemaNode
-                {
-                    Name = "notes",
-                    Type = SchemaNodeType.String,
-                    IsRequired = false,
-                },
-            ],
-        };
+            Name = "notes",
+            Type = SchemaNodeType.String,
+            IsRequired = false,
+        });
 
     private static SchemaNode CreateNestedRootSchema()
-        => new()
+        => CreateRootWithRequiredTitle(new SchemaNode
         {
-            Name = "(root)",
+            Name = "metadata",
             Type = SchemaNodeType.Object,
             Properties =
             [
                 new SchemaNode
                 {
-                    Name = "title",
+                    Name = "locale",
                     Type = SchemaNodeType.String,
                     IsRequired = true,
-                },
-                new SchemaNode
-                {
-                    Name = "metadata",
-                    Type = SchemaNodeType.Object,
-                    Properties =
-                    [
-                        new SchemaNode
-                        {
-                            Name = "locale",
-                            Type = SchemaNodeType.String,
-                            IsRequired = true,
-                        },
-                    ],
-                    IsRequired = false,
                 },
             ],
-        };
+            IsRequired = false,
+        });
 
     private static SchemaNode CreateUnionRootSchema()
-        => new()
+        => CreateRootWithRequiredTitle(new SchemaNode
         {
-            Name = "(root)",
-            Type = SchemaNodeType.Object,
-            Properties =
+            Name = "mode",
+            Type = SchemaNodeType.OneOf,
+            IsRequired = true,
+            OneOf =
             [
                 new SchemaNode
                 {
-                    Name = "title",
+                    Name = "mode",
                     Type = SchemaNodeType.String,
-                    IsRequired = true,
+                    EnumValues = ["auto", "manual"],
                 },
                 new SchemaNode
                 {
                     Name = "mode",
-                    Type = SchemaNodeType.OneOf,
-                    IsRequired = true,
-                    OneOf =
-                    [
-                        new SchemaNode
-                        {
-                            Name = "mode",
-                            Type = SchemaNodeType.String,
-                            EnumValues = ["auto", "manual"],
-                        },
-                        new SchemaNode
-                        {
-                            Name = "mode",
-                            Type = SchemaNodeType.Integer,
-                        },
-                    ],
+                    Type = SchemaNodeType.Integer,
                 },
             ],
-        };
+        });
 
     private static string CreateSimpleSchemaText()
         => """

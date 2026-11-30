@@ -8,6 +8,11 @@ internal static class PcmSpeechCaptureSegmenterTestSignals
     internal const int BytesPerSample = 2;
     internal const short SpeechSampleValue = 1000;
 
+    internal static PcmSpeechCaptureSegmenter CreateCleanListeningSegmenter(
+        int silenceDebounceMs,
+        PcmSpeechCaptureSegmenterOptions options)
+        => new(SpeechAudioMimeType.Pcm, silenceDebounceMs, options);
+
     internal static PcmSpeechCaptureSegmenter CreatePlaybackSegmenter(
         SpeechCaptureStartContext startContext,
         PcmSpeechCaptureSegmenterOptions options)
@@ -41,6 +46,36 @@ internal static class PcmSpeechCaptureSegmenterTestSignals
 
     internal static byte[] CreateSpeechChunkMs(int durationMs)
         => CreatePcmChunk(durationMs, SpeechSampleValue);
+
+    internal static PcmSpeechCaptureSegmenterUpdate ProcessSpeechChunks(
+        PcmSpeechCaptureSegmenter segmenter,
+        int count)
+    {
+        PcmSpeechCaptureSegmenterUpdate update = default;
+        for (var i = 0; i < count; i++)
+        {
+            update = segmenter.ProcessChunk(CreateSpeechChunkMs(20));
+        }
+
+        return update;
+    }
+
+    internal static PcmSpeechCaptureSegmenterUpdate ProcessSilenceUntilUtteranceCompletes(
+        PcmSpeechCaptureSegmenter segmenter,
+        int maxChunks)
+    {
+        PcmSpeechCaptureSegmenterUpdate update = default;
+        for (var i = 0; i < maxChunks; i++)
+        {
+            update = segmenter.ProcessChunk(CreateSilenceChunkMs(20));
+            if (update.CompletedUtterance is not null)
+            {
+                break;
+            }
+        }
+
+        return update;
+    }
 
     internal static byte[] CreatePcmChunk(int durationMs, short sampleValue)
     {
