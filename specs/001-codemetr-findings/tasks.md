@@ -571,17 +571,18 @@ The comparison base is `e33c16508d7ea92d663e88deef024524f21e4b2a`.
 | T010 | `CM-7a414e88f317267d`, `CM-0174d4673e2fdf73`, `CM-9cf072277e209963` | All 44 prompt category declarations, bodies and 49 inline data rows match in one serial collection grouped by behavior. |
 | T010 | `CM-c71ff02d26a45581`, `CM-62a2d6b512cf18c8`, `CM-89dc47e39053a8b4`, `CM-ed9d80a3427ac0bc` | Confirmed field completion tests group acknowledgment, progress, navigation and closing capture. All 11 declarations and cases are retained in one serial collection. |
 | T010 | `DUP-MULTIFORM-SELECTION-SETUP`, `DUP-UNDECIDED-CONFIRMATION-SCENARIO` | The two real selection workflows share their specific setup, and the two undecided confirmation cases share their scenario while keeping distinct confidence and session values. Their largest matches fall from 296 to 192 and from 288 to 189 tokens, with all seven declarations and eleven cases preserved. |
+| T010 | `TEST-FORM-AUTOMATIC-SUBMISSION-COVERAGE` | The coordinator test submits an already completed form. It verifies the real submit service applies rules before validation and submits once without a focused field. Cobertura records a hit on the extracted helper. |
 
 The count falls from 240 to 223, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 46,071 of 232,360 (19.83%) to 45,889
-of 232,161 (19.77%). Clone groups fall from 3,646 to 3,638. The declaration
-comparison confirms 98 existing declarations and one new reducer case.
-All 76 State, 2,161 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
+of 232,212 (19.76%). Clone groups fall from 3,646 to 3,638. The declaration
+comparison confirms 98 existing declarations and new reducer and automatic submission cases.
+All 76 State, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
 App tests passed. One existing Behavior test remains skipped.
 
 ### Thirty-third follow-up batch
 
-The comparison base is `cda329ef53c5adc64d7acf43ee2824a7a91e3959`.
+The comparison base is `927c59877c724394f8804573c115951b9947e183`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
@@ -593,9 +594,9 @@ The comparison base is `cda329ef53c5adc64d7acf43ee2824a7a91e3959`.
 | T010 | `CM-df01f1de148920db`, `DUP-CHARACTER-WORKFLOW-CONTEXT` | Digit and spelling tests use one fixture for the same multilingual form. The fixture preserves independent contracts and the supplied wake forms. Coupling falls from 53 to 34 and the former 275-token match is gone. All 219 scoped tests passed. |
 
 The count falls from 223 to 210, with zero new or worsened findings and zero
-parse errors. Duplicated lines fall from 45,889 of 232,161 (19.77%) to 45,608
-of 232,107 (19.65%). Clone groups fall from 3,638 to 3,618. The declaration
-comparison confirms 66 original declarations. All 2,161 Speech Runtime,
+parse errors. Duplicated lines fall from 45,889 of 232,212 (19.76%) to 45,608
+of 232,158 (19.65%). Clone groups fall from 3,638 to 3,618. The declaration
+comparison confirms 66 original declarations. All 2,162 Speech Runtime,
 4,909 Dialogs, 155 Behavior and 347 Voice App tests passed. One existing
 Behavior test remains skipped.
 
