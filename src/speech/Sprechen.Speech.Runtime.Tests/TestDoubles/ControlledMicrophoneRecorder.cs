@@ -5,12 +5,9 @@ internal sealed class ControlledMicrophoneRecorder : IMicrophoneRecorder
     private readonly Action? _onReleaseInvoked;
     private readonly Func<Task>? _beforeReleaseCompletesAsync;
     private readonly Func<Task>? _beforeStopCompletesAsync;
-    private readonly Func<int, CancellationToken, Task>? _beforeStartCompletesAsync;
-    private readonly Action<int>? _afterStart;
+    private readonly RecordingSession _recordingSession;
 
-    private ScriptedMicrophoneRecording? _currentRecording;
     private int _requestAccessCallCount;
-    private int _startCallCount;
     private int _stopCallCount;
     private int _releaseCallCount;
 
@@ -24,13 +21,12 @@ internal sealed class ControlledMicrophoneRecorder : IMicrophoneRecorder
         _onReleaseInvoked = onReleaseInvoked;
         _beforeReleaseCompletesAsync = beforeReleaseCompletesAsync;
         _beforeStopCompletesAsync = beforeStopCompletesAsync;
-        _beforeStartCompletesAsync = beforeStartCompletesAsync;
-        _afterStart = afterStart;
+        _recordingSession = new RecordingSession(beforeStartCompletesAsync, afterStart, StopRecordingAsync);
     }
 
     public int RequestAccessCallCount => Volatile.Read(ref _requestAccessCallCount);
 
-    public int StartCallCount => Volatile.Read(ref _startCallCount);
+    public int StartCallCount => _recordingSession.StartCallCount;
 
     public int StopCallCount => Volatile.Read(ref _stopCallCount);
 
@@ -46,7 +42,7 @@ internal sealed class ControlledMicrophoneRecorder : IMicrophoneRecorder
     public async Task ReleaseAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _releaseCallCount);
-        _currentRecording = null;
+        _recordingSession.Clear();
         _onReleaseInvoked?.Invoke();
         if (_beforeReleaseCompletesAsync is not null)
         {
@@ -54,33 +50,17 @@ internal sealed class ControlledMicrophoneRecorder : IMicrophoneRecorder
         }
     }
 
-    public async Task<IMicrophoneRecording> StartAsync(CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var startCall = Interlocked.Increment(ref _startCallCount);
-        if (_beforeStartCompletesAsync is not null)
-        {
-            await _beforeStartCompletesAsync(startCall, cancellationToken).ConfigureAwait(false);
-        }
-
-        var recording = ScriptedMicrophoneRecording.Create(StopRecordingAsync);
-        recording.SetMimeType("audio/pcm");
-        _currentRecording = recording;
-        _afterStart?.Invoke(startCall);
-        return recording;
-    }
+    public Task<IMicrophoneRecording> StartAsync(CancellationToken cancellationToken)
+        => _recordingSession.StartAsync(cancellationToken);
 
     public void PushChunk(byte[] chunk)
     {
         ArgumentNullException.ThrowIfNull(chunk);
 
-        _currentRecording?.OnChunk(chunk);
+        _recordingSession.PushChunk(chunk);
     }
 
-    public void CompleteRecording()
-    {
-        _currentRecording?.OnStopped();
-    }
+    public void CompleteRecording() => _recordingSession.Complete();
 
     private async Task StopRecordingAsync(ScriptedMicrophoneRecording recording, CancellationToken cancellationToken)
     {
@@ -92,5 +72,48 @@ internal sealed class ControlledMicrophoneRecorder : IMicrophoneRecorder
         }
 
         recording.OnStopped();
+    }
+
+    private sealed class RecordingSession
+    {
+        private readonly Func<int, CancellationToken, Task>? _beforeStartCompletesAsync;
+        private readonly Action<int>? _afterStart;
+        private readonly Func<ScriptedMicrophoneRecording, CancellationToken, Task> _stopAsync;
+        private ScriptedMicrophoneRecording? _currentRecording;
+        private int _startCallCount;
+
+        public RecordingSession(
+            Func<int, CancellationToken, Task>? beforeStartCompletesAsync,
+            Action<int>? afterStart,
+            Func<ScriptedMicrophoneRecording, CancellationToken, Task> stopAsync)
+        {
+            _beforeStartCompletesAsync = beforeStartCompletesAsync;
+            _afterStart = afterStart;
+            _stopAsync = stopAsync;
+        }
+
+        public int StartCallCount => Volatile.Read(ref _startCallCount);
+
+        public async Task<IMicrophoneRecording> StartAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var startCall = Interlocked.Increment(ref _startCallCount);
+            if (_beforeStartCompletesAsync is not null)
+            {
+                await _beforeStartCompletesAsync(startCall, cancellationToken).ConfigureAwait(false);
+            }
+
+            var recording = ScriptedMicrophoneRecording.Create(_stopAsync);
+            recording.SetMimeType("audio/pcm");
+            _currentRecording = recording;
+            _afterStart?.Invoke(startCall);
+            return recording;
+        }
+
+        public void Clear() => _currentRecording = null;
+
+        public void PushChunk(byte[] chunk) => _currentRecording?.OnChunk(chunk);
+
+        public void Complete() => _currentRecording?.OnStopped();
     }
 }

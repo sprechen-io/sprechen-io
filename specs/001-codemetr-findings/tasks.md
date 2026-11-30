@@ -580,10 +580,30 @@ comparison confirms 98 existing declarations and new reducer and automatic submi
 All 76 State, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
 App tests passed. One existing Behavior test remains skipped.
 
+### Thirty-third follow-up batch
+
+The comparison base is `927c59877c724394f8804573c115951b9947e183`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-8e3cddba207f2398`, `CM-94da519897169d58`, `CM-66a4ffee49a56c9d`, `CM-c2ed79b1d378bff6`, `CM-f32d54999a05773e`, `CM-aa000329e5defcaa` | Selection state and owner tests group route behavior, confirmation, result closure, and state operations. All 18 and 14 declarations and bodies and all 25 inline data rows match. |
+| T010 | `CM-c346fe0c6eac8d9a`, `CM-c535f35ada05c51b`, `CM-735593d67fe09817` | Transcript interpretation cases have focused scenario fixtures. All 22 declarations, 21 data rows and 81 assertions match. |
+| T010 | `CM-c11988dfa2dde74d`, `CM-b731216a39dddbd5` | The microphone test doubles keep feature and recording-operation state with their corresponding controls. Field counts fall from 11 to six and from ten to seven. All 90 focused cases passed. |
+| T010 | `CM-dcdf45dd8f385851` | Field access owns visibility, enablement and read-only overrides while the parent continues to own revisions and ID validation. Snapshot restore updates the existing dictionary views. The parent field count falls from ten to eight. |
+| T010 | `DUP-WAKE-SETUP-WORKFLOW-MOCKS` | Wake setup tests reuse equivalent strict mock configuration. The former 276-token match is gone and all seven focused tests pass. |
+| T010 | `CM-df01f1de148920db`, `DUP-CHARACTER-WORKFLOW-CONTEXT` | Digit and spelling tests use one fixture for the same multilingual form. The fixture preserves independent contracts and the supplied wake forms. Coupling falls from 53 to 34 and the former 275-token match is gone. All 219 scoped tests passed. |
+
+The count falls from 223 to 210, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 45,889 of 232,212 (19.76%) to 45,608
+of 232,158 (19.65%). Clone groups fall from 3,638 to 3,618. The declaration
+comparison confirms 66 original declarations. All 2,162 Speech Runtime,
+4,909 Dialogs, 155 Behavior and 347 Voice App tests passed. One existing
+Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 218 original findings open. Continue selection run state,
-  transcript interpretation, microphone test state and form identity
-  ownership, plus common wake and character workflow setups.
+- T010 has 205 original findings open. Continue capture test queue and
+  context ownership, telemetry outbox state, and common anchored-command
+  and selection confirmation test scenarios.
 - T011 has five original findings open. Keep the contract findings open
   for a compatible change or a source-backed maintainer disposition.
