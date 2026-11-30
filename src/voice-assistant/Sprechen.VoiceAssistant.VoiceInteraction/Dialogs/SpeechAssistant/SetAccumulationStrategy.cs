@@ -60,23 +60,15 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (CharacterAccumulationAnchoredCommandFlow.IsBareAnchor(context, transcript))
+        var preparedTurn = await context.AnchoredCommands
+            .PrepareTurnAsync(context, transcript, cancellationToken)
+            .ConfigureAwait(false);
+        if (preparedTurn is not { } turn)
         {
-            await context.AnchoredCommands.SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
             return CharacterAccumulationTurnOutcome.AwaitNextTurn();
         }
 
-        // Das Aktivierungswort vor der Befehlsauflösung entfernen, damit danach
-        // ein alleinstehendes Abschlusswort erkannt werden kann.
-        var sourceResolution = context.AnchoredCommands.ResolveTranscriptSource(context, transcript);
-        var commandTranscript = sourceResolution.Source.HasExplicitCommandPrefix
-            ? sourceResolution.CommandTranscript
-            : transcript;
-        if (string.IsNullOrWhiteSpace(commandTranscript))
-        {
-            await context.AnchoredCommands.SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
-            return CharacterAccumulationTurnOutcome.AwaitNextTurn();
-        }
+        var (sourceResolution, commandTranscript) = turn;
 
         // Befehle des Auswahlmodus zuerst behandeln. Übernehmen und Abschließen
         // beenden die Auswahl dieses Felds, nicht das gesamte Formular.

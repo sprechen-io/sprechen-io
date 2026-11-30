@@ -33,7 +33,9 @@ internal sealed class DeepgramSpeechToTextAdapter : ISpeechToTextProvider, IConv
     {
         ArgumentNullException.ThrowIfNull(chunks);
 
-        return _prerecordedTranscriptionClient.TranscribeAsync(chunks, mime, ct, languageCode, recognitionProfile, keyterms, clientCorrelationId, isDiagnostic);
+        var requestOptions = new DeepgramPrerecordedTranscriptionClient.RequestOptions(
+            languageCode, recognitionProfile, keyterms, clientCorrelationId, isDiagnostic);
+        return _prerecordedTranscriptionClient.TranscribeAsync(chunks, mime, ct, requestOptions);
     }
 
     public async IAsyncEnumerable<SpeechTranscript> TranscribeStreamingFeed(

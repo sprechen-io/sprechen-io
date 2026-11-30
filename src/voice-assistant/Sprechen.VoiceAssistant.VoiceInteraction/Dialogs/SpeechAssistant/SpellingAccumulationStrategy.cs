@@ -102,23 +102,17 @@ internal sealed class SpellingAccumulationStrategy : ICharacterAccumulationStrat
         string transcript,
         CancellationToken cancellationToken)
     {
-        if (CharacterAccumulationAnchoredCommandFlow.IsBareAnchor(context, transcript))
+        ArgumentNullException.ThrowIfNull(context);
+
+        var preparedTurn = await context.AnchoredCommands
+            .PrepareTurnAsync(context, transcript, cancellationToken)
+            .ConfigureAwait(false);
+        if (preparedTurn is not { } turn)
         {
-            await context.AnchoredCommands.SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
             return CharacterAccumulationTurnOutcome.AwaitNextTurn();
         }
 
-        // Das Aktivierungswort vor der Befehlsauflösung entfernen, damit es
-        // weder die Erkennung eines alleinstehenden Befehls noch den Feldwert beeinflusst.
-        var sourceResolution = context.AnchoredCommands.ResolveTranscriptSource(context, transcript);
-        var commandTranscript = sourceResolution.Source.HasExplicitCommandPrefix
-            ? sourceResolution.CommandTranscript
-            : transcript;
-        if (string.IsNullOrWhiteSpace(commandTranscript))
-        {
-            await context.AnchoredCommands.SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
-            return CharacterAccumulationTurnOutcome.AwaitNextTurn();
-        }
+        var (sourceResolution, commandTranscript) = turn;
 
         if (_commandResolver.TryResolve(
                 context.Context,
