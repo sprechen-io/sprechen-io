@@ -458,7 +458,7 @@ comparison confirms 156 existing test declarations, parameters, and attributes.
 
 ### Twenty-seventh follow-up batch
 
-The comparison base is `122ef737f35cae415303be696f585b1f89e9d286`.
+The comparison base is `a7bbf3897dde21602d0e6989c5a435d88f08830b`.
 
 | Task | Finding IDs | Change and verification |
 | --- | --- | --- |
