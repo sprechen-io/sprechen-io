@@ -20,37 +20,7 @@ public sealed class WebSprechenClientServiceCollectionExtensionsTests
 
         using var scope = ValidatedServiceProviderScope.Create(services);
 
-        var httpClient = scope.GetRequiredService<HttpClient>();
-        var formsCatalogTypedClient = scope.GetRequiredService<FormsCatalogTypedClient>();
-        var formContractTypedClient = scope.GetRequiredService<MdaFormContractTypedClient>();
-        var userLanguageState = scope.GetRequiredService<UserLanguageState>();
-        var userLanguagePreferences = scope.GetRequiredService<IUserLanguagePreferences>();
-        var userLanguageSettingsInitializer = scope.GetRequiredService<UserLanguageSettingsInitializer>();
-        var formsCatalogDataClient = scope.GetRequiredService<IFormsCatalogDataClient>();
-        var formContractDataClient = scope.GetRequiredService<IMdaFormContractDataClient>();
-        var interactionSignals = scope.GetRequiredService<ClientMessageBusSpeechInteractionSignals>();
-        var speechCaptureFeedback = scope.GetRequiredService<ISpeechCaptureFeedback>();
-        var bargeInSignals = scope.GetRequiredService<ISpeechBargeInSignals>();
-        var earconFamilySignals = scope.GetRequiredService<IEarconFamilySignals>();
-        var wakeListeningFallbackSignals = scope.GetRequiredService<ISpeechWakeListeningFallbackSignals>();
-        var stoppedSignals = scope.GetRequiredService<ISpeechCaptureStoppedSignals>();
-        var voiceDialogSettingsOverrideStore = scope.GetRequiredService<IVoiceDialogSettingsOverrideStore>();
-        var voiceActivationSettings = scope.GetRequiredService<IVoiceActivationSettings>();
-
-        Assert.Equal(new Uri("https://example.test/app/"), httpClient.BaseAddress);
-        Assert.NotNull(formsCatalogTypedClient);
-        Assert.NotNull(formContractTypedClient);
-        Assert.Same(userLanguageState, userLanguagePreferences);
-        Assert.NotNull(userLanguageSettingsInitializer);
-        Assert.NotNull(formsCatalogDataClient);
-        Assert.NotNull(formContractDataClient);
-        Assert.Same(interactionSignals, speechCaptureFeedback);
-        Assert.Same(interactionSignals, bargeInSignals);
-        Assert.Same(interactionSignals, earconFamilySignals);
-        Assert.Same(interactionSignals, wakeListeningFallbackSignals);
-        Assert.Same(interactionSignals, stoppedSignals);
-        Assert.NotNull(voiceDialogSettingsOverrideStore);
-        Assert.NotNull(voiceActivationSettings);
+        SharedWebClientGraphAssertions.AssertRegistrations(scope);
     }
 
     [Fact]
@@ -108,6 +78,65 @@ public sealed class WebSprechenClientServiceCollectionExtensionsTests
 
         using var scope = ValidatedServiceProviderScope.Create(services);
 
+        SpeechRuntimeGraphAssertions.AssertRegistrations(scope);
+    }
+
+    [Fact]
+    public void AddSprechenSpeechWebClient_WhenComposed_RegistersLifecycleOwnersOnce()
+    {
+        var grpcOnly = WebSpeechClientServiceCollectionFactory.Create();
+        grpcOnly.AddWebSprechenClientGrpc();
+        SpeechWebClientLifecycleAssertions.AssertGrpcRecorderRegistration(grpcOnly);
+
+        var services = WebSpeechClientServiceCollectionFactory.Create();
+        services.AddSprechenSpeechWebClient();
+
+        SpeechWebClientLifecycleAssertions.AssertComposedRegistrations(services);
+    }
+}
+
+file static class SharedWebClientGraphAssertions
+{
+    internal static void AssertRegistrations(ValidatedServiceProviderScope scope)
+    {
+        var httpClient = scope.GetRequiredService<HttpClient>();
+        var formsCatalogTypedClient = scope.GetRequiredService<FormsCatalogTypedClient>();
+        var formContractTypedClient = scope.GetRequiredService<MdaFormContractTypedClient>();
+        var userLanguageState = scope.GetRequiredService<UserLanguageState>();
+        var userLanguagePreferences = scope.GetRequiredService<IUserLanguagePreferences>();
+        var userLanguageSettingsInitializer = scope.GetRequiredService<UserLanguageSettingsInitializer>();
+        var formsCatalogDataClient = scope.GetRequiredService<IFormsCatalogDataClient>();
+        var formContractDataClient = scope.GetRequiredService<IMdaFormContractDataClient>();
+        var interactionSignals = scope.GetRequiredService<ClientMessageBusSpeechInteractionSignals>();
+        var speechCaptureFeedback = scope.GetRequiredService<ISpeechCaptureFeedback>();
+        var bargeInSignals = scope.GetRequiredService<ISpeechBargeInSignals>();
+        var earconFamilySignals = scope.GetRequiredService<IEarconFamilySignals>();
+        var wakeListeningFallbackSignals = scope.GetRequiredService<ISpeechWakeListeningFallbackSignals>();
+        var stoppedSignals = scope.GetRequiredService<ISpeechCaptureStoppedSignals>();
+        var voiceDialogSettingsOverrideStore = scope.GetRequiredService<IVoiceDialogSettingsOverrideStore>();
+        var voiceActivationSettings = scope.GetRequiredService<IVoiceActivationSettings>();
+
+        Assert.Equal(new Uri("https://example.test/app/"), httpClient.BaseAddress);
+        Assert.NotNull(formsCatalogTypedClient);
+        Assert.NotNull(formContractTypedClient);
+        Assert.Same(userLanguageState, userLanguagePreferences);
+        Assert.NotNull(userLanguageSettingsInitializer);
+        Assert.NotNull(formsCatalogDataClient);
+        Assert.NotNull(formContractDataClient);
+        Assert.Same(interactionSignals, speechCaptureFeedback);
+        Assert.Same(interactionSignals, bargeInSignals);
+        Assert.Same(interactionSignals, earconFamilySignals);
+        Assert.Same(interactionSignals, wakeListeningFallbackSignals);
+        Assert.Same(interactionSignals, stoppedSignals);
+        Assert.NotNull(voiceDialogSettingsOverrideStore);
+        Assert.NotNull(voiceActivationSettings);
+    }
+}
+
+file static class SpeechRuntimeGraphAssertions
+{
+    internal static void AssertRegistrations(ValidatedServiceProviderScope scope)
+    {
         var languageCatalog = scope.GetRequiredService<ILanguageCatalog>();
         var speechCaptureClient = scope.GetRequiredService<SpeechCaptureClient>();
         var speechCaptureClientContract = scope.GetRequiredService<ISpeechCaptureClient>();
@@ -153,17 +182,15 @@ public sealed class WebSprechenClientServiceCollectionExtensionsTests
         Assert.NotNull(wakeWordSetupSpeechInteractor);
         Assert.NotNull(wakeWordSpeechSetupRunner);
     }
+}
 
-    [Fact]
-    public void AddSprechenSpeechWebClient_WhenComposed_RegistersLifecycleOwnersOnce()
+file static class SpeechWebClientLifecycleAssertions
+{
+    internal static void AssertGrpcRecorderRegistration(IServiceCollection services)
+        => Assert.Equal(1, Count<MicrophoneRecorder>(services));
+
+    internal static void AssertComposedRegistrations(IServiceCollection services)
     {
-        var grpcOnly = WebSpeechClientServiceCollectionFactory.Create();
-        grpcOnly.AddWebSprechenClientGrpc();
-        Assert.Equal(1, Count<MicrophoneRecorder>(grpcOnly));
-
-        var services = WebSpeechClientServiceCollectionFactory.Create();
-        services.AddSprechenSpeechWebClient();
-
         Assert.Equal(1, Count<MicrophoneRecorder>(services));
         Assert.Equal(1, Count<IMicrophoneRecorder>(services));
         Assert.Equal(1, Count<ICaptureTrackProcessingReader>(services));

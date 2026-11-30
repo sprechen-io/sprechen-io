@@ -36,14 +36,15 @@ internal static class SelectionDialogRuntimeTestDefinition
         Func<string, SelectionDialogTurnSnapshot<string>, SelectionDialogPrompt?, CancellationToken, Task<SelectionDialogIntentStep<string>>>? onListeningInputAsync = null,
         SelectionDialogLaunchDefinition<string, string>? selectedLaunch = null,
         Func<SelectionDialogCompletionReason, SelectionDialogTurnSnapshot<string>, string>? createCancelledResult = null,
-        SelectionDialogLaunchDefinition<string, string>? singleItemLaunch = null)
+        SelectionDialogLaunchDefinition<string, string>? singleItemLaunch = null,
+        Func<string, CancellationToken, Task<SelectionDialogCommonIntentParseResult>>? onConfirmInputAsync = null)
         => new(
             onListeningInputAsync ?? ((_, _, _, _) => Task.FromResult(
                 new SelectionDialogIntentStep<string>(
                     SelectionDialogPhase.Completed,
                     SelectionDialogCandidateTransition<string>.ClearTerminal(),
                     spokenPrompt: null))),
-            ParseConfirmationInputAsync,
+            onConfirmInputAsync ?? ParseConfirmationInputAsync,
             selectedLaunch ?? CreateLaunch(projectResult: (_, _) => "selected"),
             createCancelledResult ?? ((_, _) => "cancelled"),
             singleItemLaunch);

@@ -4,10 +4,53 @@ using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
 
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeListenerLoopTestFixture;
+
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(WakeListenerLoopStitcherCleanupTestCollection))]
 public sealed class WakeListenerLoopStitcherCleanupTests
 {
+    private static async Task<RecordingSpeechAssistantTrace> RunUntilCancellationAsync(
+        ScriptedSpeechInputClient speechClient,
+        IWakeWordProvider wakeWordProvider,
+        List<SpeechAssistantEvent> dispatchedEvents,
+        IEarconPlayer earconPlayer,
+        Func<bool> waitCondition)
+    {
+        ArgumentNullException.ThrowIfNull(speechClient);
+        ArgumentNullException.ThrowIfNull(wakeWordProvider);
+        ArgumentNullException.ThrowIfNull(dispatchedEvents);
+        ArgumentNullException.ThrowIfNull(earconPlayer);
+        ArgumentNullException.ThrowIfNull(waitCondition);
+
+        var trace = new RecordingSpeechAssistantTrace();
+        var context = CreateContext(speechClient, wakeWordProvider, trace, earconPlayer);
+        var dispatcher = CreateRecordingDispatcher(dispatchedEvents);
+
+        using var cts = new CancellationTokenSource();
+        var effect = new ListenForWakeWordEffect("de");
+        var executeTask = effect.ExecuteAsync(context, dispatcher.Object, cts.Token).AsTask();
+
+        await WaitUntilAsync(waitCondition);
+
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => executeTask);
+        return trace;
+    }
+
+    private static FixedWakeWordProvider CreateTwoCycleWakeWordProvider()
+    {
+        var window = new WakeUtteranceWindow
+        {
+            MaxInterCyclePauseMs = 1500,
+            MaxCarriedCycles = 1,
+            PrefixOnlyFirstCycleAccepted = true
+        };
+
+        return new FixedWakeWordProvider(["okay hilfe"], EarconId.WakeWordNotRecognized, window);
+    }
+
     [Fact]
     public async Task ExecuteAsync_WhenCancelledAfterStartedStitch_FollowUpRunDoesNotReusePriorCarry()
     {
@@ -108,7 +151,11 @@ public sealed class WakeListenerLoopStitcherCleanupTests
                 && entry.Level == SpeechAssistantTraceLevel.Warning
                 && entry.Message == "Wake-word miss earcon playback failed; continuing listener loop.");
     }
+}
 
+[Collection(nameof(WakeListenerLoopStitcherCleanupTestCollection))]
+public sealed class WakeListenerLoopMissEarconPlaybackTests
+{
     [Fact]
     public async Task ExecuteAsync_WhenWakeMissEarconPlaybackIsPending_DoesNotArmNextActivationListeningUntilPlaybackCompletes()
     {
@@ -160,36 +207,11 @@ public sealed class WakeListenerLoopStitcherCleanupTests
             entry => entry.Scope == SpeechAssistantTraceScope.WakeWordEffect
                 && entry.Message == "Wake-word transcription did not match the modeled inventory. confidence=38");
     }
+}
 
-    private static async Task<RecordingSpeechAssistantTrace> RunUntilCancellationAsync(
-        ScriptedSpeechInputClient speechClient,
-        IWakeWordProvider wakeWordProvider,
-        List<SpeechAssistantEvent> dispatchedEvents,
-        IEarconPlayer earconPlayer,
-        Func<bool> waitCondition)
-    {
-        ArgumentNullException.ThrowIfNull(speechClient);
-        ArgumentNullException.ThrowIfNull(wakeWordProvider);
-        ArgumentNullException.ThrowIfNull(dispatchedEvents);
-        ArgumentNullException.ThrowIfNull(earconPlayer);
-        ArgumentNullException.ThrowIfNull(waitCondition);
-
-        var trace = new RecordingSpeechAssistantTrace();
-        var context = CreateContext(speechClient, wakeWordProvider, trace, earconPlayer);
-        var dispatcher = CreateRecordingDispatcher(dispatchedEvents);
-
-        using var cts = new CancellationTokenSource();
-        var effect = new ListenForWakeWordEffect("de");
-        var executeTask = effect.ExecuteAsync(context, dispatcher.Object, cts.Token).AsTask();
-
-        await WaitUntilAsync(waitCondition);
-
-        cts.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => executeTask);
-        return trace;
-    }
-
-    private static Mock<IEventDispatcher<SpeechAssistantEvent>> CreateRecordingDispatcher(
+internal static class WakeListenerLoopTestFixture
+{
+    internal static Mock<IEventDispatcher<SpeechAssistantEvent>> CreateRecordingDispatcher(
         List<SpeechAssistantEvent> sink)
     {
         var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
@@ -206,7 +228,7 @@ public sealed class WakeListenerLoopStitcherCleanupTests
         return dispatcher;
     }
 
-    private static SpeechAssistantContext CreateContext(
+    internal static SpeechAssistantContext CreateContext(
         ScriptedSpeechInputClient speechClient,
         IWakeWordProvider wakeWordProvider,
         ISpeechAssistantTrace trace,
@@ -227,22 +249,10 @@ public sealed class WakeListenerLoopStitcherCleanupTests
             new(NullLogger<SpeechAssistantService>.Instance, trace));
     }
 
-    private static CapturedSpeechAudio CreateUtterance(byte value)
+    internal static CapturedSpeechAudio CreateUtterance(byte value)
         => new(SpeechAudioMimeType.Pcm, [new byte[] { value }]);
 
-    private static FixedWakeWordProvider CreateTwoCycleWakeWordProvider()
-    {
-        var window = new WakeUtteranceWindow
-        {
-            MaxInterCyclePauseMs = 1500,
-            MaxCarriedCycles = 1,
-            PrefixOnlyFirstCycleAccepted = true
-        };
-
-        return new FixedWakeWordProvider(["okay hilfe"], EarconId.WakeWordNotRecognized, window);
-    }
-
-    private static async Task WaitUntilAsync(Func<bool> condition)
+    internal static async Task WaitUntilAsync(Func<bool> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
 
@@ -258,3 +268,6 @@ public sealed class WakeListenerLoopStitcherCleanupTests
         }
     }
 }
+
+[CollectionDefinition(nameof(WakeListenerLoopStitcherCleanupTestCollection))]
+public sealed class WakeListenerLoopStitcherCleanupTestCollection;

@@ -1,22 +1,13 @@
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.VoiceAssistant.WakeRuntime.Dialogs.SpeechAssistant;
 
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.WakeWordArbitrationTestFixture;
+
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
 
-/// <summary>
-/// Prüft die Ergebnisarten der Aktivierungsentscheidung
-/// und die Ablehnung strukturell ungültiger Eingaben.
-/// </summary>
-public sealed class WakeWordArbitratorTests
+[Collection(nameof(WakeWordArbitratorTestCollection))]
+public sealed class WakeWordArbitrationOutcomeTests
 {
-    private const string CorrelationId = "corr-1";
-
-    private static readonly WakeWordInventory Inventory = new(
-        ["Okay"],
-        ["Ok"]);
-
-    private static readonly IWakeArbitrator Arbitrator = new WakeWordArbitrator();
-
     [Fact]
     public void Arbitrate_WhenAcousticEvidencePresent_ReturnsActivateWithAcousticSource()
     {
@@ -167,7 +158,11 @@ public sealed class WakeWordArbitratorTests
         var fallback = Assert.IsType<WakeArbitrationOutcomeLexicalFallback>(outcome);
         Assert.Equal(LexicalWakeFallbackReason.DetectorWarmup, fallback.FallbackReason);
     }
+}
 
+[Collection(nameof(WakeWordArbitratorTestCollection))]
+public sealed class WakeWordArbitrationInputValidationTests
+{
     [Fact]
     public void Arbitrate_WhenInputIsNull_ThrowsArgumentNullException()
     {
@@ -230,3 +225,21 @@ public sealed class WakeWordArbitratorTests
             new WakeArbitrationInput(CorrelationId, Inventory)));
     }
 }
+
+internal static class WakeWordArbitrationTestFixture
+{
+    internal const string CorrelationId = "corr-1";
+
+    internal static readonly WakeWordInventory Inventory = new(
+        ["Okay"],
+        ["Ok"]);
+
+    internal static readonly IWakeArbitrator Arbitrator = new WakeWordArbitrator();
+}
+
+/// <summary>
+/// Prüft die Ergebnisarten der Aktivierungsentscheidung
+/// und die Ablehnung strukturell ungültiger Eingaben.
+/// </summary>
+[CollectionDefinition(nameof(WakeWordArbitratorTestCollection))]
+public sealed class WakeWordArbitratorTestCollection;

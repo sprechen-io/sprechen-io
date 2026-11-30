@@ -1,22 +1,12 @@
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 
+using static Sprechen.Speech.Runtime.Tests.Services.WakeUtteranceStitcherTestData;
+
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
-public sealed class WakeUtteranceStitcherTests
+[Collection(nameof(WakeUtteranceStitcherTestCollection))]
+public sealed class WakeUtteranceStitcherAdmissionTests
 {
-    private static readonly DateTimeOffset Anchor = new(2026, 4, 19, 10, 0, 0, TimeSpan.Zero);
-
-    private static WakeWordInventory Inventory(params string[] forms)
-        => new(forms, [], notRecognizedEarconId: null);
-
-    private static WakeUtteranceWindow Window(int maxPauseMs = 1500, int maxCarried = 1, bool prefixOnly = true)
-        => new()
-        {
-            MaxInterCyclePauseMs = maxPauseMs,
-            MaxCarriedCycles = maxCarried,
-            PrefixOnlyFirstCycleAccepted = prefixOnly
-        };
-
     [Fact]
     public void AttachOrStart_NullWindow_ReturnsNoOp()
     {
@@ -63,6 +53,20 @@ public sealed class WakeUtteranceStitcherTests
     }
 
     [Fact]
+    public void AttachOrStart_EmptyTranscriptWithoutCarried_ReturnsNoOp()
+    {
+        var stitcher = new WakeUtteranceStitcher();
+
+        var result = stitcher.AttachOrStart(new SpeechTranscript("   ", null), Anchor, Inventory("okay hilfe"), Window());
+
+        Assert.IsType<WakeStitchNoOpResult>(result);
+    }
+}
+
+[Collection(nameof(WakeUtteranceStitcherTestCollection))]
+public sealed class WakeUtteranceStitcherAttachmentTests
+{
+    [Fact]
     public void AttachOrStart_SecondCycleInWindow_StitchedMatch_ReturnsAttachedAndClearsState()
     {
         var stitcher = new WakeUtteranceStitcher();
@@ -100,21 +104,6 @@ public sealed class WakeUtteranceStitcherTests
     }
 
     [Fact]
-    public void AttachOrStart_SecondCycleOutOfWindow_ReturnsExpiredAndClearsState()
-    {
-        var stitcher = new WakeUtteranceStitcher();
-        var inventory = Inventory("okay hilfe");
-        var window = Window(maxPauseMs: 500);
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
-
-        var result = stitcher.AttachOrStart(new SpeechTranscript("Hilfe", 94), Anchor.AddMilliseconds(900), inventory, window);
-
-        var expired = Assert.IsType<WakeStitchExpiredResult>(result);
-        Assert.Equal("Okay", expired.PreviousTranscriptText);
-        Assert.Null(stitcher.CarriedTranscriptText);
-    }
-
-    [Fact]
     public void AttachOrStart_SecondCycleInWindowNoMatch_ReturnsNoOpAndClearsState()
     {
         var stitcher = new WakeUtteranceStitcher();
@@ -129,30 +118,6 @@ public sealed class WakeUtteranceStitcherTests
     }
 
     [Fact]
-    public void AttachOrStart_EmptyTranscriptWithoutCarried_ReturnsNoOp()
-    {
-        var stitcher = new WakeUtteranceStitcher();
-
-        var result = stitcher.AttachOrStart(new SpeechTranscript("   ", null), Anchor, Inventory("okay hilfe"), Window());
-
-        Assert.IsType<WakeStitchNoOpResult>(result);
-    }
-
-    [Fact]
-    public void AttachOrStart_EmptyTranscriptWithCarried_OutOfWindow_ReturnsExpired()
-    {
-        var stitcher = new WakeUtteranceStitcher();
-        var inventory = Inventory("okay hilfe");
-        var window = Window(maxPauseMs: 500);
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
-
-        var result = stitcher.AttachOrStart(new SpeechTranscript(" ", null), Anchor.AddMilliseconds(900), inventory, window);
-
-        var expired = Assert.IsType<WakeStitchExpiredResult>(result);
-        Assert.Equal("Okay", expired.PreviousTranscriptText);
-    }
-
-    [Fact]
     public void AttachOrStart_EmptyTranscriptWithCarried_InWindow_ReturnsNoOpAndKeepsState()
     {
         var stitcher = new WakeUtteranceStitcher();
@@ -164,18 +129,6 @@ public sealed class WakeUtteranceStitcherTests
 
         Assert.IsType<WakeStitchNoOpResult>(result);
         Assert.Equal("Okay", stitcher.CarriedTranscriptText);
-    }
-
-    [Fact]
-    public void Reset_ClearsCarriedState()
-    {
-        var stitcher = new WakeUtteranceStitcher();
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, Inventory("okay hilfe"), Window());
-        Assert.NotNull(stitcher.CarriedTranscriptText);
-
-        stitcher.Reset();
-
-        Assert.Null(stitcher.CarriedTranscriptText);
     }
 
     [Fact]
@@ -196,6 +149,51 @@ public sealed class WakeUtteranceStitcherTests
         var attached = stitcher.AttachOrStart(new SpeechTranscript("Hilfe", 94), Anchor.AddMilliseconds(800), inventory, window);
 
         Assert.IsType<WakeStitchAttachedResult>(attached);
+    }
+}
+
+[Collection(nameof(WakeUtteranceStitcherTestCollection))]
+public sealed class WakeUtteranceStitcherCarryLifetimeTests
+{
+    [Fact]
+    public void AttachOrStart_SecondCycleOutOfWindow_ReturnsExpiredAndClearsState()
+    {
+        var stitcher = new WakeUtteranceStitcher();
+        var inventory = Inventory("okay hilfe");
+        var window = Window(maxPauseMs: 500);
+        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+
+        var result = stitcher.AttachOrStart(new SpeechTranscript("Hilfe", 94), Anchor.AddMilliseconds(900), inventory, window);
+
+        var expired = Assert.IsType<WakeStitchExpiredResult>(result);
+        Assert.Equal("Okay", expired.PreviousTranscriptText);
+        Assert.Null(stitcher.CarriedTranscriptText);
+    }
+
+    [Fact]
+    public void AttachOrStart_EmptyTranscriptWithCarried_OutOfWindow_ReturnsExpired()
+    {
+        var stitcher = new WakeUtteranceStitcher();
+        var inventory = Inventory("okay hilfe");
+        var window = Window(maxPauseMs: 500);
+        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+
+        var result = stitcher.AttachOrStart(new SpeechTranscript(" ", null), Anchor.AddMilliseconds(900), inventory, window);
+
+        var expired = Assert.IsType<WakeStitchExpiredResult>(result);
+        Assert.Equal("Okay", expired.PreviousTranscriptText);
+    }
+
+    [Fact]
+    public void Reset_ClearsCarriedState()
+    {
+        var stitcher = new WakeUtteranceStitcher();
+        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, Inventory("okay hilfe"), Window());
+        Assert.NotNull(stitcher.CarriedTranscriptText);
+
+        stitcher.Reset();
+
+        Assert.Null(stitcher.CarriedTranscriptText);
     }
 
     [Fact]
@@ -252,3 +250,22 @@ public sealed class WakeUtteranceStitcherTests
         Assert.Null(stitcher.CarriedTranscriptText);
     }
 }
+
+internal static class WakeUtteranceStitcherTestData
+{
+    internal static readonly DateTimeOffset Anchor = new(2026, 4, 19, 10, 0, 0, TimeSpan.Zero);
+
+    internal static WakeWordInventory Inventory(params string[] forms)
+        => new(forms, [], notRecognizedEarconId: null);
+
+    internal static WakeUtteranceWindow Window(int maxPauseMs = 1500, int maxCarried = 1, bool prefixOnly = true)
+        => new()
+        {
+            MaxInterCyclePauseMs = maxPauseMs,
+            MaxCarriedCycles = maxCarried,
+            PrefixOnlyFirstCycleAccepted = prefixOnly
+        };
+}
+
+[CollectionDefinition(nameof(WakeUtteranceStitcherTestCollection))]
+public sealed class WakeUtteranceStitcherTestCollection;
