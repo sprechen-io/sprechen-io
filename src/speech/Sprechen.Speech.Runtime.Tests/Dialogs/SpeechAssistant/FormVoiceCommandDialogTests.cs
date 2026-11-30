@@ -43,26 +43,8 @@ public sealed class FormVoiceCommandDialogTests
         telemetry
             .Setup(t => t.StartSessionAsync("short-form", "short-form", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
             .ReturnsAsync(evaluationSession);
-        telemetry
-            .Setup(t => t.EndSessionAsync(evaluationSession, EvaluationOutcome.Submitted, It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateAcceptance(evaluationSession));
-        ConfigureAcceptedTerminalCommit(telemetry, evaluationSession);
-        telemetry
-            .Setup(t => t.TrackFieldFocus(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackStatusSnapshot(evaluationSession, It.IsAny<EvaluationFormStatusSnapshot>()));
-        telemetry
-            .Setup(t => t.TrackFieldAndGroupStatus(evaluationSession, It.IsAny<EvaluationDetailedFormStatus>()));
-        telemetry
-            .Setup(t => t.TrackFieldAttempt(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<int?>()));
-        telemetry
-            .Setup(t => t.TrackConstraintViolation(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackConstraintViolation(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackStateEntry(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackGlobalCommand(evaluationSession, It.IsAny<string>()));
+        ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
+        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
         telemetry
             .Setup(t => t.TrackAmbiguityResolved(
                 evaluationSession,
@@ -704,22 +686,7 @@ public sealed class FormVoiceCommandDialogTests
             .Setup(t => t.EndSessionAsync(evaluationSession, It.IsAny<EvaluationOutcome>(), It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateAcceptance(evaluationSession));
         ConfigureAcceptedTerminalCommit(telemetry, evaluationSession);
-        telemetry
-            .Setup(t => t.TrackFieldFocus(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackStatusSnapshot(evaluationSession, It.IsAny<EvaluationFormStatusSnapshot>()));
-        telemetry
-            .Setup(t => t.TrackFieldAndGroupStatus(evaluationSession, It.IsAny<EvaluationDetailedFormStatus>()));
-        telemetry
-            .Setup(t => t.TrackFieldAttempt(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<int?>()));
-        telemetry
-            .Setup(t => t.TrackConstraintViolation(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackConstraintViolation(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackStateEntry(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackGlobalCommand(evaluationSession, It.IsAny<string>()));
+        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
         telemetry
             .Setup(t => t.TrackDestructiveCommandResolved(
                 evaluationSession,
@@ -803,32 +770,9 @@ public sealed class FormVoiceCommandDialogTests
         telemetry
             .Setup(t => t.StartSessionAsync("sample.multi", "part2", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
             .ReturnsAsync(evaluationSession);
-        telemetry
-            .Setup(t => t.EndSessionAsync(evaluationSession, EvaluationOutcome.Submitted, It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateAcceptance(evaluationSession));
-        ConfigureAcceptedTerminalCommit(telemetry, evaluationSession);
-        telemetry
-            .Setup(t => t.TrackFieldFocus(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackStatusSnapshot(evaluationSession, It.IsAny<EvaluationFormStatusSnapshot>()));
-        telemetry
-            .Setup(t => t.TrackFieldAndGroupStatus(evaluationSession, It.IsAny<EvaluationDetailedFormStatus>()));
-        telemetry
-            .Setup(t => t.TrackFieldAttempt(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<int?>()));
-        telemetry
-            .Setup(t => t.TrackConstraintViolation(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackConstraintViolation(evaluationSession, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackStateEntry(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackGlobalCommand(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackRepairAttempt(evaluationSession, It.IsAny<string>(), It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackNoSpeechDetected(evaluationSession, It.IsAny<string>()));
-        telemetry
-            .Setup(t => t.TrackCommandRecognitionFailure(evaluationSession, It.IsAny<string>(), It.IsAny<string?>()));
+        ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
+        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
+        ConfigureRepairTelemetry(telemetry, evaluationSession);
         telemetry
             .Setup(t => t.TrackAmbiguityResolved(
                 evaluationSession,
@@ -1422,10 +1366,36 @@ public sealed class FormVoiceCommandDialogTests
         telemetry
             .Setup(t => t.StartSessionAsync("one-field", "one-field", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
             .ReturnsAsync(evaluationSession);
+        ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
+        ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
+        ConfigureRepairTelemetry(telemetry, evaluationSession);
+        telemetry
+            .Setup(t => t.TrackAmbiguityResolved(
+                evaluationSession,
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                CommandSignalClass.NoCommand,
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string?>()));
+
+        return telemetry;
+    }
+
+    private static void ConfigureSubmittedSessionTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession evaluationSession)
+    {
         telemetry
             .Setup(t => t.EndSessionAsync(evaluationSession, EvaluationOutcome.Submitted, It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(CreateAcceptance(evaluationSession));
         ConfigureAcceptedTerminalCommit(telemetry, evaluationSession);
+    }
+
+    private static void ConfigureFieldAndCommandTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession evaluationSession)
+    {
         telemetry
             .Setup(t => t.TrackFieldFocus(evaluationSession, It.IsAny<string>()));
         telemetry
@@ -1442,23 +1412,18 @@ public sealed class FormVoiceCommandDialogTests
             .Setup(t => t.TrackStateEntry(evaluationSession, It.IsAny<string>()));
         telemetry
             .Setup(t => t.TrackGlobalCommand(evaluationSession, It.IsAny<string>()));
+    }
+
+    private static void ConfigureRepairTelemetry(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession evaluationSession)
+    {
         telemetry
             .Setup(t => t.TrackRepairAttempt(evaluationSession, It.IsAny<string>(), It.IsAny<string>()));
         telemetry
             .Setup(t => t.TrackNoSpeechDetected(evaluationSession, It.IsAny<string>()));
         telemetry
             .Setup(t => t.TrackCommandRecognitionFailure(evaluationSession, It.IsAny<string>(), It.IsAny<string?>()));
-        telemetry
-            .Setup(t => t.TrackAmbiguityResolved(
-                evaluationSession,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                CommandSignalClass.NoCommand,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string?>()));
-
-        return telemetry;
     }
 
     private static EvaluationSessionAcceptance CreateAcceptance(EvaluationSession session)
@@ -1544,17 +1509,16 @@ public sealed class FormVoiceCommandDialogTests
             new SpeechAssistantFormSurfacePublication(
                 new FormSurfaceSnapshotAssembler(),
                 new SpeechAssistantFormSurfaceStore()));
-        var sessionRunner = new FormVoiceCommandSessionRunner(
-            telemetry,
+        var sessionLifecycle = FormVoiceCommandDialogSessionFixture.CreateLifecycle(
             telemetry,
             messageBus,
             runtimeFactory,
             surfacePublisher,
-            new FormVoiceCommandTerminalFeedbackOwner(
-                speechService,
-                earconPlayer,
-                surfacePublisher,
-                new FormVoiceCommandTerminalWorkLifetime()),
+            speechService,
+            earconPlayer);
+        var sessionRunner = new FormVoiceCommandSessionRunner(
+            sessionLifecycle,
+            surfacePublisher,
             new FormVoiceCommandFieldCoordinator(
                 promptService,
                 submissionService,

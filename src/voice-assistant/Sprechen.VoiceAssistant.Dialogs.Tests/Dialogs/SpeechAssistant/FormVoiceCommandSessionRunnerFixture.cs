@@ -81,12 +81,14 @@ internal static class FormVoiceCommandSessionRunnerFixture
             cancelled);
 
         var runner = new FormVoiceCommandSessionRunner(
-            evaluation.Telemetry.Object,
-            formTelemetry.Object,
-            speechCaptureFeedback.Object,
-            runtimeFactory.Object,
+            new FormVoiceCommandSessionLifecycle(
+                evaluation.Telemetry.Object,
+                formTelemetry.Object,
+                speechCaptureFeedback.Object,
+                runtimeFactory.Object,
+                feedback.SurfacePublisher,
+                feedback.TerminalFeedbackOwner),
             feedback.SurfacePublisher,
-            feedback.TerminalFeedbackOwner,
             fieldCoordinator,
             resultFactory,
             NullLogger<FormVoiceCommandSessionRunner>.Instance);

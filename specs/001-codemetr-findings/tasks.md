@@ -203,23 +203,32 @@ privacy setup clone in `SpellingSecretFieldPrivacyEndToEndTests.cs` and the
 478-token clone across the two `InMemoryUserLanguageSettingsWorkflow.cs`
 copies were removed.
 
+### Twelfth follow-up batch
+
+The comparison base is `d8393e6684c03ae8c0f5d5086171ee4fcd000532`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-8b05715f60f28cc3`, `CM-3c2b8b36451aed71`, `CM-79d2cd130a296be0`, `CM-409e0d0cadf95246` | Session startup, restored acceptance and terminal commit have a lifecycle owner. The surface publisher handles terminal publication and closure. The runner drops from 9 to 5 constructor parameters and from 10 to 5 instance fields. All 4,908 Dialogs tests passed. |
+| T010 | `DUP-FORM-DIALOG-TERMINAL-TELEMETRY` | Shared-variable and single-field repair scenarios reuse common strict telemetry setup. Each retains its dispatch IDs and ambiguity matchers. The 506-token clone is gone, and all 64 test declarations, parameters and attributes match. All 2,161 Speech Runtime tests passed. |
+
+The count falls from 486 to 482, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 54,962 of 235,942 (23.29%) to 54,881
+of 235,918 (23.26%). Clone groups fall from 4,262 to 4,260.
+
 ### Open batches
 
-- T010 has 420 original findings open. Verify the form session runner
-  (`CM-8b05715f60f28cc3`, `CM-3c2b8b36451aed71`, `CM-79d2cd130a296be0`,
-  `CM-409e0d0cadf95246`) and the shared strict telemetry setups in the dialog
-  fixtures. Review the request boundary in the internal gRPC send helpers
-  (`CM-1dca02e4596e1e1d`, `CM-ff26beb6afe7da02`, `CM-a76b0ecbe352b837`).
-  The active capture coordinator's admission (`CM-0c7a98ecb0d893e2`) and
-  constructor findings (`CM-6ff3cf7b0f3ac00f`, `CM-38e820a75f417e56`)
-  need separate call-site verification. Use full Speech Runtime and Dialogs tests.
-- T011 has 66 original findings open. Narrow the internal speech transcription
-  orchestrator (`CM-a93616ac3d19f549`) with the service/provider interfaces
-  kept callable. Run Service Core and Deepgram coverage for affected routing.
-- Keep the two form capture entry points and the two streaming interfaces
-  callable under `IFormVoiceCommandSpeechService`, `ISpeechToTextService`,
-  and `ISpeechToTextProvider`. The tracked cross-assembly callers depend on
-  their optional arguments and named calls. Public `FormSurfaceField` and
-  `FormSurfaceSnapshot` constructors also have cross-assembly callers.
-  Their original findings remain open for a compatible resolution or an explicit
-  maintainer disposition.
+- T010 has 416 original findings open. Continue the active capture
+  admission and coordinator constructor findings (`CM-0c7a98ecb0d893e2`,
+  `CM-6ff3cf7b0f3ac00f`, `CM-38e820a75f417e56`), the internal gRPC send
+  helpers (`CM-1dca02e4596e1e1d`, `CM-ff26beb6afe7da02`, `CM-a76b0ecbe352b837`),
+  and the form status projection and prompts
+  (`CM-2b7f1619175b6314`, `CM-a1b2e2be188ceb3a`, `CM-6ca53bef24bd217f`,
+  `CM-4527c39c212b0a15`). Review the common ambiguity fixtures and the two
+  language-switch scenarios. Run Speech Runtime, Dialogs and Behavior tests
+  with the corresponding exact changes.
+- T011 has 66 original findings open. Verify the internal speech transcription
+  orchestrator (`CM-a93616ac3d19f549`) with Service Core and Deepgram suites.
+  Preserve the existing service and provider interfaces and the form-surface
+  contracts. Measured findings on retained callable signatures stay open
+  until a compatible resolution or an explicit maintainer disposition.

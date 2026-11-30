@@ -15,11 +15,7 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
 
         services.AddScoped<FormVoiceCommandCatalogSnapshotLoader>();
         services.AddScoped<FormVoiceCommandContractLoader>();
-        services.AddScoped<FormVoiceCommandSessionResultFactory>();
-        services.AddScoped<FormVoiceCommandSessionSurfacePublisher>();
-        services.AddSingleton<FormVoiceCommandTerminalWorkLifetime>();
-        services.AddScoped<FormVoiceCommandTerminalFeedbackOwner>();
-        services.AddScoped<FormVoiceCommandFieldCoordinator>();
+        services.AddFormVoiceCommandSessionServices();
         services.AddScoped<DigitsWorkflowLocalCommandMapper>();
         services.AddScoped<DigitsWorkflowGlobalCommandMapper>();
         services.AddScoped<DigitsWorkflowCommandResolver>();

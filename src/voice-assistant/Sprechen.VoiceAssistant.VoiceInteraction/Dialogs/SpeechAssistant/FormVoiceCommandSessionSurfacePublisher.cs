@@ -51,25 +51,27 @@ internal sealed class FormVoiceCommandSessionSurfacePublisher
             .ConfigureAwait(false);
     }
 
-    public async Task<bool> TryPublishTerminalAsync(
-        FormSurfacePublicationSession session,
-        FormVoiceCommandContext context,
-        IFormDialogSurfaceState runtime,
-        FormSurfaceDefinition formProjection,
-        FormSurfaceStage stage)
+    public async Task EndSessionAsync(
+        FormSurfacePublicationSession? session,
+        FormVoiceCommandContext? context,
+        IFormDialogSurfaceState? runtime,
+        FormSurfaceStage stage,
+        bool publishTerminal)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(runtime);
-        ArgumentNullException.ThrowIfNull(formProjection);
+        if (session is null)
+        {
+            return;
+        }
 
-        return await _publication
-            .TryPublishTerminalAsync(session, CreateIdentity(context), runtime, formProjection, stage)
-            .ConfigureAwait(false);
+        if (publishTerminal && runtime is not null && context?.FormProjection is { } formProjection)
+        {
+            await _publication
+                .TryPublishTerminalAsync(session, CreateIdentity(context), runtime, formProjection, stage)
+                .ConfigureAwait(false);
+        }
+
+        _publication.EndSession(session);
     }
-
-    public void EndSession(FormSurfacePublicationSession session)
-        => _publication.EndSession(session);
 
     public void Stop()
         => _publication.Stop();
