@@ -12,15 +12,11 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
     private readonly SpeechCaptureChunkDispatcher _chunkDispatcher;
     private readonly SpeechCaptureLocalLeaseState _leaseState = new();
     private readonly SpeechCaptureLocalIdleStopFlow _idleStopFlow;
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly object _sync = new();
-    private readonly CancellationTokenSource _shutdown = new();
-    private CancellationTokenSource _admittedOperations = new();
-    private readonly TimeSpan _shutdownTimeout;
+    private readonly SpeechCaptureLocalSessionLifetime _lifetime;
 
-    private TaskCompletionSource? _stopCompletion;
-    private Task? _shutdownTask;
-    private bool _disposed;
+    // Eine erfolgreiche WaitAsync-Anforderung kann noch auf ihre Fortsetzung warten.
+    // Die Sperre bleibt nach Shutdown verfügbar, damit die Fortsetzung sie freigeben kann.
+    private readonly SemaphoreSlim _gate = new(1, 1);
 
     public SpeechCaptureLocalSessionLifecycle(
         SpeechCaptureSessionCoordinator sessionCoordinator,
@@ -34,7 +30,7 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
         var idleTimeout = captureOptions.Value.LocalSessionIdleTimeout > TimeSpan.Zero
             ? captureOptions.Value.LocalSessionIdleTimeout
             : TimeSpan.FromMinutes(10);
-        _shutdownTimeout = CaptureShutdownFence.ResolveTimeout(captureOptions.Value.ShutdownTimeout);
+        _lifetime = new SpeechCaptureLocalSessionLifetime(captureOptions.Value.ShutdownTimeout);
         _idleStopFlow = new SpeechCaptureLocalIdleStopFlow(
             idleTimeout,
             CanStopIdleSessionAsync,
@@ -44,11 +40,7 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
     public async Task RequestMicrophoneAccessAsync(CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
-        var stopToken = GetAdmittedOperationToken();
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken,
-            _shutdown.Token,
-            stopToken);
+        using var linkedCts = _lifetime.LinkAdmittedOperation(cancellationToken);
         var operationToken = linkedCts.Token;
         await _gate.WaitAsync(operationToken).ConfigureAwait(false);
         try
@@ -65,11 +57,7 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
     {
         ThrowIfDisposed();
 
-        var stopToken = GetAdmittedOperationToken();
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
-            cancellationToken,
-            _shutdown.Token,
-            stopToken);
+        using var linkedCts = _lifetime.LinkAdmittedOperation(cancellationToken);
         var operationToken = linkedCts.Token;
         await _gate.WaitAsync(operationToken).ConfigureAwait(false);
         try
@@ -94,90 +82,31 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
-    {
-        TaskCompletionSource? createdCompletion = null;
-        Task completionTask;
-        lock (_sync)
-        {
-            if (_disposed)
-            {
-                return Task.CompletedTask;
-            }
-
-            if (_stopCompletion is null)
-            {
-                _stopCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                createdCompletion = _stopCompletion;
-            }
-
-            completionTask = _stopCompletion.Task;
-        }
-
-        if (createdCompletion is not null)
-        {
-            _ = CompleteStopAsync(createdCompletion);
-        }
-
-        return WaitForTerminalOperationAsync(completionTask, cancellationToken);
-    }
-
-    private async Task CompleteStopAsync(TaskCompletionSource completion)
-    {
-        Exception? failure = null;
-        try
-        {
-            await StopCoreAsync().ConfigureAwait(false);
-        }
-        catch (Exception exception)
-        {
-            failure = exception;
-        }
-
-        lock (_sync)
-        {
-            if (ReferenceEquals(_stopCompletion, completion)
-                && (failure is not null || !_shutdown.IsCancellationRequested))
-            {
-                _stopCompletion = null;
-            }
-
-            if (failure is null)
-            {
-                completion.TrySetResult();
-            }
-            else
-            {
-                completion.TrySetException(failure);
-            }
-        }
-    }
-
-    private async Task StopCoreAsync()
-    {
-        await RunTerminalTransitionAsync(CaptureCancellationKind.Abort).ConfigureAwait(false);
-    }
+        => _lifetime.StopAsync(StopCoreAsync, cancellationToken);
 
     public async Task PauseAsync(CancellationToken cancellationToken)
     {
-        if (_disposed)
+        if (_lifetime.IsDisposed)
         {
             return;
         }
 
         var pauseTask = PauseCoreAsync();
-        await WaitForTerminalOperationAsync(pauseTask, cancellationToken).ConfigureAwait(false);
+        await SpeechCaptureLocalSessionLifetime
+            .WaitForTerminalOperationAsync(pauseTask, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task PauseCoreAsync()
     {
-        var (canceledOperations, closedOperations) = CloseAdmittedOperations();
+        var (canceledOperations, closedOperations) = _lifetime.CloseAdmittedOperations();
         using (canceledOperations)
         {
             await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-            ReopenAdmittedOperations(closedOperations);
+            _lifetime.ReopenAdmittedOperations(closedOperations);
             try
             {
-                if (_shutdown.IsCancellationRequested)
+                if (_lifetime.IsShuttingDown)
                 {
                     return;
                 }
@@ -191,66 +120,22 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
         }
     }
 
-    private async Task RunTerminalTransitionAsync(CaptureCancellationKind cancellationKind)
+    private async Task StopCoreAsync()
     {
-        var (canceledOperations, closedOperations) = CloseAdmittedOperations();
+        var (canceledOperations, closedOperations) = _lifetime.CloseAdmittedOperations();
         using (canceledOperations)
         {
             await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-            ReopenAdmittedOperations(closedOperations);
+            _lifetime.ReopenAdmittedOperations(closedOperations);
             try
             {
-                await RunTerminalTransitionUnderGateAsync(cancellationKind).ConfigureAwait(false);
+                await RunTerminalTransitionUnderGateAsync(CaptureCancellationKind.Abort).ConfigureAwait(false);
             }
             finally
             {
                 _gate.Release();
             }
         }
-    }
-
-    private CancellationToken GetAdmittedOperationToken()
-    {
-        lock (_sync)
-        {
-            return _admittedOperations.Token;
-        }
-    }
-
-    private (CancellationTokenSource Canceled, CancellationTokenSource Closed) CloseAdmittedOperations()
-    {
-        var closedOperations = new CancellationTokenSource();
-        closedOperations.Cancel();
-        CancellationTokenSource canceledOperations;
-        lock (_sync)
-        {
-            canceledOperations = _admittedOperations;
-            _admittedOperations = closedOperations;
-        }
-
-        canceledOperations.Cancel();
-        return (canceledOperations, closedOperations);
-    }
-
-    private void ReopenAdmittedOperations(CancellationTokenSource closedOperations)
-    {
-        CancellationTokenSource? replacedOperations = null;
-        lock (_sync)
-        {
-            if (ReferenceEquals(_admittedOperations, closedOperations))
-            {
-                var reopenedOperations = new CancellationTokenSource();
-                if (_shutdown.IsCancellationRequested)
-                {
-                    reopenedOperations.Cancel();
-                }
-
-                _admittedOperations = reopenedOperations;
-                replacedOperations = closedOperations;
-            }
-        }
-
-        replacedOperations?.Dispose();
     }
 
     private async Task RunTerminalTransitionUnderGateAsync(CaptureCancellationKind cancellationKind)
@@ -282,107 +167,13 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
     }
 
     internal Task ShutdownAsync()
-    {
-        lock (_sync)
-        {
-            if (_disposed)
-            {
-                return Task.CompletedTask;
-            }
-
-            if (_shutdownTask is null)
-            {
-                var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                var shutdownTask = completion.Task;
-                _shutdownTask = shutdownTask;
-                _ = CompleteShutdownAsync(completion);
-                return shutdownTask;
-            }
-
-            return _shutdownTask;
-        }
-    }
+        => _lifetime.ShutdownAsync(StopCoreAsync, _sessionCoordinator.ReleaseMicrophoneAsync, _idleStopFlow.Dispose);
 
     public ValueTask DisposeAsync() => new(ShutdownAsync());
 
-    private async Task CompleteShutdownAsync(TaskCompletionSource completion)
-    {
-        try
-        {
-            await ShutdownCoreAsync().ConfigureAwait(false);
-            completion.TrySetResult();
-        }
-        catch (Exception exception)
-        {
-            lock (_sync)
-            {
-                if (ReferenceEquals(_shutdownTask, completion.Task))
-                {
-                    _shutdownTask = null;
-                }
-            }
-
-            completion.TrySetException(exception);
-        }
-    }
-
-    private async Task ShutdownCoreAsync()
-    {
-        // Den Abbruch vor dem ersten await signalisieren. Dadurch wird auch ein
-        // laufender Mikrofonerwerb benachrichtigt, wenn DI den Capture-Client
-        // vor dieser Lebenszyklusverwaltung entsorgt.
-        _shutdown.Cancel();
-
-        using var timeoutCts = new CancellationTokenSource(_shutdownTimeout);
-        try
-        {
-            await StopAsync(timeoutCts.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException exception) when (timeoutCts.IsCancellationRequested)
-        {
-            throw new TimeoutException("Microphone lifecycle disposal timed out while cleanup continues.", exception);
-        }
-        catch (TimeoutException)
-        {
-            throw;
-        }
-        catch (Exception stopFailure)
-        {
-            if (timeoutCts.IsCancellationRequested)
-            {
-                throw new TimeoutException(
-                    "Microphone lifecycle disposal timed out while cleanup continues.",
-                    stopFailure);
-            }
-
-            try
-            {
-                await _sessionCoordinator.ReleaseMicrophoneAsync(timeoutCts.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException releaseFailure) when (timeoutCts.IsCancellationRequested)
-            {
-                throw new TimeoutException(
-                    "Microphone lifecycle disposal timed out while cleanup continues.",
-                    new AggregateException(stopFailure, releaseFailure));
-            }
-            catch (Exception releaseFailure)
-            {
-                throw new AggregateException(stopFailure, releaseFailure);
-            }
-        }
-
-        _disposed = true;
-        _idleStopFlow.Dispose();
-        _admittedOperations.Dispose();
-        _shutdown.Dispose();
-        // Eine bereits erfolgreiche WaitAsync-Anforderung kann noch auf ihre
-        // Fortsetzung warten. Die Sperre nicht entsorgen, damit diese Fortsetzung
-        // sie anschließend freigeben kann.
-    }
-
     internal async Task ReleaseAsync(long generation)
     {
-        if (_disposed)
+        if (_lifetime.IsDisposed)
         {
             return;
         }
@@ -403,21 +194,18 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
 
     private void ThrowIfDisposed()
     {
-        if (_disposed || _shutdown.IsCancellationRequested)
+        if (_lifetime.IsDisposed || _lifetime.IsShuttingDown)
         {
             throw new ObjectDisposedException(nameof(SpeechCaptureLocalSessionLifecycle));
         }
     }
-
-    private static Task WaitForTerminalOperationAsync(Task task, CancellationToken cancellationToken)
-        => cancellationToken.CanBeCanceled ? task.WaitAsync(cancellationToken) : task;
 
     private async Task<bool> CanStopIdleSessionAsync()
     {
         await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
-            return !_disposed && _leaseState.IsIdle;
+            return !_lifetime.IsDisposed && _leaseState.IsIdle;
         }
         finally
         {
@@ -437,7 +225,7 @@ internal sealed class SpeechCaptureLocalSessionLifecycle : IAsyncDisposable
         {
             // Die vorherige Idle-Prüfung kann inzwischen veraltet sein. Unter der
             // Sperre erneut prüfen, damit eine neu erworbene Sitzung erhalten bleibt.
-            if (_disposed || !_leaseState.IsIdle)
+            if (_lifetime.IsDisposed || !_leaseState.IsIdle)
             {
                 return;
             }

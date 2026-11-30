@@ -186,16 +186,13 @@ public sealed class FormVoiceCommandFieldApplyValidationRejectionTests
         return new FormVoiceCommandFieldApplyService(
             telemetry,
             telemetry,
-            errorHandlingService,
             confirmationHandler,
-            presenter,
             new FormVoiceCommandAdditionalFieldProposalHandler(
                 telemetry,
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
                 new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
                 speechService),
-            spellingEscalationFlow,
-            new FormRepairReasonResolver());
+            failureFlow: new(telemetry, errorHandlingService, presenter, spellingEscalationFlow, new FormRepairReasonResolver()));
     }
 
     private static FormVoiceCommandConfirmationDecisionService CreateConfirmationDecisionService(

@@ -114,8 +114,7 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
         services.AddScoped<SpellingConfidenceEscalationPolicy>();
 
         services.AddScoped<CaptureReplayPolicy>();
-        services.AddScoped<FormVoiceCommandSpellingEscalationFlow>();
-        services.AddScoped<FormVoiceCommandFieldApplyService>();
+        FormVoiceCommandFieldApplyRegistration.AddScopedServices(services);
         services.AddScoped<IFormVoiceCommandFieldInteractionHandler, FormVoiceCommandFieldInteractionHandler>();
         services.AddScoped<IFormVoiceCommandGlobalCommandHandler, FormVoiceCommandErrorHandler>();
         services.AddScoped<IFormVoiceCommandGlobalCommandHandler, FormVoiceCommandNextOpenRequiredFieldHandler>();
@@ -129,5 +128,15 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
         services.AddScoped<IFormSilentInputTransaction, FormVoiceCommandSilentInputTransaction>();
 
         return services;
+    }
+}
+
+internal static class FormVoiceCommandFieldApplyRegistration
+{
+    internal static void AddScopedServices(IServiceCollection services)
+    {
+        services.AddScoped<FormVoiceCommandSpellingEscalationFlow>();
+        services.AddScoped<FormVoiceCommandFieldApplyFailureFlow>();
+        services.AddScoped<FormVoiceCommandFieldApplyService>();
     }
 }

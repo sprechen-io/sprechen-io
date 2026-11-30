@@ -169,16 +169,33 @@ base, the largest removed cross-fixture clone begins at
 `FormsCatalogIntentTestCatalog.cs:65` and
 `SpeechAssistantCatalogIntentHints.cs:25` and spans 817 tokens.
 
+### Tenth follow-up batch
+
+The comparison base is `51e34f3a69e80ea3088559f2713c9a9ab8a30dfa`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-20377e2df32277ce`, `CM-ef64ac2685749004` | The microphone lifetime owns admission, stop and shutdown coordination. The lifecycle keeps the session transitions and existing semaphore. Instance fields drop from 12 to 6 and maintainability index rises from 12 to 24. |
+| T010 | `CM-6441cc425fbc93cd`, `CM-b51e60fea8f53792`, `CM-f9bbdd174621c9d2`, `CM-42156d42cb3f4197` | A scoped feedback flow owns field recognition, parse and validation failures. Field application coupling drops from 46 to 34. Constructor arguments and fields fall from 9 to 6. All 4,908 Dialogs tests passed. |
+| T010 | `CM-1285d28cc890bee6`, `CM-596a36c1be056c92`, `CM-67fcfb023934d40b`, `CM-d0832586bc1dc4e5` | Wake listener tests group behavior around shared capture, coordinator and outcome setup. One xUnit collection keeps the cases serial. The syntax comparison retained all 29 declarations, attributes and arguments. All 2,161 Speech Runtime tests passed. |
+| T011 | `CM-9b35510fb1c01943`, `CM-521303f9b273ea6a` | Selection name validation groups diagnostic metadata and receives 7 instead of 9 arguments. Schema reference resolution shares the external root and fragment parse path, reducing nesting from 5 to 4. All 634 MDA Contracts and 160 Schema Engine tests passed. |
+
+The count falls from 503 to 491, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 55,915 of 236,279 (23.66%) to 55,536
+of 236,086 (23.52%). Clone groups fall from 4,307 to 4,285.
+
 ### Open batches
 
-- T010 has 434 original findings open. Review the largest remaining clone
-  in the spelling privacy tests and the open fixture findings
-  `CM-95a6ff92e3bc9f42`, `CM-f00a37ec3ce9c7f8`, and
-  `CM-bbe073c8d6baa650`. Preserve the distinct sensitive and ordinary
-  readback expectations. Continue the field application, capture lifecycle and
-  wake listener batches. The eight-parameter capture methods
-  `CM-be04740fe2f35c9b` and `CM-524523e3f5e24db7` still need contract review.
-- T011 has 69 original findings open. The next production candidates are
-  selection vocabulary preflight and schema reference resolution. Preserve
-  diagnostics, reference cycle detection and public API. Keep the public
-  streaming speech contracts in the inventory while compatibility is evaluated.
+- T010 has 424 original findings open. Continue the spelling privacy fixture
+  (`CM-95a6ff92e3bc9f42`, `CM-f00a37ec3ce9c7f8`, `CM-bbe073c8d6baa650`)
+  with the current field application factory. Compare all sensitive and ordinary
+  readback cases. Review active capture graph setup (`CM-5c0ced612d546aca`)
+  and the four form session runner findings
+  (`CM-8b05715f60f28cc3`, `CM-3c2b8b36451aed71`, `CM-79d2cd130a296be0`,
+  `CM-409e0d0cadf95246`). Compare the two in-memory language settings test
+  workflows before adopting a shared fixture. Run Speech Runtime, Dialogs,
+  Behavior and Voice App tests according to the affected callers.
+- T011 has 67 original findings open. Review the transcript stream writer
+  and separately check the public streaming speech and form-surface contracts
+  against their existing callers. Measure compatible changes and keep open
+  signatures in the inventory until their disposition is verified.
