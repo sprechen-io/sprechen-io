@@ -3,6 +3,7 @@ using Sprechen.Proto;
 using Moq;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Speech.Tests.TestDoubles;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;

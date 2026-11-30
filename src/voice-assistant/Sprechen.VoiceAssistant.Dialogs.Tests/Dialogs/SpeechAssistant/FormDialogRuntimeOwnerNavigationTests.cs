@@ -51,7 +51,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
         Assert.True(await interpreter.TryMoveFocusNextAsync());
         Assert.Equal("field2", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
-        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.EventStore);
+        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
         var events = await eventStore.GetEventsAsync("session-next");
 
         var focusEvent = Assert.IsType<FocusMovedEvent>(Assert.Single(events));
@@ -69,7 +69,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
         Assert.True(await interpreter.TryMoveFocusBackAsync());
         Assert.Equal("field1", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
-        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.EventStore);
+        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
         var events = await eventStore.GetEventsAsync("session-back");
 
         Assert.Equal(2, events.Length);
@@ -87,7 +87,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
         Assert.True(await interpreter.TryNavigateToFieldGroupAsync("section2"));
         Assert.Equal("field2", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
-        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.EventStore);
+        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
         var events = await eventStore.GetEventsAsync("session-field-group");
 
         var fieldGroupEvent = Assert.IsType<FieldGroupNavigatedEvent>(Assert.Single(events));

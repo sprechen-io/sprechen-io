@@ -30,4 +30,23 @@ internal sealed record SessionEntryLanguageOfferDependencies(
     SpeechRecognitionWorker SpeechRecognitionWorker,
     ISessionEntryCancelVocabulary CancelVocabulary,
     ILogger Logger,
-    IEvaluationSessionTelemetry EvaluationSessionTelemetry);
+    IEvaluationSessionTelemetry EvaluationSessionTelemetry)
+{
+    public static SessionEntryLanguageOfferDependencies FromContext(SpeechAssistantContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var interaction = context.InteractionDependencies;
+        return new SessionEntryLanguageOfferDependencies(
+            context.SetupDependencies.UserLanguageState,
+            context.SetupDependencies.UserLanguageSettingsWorkflow,
+            interaction.Playback.TextToSpeechPlayer,
+            interaction.Capture.SpeechCaptureRecordingIndicator,
+            interaction.Capture.SpeechCaptureClient,
+            interaction.WakeWordDependencies.InteractionDependencies.ModeAwareSpeechCaptureClient,
+            interaction.Capture.SpeechRecognitionWorker,
+            context.SetupDependencies.SessionEntryCancelVocabulary,
+            interaction.Logger,
+            context.EvaluationSessionTelemetry);
+    }
+}

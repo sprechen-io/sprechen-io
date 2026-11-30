@@ -4,6 +4,7 @@ using Sprechen.Proto;
 using Moq;
 using Sprechen.Proto.Transport;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Speech.Tests.TestDoubles;
 using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
 

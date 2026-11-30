@@ -1,4 +1,5 @@
 using Sprechen.Common.Cqrs;
+using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormEditing;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormFocus;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNavigation;
@@ -9,7 +10,7 @@ using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormStatus
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Enthält Zustand, Definitionen, Dienste, Fokusregeln und Befehlsausführer eines Formularlaufs. FormInterpreterRuntimeOwner übernimmt diese Komponenten nach dem Eintragen der Anfangswerte.
+/// Enthält Zustand, Definitionen, Dienste und Befehlsausführer eines Formularlaufs.
 /// </summary>
 internal sealed record FormRuntimeComposition(
     FormMutableStateStore MutableState,
@@ -17,7 +18,6 @@ internal sealed record FormRuntimeComposition(
     FormDialogDependencies Services,
     FormTranscriptApplicator TranscriptApplicationService,
     FormValidationErrorFocusPolicy ValidationErrorFocusService,
-    FormOpenRequiredFieldFocusPolicy OpenRequiredFieldFocusService,
     FormAdditionalFieldProposalDependencies AdditionalFieldProposal,
     ICqrsFormNavigationExecutor NavigationExecutor,
     ICqrsFormRulesExecutor RulesExecutor,
@@ -25,4 +25,13 @@ internal sealed record FormRuntimeComposition(
     ICqrsFormFocusExecutor FocusExecutor,
     ICqrsFormPrivacyExecutor PrivacyExecutor,
     ICqrsFormStatusExecutor StatusExecutor,
-    IEventStore EventStore);
+    IEventStore EventStore)
+{
+    internal void InitializeFocusAndRules()
+    {
+        Services.Navigator.EnsureFocusIsValid();
+        // Der Regelablauf übernimmt Wiederherstellung und Fehlerrückmeldung bei fehlender Konvergenz.
+        _ = Services.RuleOrchestrationService.TryApplyRules(RuleScopes.OnInit, out _);
+        Services.Navigator.EnsureFocusIsValid();
+    }
+}

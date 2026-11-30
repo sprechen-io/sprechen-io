@@ -25,8 +25,7 @@ public sealed class FormVoiceCommandFieldApplyServiceTests
         var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
         var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
 
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract, new VoiceDialogSettings { MaxRetries = 0 }, []);
+        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot();
         var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/current");
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
@@ -36,18 +35,12 @@ public sealed class FormVoiceCommandFieldApplyServiceTests
 
         var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
         PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter.Object);
 
-        var result = await service.ApplyAsync(
-            context,
-            interpreter.Object,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
+        var result = await service.ApplyCapturedTranscriptAsync(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
+                context, interpreter.Object, field, session, stateTracker),
             expectedInputMode: InputMode.Voice,
             transcriptForApply: "ungueltig",
-            ambiguityTelemetry: null,
             sttConfidencePercent: null,
             CancellationToken.None);
 
@@ -74,8 +67,7 @@ public sealed class FormVoiceCommandFieldApplyServiceTests
         var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
         var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
 
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract, new VoiceDialogSettings { MaxRetries = 0 }, []);
+        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot();
         var session = new EvaluationSession("session-2", EvaluationChannel.Voice, "app", "app/current");
         var violation = new FormConstraintViolation(
@@ -101,18 +93,12 @@ public sealed class FormVoiceCommandFieldApplyServiceTests
 
         var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
         PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter.Object);
 
-        var result = await service.ApplyAsync(
-            context,
-            interpreter.Object,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
+        var result = await service.ApplyCapturedTranscriptAsync(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
+                context, interpreter.Object, field, session, stateTracker),
             expectedInputMode: InputMode.Voice,
             transcriptForApply: "max",
-            ambiguityTelemetry: null,
             sttConfidencePercent: null,
             CancellationToken.None);
 

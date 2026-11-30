@@ -474,17 +474,37 @@ parse errors. Duplicated lines fall from 48,857 of 233,472 (20.93%) to 48,746
 of 233,630 (20.86%). Clone groups fall from 3,806 to 3,805. The declaration
 comparison confirms 314 existing test declarations, parameters, and attributes.
 
+### Twenty-eighth follow-up batch
+
+The comparison base is `abd7f809837af0e8d9d71648eb1bfd658eec9746`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-5a4c2f6319dc0ee5` | Separate the continuous listening session from capture admission and shutdown. Preserve microphone acquisition, dispatcher registration, capture interruption and disposal under the existing bounded waits. All 2,163 Speech Runtime tests passed. |
+| T010 | `CM-46ca7e87ce0a437f`, `CM-8b275c9eccbf06fd`, `CM-cd23a385b6664a8a`, `CM-e2b34c1bd075c15c` | The form speech fixtures group transcript, no-input, failure, playback and telemetry cases in one serial collection, retaining the original tests and 85 assertions and mock verifications. |
+| T010 | `CM-ba2c064729a17a78`, `CM-0a048f6c5d485065`, `CM-b98950d4f940796e`, `CM-d51df076cf73695a`, `CM-57382bad7c606910` | Give capture, playback and wake configuration responsible owners. Map the session-entry language offer through its own dependency type. The session-entry coupling falls from 41 to 38, and the two test context fixtures improve from 65 to 63 and 56 to 54. All 155 Behavior tests passed with one existing skip. |
+| T010 | `CM-64dde3c356a995e4`, `CM-7462cac14d585f29` | Centralize interpreter initialization and its CQRS ownership. The former seven-argument call sites use the existing factory and the loop-guard fixture stays at the same coupling. All 4,909 Dialogs tests passed. |
+| T010 | `CM-e6e2c649097c099a`, `CM-2c6316eedaa805a8`, `CM-30dbbdf2b6cf253f`, `CM-f58a3424b4f3f68f`, `CM-c69ae8169419954b`, `CM-a9e005dd4ddd4a42` | Give field-turn tests the production capture request or a scenario with its own error-handling setup. All 99 focused cases pass with the same declarations and theory data. |
+| T010 | `CM-7f197acd7117bf0c`, `CM-908f6c8cbe7ff027`, `CM-1dd1e6fc70fa76e9`, `CM-65913a135fb361aa`, `DUP-SELECTION-CATALOG-PROMPT-FIXTURE` | Form and catalog prompt cases share a model fixture and group matching behavior while preserving data and serial execution. All 68 cases retain their bodies and declarations. The largest cross-suite match falls from 327 to 263 tokens. |
+| T010 | `CM-83eff5fadae185c8`, `DUP-TWO-GROUP-FORM-CONTRACTS`, `DUP-CONTROLLED-AUDIO-TEST-SOURCE` | Name the fixed test navigation for its role. Build two-group form contracts using the same structural template and preserve byte-identical serialized contracts, distinct constraints and fresh object graphs. The largest matching fragment falls from 349 to 74 tokens. The 303-token audio double clone disappears because both test projects compile the same source. All 347 Voice App tests passed. |
+
+The count falls from 317 to 294, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 48,746 of 233,630 (20.86%) to 48,178
+of 233,399 (20.64%). Clone groups fall from 3,805 to 3,770. The declaration
+comparison confirms 125 existing test declarations, parameters and attributes.
+
 ### Open batches
 
-- T010 has 312 original findings open. Verify assistant setup and playback
-  dependency ownership (`CM-ba2c064729a17a78`, `CM-0a048f6c5d485065`,
-  `CM-b98950d4f940796e`, `CM-d51df076cf73695a`) and interpreter runtime
-  initialization (`CM-64dde3c356a995e4`, `CM-7462cac14d585f29`) against the
-  existing coupling limits. Continue speech service fixtures
-  (`CM-46ca7e87ce0a437f`, `CM-8b275c9eccbf06fd`, `CM-cd23a385b6664a8a`,
-  `CM-e2b34c1bd075c15c`) and continuous segment lifetime
-  (`CM-5a4c2f6319dc0ee5`) with the original capture and shutdown tests.
-- T011 has five original findings open. Verify source and metadata compatibility
-  for `CM-2e4a782ad16a2dfb`, `CM-e9f98fa694064c67`, `CM-b6860c2d84082adf`,
-  `CM-2ba6494220ce4946`, and `CM-41f1d03ab1fdbdf4`. A compatible measured
-  fix or explicit maintainer disposition is required for each.
+- T010 has 289 original findings open. The next batch addresses assistant
+  service and workflow fixtures, PCM segmentation and capture observation
+  state, field-transcript branch fixtures and gRPC stream lifecycle.
+- The 330-token catalog request and feedback match has an assigned common
+  setup extraction. The largest 384-token match is in the explicit localized
+  cardinal and ordinal number-word rows. Their ordered expectations exercise
+  distinct spoken inputs. Keep them visible in the scan and compare any
+  proposed shared data against the independent expectations.
+- T011 has five original findings open. Available source and metadata checks
+  show that the legacy public constructors and extension methods carry
+  consumer signatures, and the internal streaming entry points implement
+  public interfaces. Keep the entries open for a compatible change or a
+  source-backed maintainer disposition.

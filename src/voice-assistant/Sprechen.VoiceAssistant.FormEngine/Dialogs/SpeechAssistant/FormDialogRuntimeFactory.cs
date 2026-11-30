@@ -1,5 +1,7 @@
-using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
+using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Speech.App.Contracts.Dialogs.SpeechAssistant;
+using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 
@@ -25,14 +27,26 @@ internal sealed class FormDialogRuntimeFactory : IFormDialogRuntimeFactory
         ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
         ArgumentNullException.ThrowIfNull(loopGuardFeedback);
 
-        return new FormInterpreterRuntimeOwner(
+        return Create(
             context.Contract,
             context.IsoCode,
             context.ValuesByVariableId,
-            _transcriptParser,
             context.VoiceSettings.GetPolitenessLevel(),
             sessionId.Trim(),
             loopGuardFeedback);
+    }
+
+    internal FormInterpreterRuntimeOwner Create(
+        FormContract contract,
+        string isoCode,
+        IReadOnlyDictionary<string, string> valuesByVariableId,
+        PolitenessLevel politenessLevel,
+        string? sessionId,
+        IFormRuleLoopGuardFeedback loopGuardFeedback)
+    {
+        var composition = FormRuntimeCompositionFactory.Create(
+            contract, isoCode, politenessLevel, _transcriptParser, valuesByVariableId, loopGuardFeedback);
+        return new FormInterpreterRuntimeOwner(composition, sessionId);
     }
 }
 

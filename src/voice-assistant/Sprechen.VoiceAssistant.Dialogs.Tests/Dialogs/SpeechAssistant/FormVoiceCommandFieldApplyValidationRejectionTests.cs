@@ -54,18 +54,12 @@ public sealed class FormVoiceCommandFieldApplyValidationRejectionTests
         var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
         var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
         PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter);
 
-        var result = await service.ApplyAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
+        var result = await service.ApplyCapturedTranscriptAsync(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
+                context, interpreter, field, session, stateTracker),
             expectedInputMode: InputMode.Voice,
             transcriptForApply: "Gelb",
-            ambiguityTelemetry: null,
             sttConfidencePercent: null,
             CancellationToken.None);
 
@@ -204,17 +198,6 @@ public sealed class FormVoiceCommandFieldApplyValidationRejectionTests
                 new FormVoiceCommandConfirmationCommandDecisionMapper(),
                 transcriptParser),
             new FormVoiceCommandConfirmationMissingDecisionPolicy());
-
-    private static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker(IFormDialogRuntime interpreter)
-    {
-        var promptService = new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict);
-        return new FormVoiceCommandAutoHelpTracker(
-            new VoiceDialogSettings { MaxRetries = 0 },
-            promptService.Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>().Object,
-            interpreter,
-            isoCode: "de");
-    }
 
     private static void PrepareTrackerForApply(FormVoiceCommandStateTracker stateTracker, string fieldGroupId)
     {

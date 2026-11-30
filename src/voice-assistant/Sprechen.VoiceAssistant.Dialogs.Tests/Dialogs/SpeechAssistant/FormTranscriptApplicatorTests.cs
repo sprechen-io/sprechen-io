@@ -12,7 +12,7 @@ public sealed class FormTranscriptApplicatorTests
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateRequiredContract(), "de", ImmutableDictionary<string, string>.Empty);
 
-        var result = interpreter.TranscriptApplicationService.TryApplyTranscript(" ");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyTranscript(" ");
 
         Assert.False(result.ValueCaptured);
         Assert.Empty(result.Violations);
@@ -24,7 +24,7 @@ public sealed class FormTranscriptApplicatorTests
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateRequiredContract(), "de", ImmutableDictionary<string, string>.Empty);
 
-        var result = interpreter.TranscriptApplicationService.TryApplyTranscript("Max");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyTranscript("Max");
 
         Assert.True(result.ValueCaptured);
         Assert.Empty(result.Violations);
@@ -39,7 +39,7 @@ public sealed class FormTranscriptApplicatorTests
             "de",
             ImmutableDictionary<string, string>.Empty);
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("Max");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("Max");
 
         Assert.True(result.ValueCaptured);
         Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["name"]);
@@ -55,7 +55,7 @@ public sealed class FormTranscriptApplicatorTests
             "de",
             ImmutableDictionary<string, string>.Empty);
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("vielleicht");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("vielleicht");
 
         Assert.False(result.ValueCaptured);
         Assert.Empty(await interpreter.GetValuesSnapshotAsync());
@@ -69,7 +69,7 @@ public sealed class FormTranscriptApplicatorTests
             "de",
             ImmutableDictionary<string, string>.Empty);
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("abc");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("abc");
 
         Assert.False(result.ValueCaptured);
         Assert.Empty(await interpreter.GetValuesSnapshotAsync());
@@ -83,7 +83,7 @@ public sealed class FormTranscriptApplicatorTests
             "de",
             ImmutableDictionary<string, string>.Empty);
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("bald");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("bald");
 
         Assert.False(result.ValueCaptured);
         Assert.Empty(await interpreter.GetValuesSnapshotAsync());

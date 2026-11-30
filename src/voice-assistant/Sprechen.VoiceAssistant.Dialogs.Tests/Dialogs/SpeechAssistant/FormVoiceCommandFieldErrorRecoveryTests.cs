@@ -27,11 +27,7 @@ public sealed class FormVoiceCommandFieldErrorRecoveryTests
         failure.BeginInterpretation();
 
         await failure.Service.HandlePromptedFailureAsync(
-            context,
-            failure.Session,
-            failure.Field,
-            failure.StateTracker,
-            autoHelp,
+            failure.CreateTurnContext(context, autoHelp),
             issueCode,
             prompt,
             TelemetryErrorTriggers.SystemRecognition,
@@ -60,11 +56,7 @@ public sealed class FormVoiceCommandFieldErrorRecoveryTests
         failure.BeginInterpretation();
 
         await failure.Service.HandlePromptedFailureAsync(
-            context,
-            failure.Session,
-            failure.Field,
-            failure.StateTracker,
-            autoHelp,
+            failure.CreateTurnContext(context, autoHelp),
             issueCode,
             prompt,
             TelemetryErrorTriggers.UserInput,
@@ -107,10 +99,7 @@ public sealed class FormVoiceCommandFieldErrorRecoveryTests
         failure.BeginValidation();
 
         await failure.Service.HandleValidationViolationAsync(
-            context,
-            failure.Session,
-            failure.Field,
-            failure.StateTracker,
+            failure.CreateValidationTurnContext(context),
             "form.invalid",
             violationPrompt,
             CancellationToken.None);

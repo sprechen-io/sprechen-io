@@ -57,11 +57,7 @@ public sealed class FormVoiceCommandFieldErrorHandlingServiceTests
         failure.BeginInterpretation();
 
         var result = await failure.Service.HandlePromptedFailureAsync(
-            context,
-            failure.Session,
-            failure.Field,
-            failure.StateTracker,
-            autoHelp,
+            failure.CreateTurnContext(context, autoHelp),
             FormVoiceCommandFieldErrorCodes.KeyboardModeActive,
             prompt,
             TelemetryErrorTriggers.UserInput,

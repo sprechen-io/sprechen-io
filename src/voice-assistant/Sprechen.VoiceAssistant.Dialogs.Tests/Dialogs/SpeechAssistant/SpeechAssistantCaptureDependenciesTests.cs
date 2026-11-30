@@ -9,7 +9,8 @@ public sealed class SpeechAssistantCaptureDependenciesTests
     {
         var capture = new SpeechAssistantCaptureDependencies(
             Mock.Of<ISpeechCaptureClient>(),
-            Mock.Of<ISpeechRecognitionClient>());
+            Mock.Of<ISpeechRecognitionClient>(),
+            Mock.Of<ISpeechCaptureRecordingIndicator>());
 
         Assert.NotNull(capture.SpeechRecognitionWorker);
     }
@@ -22,6 +23,7 @@ public sealed class SpeechAssistantCaptureDependenciesTests
         var capture = new SpeechAssistantCaptureDependencies(
             Mock.Of<ISpeechCaptureClient>(),
             Mock.Of<ISpeechRecognitionClient>(),
+            Mock.Of<ISpeechCaptureRecordingIndicator>(),
             worker);
 
         Assert.Same(worker, capture.SpeechRecognitionWorker);
@@ -32,11 +34,13 @@ public sealed class SpeechAssistantCaptureDependenciesTests
     {
         var captureClient = Mock.Of<ISpeechCaptureClient>();
         var recognitionClient = Mock.Of<ISpeechRecognitionClient>();
+        var recordingIndicator = Mock.Of<ISpeechCaptureRecordingIndicator>();
 
-        var capture = new SpeechAssistantCaptureDependencies(captureClient, recognitionClient);
+        var capture = new SpeechAssistantCaptureDependencies(captureClient, recognitionClient, recordingIndicator);
 
         Assert.Same(captureClient, capture.SpeechCaptureClient);
         Assert.Same(recognitionClient, capture.SpeechRecognitionClient);
+        Assert.Same(recordingIndicator, capture.SpeechCaptureRecordingIndicator);
     }
 
     [Fact]
@@ -44,8 +48,10 @@ public sealed class SpeechAssistantCaptureDependenciesTests
     {
         var captureClient = Mock.Of<ISpeechCaptureClient>();
         var recognitionClient = Mock.Of<ISpeechRecognitionClient>();
+        var recordingIndicator = Mock.Of<ISpeechCaptureRecordingIndicator>();
 
-        Assert.Throws<ArgumentNullException>(() => new SpeechAssistantCaptureDependencies(null!, recognitionClient));
-        Assert.Throws<ArgumentNullException>(() => new SpeechAssistantCaptureDependencies(captureClient, null!));
+        Assert.Throws<ArgumentNullException>(() => new SpeechAssistantCaptureDependencies(null!, recognitionClient, recordingIndicator));
+        Assert.Throws<ArgumentNullException>(() => new SpeechAssistantCaptureDependencies(captureClient, null!, recordingIndicator));
+        Assert.Throws<ArgumentNullException>(() => new SpeechAssistantCaptureDependencies(captureClient, recognitionClient, null!));
     }
 }

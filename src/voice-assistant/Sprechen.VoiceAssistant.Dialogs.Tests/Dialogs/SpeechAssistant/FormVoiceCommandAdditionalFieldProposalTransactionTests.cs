@@ -87,12 +87,14 @@ public sealed class FormVoiceCommandAdditionalFieldProposalTransactionTests
     private static FormInterpreterRuntimeOwner CreateInterpreter(
         FormContract contract,
         IFormRuleLoopGuardFeedback loopGuardFeedback)
-        => new(
+    {
+        var parser = new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
+        return new FormDialogRuntimeFactory(parser).Create(
             contract,
             "de",
             ImmutableDictionary<string, string>.Empty,
-            new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
             PolitenessLevel.Formal,
             sessionId: null,
             loopGuardFeedback);
+    }
 }

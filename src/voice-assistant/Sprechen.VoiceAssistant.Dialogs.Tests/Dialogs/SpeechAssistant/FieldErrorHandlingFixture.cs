@@ -1,6 +1,8 @@
+using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -54,7 +56,31 @@ internal sealed class FieldErrorHandlingFixture
         FormVoiceCommandAutoHelpTracker autoHelp,
         bool autoReplayEligible = true)
         => Service.HandleCaptureFailureAsync(
-            Session, Field, StateTracker, InputModes.Voice, issueCode, autoHelp, CancellationToken.None, autoReplayEligible);
+            CreateTurnContext(CreateCaptureFailureContext(), autoHelp),
+            InputModes.Voice,
+            issueCode,
+            autoReplayEligible,
+            CancellationToken.None);
+
+    internal FormVoiceCommandFieldTurnContext CreateTurnContext(
+        FormVoiceCommandContext context,
+        FormVoiceCommandAutoHelpTracker autoHelp)
+        => FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
+            context, Mock.Of<IFormDialogRuntime>(), Field, Session, StateTracker, autoHelp);
+
+    internal FormVoiceCommandFieldTurnContext CreateValidationTurnContext(FormVoiceCommandContext context)
+        => FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
+            context,
+            Mock.Of<IFormDialogRuntime>(),
+            Field,
+            Session,
+            StateTracker,
+            new FormVoiceCommandAutoHelpTracker(
+                context.VoiceSettings,
+                Mock.Of<IFormVoiceCommandPromptService>(),
+                Mock.Of<IFormVoiceCommandDialogStateTracker>(),
+                Mock.Of<IFormDialogRuntime>(),
+                context.IsoCode));
 
     internal static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker()
     {
@@ -67,5 +93,55 @@ internal sealed class FieldErrorHandlingFixture
             new Mock<IFormVoiceCommandDialogStateTracker>().Object,
             interpreter.Object,
             isoCode: "de");
+    }
+
+    private static FormVoiceCommandContext CreateCaptureFailureContext()
+    {
+        var form = new FormDescriptor
+        {
+            FormId = FormId.From("form"),
+            DisplayName = new LocalizedText { ["de"] = "Form" },
+            Description = new LocalizedText { ["de"] = "Form" },
+            LatestContractVersion = "1",
+            AvailableContractVersions = ["1"]
+        };
+        var application = new ApplicationDescriptor
+        {
+            ApplicationId = "app",
+            DisplayName = new LocalizedText { ["de"] = "App" },
+            Description = new LocalizedText { ["de"] = "App" },
+            SupportedLanguages = ["de"],
+            DefaultLanguage = "de",
+            Forms = [form]
+        };
+        var contract = new FormContract
+        {
+            SchemaVersion = "1",
+            ContractVersion = "1",
+            ApplicationId = "app",
+            FormId = FormId.From("form"),
+            SupportedLanguages = ["de"],
+            EntryFieldGroupId = FieldGroupId.From("main"),
+            StrictLocalization = true,
+            Variables = [],
+            Fields = [],
+            FieldGroups = []
+        };
+
+        return new FormVoiceCommandContext(
+            new FormVoiceCommandSessionIdentity(
+                IsoCode: "de",
+                ApplicationId: "app",
+                FormId: "form",
+                WakeWordActivationForms: []),
+            new FormVoiceCommandSelectionContext(
+                new VoiceDialogSettings(),
+                application,
+                ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
+                form,
+                contract),
+            new FormVoiceCommandValueSnapshot(
+                ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
+                []));
     }
 }

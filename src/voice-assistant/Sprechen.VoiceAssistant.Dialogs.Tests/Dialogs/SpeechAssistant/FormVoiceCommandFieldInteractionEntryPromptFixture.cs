@@ -81,14 +81,9 @@ internal static class FormVoiceCommandFieldInteractionEntryPromptFixture
             interpreter,
             context.IsoCode);
 
-        await handler.HandleAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
-            CancellationToken.None);
+        var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
+            context, interpreter, field, session, stateTracker, autoHelp);
+        await handler.HandleAsync(turnContext, CancellationToken.None);
 
         return Assert.Single(capturedPrompts);
     }

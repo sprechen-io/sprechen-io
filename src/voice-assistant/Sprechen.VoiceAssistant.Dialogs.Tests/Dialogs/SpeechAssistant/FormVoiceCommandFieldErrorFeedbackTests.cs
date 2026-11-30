@@ -62,10 +62,7 @@ public sealed class FormVoiceCommandFieldErrorFeedbackTests
         failure.BeginValidation();
 
         var result = await failure.Service.HandleValidationViolationAsync(
-            context,
-            failure.Session,
-            failure.Field,
-            failure.StateTracker,
+            failure.CreateValidationTurnContext(context),
             "form.invalid",
             violationPrompt,
             CancellationToken.None);

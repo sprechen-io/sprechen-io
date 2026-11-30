@@ -91,11 +91,10 @@ public sealed class FormRuleLoopGuardEmissionTests
         IFormRuleLoopGuardFeedback loopGuardFeedback,
         string sessionId,
         ImmutableDictionary<string, string>? initialValues = null)
-        => new(
+        => new FormDialogRuntimeFactory(CreateTranscriptParser()).Create(
             contract,
             "de",
             initialValues ?? ImmutableDictionary<string, string>.Empty,
-            CreateTranscriptParser(),
             PolitenessLevel.Formal,
             sessionId,
             loopGuardFeedback);

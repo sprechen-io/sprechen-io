@@ -29,7 +29,7 @@ public sealed class FormSummaryEmptySetProjectionTests
         // Der leere Text wird über die Transkriptanwendung als ausdrückliche leere
         // Antwort übernommen.
         var interpreter = CreateOptionalSetInterpreter(languageCode);
-        var handler = new ApplyTranscriptCommandHandler(interpreter.TranscriptApplicationService);
+        var handler = new ApplyTranscriptCommandHandler(interpreter.Composition.TranscriptApplicationService);
         var applyResult = await handler.HandleAsync(new ApplyTranscriptCommand(string.Empty));
         Assert.True(applyResult.ValueCaptured);
 
