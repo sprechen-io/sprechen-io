@@ -4,9 +4,9 @@ using Microsoft.JSInterop;
 using Sprechen.Speech.App.ClientInfrastructure.Services;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
+using Sprechen.Speech.TestDoubles;
 using Sprechen.Web.SpeechClient;
 using Sprechen.Voice.App.Tests.TestDoubles;
-using Sprechen.Voice.App.Tests.Testing;
 using Sprechen.VoiceAssistant.EvaluationTelemetry;
 
 namespace Sprechen.Voice.App.Tests.Extensions;

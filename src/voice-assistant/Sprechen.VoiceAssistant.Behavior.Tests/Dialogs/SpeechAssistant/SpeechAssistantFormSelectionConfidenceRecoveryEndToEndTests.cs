@@ -1,6 +1,4 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantConfidenceRecoveryAssertions;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -25,7 +23,6 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     private const string Launch = "Starte Einfaches Formular.";
 
     private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan SimulatedUserResponseDelay = TimeSpan.FromMilliseconds(25);
 
     [Theory]
     [InlineData(65)]
@@ -34,12 +31,12 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     public async Task FormDialog_BoundYesAtConfirmThresholdOrAbove_LaunchesWithoutSecondAuthorization(
         int confirmationConfidence)
     {
-        var fixture = new SpeechAssistantEndToEndFixture();
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateFormSelectionDialog(fixture);
+        var scenario = new SpeechAssistantConfidenceRecoveryScenario();
+        var dialog = CreateFormSelectionDialog(scenario);
 
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 2);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: confirmationConfidence);
+        await scenario.EnqueueUtterancesAsync(
+            ("einfaches formular", 88),
+            ("ja", confirmationConfidence));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync(
@@ -52,15 +49,15 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
         Assert.False(result.WasCancelled);
         Assert.Equal(SelectedFormId, result.SelectedFormId);
         Assert.Equal(SelectedFormName, result.SelectedFormName);
-        Assert.Equal(2, speechInputClient.RecordCallCount);
+        Assert.Equal(2, scenario.SpeechInputClient.RecordCallCount);
         Assert.Equal(
             [
                 SpeechCaptureMode.Listening,
                 SpeechCaptureMode.ShortConfirmation
             ],
-            speechInputClient.RecordModes);
+            scenario.SpeechInputClient.RecordModes);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = scenario.ReadSpokenPrompts();
         var confirmationIndex = FindIndex(spoken, InitialConfirmation);
         var launchIndex = FindIndex(spoken, Launch, confirmationIndex + 1);
 
@@ -83,15 +80,15 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     public async Task FormDialog_ExplicitAuthorizationWithConflictingTargetAndYes_NeverLaunchesEitherCandidate(
         string conflictingUtterance)
     {
-        var fixture = new SpeechAssistantEndToEndFixture();
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateFormSelectionDialog(fixture);
+        var scenario = new SpeechAssistantConfidenceRecoveryScenario();
+        var dialog = CreateFormSelectionDialog(scenario);
 
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 5);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 64);
-        speechInputClient.EnqueueTranscript(conflictingUtterance, confidencePercent: 100);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 68);
+        await scenario.EnqueueUtterancesAsync(
+            ("einfaches formular", 88),
+            ("ja", 64),
+            (conflictingUtterance, 100),
+            ("einfaches formular", 88),
+            ("ja", 68));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync(
@@ -105,7 +102,7 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
         Assert.Equal(SelectedFormId, result.SelectedFormId);
         Assert.Equal(SelectedFormName, result.SelectedFormName);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = scenario.ReadSpokenPrompts();
         var firstConfirmationIndex = FindIndex(spoken, InitialConfirmation);
         var authorizationIndex = FindIndex(spoken, ExplicitAuthorization, firstConfirmationIndex + 1);
         var reselectIndex = FindIndex(spoken, NotOpenedReselect, authorizationIndex + 1);
@@ -124,15 +121,15 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     [Fact]
     public async Task FormDialog_CapturedButEmptyConfirmation_UsesShortReminderThenAcceptsBoundYes()
     {
-        var fixture = new SpeechAssistantEndToEndFixture();
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateFormSelectionDialog(fixture);
+        var scenario = new SpeechAssistantConfidenceRecoveryScenario();
+        var dialog = CreateFormSelectionDialog(scenario);
 
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 5);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript(string.Empty);
-        speechInputClient.EnqueueTranscript(string.Empty);
-        speechInputClient.EnqueueTranscript(string.Empty);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 68);
+        await scenario.EnqueueUtterancesAsync(
+            ("einfaches formular", 88),
+            (string.Empty, null),
+            (string.Empty, null),
+            (string.Empty, null),
+            ("ja", 68));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync(
@@ -144,7 +141,7 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
 
         Assert.False(result.WasCancelled);
         Assert.Equal(SelectedFormId, result.SelectedFormId);
-        Assert.Equal(5, speechInputClient.RecordCallCount);
+        Assert.Equal(5, scenario.SpeechInputClient.RecordCallCount);
         Assert.Equal(
             [
                 SpeechCaptureMode.Listening,
@@ -153,9 +150,9 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
                 SpeechCaptureMode.ShortConfirmation,
                 SpeechCaptureMode.ShortConfirmation
             ],
-            speechInputClient.RecordModes);
+            scenario.SpeechInputClient.RecordModes);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = scenario.ReadSpokenPrompts();
         var confirmationIndex = FindIndex(spoken, InitialConfirmation);
         var reminderIndex = FindIndex(spoken, ConfirmationRepeat, confirmationIndex + 1);
         var launchIndex = FindIndex(spoken, Launch, reminderIndex + 1);
@@ -170,16 +167,16 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     [Fact]
     public async Task FormDialog_ExactCandidateAuthorization_RejectsBelowAndAcceptsAtConfirmThreshold()
     {
-        var fixture = new SpeechAssistantEndToEndFixture();
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateFormSelectionDialog(fixture);
+        var scenario = new SpeechAssistantConfidenceRecoveryScenario();
+        var dialog = CreateFormSelectionDialog(scenario);
 
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 6);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 64);
-        speechInputClient.EnqueueTranscript("öffnen sie einfaches formular", confidencePercent: 64);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 64);
-        speechInputClient.EnqueueTranscript("öffnen sie einfaches formular", confidencePercent: 65);
+        await scenario.EnqueueUtterancesAsync(
+            ("einfaches formular", 88),
+            ("ja", 64),
+            ("öffnen sie einfaches formular", 64),
+            ("einfaches formular", 88),
+            ("ja", 64),
+            ("öffnen sie einfaches formular", 65));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync(
@@ -192,7 +189,7 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
         Assert.False(result.WasCancelled);
         Assert.Equal(SelectedFormId, result.SelectedFormId);
         Assert.Equal(SelectedFormName, result.SelectedFormName);
-        Assert.Equal(6, speechInputClient.RecordCallCount);
+        Assert.Equal(6, scenario.SpeechInputClient.RecordCallCount);
         Assert.Equal(
             [
                 SpeechCaptureMode.Listening,
@@ -202,9 +199,9 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
                 SpeechCaptureMode.ShortConfirmation,
                 SpeechCaptureMode.ShortConfirmation
             ],
-            speechInputClient.RecordModes);
+            scenario.SpeechInputClient.RecordModes);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = scenario.ReadSpokenPrompts();
         var firstConfirmationIndex = FindIndex(spoken, InitialConfirmation);
         var firstAuthorizationIndex = FindIndex(spoken, ExplicitAuthorization, firstConfirmationIndex + 1);
         var reselectIndex = FindIndex(spoken, NotOpenedReselect, firstAuthorizationIndex + 1);
@@ -226,13 +223,13 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     [Fact]
     public async Task FormDialog_MissingConfirmationConfidenceTwice_EndsWithFormTerminalWithoutLaunch()
     {
-        var fixture = new SpeechAssistantEndToEndFixture();
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateFormSelectionDialog(fixture);
+        var scenario = new SpeechAssistantConfidenceRecoveryScenario();
+        var dialog = CreateFormSelectionDialog(scenario);
 
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: null);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: null);
+        await scenario.EnqueueUtterancesAsync(
+            ("einfaches formular", 88),
+            ("ja", null),
+            ("ja", null));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync(
@@ -246,16 +243,16 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
         Assert.Equal(DialogCancellationReason.ConfirmationVerificationFailed, result.CancellationReason);
         Assert.Null(result.SelectedFormId);
         Assert.Null(result.SelectedFormName);
-        Assert.Equal(3, speechInputClient.RecordCallCount);
+        Assert.Equal(3, scenario.SpeechInputClient.RecordCallCount);
         Assert.Equal(
             [
                 SpeechCaptureMode.Listening,
                 SpeechCaptureMode.ShortConfirmation,
                 SpeechCaptureMode.ShortConfirmation
             ],
-            speechInputClient.RecordModes);
+            scenario.SpeechInputClient.RecordModes);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
+        var spoken = scenario.ReadSpokenPrompts();
         var confirmationIndex = FindIndex(spoken, InitialConfirmation);
         var verificationIndex = FindIndex(spoken, VerificationUnavailable, confirmationIndex + 1);
         var terminalIndex = FindIndex(spoken, VerificationFailedTerminal, verificationIndex + 1);
@@ -269,16 +266,16 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     [Fact]
     public async Task FormDialog_BareLowConfidenceYesAcrossFreshCandidates_ReselectsThenEndsWithNeutralRepairTerminal()
     {
-        var fixture = new SpeechAssistantEndToEndFixture();
-        var (dialog, speechInputClient, textToSpeechPlayer) = CreateFormSelectionDialog(fixture);
+        var scenario = new SpeechAssistantConfidenceRecoveryScenario();
+        var dialog = CreateFormSelectionDialog(scenario);
 
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 6);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 64);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 64);
-        speechInputClient.EnqueueTranscript("einfaches formular", confidencePercent: 88);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 64);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 64);
+        await scenario.EnqueueUtterancesAsync(
+            ("einfaches formular", 88),
+            ("ja", 64),
+            ("ja", 64),
+            ("einfaches formular", 88),
+            ("ja", 64),
+            ("ja", 64));
 
         using var cts = new CancellationTokenSource(EndToEndTimeout);
         var result = await dialog.ExecuteAsync(
@@ -292,77 +289,18 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
         Assert.Equal(DialogCancellationReason.ConfirmationRepairExhausted, result.CancellationReason);
         Assert.Null(result.SelectedFormId);
         Assert.Null(result.SelectedFormName);
-        Assert.Equal(6, speechInputClient.RecordCallCount);
+        Assert.Equal(6, scenario.SpeechInputClient.RecordCallCount);
 
-        var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
-        var firstConfirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var firstAuthorizationIndex = FindIndex(spoken, ExplicitAuthorization, firstConfirmationIndex + 1);
-        var reselectIndex = FindIndex(spoken, NotOpenedReselect, firstAuthorizationIndex + 1);
-        var secondConfirmationIndex = FindIndex(spoken, InitialConfirmation, reselectIndex + 1);
-        var secondAuthorizationIndex = FindIndex(spoken, ExplicitAuthorization, secondConfirmationIndex + 1);
-        var terminalIndex = FindIndex(spoken, RepairExhaustedTerminal, secondAuthorizationIndex + 1);
-
-        Assert.True(firstConfirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(firstAuthorizationIndex > firstConfirmationIndex, DescribeCalls(spoken));
-        Assert.True(reselectIndex > firstAuthorizationIndex, DescribeCalls(spoken));
-        Assert.True(secondConfirmationIndex > reselectIndex, DescribeCalls(spoken));
-        Assert.True(secondAuthorizationIndex > secondConfirmationIndex, DescribeCalls(spoken));
-        Assert.True(terminalIndex > secondAuthorizationIndex, DescribeCalls(spoken));
-        Assert.Equal(1, spoken.Count(text => text == NotOpenedReselect));
-        Assert.Equal(1, spoken.Count(text => text == RepairExhaustedTerminal));
-        Assert.DoesNotContain(spoken, text => text.StartsWith("Starte ", StringComparison.Ordinal));
+        var spoken = scenario.ReadSpokenPrompts();
+        AssertRepairExhaustedPrompts(
+            spoken, InitialConfirmation, ExplicitAuthorization, NotOpenedReselect, RepairExhaustedTerminal);
     }
 
-    private static (FormSelectionDialog Dialog, QueuedSpeechInputClient SpeechInputClient, RecordingTextToSpeechPlayer TextToSpeechPlayer)
-        CreateFormSelectionDialog(SpeechAssistantEndToEndFixture fixture)
+    private static FormSelectionDialog CreateFormSelectionDialog(SpeechAssistantConfidenceRecoveryScenario scenario)
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
-
-        var catalog = fixture.CreateMultiFormCatalog(
+        return scenario.CreateFormDialog(
             ApplicationId,
-            "de",
-            new VoiceDialogSettings
-            {
-                ConfirmationPolicy = ConfirmationPolicy.Always,
-                MaxRetries = 3,
-                PauseBetweenItemsMs = 0,
-                SttMinConfidenceToAccept = 85,
-                SttMinConfidenceToConfirm = 65
-            },
             (SelectedFormId, SelectedFormName),
             ("beta-complex", "Komplexes Formular"));
-
-        var dialog = FormSelectionDialogTestFactory.Create(
-            interactionSignals,
-            speechInputClient,
-            textToSpeechPlayer,
-            new FixedFormsCatalogDataClient(catalog),
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
-            new FormSelectionMatcher(),
-            userLanguageState);
-
-        return (dialog, speechInputClient, textToSpeechPlayer);
     }
-
-    private static int FindIndex(IReadOnlyList<string> calls, string expected, int startIndex = 0)
-    {
-        for (var index = Math.Max(0, startIndex); index < calls.Count; index++)
-        {
-            if (string.Equals(calls[index], expected, StringComparison.Ordinal))
-            {
-                return index;
-            }
-        }
-
-        return -1;
-    }
-
-    private static string DescribeCalls(IEnumerable<string> calls)
-        => $"Spoken calls: {string.Join(" | ", calls)}";
 }
