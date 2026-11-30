@@ -1,6 +1,6 @@
 namespace Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
-internal readonly struct FormSilentInputTarget
+internal readonly record struct FormSilentInputTarget
 {
     internal FormSilentInputTarget(string languageCode, string applicationId, string formId, string fieldId)
     {
