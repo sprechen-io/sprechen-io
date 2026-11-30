@@ -1,4 +1,3 @@
-using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Proto.Transport;
@@ -139,33 +138,12 @@ public sealed class SpeechProxySynthesisTests
         Assert.Equal(SprechenProto.SprechenErrorCode.ProviderFailure, code);
     }
 
-    private static SprechenProto.AudioResponse CreateAudioChunk() => new()
-    {
-        MimeType = SprechenProto.AudioMimeType.AudioPcm,
-        SampleRateHz = 24_000,
-        Data = ByteString.CopyFrom(new byte[] { 0x1, 0x2 })
-    };
-
-    private static SprechenProto.TextRequest CreateTextRequest(string text) => new()
-    {
-        Text = text,
-        LanguageCode = "de",
-        DesiredMimeType = SprechenProto.AudioMimeType.AudioPcm
-    };
-
     private static RpcException CreateTextRequiredError() => new(
         new Status(StatusCode.InvalidArgument, "Text is required."),
         SprechenGrpcErrorMetadata.CreateTrailers(SprechenProto.SprechenErrorCode.TextRequired));
 
     private static FakeLanguageClient CreateBackend(
         IReadOnlyList<SprechenProto.AudioResponse> chunks,
-        RpcException? exceptionAfterItems = null)
-    {
-        return new FakeLanguageClient((_, _) => new AsyncServerStreamingCall<SprechenProto.AudioResponse>(
-            new SequenceAsyncStreamReader<SprechenProto.AudioResponse>(chunks, exceptionAfterItems: exceptionAfterItems),
-            Task.FromResult(new Metadata()),
-            static () => new Status(StatusCode.OK, string.Empty),
-            static () => new Metadata(),
-            static () => { }));
-    }
+        RpcException? exceptionAfterItems = null) =>
+        new((_, _) => CreateTextToSpeechCall(chunks, exceptionAfterItems));
 }

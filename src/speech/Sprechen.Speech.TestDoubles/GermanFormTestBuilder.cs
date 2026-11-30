@@ -7,6 +7,33 @@ namespace Sprechen.Speech.TestDoubles;
 
 public static class GermanFormTestBuilder
 {
+    public static FormContract CreatePromptContract(params (string PromptId, string Text)[] prompts)
+        => new()
+        {
+            SchemaVersion = "1",
+            ContractVersion = "1",
+            ApplicationId = "app",
+            FormId = FormId.From("current"),
+            DisplayName = new LocalizedText { ["de"] = "Formular" },
+            SupportedLanguages = ["de"],
+            DefaultLanguage = "de",
+            StrictLocalization = true,
+            Projections = new ContractProjections
+            {
+                Voice = new VoiceProjection
+                {
+                    Hints = new VoiceHintsDefinition
+                    {
+                        Prompts = prompts.Select(prompt => new VoicePrompt
+                        {
+                            PromptId = prompt.PromptId,
+                            Text = new LocalizedText { ["de"] = prompt.Text }
+                        }).ToList()
+                    }
+                }
+            }
+        };
+
     public static VariableDefinition CreateVariable(VariableId variableId, string name, JsonElement valueType)
         => new()
         {

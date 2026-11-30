@@ -34,18 +34,21 @@ internal sealed class SessionEntryStartHarness
     /// <summary>
     /// Führt den Erstkontakt mit vorgegebener Annahme der aufgelösten Sitzungssprache aus.
     /// </summary>
-    public static Task<SessionEntryStartHarness> StartWithAcceptedEntryAsync(string isoCode)
-        => StartCoreAsync(isoCode, studyCatalog: null);
+    public static Task<SessionEntryStartHarness> StartWithAcceptedEntryAsync(
+        string isoCode,
+        SessionEntryTimingTrace? timing = null)
+        => StartCoreAsync(isoCode, studyCatalog: null, timing);
 
     /// <summary>
     /// Derselbe angenommene Erstkontakt mit gebundenem Studientoken und markierter Studienanwendung.
     /// </summary>
     public static Task<SessionEntryStartHarness> StartWithAcceptedStudyEntryAsync(string isoCode)
-        => StartCoreAsync(isoCode, studyCatalog: SessionEntryStartTestSetup.CreateStudyCatalog());
+        => StartCoreAsync(isoCode, SessionEntryStartTestSetup.CreateStudyCatalog(), timing: null);
 
     private static async Task<SessionEntryStartHarness> StartCoreAsync(
         string isoCode,
-        FormsCatalog? studyCatalog)
+        FormsCatalog? studyCatalog,
+        SessionEntryTimingTrace? timing)
     {
         var userLanguageState = new UserLanguageState();
         userLanguageState.SetSelectedIsoCode(isoCode);
@@ -58,9 +61,8 @@ internal sealed class SessionEntryStartHarness
         settingsWorkflow
             .Setup(w => w.ReadEntryOfferHeardIsoCodeAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.FromResult<string?>(null));
-        settingsWorkflow
-            .Setup(w => w.SaveEntryOfferHeardAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var saveOfferMarker = settingsWorkflow
+            .Setup(w => w.SaveEntryOfferHeardAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()));
 
         var host = new Mock<IDialogHost<SpeechAssistantEvent>>(MockBehavior.Strict);
         host.Setup(h => h.StartAsync(It.IsAny<IDialogFlow<SpeechAssistantEvent>>(), It.IsAny<CancellationToken>()))
@@ -82,6 +84,18 @@ internal sealed class SessionEntryStartHarness
 
         var clock = Stopwatch.StartNew();
         var events = new List<(string, string, TimeSpan)>();
+        if (timing is null)
+        {
+            saveOfferMarker.Returns(ValueTask.CompletedTask);
+        }
+        else
+        {
+            saveOfferMarker.Returns(() =>
+            {
+                timing.Note("offer marker save mock invoked", clock.Elapsed);
+                return ValueTask.CompletedTask;
+            });
+        }
 
         var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
         textToSpeech
@@ -90,7 +104,9 @@ internal sealed class SessionEntryStartHarness
             {
                 lock (events)
                 {
-                    events.Add(("speak", text, clock.Elapsed));
+                    var at = clock.Elapsed;
+                    events.Add(("speak", text, at));
+                    timing?.Note("TTS mock invoked", at);
                 }
 
                 return Task.CompletedTask;
@@ -102,7 +118,7 @@ internal sealed class SessionEntryStartHarness
         await EnqueueLanguageAnswerAsync(
             queued,
             VoiceInterfaceLanguageCatalog.CreateDefault().GetEndonym(LanguageCode.ParseIso6391(isoCode)));
-        var speechClient = new SessionEntryLoggingSpeechInputClient(queued, events, clock);
+        var speechClient = new SessionEntryLoggingSpeechInputClient(queued, events, clock, timing);
 
         IStudyTelemetryContext? studyTelemetryContext = null;
         if (studyCatalog is not null)
