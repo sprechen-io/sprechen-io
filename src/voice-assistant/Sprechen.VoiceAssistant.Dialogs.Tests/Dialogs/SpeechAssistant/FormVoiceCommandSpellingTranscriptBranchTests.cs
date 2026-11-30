@@ -1,7 +1,4 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -65,34 +62,7 @@ public sealed class FormVoiceCommandSpellingTranscriptBranchTests
             transcriptParser = parser.Object;
         }
 
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        speech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
-                (_, _, _, onStartListening, _, _, _, _) =>
-                {
-                    onStartListening();
-                    var (transcript, confidence) = followUpCaptures.Dequeue();
-                    return transcript is null
-                        ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())
-                        : Task.FromResult(new SpeechCaptureResult(transcript, confidence));
-                });
-        speech.ForwardSingleAttemptCaptureToValueCapture();
+        var speech = CharacterWorkflowTestSpeech.Create(followUpCaptures);
 
         var renderer = new Mock<IPhoneticSpellOutRenderer>(MockBehavior.Loose);
         renderer
@@ -106,27 +76,8 @@ public sealed class FormVoiceCommandSpellingTranscriptBranchTests
             renderer.Object);
         var branch = new FormVoiceCommandSpellingTranscriptBranch(service);
 
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object;
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy
-            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
-            .ReturnsAsync(true);
-        var turnContext = new FormVoiceCommandFieldTurnContext(
-            SpellingWorkflowTestFactory.CreateContext(isoCode),
-            interpreter,
-            SpellingWorkflowTestFactory.CreateField(),
-            session,
-            ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            new FormVoiceCommandAutoHelpTracker(
-                new VoiceDialogSettings(),
-                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                interpreter,
-                isoCode),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            privacy.Object);
+        var turnContext = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateForCharacterAccumulation(
+            isoCode, CreateSpellOutAllowedPrivacy);
 
         var interpretation = new FormVoiceCommandTranscriptInterpretation(
             new FormVoiceCommandTranscriptSource(
@@ -152,12 +103,13 @@ public sealed class FormVoiceCommandSpellingTranscriptBranchTests
             sttConfidencePercent: 95,
             CancellationToken.None);
     }
-    private static FormVoiceCommandStateTracker ArmInterpretedFieldLoop(FormVoiceCommandStateTracker tracker)
-    {
-        tracker.BeginFieldPrompt("main");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        return tracker;
-    }
 
+    private static Mock<IFormDialogPrivacyReadbackPolicy> CreateSpellOutAllowedPrivacy()
+    {
+        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
+        privacy
+            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
+            .ReturnsAsync(true);
+        return privacy;
+    }
 }

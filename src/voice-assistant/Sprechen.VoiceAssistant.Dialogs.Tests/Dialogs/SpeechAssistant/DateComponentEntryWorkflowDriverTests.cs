@@ -300,30 +300,14 @@ internal static class DateComponentEntryWorkflowTestScenario
         var captures = new Queue<(string? Transcript, int? Confidence)>(steps);
         var consumed = 0;
 
-        var parser = new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
-
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
-                (prompt, _, _, onStartListening, _, _, _, _) =>
-                {
-                    prompts.Add(prompt);
-                    onStartListening();
-                    var (transcript, confidence) = captures.Count > 0 ? captures.Dequeue() : (null, null);
-                    consumed++;
-                    return transcript is null
-                        ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())
-                        : Task.FromResult(new SpeechCaptureResult(transcript, confidence));
-                });
+        var driver = DateComponentEntryWorkflowTestFixture.CreateDriver((prompt, onStartListening) =>
+        {
+            prompts.Add(prompt);
+            onStartListening();
+            var capture = captures.Count > 0 ? captures.Dequeue() : (null, null);
+            consumed++;
+            return capture;
+        });
 
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
@@ -335,8 +319,6 @@ internal static class DateComponentEntryWorkflowTestScenario
             iso);
         var interpreter = Mock.Of<IFormDialogRuntime>();
         var stateTracker = ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session));
-
-        var driver = new DateComponentEntryWorkflowDriver(speech.Object, parser, parser);
 
         var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             SpellingWorkflowTestFactory.CreateContext(iso),
@@ -353,6 +335,7 @@ internal static class DateComponentEntryWorkflowTestScenario
 
         return (result, prompts, consumed);
     }
+
     private static FormVoiceCommandStateTracker ArmFieldLoop(FormVoiceCommandStateTracker tracker)
     {
         tracker.BeginFieldPrompt("main");

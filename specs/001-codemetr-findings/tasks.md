@@ -640,9 +640,27 @@ comparison confirms 72 original declarations, parameters and attributes.
 All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
 App tests passed. One existing Behavior test remains skipped.
 
+### Thirty-sixth follow-up batch
+
+The comparison base is `307fd1fb99933538a49fb1d68404bfb45e739875`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-2005be9cb4c1a0a1`, `CM-001788d7c198cff1`, `DUP-PLAYBACK-TEST-SETUP` | Playback, transport, and interruption tests reuse the same playback setup. The original 18 cases retain their assertions. Coupling falls from 53 to 29 and maintainability rises from 14 to 26. The largest within-file playback match falls from 256 to 76 tokens. |
+| T010 | `CM-8fc934fabaf72dbe`, `CM-df43c5e9f9572c12`, `DUP-CHARACTER-TRANSCRIPT-BRANCH-SETUP` | Digit and spelling branch tests share speech and field-turn setup for six cases. Coupling falls from 45 to 26 and from 50 to 32. The largest cross-fixture match falls from 253 to 90 tokens. |
+| T010 | `CM-c5707a5a5864e45b` | Date component branch and driver tests share the parser and speech capture setup. The capture queue, confidence, no-speech results and locale-specific input remain scenario-owned. Branch test coupling falls from 49 to 38. All 24 focused cases passed. |
+| T010 | `CM-1a3decc90c5b769c`, `CM-3b5ad49850adbc3e` | A navigation move returns its previous and target field together. The executor uses the existing state adapter for field and group navigation. Both internal entry points now take six arguments. All 90 focused cases passed. |
+
+The count falls from 185 to 178, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 45,444 of 232,232 (19.57%) to 45,073
+of 232,027 (19.43%). Clone groups fall from 3,612 to 3,579. The declaration
+comparison confirms 42 original declarations, parameters and attributes.
+All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
+App tests passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 180 original findings open. Continue playback, digit and spelling
-  capture branch fixtures, navigation transitions and date branch tests.
+- T010 has 173 original findings open. Continue multi-slot extraction,
+  selection confidence recovery, and field choice keyterm fixtures.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

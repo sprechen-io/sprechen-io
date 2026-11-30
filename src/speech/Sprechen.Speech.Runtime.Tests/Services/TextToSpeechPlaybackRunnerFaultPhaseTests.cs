@@ -231,6 +231,46 @@ public sealed class TextToSpeechPlaybackRunnerFaultPhaseTests
     }
 
     [Fact]
+    public async Task SpeakAsync_RetryKeepsOneLogicalPlaybackIdAcrossPhysicalAttempts()
+    {
+        var logger = new RecordingLogger<TextToSpeechPlaybackRunner>();
+        var streamCalls = 0;
+        var sut = CreatePlayer(
+            CreateStreamingClient(
+                () =>
+                {
+                    streamCalls++;
+                    if (streamCalls == 1)
+                    {
+                        return CreateCall(
+                            new SequenceAsyncStreamReader<AudioResponse>(
+                                Array.Empty<AudioResponse>(),
+                                new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))));
+                    }
+
+                    return CreateCall(new SequenceAsyncStreamReader<AudioResponse>([CreateChunk()]));
+                }),
+            CreatePcmPlayer(),
+            logger: logger);
+
+        await sut.SpeakAsync("Hallo", "de", CancellationToken.None);
+
+        var started = logger.Entries.Where(entry => entry.EventId.Id == 4001).ToArray();
+        var attempts = logger.Entries.Where(entry => entry.EventId.Id == 4002).ToArray();
+        var completed = logger.Entries.Where(entry => entry.EventId.Id == 4004).ToArray();
+        Assert.Single(started);
+        Assert.Equal(2, attempts.Length);
+        Assert.Single(completed);
+        var logicalId = ExtractGuid(started[0].Message).ToString();
+        Assert.Contains(logicalId, attempts[0].Message, StringComparison.Ordinal);
+        Assert.Contains(logicalId, attempts[1].Message, StringComparison.Ordinal);
+        Assert.Contains(logicalId, completed[0].Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Recovered", string.Join('\n', logger.Entries.Select(entry => entry.Message)), StringComparison.Ordinal);
+        Assert.DoesNotContain("Hallo", string.Join('\n', logger.Entries.Select(entry => entry.Message)), StringComparison.Ordinal);
+    }
+
+    // Interruption before the first PCM chunk
+    [Fact]
     public async Task SpeakAsync_WhenCallerCancelsDuringMeasuredFirstRead_DoesNotRetry()
     {
         var streamCalls = 0;
@@ -299,45 +339,6 @@ public sealed class TextToSpeechPlaybackRunnerFaultPhaseTests
             () => sut.SpeakAsync("Hallo", "de", CancellationToken.None));
 
         Assert.Equal(1, streamCalls);
-    }
-
-    [Fact]
-    public async Task SpeakAsync_RetryKeepsOneLogicalPlaybackIdAcrossPhysicalAttempts()
-    {
-        var logger = new RecordingLogger<TextToSpeechPlaybackRunner>();
-        var streamCalls = 0;
-        var sut = CreatePlayer(
-            CreateStreamingClient(
-                () =>
-                {
-                    streamCalls++;
-                    if (streamCalls == 1)
-                    {
-                        return CreateCall(
-                            new SequenceAsyncStreamReader<AudioResponse>(
-                                Array.Empty<AudioResponse>(),
-                                new RpcException(new Status(StatusCode.Internal, ObservedTransportFaultDetail))));
-                    }
-
-                    return CreateCall(new SequenceAsyncStreamReader<AudioResponse>([CreateChunk()]));
-                }),
-            CreatePcmPlayer(),
-            logger: logger);
-
-        await sut.SpeakAsync("Hallo", "de", CancellationToken.None);
-
-        var started = logger.Entries.Where(entry => entry.EventId.Id == 4001).ToArray();
-        var attempts = logger.Entries.Where(entry => entry.EventId.Id == 4002).ToArray();
-        var completed = logger.Entries.Where(entry => entry.EventId.Id == 4004).ToArray();
-        Assert.Single(started);
-        Assert.Equal(2, attempts.Length);
-        Assert.Single(completed);
-        var logicalId = ExtractGuid(started[0].Message).ToString();
-        Assert.Contains(logicalId, attempts[0].Message, StringComparison.Ordinal);
-        Assert.Contains(logicalId, attempts[1].Message, StringComparison.Ordinal);
-        Assert.Contains(logicalId, completed[0].Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("Recovered", string.Join('\n', logger.Entries.Select(entry => entry.Message)), StringComparison.Ordinal);
-        Assert.DoesNotContain("Hallo", string.Join('\n', logger.Entries.Select(entry => entry.Message)), StringComparison.Ordinal);
     }
 
     private static Guid ExtractGuid(string message)

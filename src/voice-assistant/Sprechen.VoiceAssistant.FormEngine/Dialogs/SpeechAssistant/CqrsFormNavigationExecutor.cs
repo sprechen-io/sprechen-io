@@ -19,8 +19,7 @@ internal sealed class CqrsFormNavigationExecutor : ICqrsFormNavigationExecutor
     private readonly FocusNextOpenRequiredFieldCommandHandler _focusNextOpenRequiredFieldHandler;
 
     public CqrsFormNavigationExecutor(
-        INavigableFormState navigationState,
-        IFieldGroupNavigableFormState fieldGroupState,
+        FormDialogCqrsStateAdapter navigationState,
         IEventStore eventStore,
         FormJumpTargetResolver jumpTargetResolver,
         FormValidationErrorFocusPolicy errorFocusPolicy,
@@ -28,7 +27,6 @@ internal sealed class CqrsFormNavigationExecutor : ICqrsFormNavigationExecutor
         FormFocusCommandDependencies focusCommands)
     {
         ArgumentNullException.ThrowIfNull(navigationState);
-        ArgumentNullException.ThrowIfNull(fieldGroupState);
         ArgumentNullException.ThrowIfNull(eventStore);
         ArgumentNullException.ThrowIfNull(jumpTargetResolver);
         ArgumentNullException.ThrowIfNull(errorFocusPolicy);
@@ -37,7 +35,7 @@ internal sealed class CqrsFormNavigationExecutor : ICqrsFormNavigationExecutor
 
         _navigateNextHandler = new NavigateNextCommandHandler(navigationState, eventStore);
         _navigateBackHandler = new NavigateBackCommandHandler(navigationState, eventStore);
-        _navigateToFieldGroupHandler = new NavigateToFieldGroupCommandHandler(fieldGroupState, eventStore);
+        _navigateToFieldGroupHandler = new NavigateToFieldGroupCommandHandler(navigationState, eventStore);
         _jumpToTargetHandler = new JumpToTargetCommandHandler(jumpTargetResolver, focusCommands.Navigator);
         _focusNextErrorHandler = new FocusNextErrorCommandHandler(
             errorFocusPolicy, focusCommands.Validator, focusCommands.VisibilityPolicy, focusCommands.Navigator, focusCommands.MutableState);
