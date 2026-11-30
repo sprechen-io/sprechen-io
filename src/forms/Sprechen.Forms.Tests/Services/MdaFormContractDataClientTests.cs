@@ -8,10 +8,10 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Fields;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormVoice;
-using Sprechen.Mda.Contracts.V1.Preflight;
-using Sprechen.Mda.Contracts.V1.Variables;
-using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Mda.Contracts.V1.Preflight;
+using Xunit;
+using static Sprechen.Forms.Tests.Services.MdaFormContractDataClientTestDocuments;
 
 namespace Sprechen.Forms.Tests.Services;
 
@@ -22,16 +22,10 @@ public sealed class MdaFormContractDataClientTests
     {
         var contractDocument = CreateContractDocument(applicationId: "sample.profile", formId: "contact demo");
         var fieldCatalog = CreateFieldDefinitions(
-            fieldDefinitionsId: contractDocument.FieldDefinitions.FieldDefinitionsId,
-            catalogVersion: contractDocument.FieldDefinitions.CatalogVersion,
-            fieldDefinitionId: contractDocument.Fields.Single().FieldDefinitionId,
-            strictLocalization: false,
+            contractDocument,
             label: new LocalizedText { ["de"] = "E-Mail" });
         var variableCatalog = CreateVariableDefinitions(
-            variableDefinitionsId: contractDocument.VariableDefinitions.VariableDefinitionsId,
-            catalogVersion: contractDocument.VariableDefinitions.CatalogVersion,
-            variableDefinitionId: contractDocument.Variables.Single().VariableDefinitionId,
-            strictLocalization: false,
+            contractDocument,
             name: "email",
             valueTypeJson: """{"kind":"string","formatHint":"email"}""");
 
@@ -79,20 +73,12 @@ public sealed class MdaFormContractDataClientTests
     {
         var contractDocument = CreateStrictContractDocument(applicationId: "sample.profile", formId: "contact demo");
         var fieldCatalog = CreateFieldDefinitions(
-            fieldDefinitionsId: contractDocument.FieldDefinitions.FieldDefinitionsId,
-            catalogVersion: contractDocument.FieldDefinitions.CatalogVersion,
-            fieldDefinitionId: contractDocument.Fields.Single().FieldDefinitionId,
-            strictLocalization: true,
-            label: new LocalizedText { ["de"] = "Name" },
-            supportedLanguages: ["de", "fr"]);
+            contractDocument,
+            label: new LocalizedText { ["de"] = "Name" });
         var variableCatalog = CreateVariableDefinitions(
-            variableDefinitionsId: contractDocument.VariableDefinitions.VariableDefinitionsId,
-            catalogVersion: contractDocument.VariableDefinitions.CatalogVersion,
-            variableDefinitionId: contractDocument.Variables.Single().VariableDefinitionId,
-            strictLocalization: true,
+            contractDocument,
             name: "name",
             valueTypeJson: """{"kind":"string"}""",
-            supportedLanguages: ["de", "fr"],
             description: new LocalizedText { ["de"] = "Name", ["fr"] = "Nom" });
 
         var handler = DelegateContractsHttpMessageHandler.ForFormContract(
@@ -127,16 +113,10 @@ public sealed class MdaFormContractDataClientTests
         };
 
         var fieldCatalog = CreateFieldDefinitions(
-            fieldDefinitionsId: contractDocument.FieldDefinitions.FieldDefinitionsId,
-            catalogVersion: contractDocument.FieldDefinitions.CatalogVersion,
-            fieldDefinitionId: contractDocument.Fields.Single().FieldDefinitionId,
-            strictLocalization: false,
+            contractDocument,
             label: new LocalizedText { ["de"] = "E-Mail" });
         var variableCatalog = CreateVariableDefinitions(
-            variableDefinitionsId: contractDocument.VariableDefinitions.VariableDefinitionsId,
-            catalogVersion: contractDocument.VariableDefinitions.CatalogVersion,
-            variableDefinitionId: contractDocument.Variables.Single().VariableDefinitionId,
-            strictLocalization: false,
+            contractDocument,
             name: "email",
             valueTypeJson: """{"kind":"string","formatHint":"email"}""");
         var formVoiceProfile = new FormVoiceProfile
@@ -188,16 +168,10 @@ public sealed class MdaFormContractDataClientTests
         ];
 
         var fieldCatalog = CreateFieldDefinitions(
-            fieldDefinitionsId: contractDocument.FieldDefinitions.FieldDefinitionsId,
-            catalogVersion: contractDocument.FieldDefinitions.CatalogVersion,
-            fieldDefinitionId: contractDocument.Fields.Single().FieldDefinitionId,
-            strictLocalization: false,
+            contractDocument,
             label: new LocalizedText { ["de"] = "E-Mail" });
         var variableCatalog = CreateVariableDefinitions(
-            variableDefinitionsId: contractDocument.VariableDefinitions.VariableDefinitionsId,
-            catalogVersion: contractDocument.VariableDefinitions.CatalogVersion,
-            variableDefinitionId: contractDocument.Variables.Single().VariableDefinitionId,
-            strictLocalization: false,
+            contractDocument,
             name: "email",
             valueTypeJson: """{"kind":"string"}""");
 
@@ -217,188 +191,6 @@ public sealed class MdaFormContractDataClientTests
             issue.Code == PreflightCodes.ErrorSettingsInvalid
             && issue.Path == "$.constraints[0].pattern"
             && issue.Id == "invalid-pattern");
-    }
-
-    private static FormContractDocument CreateContractDocument(string applicationId, string formId)
-    {
-        return new FormContractDocument
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = applicationId,
-            FormId = FormId.From(formId),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("entry"),
-            StrictLocalization = false,
-            FieldDefinitions = new FieldDefinitionsReference
-            {
-                FieldDefinitionsId = "sample.shared.fields.profile",
-                CatalogVersion = "1"
-            },
-            VariableDefinitions = new VariableDefinitionsReference
-            {
-                VariableDefinitionsId = "sample.shared.variables.profile",
-                CatalogVersion = "1"
-            },
-            Variables =
-            [
-                new FormVariableBindingDefinition
-                {
-                    VariableId = VariableId.From("email"),
-                    VariableDefinitionId = "sample.profile.contact-demo.emailVar"
-                }
-            ],
-            Fields =
-            [
-                new FormFieldBindingDefinition
-                {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("email"),
-                    FieldDefinitionId = "sample.profile.contact-demo.emailField"
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("entry"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("email") }
-                    ]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "required-email",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("email") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "E_REQUIRED",
-                    Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
-                    Kind = ConstraintKind.Required
-                }
-            ]
-        };
-    }
-
-    private static FormContractDocument CreateStrictContractDocument(string applicationId, string formId)
-    {
-        return new FormContractDocument
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = applicationId,
-            FormId = FormId.From(formId),
-            SupportedLanguages = ["de", "fr"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("entry"),
-            StrictLocalization = true,
-            FieldDefinitions = new FieldDefinitionsReference
-            {
-                FieldDefinitionsId = "sample.shared.fields.strict-profile",
-                CatalogVersion = "1"
-            },
-            VariableDefinitions = new VariableDefinitionsReference
-            {
-                VariableDefinitionsId = "sample.shared.variables.strict-profile",
-                CatalogVersion = "1"
-            },
-            Variables =
-            [
-                new FormVariableBindingDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    VariableDefinitionId = "sample.profile.contact-demo.nameVar"
-                }
-            ],
-            Fields =
-            [
-                new FormFieldBindingDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    FieldDefinitionId = "sample.profile.contact-demo.nameField"
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("entry"),
-                    Title = new LocalizedText { ["de"] = "Adressdaten", ["fr"] = "Coordonnees" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
-                }
-            ]
-        };
-    }
-
-    private static FieldDefinitions CreateFieldDefinitions(
-        string fieldDefinitionsId,
-        string catalogVersion,
-        string fieldDefinitionId,
-        bool strictLocalization,
-        LocalizedText label,
-        List<string>? supportedLanguages = null)
-    {
-        return new FieldDefinitions
-        {
-            SchemaVersion = "1",
-            CatalogVersion = catalogVersion,
-            FieldDefinitionsId = fieldDefinitionsId,
-            SupportedLanguages = supportedLanguages ?? ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = strictLocalization,
-            Definitions =
-            [
-                new ReusableFieldDefinition
-                {
-                    FieldDefinitionId = fieldDefinitionId,
-                    Label = label,
-                    Editability = FieldEditability.UserEditable
-                }
-            ]
-        };
-    }
-
-    private static VariableDefinitions CreateVariableDefinitions(
-        string variableDefinitionsId,
-        string catalogVersion,
-        string variableDefinitionId,
-        bool strictLocalization,
-        string name,
-        string valueTypeJson,
-        List<string>? supportedLanguages = null,
-        LocalizedText? description = null)
-    {
-        return new VariableDefinitions
-        {
-            SchemaVersion = "1",
-            CatalogVersion = catalogVersion,
-            VariableDefinitionsId = variableDefinitionsId,
-            SupportedLanguages = supportedLanguages ?? ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = strictLocalization,
-            Definitions =
-            [
-                new ReusableVariableDefinition
-                {
-                    VariableDefinitionId = variableDefinitionId,
-                    Name = name,
-                    Description = description,
-                    ValueType = ParseJsonElement(valueTypeJson)
-                }
-            ]
-        };
-    }
-
-    private static JsonElement ParseJsonElement(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
     }
 
     private static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)

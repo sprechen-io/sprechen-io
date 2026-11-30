@@ -25,7 +25,7 @@ public sealed class SpeechToConversationStreamEndpointTests
         var writer = new RecordingServerStreamWriter<SprechenProto.SpeechConversationEventMessage>();
 
         await endpoint.HandleAsync(
-            GrpcEndpointTestFactory.CreatePcmRequestStream(),
+            GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
             writer,
             GrpcEndpointTestFactory.CreateContext("SpeechToConversationStream"));
 
@@ -49,7 +49,7 @@ public sealed class SpeechToConversationStreamEndpointTests
 
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             endpoint.HandleAsync(
-                GrpcEndpointTestFactory.CreatePcmRequestStream(),
+                GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
                 new RecordingServerStreamWriter<SprechenProto.SpeechConversationEventMessage>(),
                 GrpcEndpointTestFactory.CreateContext("SpeechToConversationStream", cts.Token)));
 
@@ -71,7 +71,7 @@ public sealed class SpeechToConversationStreamEndpointTests
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             endpoint.HandleAsync(
-                GrpcEndpointTestFactory.CreatePcmRequestStream(),
+                GrpcRecognitionEndpointTestFactory.CreatePcmRequestStream(),
                 new RecordingServerStreamWriter<SprechenProto.SpeechConversationEventMessage>(),
                 GrpcEndpointTestFactory.CreateContext("SpeechToConversationStream")));
 
@@ -85,9 +85,9 @@ public sealed class SpeechToConversationStreamEndpointTests
     {
         var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
         return new SpeechToConversationStreamEndpoint(
-            GrpcEndpointTestFactory.CreateStreamSpeechConversationDispatcher(language),
+            GrpcRecognitionEndpointTestFactory.CreateStreamSpeechConversationDispatcher(language),
             GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
-            new SpeechConversationEventStreamWriter(GrpcEndpointTestFactory.CreateDiagnosticsEmitter()),
+            new SpeechConversationEventStreamWriter(GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter()),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
             Microsoft.Extensions.Options.Options.Create(new ConversationStreamingOptions()),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);

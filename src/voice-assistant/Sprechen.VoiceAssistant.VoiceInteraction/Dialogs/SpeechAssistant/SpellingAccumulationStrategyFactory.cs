@@ -43,14 +43,11 @@ internal sealed class SpellingAccumulationStrategyFactory
             : SpeechInputAcceptanceFeedback.CueFree;
 
         return new SpellingAccumulationStrategy(
-            _commandResolver,
+            new SpellingWorkflowCommandTurn(_commandResolver, _commandActionFlow, decisionSink),
             _transcriptParser,
-            _speechService,
-            _commandActionFlow,
+            new SpellingWorkflowSpeech(_speechService, inputAcceptanceFeedback),
             _inputRejectionFlow,
             blockReadback,
-            inputAcceptanceFeedback,
-            decisionSink,
             initialConfidencePercent);
     }
 }

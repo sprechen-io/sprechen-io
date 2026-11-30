@@ -62,7 +62,7 @@ public sealed class SpeechToTextTranscriptStreamWriterTests
     private static SpeechToTextTranscriptStreamWriter CreateSut(ILogger<SpeechGrpcService> logger)
     {
         return new SpeechToTextTranscriptStreamWriter(
-            GrpcEndpointTestFactory.CreateDiagnosticsEmitter(),
+            GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
             logger);
     }
 
