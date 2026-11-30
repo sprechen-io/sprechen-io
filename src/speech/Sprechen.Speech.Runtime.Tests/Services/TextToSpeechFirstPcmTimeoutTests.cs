@@ -395,7 +395,7 @@ public sealed class TextToSpeechFirstPcmConsumerPolicyTests
 
 internal sealed class TextToSpeechFirstPcmTimeoutFixture
 {
-    public Mock<IPcmAudioPlayer> Pcm { get; } = new(MockBehavior.Strict);
+    public Mock<IPcmAudioPlayer> Pcm { get; } = TextToSpeechPlaybackTestFixture.CreatePcmPlayer();
     public Mock<IEarconPlayer> Earcon { get; } = new(MockBehavior.Strict);
     public Mock<ITextToSpeechPlaybackState> PlaybackState { get; } = new(MockBehavior.Strict);
     public BargeInCoordinator BargeIn { get; } = new();
@@ -405,9 +405,6 @@ internal sealed class TextToSpeechFirstPcmTimeoutFixture
 
     public TextToSpeechFirstPcmTimeoutFixture()
     {
-        Pcm.Setup(p => p.InitializeAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-        Pcm.Setup(p => p.ResetAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
-        Pcm.Setup(p => p.SetMakeupAsync(It.IsAny<double>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
         Pcm.Setup(p => p.EnqueuePcm16LeAsync(It.IsAny<byte[]>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
         Pcm.Setup(p => p.DrainAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
         Earcon.Setup(p => p.StopLoopingAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);

@@ -2,6 +2,8 @@ using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -19,9 +21,7 @@ public sealed class FormVoiceCommandBareAnchorRoutingTests
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(speechService);
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
 
         var branch = new FormVoiceCommandAmbiguityTranscriptBranch(
@@ -35,7 +35,7 @@ public sealed class FormVoiceCommandBareAnchorRoutingTests
 
         var result = await branch.ResolveAsync(
             turnContext,
-            CreateInterpretation(transcript),
+            CreateNoCommandInterpretation(transcript, hasExplicitCommandPrefix: false),
             sttConfidencePercent: 95,
             CancellationToken.None);
 
@@ -65,22 +65,4 @@ public sealed class FormVoiceCommandBareAnchorRoutingTests
 
         router.VerifyNoOtherCalls();
     }
-
-    private static FormVoiceCommandTranscriptInterpretation CreateInterpretation(string transcript)
-        => new(
-            new FormVoiceCommandTranscriptSource(
-                TrimmedTranscript: transcript,
-                InputTranscript: transcript,
-                HasExplicitCommandPrefix: false),
-            new FormVoiceCommandParsedCommand(
-                HasParsedCommand: false,
-                ParsedCommandId: string.Empty,
-                ParsedCommandArgument: null,
-                CommandSignalClass: CommandSignalClass.NoCommand),
-            new FormVoiceCommandInterpretationMode(
-                IsTextField: true,
-                IsLiteralMode: false,
-                IsDigitsMode: false,
-                ShouldExecuteParsedCommand: false,
-                ShouldExecuteParsedCommandInDigitsMode: false));
 }

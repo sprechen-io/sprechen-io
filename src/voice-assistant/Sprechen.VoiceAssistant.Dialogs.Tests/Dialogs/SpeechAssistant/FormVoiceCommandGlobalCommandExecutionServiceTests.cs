@@ -4,6 +4,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandStateTrackerTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -64,12 +65,8 @@ public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
         var session = new EvaluationSession("session-2", EvaluationChannel.Voice, "app", "app/form");
         var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
 
-        telemetry
-            .Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry
-            .Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry
-            .Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
+        ExpectStateEntries(
+            telemetry, session, DialogStates.Prompting, DialogStates.Listening, DialogStates.Interpreting);
         telemetry
             .Setup(t => t.TrackGlobalCommand(session, GlobalCommandIds.Help));
         telemetry
@@ -81,9 +78,7 @@ public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((VoiceCommandDialogResult?)null);
 
-        stateTracker.BeginFieldPrompt("main");
-        stateTracker.BeginListening();
-        stateTracker.BeginInterpretation();
+        AdvanceToInterpretation(stateTracker, "main");
 
         var result = await service.ExecuteAsync(
             context,

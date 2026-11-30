@@ -14,21 +14,11 @@ internal sealed class TextToSpeechPlayerTestSetup
 {
     private readonly Mock<SpeechGrpcClient> _grpcClient = new(MockBehavior.Strict, new NoOpCallInvoker());
 
-    public Mock<IPcmAudioPlayer> PcmPlayer { get; } = new(MockBehavior.Strict);
+    public Mock<IPcmAudioPlayer> PcmPlayer { get; } = TextToSpeechPlaybackTestFixture.CreatePcmPlayer();
     public Mock<IEarconPlayer> EarconPlayer { get; } = new(MockBehavior.Strict);
 
     public TextToSpeechPlayerTestSetup()
     {
-        PcmPlayer
-            .Setup(player => player.InitializeAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        PcmPlayer
-            .Setup(player => player.ResetAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        PcmPlayer
-            .Setup(player => player.SetMakeupAsync(It.IsAny<double>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-
         // Vor TTS soll nur der laufende Verarbeitungston enden; deshalb ist ausschließlich StopLoopingAsync eingerichtet.
         EarconPlayer
             .Setup(player => player.StopLoopingAsync(It.IsAny<CancellationToken>()))

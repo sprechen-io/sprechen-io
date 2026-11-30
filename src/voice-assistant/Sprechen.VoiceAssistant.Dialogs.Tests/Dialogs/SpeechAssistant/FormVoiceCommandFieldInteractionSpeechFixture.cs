@@ -8,6 +8,20 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandFieldInteractionSpeechFixture
 {
+    internal static Mock<IFormVoiceCommandSpeechService> CreateStrictSpeechWithConfirmationForwarding()
+    {
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
+        speechService.ForwardConfirmationCaptureToValueCapture();
+        return speechService;
+    }
+
+    internal static void AllowGermanFeedback(Mock<IFormVoiceCommandSpeechService> speechService)
+    {
+        speechService
+            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+    }
+
     internal static void SetupQueuedValueCapture(
         Mock<IFormVoiceCommandSpeechService> speechService,
         Queue<string?> transcripts)

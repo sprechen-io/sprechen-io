@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
@@ -12,8 +11,7 @@ public sealed class PcmAudioPlaybackLifecycleTests
         var draining = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         pcmPlayer.Setup(player => player.DrainAsync(It.IsAny<CancellationToken>()))
             .Returns(new ValueTask(draining.Task));
-        var lifecycle = new PcmAudioPlaybackLifecycle(
-            pcmPlayer.Object, NullLogger<PcmAudioPlaybackLifecycle>.Instance);
+        var lifecycle = TextToSpeechPlaybackTestFixture.CreatePlaybackLifecycle(pcmPlayer.Object);
 
         var notified = false;
         var drain = lifecycle.DrainAsync(() => notified = true, CancellationToken.None).AsTask();
@@ -31,9 +29,7 @@ public sealed class PcmAudioPlaybackLifecycleTests
             .Setup(player => player.InitializeAsync(PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var lifecycle = new PcmAudioPlaybackLifecycle(
-            pcmPlayer.Object,
-            NullLogger<PcmAudioPlaybackLifecycle>.Instance);
+        var lifecycle = TextToSpeechPlaybackTestFixture.CreatePlaybackLifecycle(pcmPlayer.Object);
 
         await lifecycle.EnsureInitializedAsync(PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ, CancellationToken.None);
         await lifecycle.EnsureInitializedAsync(PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ, CancellationToken.None);
@@ -54,9 +50,7 @@ public sealed class PcmAudioPlaybackLifecycleTests
             .Setup(player => player.ResetAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("reset failed"));
 
-        var lifecycle = new PcmAudioPlaybackLifecycle(
-            pcmPlayer.Object,
-            NullLogger<PcmAudioPlaybackLifecycle>.Instance);
+        var lifecycle = TextToSpeechPlaybackTestFixture.CreatePlaybackLifecycle(pcmPlayer.Object);
 
         await lifecycle.EnsureInitializedAsync(PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ, CancellationToken.None);
 
