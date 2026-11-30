@@ -1,7 +1,6 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Monstertacle.SharpQrs;
-using Sprechen.Proto.Transport;
 using Sprechen.Service.Application.Cqrs.SpeechTranscription;
 using SprechenProto = Sprechen.Proto;
 
@@ -30,16 +29,11 @@ internal sealed class SpeechToTextStreamEndpoint(
         IServerStreamWriter<SprechenProto.SpeechTranscript> responseStream,
         ServerCallContext context)
     {
-        ArgumentNullException.ThrowIfNull(requestStream);
-        ArgumentNullException.ThrowIfNull(responseStream);
-        ArgumentNullException.ThrowIfNull(context);
-
-        var clientCorrelationId = SprechenGrpcCorrelationMetadata.GetOrCreateCorrelationId(context.RequestHeaders);
+        var clientCorrelationId = SpeechRecognitionEndpointRequest.GetCorrelationId(requestStream, responseStream, context);
         try
         {
-            var ct = context.CancellationToken;
-            var audioReader = new GrpcAudioChunkStreamReader();
-            var start = await audioReader.ReadStartAsync(requestStream, ct).ConfigureAwait(false);
+            var (ct, audioReader, startTask) = SpeechRecognitionEndpointRequest.BeginReading(requestStream, context);
+            var start = await startTask.ConfigureAwait(false);
             var validatedStart = _requestValidator.ValidateRequiredSpeechStart(start);
             var (mimeType, isoLanguageCode) = validatedStart;
             var traceId = ProviderExceptionToRpcMapper.ResolveTraceId();
@@ -67,17 +61,9 @@ internal sealed class SpeechToTextStreamEndpoint(
                 "SpeechToTextStream request completed (provider={Provider}, languageCode={LanguageCode}, mimeType={MimeType}, transcriptCount={TranscriptCount}, clientCorrelationId={ClientCorrelationId}, traceId={TraceId}).",
                 provider, isoLanguageCode, mimeType, transcriptCount, clientCorrelationId, traceId);
         }
-        catch (SpeechProviderRateLimitedException ex)
+        catch (Exception ex) when (SpeechRecognitionEndpointRequest.ShouldMapProviderException(ex))
         {
-            throw _exceptionMapper.MapRateLimited(ex, "SpeechToTextStream", "Speech-to-text", clientCorrelationId);
-        }
-        catch (RpcException ex) when (ex.StatusCode != StatusCode.Cancelled && !SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out _))
-        {
-            throw _exceptionMapper.MapProviderFailure(ex, "SpeechToTextStream", "Speech-to-text", clientCorrelationId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException and not RpcException)
-        {
-            throw _exceptionMapper.MapProviderFailure(ex, "SpeechToTextStream", "Speech-to-text", clientCorrelationId);
+            throw SpeechRecognitionEndpointRequest.MapProviderException(_exceptionMapper, ex, "SpeechToTextStream", clientCorrelationId);
         }
     }
 }

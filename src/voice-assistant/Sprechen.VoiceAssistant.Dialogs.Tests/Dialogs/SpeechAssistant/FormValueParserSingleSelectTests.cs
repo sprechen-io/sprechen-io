@@ -1,4 +1,4 @@
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormValueParserTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormChoiceParserTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -8,76 +8,51 @@ public sealed class FormValueParserSingleSelectTests
     [Fact]
     public void TryParseInput_SingleSelect_ByDisplayName_ReturnsCode()
     {
-        var result = TryParseSelection("de", ValueTypeKinds.Enum, "M\u00e4nnlich",
-        [
-            new("m", "M\u00e4nnlich"),
-            new("f", "Weiblich"),
-            new("d", "Divers")
-        ], out var value);
-
-        Assert.True(result);
-        Assert.Equal("m", value);
+        AssertSelectionValue("de", ValueTypeKinds.Enum, "M\u00e4nnlich",
+            CreateBinaryGenderOptions().Add(new("d", "Divers")), "m");
     }
 
     [Fact]
     public void TryParseInput_SingleSelect_ByCode_ReturnsCode()
     {
-        var result = TryParseSelection("de", ValueTypeKinds.Enum, "f",
-        [
-            new("m", "M\u00e4nnlich"),
-            new("f", "Weiblich")
-        ], out var value);
-
-        Assert.True(result);
-        Assert.Equal("f", value);
+        AssertSelectionValue("de", ValueTypeKinds.Enum, "f",
+            CreateBinaryGenderOptions(), "f");
     }
 
     [Fact]
     public void TryParseInput_SingleSelect_ByNumber_ReturnsCode()
     {
-        var result = TryParseSelection("de", ValueTypeKinds.Enum, "2",
-            CreateApplePearAndCherryOptions(), out var value);
-
-        Assert.True(result);
-        Assert.Equal("b", value);
+        AssertSelectionValue("de", ValueTypeKinds.Enum, "2",
+            CreateApplePearAndCherryOptions(), "b");
     }
 
     [Fact]
     public void TryParseInput_SingleSelect_CaseInsensitive()
     {
-        var result = TryParseSelection("de", ValueTypeKinds.Enum, "JA",
-        [
-            new("yes", "Ja"),
-            new("no", "Nein")
-        ], out var value);
-
-        Assert.True(result);
-        Assert.Equal("yes", value);
+        AssertSelectionValue("de", ValueTypeKinds.Enum, "JA",
+            [
+                new("yes", "Ja"),
+                new("no", "Nein")
+            ], "yes");
     }
 
     [Fact]
     public void TryParseInput_SingleSelect_NoMatch_ReturnsFalse()
     {
-        var result = TryParseSelection("de", ValueTypeKinds.Enum, "Kirsche",
-            CreateAppleAndPearOptions(), out _);
-
-        Assert.False(result);
+        AssertSelectionRejected("de", ValueTypeKinds.Enum, "Kirsche",
+            CreateAppleAndPearOptions());
     }
 
     [Fact]
     public void TryParseInput_SingleSelect_EmptyOptions_ReturnsFalse()
     {
-        var result = TryParseSelection("de", ValueTypeKinds.Enum, "Apfel", [], out _);
-
-        Assert.False(result);
+        AssertSelectionRejected("de", ValueTypeKinds.Enum, "Apfel", []);
     }
 
     [Fact]
     public void TryParseInput_SingleSelect_NumberOutOfRange_ReturnsFalse()
     {
-        var result = TryParseSelection("de", ValueTypeKinds.Enum, "5",
-            CreateAppleAndPearOptions(), out _);
-
-        Assert.False(result);
+        AssertSelectionRejected("de", ValueTypeKinds.Enum, "5",
+            CreateAppleAndPearOptions());
     }
 }

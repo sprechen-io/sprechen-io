@@ -1436,6 +1436,26 @@ discovered case names match, with two new playback cases. All 7,592 tests pass
 across Speech Runtime, Dialogs, Voice App and Behavior. The existing Behavior
 skip remains.
 
+### Eightieth follow-up batch
+
+The comparison base is `1585c994e82df5fed59885fc64c71263d71d17db`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-CHOICE-PARSER-AND-SELECTION-CANDIDATE-ARRANGEMENTS` | Share choice inventories, parsing and matching assertions while retaining every locale, input and ranked candidate. |
+| T012 | `DUP-FORM-CLOCK-AND-DATE-TEACHING-ARRANGEMENTS` | Share the teaching session and controlled time setup. Preserve localized examples, state transitions and prompts. |
+| T012 | `DUP-MDA-VOICE-INTERFACE-PREFLIGHT-AND-CATALOG-ARRANGEMENTS` | Reuse contract records and catalog load setup while preserving the original validation inputs and exact diagnostic paths. |
+| T012 | `DUP-SPEECH-GRPC-ENDPOINT-REQUEST-OWNERSHIP` | Share argument guards, audio stream setup and provider error translation. New tests verify argument order, cancelled exception identity and rate-limited provider results, including the transcript stream. |
+
+Duplicated lines fall from 19,835 of 221,720
+(8.946%) to 19,560 of 221,758
+(8.820%). Clone groups fall from 1,500 to 1,485.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 89 previous affected declarations and 5,654
+original discovered cases remain. Eight new service cases bring the normal
+affected suites to 5,720 passes. The matched production scope has 100%
+changed-line and changed-branch coverage.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

@@ -31,9 +31,7 @@ public sealed class SelectionCandidateMatcherCatalogTests
     [InlineData(5)]
     public void Matcher_CreateSnapshot_AssignsStableSourceNumbers_ForZeroOneAndMany(int count)
     {
-        var items = Enumerable.Range(1, count)
-            .Select(number => Item($"id-{number}", $"Item {number}"))
-            .ToArray();
+        var items = CreateNumberedItems(count, "Item").ToArray();
 
         var snapshot = Matcher().CreateSnapshot(items, SelectionRevision.Initial);
 

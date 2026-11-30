@@ -1,3 +1,4 @@
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionCandidateMatcherAssertions;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionCandidateMatcherTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -37,8 +38,7 @@ public sealed class SelectionCandidateMatcherNormalizationTests
 
         var match = Matcher().Match(snapshot, target);
 
-        Assert.Equal(SelectionCandidateMatchKind.None, match.Kind);
-        Assert.Empty(match.Candidates);
+        AssertNoMatch(match);
         Assert.Equal(snapshot.Revision, match.Revision);
     }
 
@@ -50,8 +50,7 @@ public sealed class SelectionCandidateMatcherNormalizationTests
 
         var match = Matcher().Match(snapshot, "  ÁLPHA! ");
 
-        Assert.Equal(SelectionCandidateMatchKind.Exact, match.Kind);
-        Assert.Single(match.Candidates);
+        AssertSingleMatch(match, SelectionCandidateMatchKind.Exact);
         Assert.Same(snapshot[0], match.Candidates[0]);
     }
 

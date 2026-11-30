@@ -3,6 +3,7 @@ using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests.Preflight.Validators;
 
@@ -31,18 +32,7 @@ public sealed class FormConstraintValidatorTests
         // oder Variablenbezug für eine eindeutigere Fehlerzuordnung.
         var errors = new List<PreflightIssue>();
         var warnings = new List<PreflightIssue>();
-        var constraint = new ConstraintDefinition
-        {
-            ConstraintId = "endAfterStart",
-            Kind = ConstraintKind.CompareVariables,
-            Target = new ConstraintTargetRef { Kind = "form" },
-            AdditionalProperties = new Dictionary<string, JsonElement>
-            {
-                ["leftVariableId"] = ParseJsonElement("\"endDate\""),
-                ["rightVariableId"] = ParseJsonElement("\"startDate\""),
-                ["operator"] = ParseJsonElement("\"gte\"")
-            }
-        };
+        var constraint = CreateDateComparison(new ConstraintTargetRef { Kind = "form" });
 
         CreateValidator().Validate(
             constraint,
@@ -62,18 +52,8 @@ public sealed class FormConstraintValidatorTests
     {
         var errors = new List<PreflightIssue>();
         var warnings = new List<PreflightIssue>();
-        var constraint = new ConstraintDefinition
-        {
-            ConstraintId = "endAfterStart",
-            Kind = ConstraintKind.CompareVariables,
-            Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("endDateField") },
-            AdditionalProperties = new Dictionary<string, JsonElement>
-            {
-                ["leftVariableId"] = ParseJsonElement("\"endDate\""),
-                ["rightVariableId"] = ParseJsonElement("\"startDate\""),
-                ["operator"] = ParseJsonElement("\"gte\"")
-            }
-        };
+        var constraint = CreateDateComparison(
+            new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("endDateField") });
         var fieldsById = new Dictionary<string, FieldDefinition>
         {
             ["endDateField"] = new() { FieldId = FieldId.From("endDateField"), VariableId = VariableId.From("endDate") }
@@ -164,9 +144,16 @@ public sealed class FormConstraintValidatorTests
     private static FormConstraintValidator CreateValidator()
         => new(new FormRuleExpressionValidator());
 
-    private static JsonElement ParseJsonElement(string json)
+    private static ConstraintDefinition CreateDateComparison(ConstraintTargetRef target) => new()
     {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
-    }
+        ConstraintId = "endAfterStart",
+        Kind = ConstraintKind.CompareVariables,
+        Target = target,
+        AdditionalProperties = new Dictionary<string, JsonElement>
+        {
+            ["leftVariableId"] = ParseJsonElement("\"endDate\""),
+            ["rightVariableId"] = ParseJsonElement("\"startDate\""),
+            ["operator"] = ParseJsonElement("\"gte\"")
+        }
+    };
 }

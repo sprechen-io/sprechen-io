@@ -16,6 +16,18 @@ internal static class SelectionCandidateMatcherTestData
         IEnumerable<Tuple<string, string>> items)
         => Matcher().CreateSnapshot(items, SelectionRevision.Initial);
 
+    internal static SelectionCandidateMatch<Tuple<string, string>> MatchInitialSnapshot(
+        string target,
+        IEnumerable<Tuple<string, string>> items)
+    {
+        var snapshot = CreateInitialSnapshot(items);
+        return Matcher().Match(snapshot, target);
+    }
+
+    internal static IEnumerable<Tuple<string, string>> CreateNumberedItems(int count, string displayNamePrefix)
+        => Enumerable.Range(1, count)
+            .Select(number => Item($"id-{number}", $"{displayNamePrefix} {number}"));
+
     internal static Tuple<string, string> Item(string identifier, string displayName)
     {
         return Tuple.Create(identifier, displayName);

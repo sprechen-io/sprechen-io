@@ -67,6 +67,29 @@ public sealed class SpeechToTextEndpointTests
     }
 
     [Fact]
+    public async Task HandleAsync_WhenProviderIsRateLimited_ReturnsCodedResourceExhausted()
+    {
+        SetupPcmTranscription(_language)
+            .ThrowsAsync(new SpeechProviderRateLimitedException("Deepgram", "listen"));
+
+        var exception = await Assert.ThrowsAsync<RpcException>(HandlePcmAsync);
+
+        Assert.Equal(StatusCode.ResourceExhausted, exception.StatusCode);
+        SpeechGrpcErrorAssertions.AssertErrorCode(exception, SprechenProto.SprechenErrorCode.ProviderRateLimited);
+    }
+
+    [Theory]
+    [InlineData(false, "requestStream")]
+    [InlineData(true, "context")]
+    public async Task HandleAsync_WhenContextIsNull_ValidatesRequestStreamFirst(bool hasRequest, string parameterName)
+    {
+        var requestStream = hasRequest ? CreatePcmRequestStream() : null;
+
+        await Assert.ThrowsAsync<ArgumentNullException>(parameterName, () =>
+            _endpoint.HandleAsync(requestStream!, null!));
+    }
+
+    [Fact]
     public async Task HandleAsync_WhenRequestCarriesCorrelationId_ForwardsItToTheSpeechService()
     {
         // Die Korrelationskennung muss den Sprachdienst erreichen, um dessen Diagnose zuordnen zu können.

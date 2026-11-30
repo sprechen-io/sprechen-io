@@ -25,27 +25,23 @@ internal static class FormContractPreflightTestData
         return contract;
     }
 
-    internal static FormContract CreateStrictBindingContract(string variableId, string fieldId, string valueTypeJson)
+    internal static FormContract CreateStrictBindingContract(
+        string variableId,
+        string fieldId,
+        string valueTypeJson = StringValueType,
+        PrivacyClass privacyClass = PrivacyClass.Personal)
     {
         var contract = CreateSingleFieldContract(variableId, variableId, valueTypeJson, fieldId, fieldId);
         contract.StrictLocalization = true;
-        contract.Variables[0].PrivacyClass = PrivacyClass.Personal;
-        return contract;
-    }
-
-    internal static FormContract CreateStrictNameBindingContract(PrivacyClass privacyClass)
-    {
-        var contract = CreateStrictBindingContract("name", "nameField", StringValueType);
         contract.Variables[0].PrivacyClass = privacyClass;
         return contract;
     }
 
-    internal static FormContract CreateStrictSecretPinBindingContract()
-    {
-        var contract = CreateStrictBindingContract("pin", "pinField", StringValueType);
-        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
-        return contract;
-    }
+    internal static FormContract CreateStrictNameBindingContract(PrivacyClass privacyClass) =>
+        CreateStrictBindingContract("name", "nameField", privacyClass: privacyClass);
+
+    internal static FormContract CreateStrictSecretPinBindingContract(string valueTypeJson = StringValueType) =>
+        CreateStrictBindingContract("pin", "pinField", valueTypeJson, PrivacyClass.Secret);
 
     internal static void SetConfirmationStyle(FieldDefinition field, string confirmationStyle)
     {
@@ -94,11 +90,9 @@ internal static class FormContractPreflightTestData
         string fieldId,
         string fieldLabel)
     {
-        var boundVariableId = VariableId.From(variableId);
-        var memberFieldId = FieldId.From(fieldId);
         var entryGroupId = FieldGroupId.From("main");
 
-        return new FormContract
+        var contract = new FormContract
         {
             SchemaVersion = "1",
             ContractVersion = "1",
@@ -108,35 +102,46 @@ internal static class FormContractPreflightTestData
             DefaultLanguage = "de",
             EntryFieldGroupId = entryGroupId,
             StrictLocalization = false,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = boundVariableId,
-                    Name = variableName,
-                    ValueType = ParseJsonElement(valueTypeJson)
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = memberFieldId,
-                    VariableId = boundVariableId,
-                    Label = new LocalizedText { ["de"] = fieldLabel },
-                    Editability = FieldEditability.UserEditable,
-                }
-            ],
             FieldGroups =
             [
                 new FieldGroupDefinition
                 {
                     FieldGroupId = entryGroupId,
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = memberFieldId }]
+                    Title = new LocalizedText { ["de"] = "Main" }
                 }
             ]
         };
+        AddBoundField(contract, fieldId, fieldLabel, CreateVariable(variableId, variableName, valueTypeJson));
+        return contract;
+    }
+
+    internal static VariableDefinition CreateVariable(
+        string variableId,
+        string variableName,
+        string valueTypeJson = StringValueType) => new()
+    {
+        VariableId = VariableId.From(variableId),
+        Name = variableName,
+        ValueType = ParseJsonElement(valueTypeJson)
+    };
+
+    internal static FieldDefinition AddBoundField(
+        FormContract contract,
+        string fieldId,
+        string fieldLabel,
+        VariableDefinition variable)
+    {
+        var field = new FieldDefinition
+        {
+            FieldId = FieldId.From(fieldId),
+            VariableId = variable.VariableId,
+            Label = new LocalizedText { ["de"] = fieldLabel },
+            Editability = FieldEditability.UserEditable
+        };
+        contract.Variables.Add(variable);
+        contract.Fields.Add(field);
+        contract.FieldGroups[0].Members.Add(new FieldGroupMember { Kind = "field", FieldId = field.FieldId });
+        return field;
     }
 
     internal static JsonElement ParseJsonElement(string json)

@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.RuntimeArtifacts;
+using Sprechen.Speech.App.Contracts.Services;
+using Xunit;
 
 namespace Sprechen.Voice.Tests.Services;
 
@@ -43,6 +45,23 @@ internal static class VoiceInterfaceResourceCatalog
         }
 
         throw new InvalidOperationException($"Resource '{resourceId}' was not found in the embedded voice resource catalog.");
+    }
+
+    internal static void AssertLocalizedTextsForAllLanguages(IEnumerable<string> resourceIds)
+    {
+        foreach (var resourceId in resourceIds)
+        {
+            var localizedTexts = LoadLocalizedTexts(resourceId);
+            foreach (var language in VoiceInterfaceModelCatalog.SupportedLanguages)
+            {
+                Assert.True(
+                    localizedTexts.TryGetValue(language, out var text),
+                    $"Resource '{resourceId}' is missing language '{language}'.");
+                Assert.False(
+                    string.IsNullOrWhiteSpace(text),
+                    $"Resource '{resourceId}' has empty text for language '{language}'.");
+            }
+        }
     }
 
     private static JsonDocument LoadCatalogDocument()

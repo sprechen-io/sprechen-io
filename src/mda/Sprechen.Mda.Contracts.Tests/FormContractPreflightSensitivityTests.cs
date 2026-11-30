@@ -1,7 +1,4 @@
-using System.Text.Json;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
@@ -33,12 +30,8 @@ public sealed class FormContractPreflightSensitivityTests
     [Fact]
     public void Validate_WhenSecretVariableAllowsVoiceInput_ReturnsPrivacyGuardrailViolation()
     {
-        var contract = CreateStrictBindingContract(
-            variableId: "pin",
-            fieldId: "pinField",
-            valueTypeJson: """{"kind":"string","formatHint":"pin"}""");
+        var contract = CreateStrictSecretPinBindingContract("""{"kind":"string","formatHint":"pin"}""");
         contract.Fields[0].CodeStyle = true;
-        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
         contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy
         {
             VoiceInputPolicy = "recommended"
@@ -59,8 +52,7 @@ public sealed class FormContractPreflightSensitivityTests
         var contract = CreateStrictBindingContract(
             variableId: "iban",
             fieldId: "ibanField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
+            privacyClass: PrivacyClass.Sensitive);
         SetConfirmationStyle(contract.Fields[0], "default");
         contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy
         {
@@ -102,32 +94,19 @@ public sealed class FormContractPreflightSensitivityTests
         var contract = CreateStrictBindingContract(
             variableId: "first",
             fieldId: "firstField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
+            privacyClass: PrivacyClass.Secret);
         contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy
         {
             VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputRecommended
         };
         SetConfirmationStyle(contract.Fields[0], "repeatBack");
-        contract.Variables.Add(new VariableDefinition
+        var secondVariable = CreateVariable("second", "second");
+        secondVariable.PrivacyClass = PrivacyClass.Secret;
+        secondVariable.SensitiveDataPolicy = new SensitiveDataPolicy
         {
-            VariableId = VariableId.From("second"),
-            Name = "second",
-            PrivacyClass = PrivacyClass.Secret,
-            SensitiveDataPolicy = new SensitiveDataPolicy
-            {
-                VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputOptional
-            },
-            ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-        });
-        contract.Fields.Add(new FieldDefinition
-        {
-            FieldId = FieldId.From("secondField"),
-            VariableId = VariableId.From("second"),
-            Label = new LocalizedText { ["de"] = "Zweitfeld" },
-            Editability = FieldEditability.UserEditable
-        });
-        contract.FieldGroups[0].Members.Add(new FieldGroupMember { Kind = "field", FieldId = FieldId.From("secondField") });
+            VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputOptional
+        };
+        AddBoundField(contract, "secondField", "Zweitfeld", secondVariable);
 
         var first = FormContractPreflight.Validate(contract);
         var second = FormContractPreflight.Validate(contract);
