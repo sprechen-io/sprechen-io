@@ -1,11 +1,9 @@
-using Microsoft.Extensions.Logging;
-
 namespace Sprechen.Speech.App.CaptureRuntime.Services;
 
 /// <summary>
 /// Baut Versuchsdurchführung, Blockverarbeitung und Abschlusssignale mit gemeinsamem Zustand auf,
-/// damit die beteiligten Aufnahmewege denselben aktiven Versuch verwalten. Die fertige Spur wird
-/// übergeben, damit die Komposition die Diagnosezugänge nicht selbst kennen muss.
+/// damit die beteiligten Aufnahmewege denselben aktiven Versuch verwalten. Die fertige Spur
+/// protokolliert den Aufnahmeversuch und die Verarbeitung neuer Blöcke.
 /// </summary>
 internal sealed class ActiveCaptureRuntimeGraph : IDisposable
 {
@@ -27,7 +25,6 @@ internal sealed class ActiveCaptureRuntimeGraph : IDisposable
 
     internal static ActiveCaptureRuntimeGraph Create(
         IUserSpeechBargeInHandler bargeInHandler,
-        ILogger logger,
         IBrowserDebugConsole browserDebugConsole,
         SpeechCaptureSegmenterFactory segmenterFactory,
         SpeechSampleRing sampleRing,
@@ -36,7 +33,6 @@ internal sealed class ActiveCaptureRuntimeGraph : IDisposable
         ActiveCaptureTrace trace)
     {
         ArgumentNullException.ThrowIfNull(bargeInHandler);
-        ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(browserDebugConsole);
         ArgumentNullException.ThrowIfNull(segmenterFactory);
         ArgumentNullException.ThrowIfNull(sampleRing);
@@ -53,8 +49,7 @@ internal sealed class ActiveCaptureRuntimeGraph : IDisposable
         var chunkFlow = new ActiveCaptureChunkFlow(
             slotStore,
             bargeInHandler,
-            logger,
-            browserDebugConsole,
+            trace,
             chunkLiveness);
         var slotArming = new ActiveCaptureSlotArming(segmenterFactory, slotStore, terminalSignal);
         var attemptFlow = new ActiveCaptureAttemptFlow(

@@ -1,6 +1,8 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Speech.LanguageContracts;
+using Sprechen.Speech.ModelRuntime.Services;
 
-namespace Sprechen.Voice.App.Tests.TestDoubles;
+namespace Sprechen.Speech.TestDoubles;
 
 internal sealed class InMemoryUserLanguageSettingsWorkflow(
     IUserLanguageState userLanguageState,
@@ -9,7 +11,7 @@ internal sealed class InMemoryUserLanguageSettingsWorkflow(
     IUserLanguageSettingsWorkflow
 {
     public ValueTask SaveEntryOfferHeardAsync(string isoCode, CancellationToken cancellationToken)
-        // Die gesonderte Operation lässt die übrigen Einstellungen unverändert.
+        // Den Marker gezielt ändern, ohne die übrigen Spracheinstellungen vorher zu lesen und vollständig zurückzuschreiben.
         => settingsStore.SetEntryOfferHeardAsync(isoCode, cancellationToken);
 
     public async ValueTask<string?> ReadEntryOfferHeardIsoCodeAsync(CancellationToken cancellationToken)
@@ -21,13 +23,7 @@ internal sealed class InMemoryUserLanguageSettingsWorkflow(
     {
         var isoCode = NormalizeIsoCode(selectedIsoCode);
         var politenessLevel = ResolvePolitenessLevel(isoCode, userLanguageState.SelectedPolitenessLevel);
-        var heardIn = (await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false))
-            .EntryOfferHeardIsoCode;
-        var settings = new UserLanguageSettings(isoCode, politenessLevel, heardIn);
-        await settingsStore.SetAsync(settings, cancellationToken).ConfigureAwait(false);
-        userLanguageState.SetSelectedIsoCode(isoCode);
-        userLanguageState.SetSelectedPolitenessLevel(politenessLevel);
-        return settings;
+        return await SaveSettingsAsync(isoCode, politenessLevel, cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<UserLanguageSettings> SaveSelectedPolitenessAsync(
@@ -36,6 +32,14 @@ internal sealed class InMemoryUserLanguageSettingsWorkflow(
     {
         var isoCode = NormalizeIsoCode(userLanguageState.SelectedIsoCode);
         var politenessLevel = ResolvePolitenessLevel(isoCode, selectedPolitenessLevel);
+        return await SaveSettingsAsync(isoCode, politenessLevel, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async ValueTask<UserLanguageSettings> SaveSettingsAsync(
+        string isoCode,
+        PolitenessLevel? politenessLevel,
+        CancellationToken cancellationToken)
+    {
         var heardIn = (await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false))
             .EntryOfferHeardIsoCode;
         var settings = new UserLanguageSettings(isoCode, politenessLevel, heardIn);

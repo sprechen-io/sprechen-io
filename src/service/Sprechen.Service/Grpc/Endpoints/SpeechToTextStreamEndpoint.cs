@@ -40,7 +40,8 @@ internal sealed class SpeechToTextStreamEndpoint(
             var ct = context.CancellationToken;
             var audioReader = new GrpcAudioChunkStreamReader();
             var start = await audioReader.ReadStartAsync(requestStream, ct).ConfigureAwait(false);
-            var (mimeType, isoLanguageCode) = _requestValidator.ValidateRequiredSpeechStart(start);
+            var validatedStart = _requestValidator.ValidateRequiredSpeechStart(start);
+            var (mimeType, isoLanguageCode) = validatedStart;
             var traceId = ProviderExceptionToRpcMapper.ResolveTraceId();
             var provider = _diagnosticsEmitter.SttProvider;
 
@@ -59,7 +60,7 @@ internal sealed class SpeechToTextStreamEndpoint(
                 .ConfigureAwait(false);
 
             var transcriptCount = await _transcriptStreamWriter
-                .WriteAsync(conversationEvents, responseStream, isoLanguageCode, mimeType, provider, clientCorrelationId, traceId, ct)
+                .WriteAsync(conversationEvents, responseStream, validatedStart, provider, clientCorrelationId, traceId, ct)
                 .ConfigureAwait(false);
 
             _logger.LogDebug(

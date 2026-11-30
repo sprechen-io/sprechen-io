@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Sprechen.Speech.App.CaptureRuntime.Services;
 
 /// <summary>
-/// Protokolliert den Abschluss eines Aufnahmeversuchs und erstellt den zugehörigen Bericht,
+/// Protokolliert den Verlauf eines Aufnahmeversuchs und erstellt den zugehörigen Bericht,
 /// damit beide dieselben Beobachtungen und dieselbe Kennung verwenden.
 /// </summary>
 internal sealed class ActiveCaptureTrace
@@ -45,6 +45,12 @@ internal sealed class ActiveCaptureTrace
 
     internal void ObserveLookbackBytes(int lookbackBytes)
         => _observations.ObserveLookbackBytes(lookbackBytes);
+
+    internal void RecordSpeechOnset(string description)
+        => _browserDebugConsole.WriteOptional("speech-capture", description);
+
+    internal void RecordBargeInFailure(Exception exception)
+        => _logger.LogDebug(exception, "Barge-in handler failed.");
 
     private ValueTask ReportAsync(string outcome, int capturedChunks, string? faultKind = null)
     {

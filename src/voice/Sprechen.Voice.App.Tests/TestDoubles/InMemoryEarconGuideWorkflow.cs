@@ -1,4 +1,5 @@
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.TestDoubles;
 
