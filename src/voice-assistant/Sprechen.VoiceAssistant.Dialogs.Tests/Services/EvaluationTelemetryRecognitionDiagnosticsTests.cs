@@ -12,10 +12,9 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
     {
         var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
-        telemetry.TrackConstraintViolation(session, "field-1", "recognized_as_empty", "warning", TelemetryErrorTriggers.SystemRecognition);
+        TrackRecognitionConstraint(telemetry, session, "recognized_as_empty");
 
-        Assert.Equal(2, logger.Entries.Count);
-        var data = AssertEventData(logger.Entries[1], "stt_error");
+        var data = AssertEventData(logger.Entries, expectedCount: 2, eventIndex: 1, "stt_error");
         Assert.Contains("\"error_code\":\"D-STT\"", data, StringComparison.Ordinal);
         Assert.Contains("\"severity\":\"warning\"", data, StringComparison.Ordinal);
         Assert.Contains("\"scope\":\"field\"", data, StringComparison.Ordinal);
@@ -27,11 +26,10 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
         // Fehlende Sprache wird als eigenes Ereignis gemeldet.
         var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
-        telemetry.TrackConstraintViolation(session, "field-1", "no_speech_detected", "warning", TelemetryErrorTriggers.SystemRecognition);
+        TrackRecognitionConstraint(telemetry, session, "no_speech_detected");
 
-        Assert.Equal(3, logger.Entries.Count);
-        Assert.Equal("no_speech_detected", logger.Entries[1].Values["event"]);
-        Assert.Contains("\"field_id\":\"field-1\"", (string)logger.Entries[1].Values["data"]!, StringComparison.Ordinal);
+        var data = AssertEventData(logger.Entries, expectedCount: 3, eventIndex: 1, "no_speech_detected");
+        Assert.Contains("\"field_id\":\"field-1\"", data, StringComparison.Ordinal);
         // Das zusätzliche Diagnosesignal ist im hier verwendeten Kontext ohne Studienkennung zulässig.
         Assert.Equal("conversational_pacing_signal", logger.Entries[2].Values["event"]);
     }
@@ -41,7 +39,7 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
     {
         var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
-        telemetry.TrackConstraintViolation(session, "field-1", "unrecognized_input", "warning", TelemetryErrorTriggers.SystemRecognition);
+        TrackRecognitionConstraint(telemetry, session, "unrecognized_input");
 
         Assert.Single(logger.Entries);
     }
@@ -53,15 +51,12 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
 
         // Niedrige Erkennungskonfidenz wird als stt_error gemeldet. Sie eröffnet keinen
         // Validierungsfehler, den die spätere erfolgreiche Eingabe wieder schließen könnte.
-        telemetry.TrackConstraintViolation(session, "field-1", "low_stt_confidence", "warning", TelemetryErrorTriggers.SystemRecognition);
+        TrackRecognitionConstraint(telemetry, session, "low_stt_confidence");
         telemetry.TrackFieldAttempt(session, "field-1", "voice", success: true);
 
-        Assert.Equal(4, logger.Entries.Count);
-        Assert.Equal("stt_error", logger.Entries[1].Values["event"]);
+        AssertEventSequence(logger.Entries, startIndex: 1, "stt_error", "value_change", "conversational_pacing_signal");
         var data = Assert.IsType<string>(logger.Entries[1].Values["data"]);
         Assert.Contains("\"error_code\":\"D-STT\"", data, StringComparison.Ordinal);
-        Assert.Equal("value_change", logger.Entries[2].Values["event"]);
-        Assert.Equal("conversational_pacing_signal", logger.Entries[3].Values["event"]);
         Assert.DoesNotContain(logger.Entries, entry =>
             entry.Values["event"] is string eventName
             && string.Equals(eventName, "validation_error_cleared", StringComparison.Ordinal));
@@ -73,15 +68,16 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
         // Das stt_error-Ereignis trägt kein trigger-Feld.
         var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
-        telemetry.TrackConstraintViolation(
-            session,
-            "field-1",
-            "capture_interrupted",
-            "warning",
-            TelemetryErrorTriggers.SystemRecognition);
+        TrackRecognitionConstraint(telemetry, session, "capture_interrupted");
 
         var entry = logger.Entries[1];
         Assert.Equal("stt_error", entry.Values["event"]);
         Assert.DoesNotContain("\"trigger\"", (string)entry.Values["data"]!, StringComparison.Ordinal);
     }
+
+    private static void TrackRecognitionConstraint(
+        IEvaluationTelemetry telemetry,
+        EvaluationSession session,
+        string reason)
+        => telemetry.TrackConstraintViolation(session, "field-1", reason, "warning", TelemetryErrorTriggers.SystemRecognition);
 }

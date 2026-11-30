@@ -3,6 +3,7 @@ using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Proto;
 using Sprechen.Proto.Transport;
+using static Sprechen.Speech.Runtime.Tests.Services.TextToSpeechPlaybackTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -19,12 +20,7 @@ public sealed class TextToSpeechPlayerTests
             .Returns(call);
 
         var pcmPlayer = setup.PcmPlayer;
-        pcmPlayer
-            .Setup(player => player.EnqueuePcm16LeAsync(It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        pcmPlayer
-            .Setup(player => player.DrainAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        AllowPcmEnqueueAndDrain(pcmPlayer);
 
         var earconPlayer = setup.EarconPlayer;
         using var bargeIn = new BargeInCoordinator();
@@ -84,9 +80,7 @@ public sealed class TextToSpeechPlayerTests
         setup.SetUpStreamCall().Returns(call);
 
         var pcmPlayer = setup.PcmPlayer;
-        pcmPlayer
-            .Setup(player => player.EnqueuePcm16LeAsync(It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        AllowPcmEnqueue(pcmPlayer);
         // Drain bleibt bis zum Tokenabbruch offen, damit der Timeout die Fehlerbereinigung auslösen muss.
         pcmPlayer
             .Setup(player => player.DrainAsync(It.IsAny<CancellationToken>()))

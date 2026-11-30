@@ -31,6 +31,19 @@ internal static class SpeechCaptureRecordingArrangement
         return (client, debugConsole);
     }
 
+    internal static async Task<(
+        SpeechCaptureClient Client,
+        InMemoryBrowserDebugConsole DebugConsole,
+        Mock<IUserSpeechBargeInHandler> BargeInHandler)> CreateRecordingClientWithActivePlaybackAsync(
+            ScriptedMicrophoneRecording recording,
+            bool allowCaptureStarting = false)
+    {
+        var bargeInHandler = CreateBargeInHandler(allowCaptureStarting);
+        var (client, debugConsole) = await CreateRecordingClientAsync(
+            recording, bargeInHandler.Object, CreateTextToSpeechPlaybackState(playing: true).Object);
+        return (client, debugConsole, bargeInHandler);
+    }
+
     internal static Task WaitForCaptureArmedAsync(
         InMemoryBrowserDebugConsole debugConsole,
         SpeechCaptureMode mode,

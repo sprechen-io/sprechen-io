@@ -81,14 +81,7 @@ public sealed class LexicalWakeListenerCoordinatorTests
         var (context, _) = CreateContext(speechClient);
         var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
 
-        var missEvaluation = new WakeWordActivationEvaluation(
-            WakeWordActivationStatus.MissingLeadingWakeWord,
-            "noise",
-            string.Empty,
-            ConfidencePercent: 30);
-
-        var fakeArbitrator = new FakeWakeArbitrator(_ =>
-            new WakeArbitrationOutcomeMiss(missEvaluation, stitchStartedTranscriptText: null));
+        var fakeArbitrator = new FakeWakeArbitrator(_ => WakeWordMissTestFixture.PlainMiss());
 
         var loop = CreateLoop(fakeArbitrator);
         var parameters = BuildOkayParameters();

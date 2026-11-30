@@ -10,16 +10,7 @@ public sealed class PlayArmedListeningCueEffectTests
     [Fact]
     public async Task ExecuteAsync_WhenInvoked_PlaysFlowListeningCue()
     {
-        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
-        earconPlayer
-            .Setup(player => player.PlayAsync(EarconId.FlowListening, CancellationToken.None))
-            .Returns(ValueTask.CompletedTask);
-
-        var context = CreateContext(earconPlayer.Object);
-        var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
-
-        var effect = new PlayArmedListeningCueEffect();
-        await effect.ExecuteAsync(context, dispatcher.Object, CancellationToken.None);
+        var earconPlayer = await ExecuteCueAsync(() => ValueTask.CompletedTask);
 
         earconPlayer.Verify(player => player.PlayAsync(EarconId.FlowListening, CancellationToken.None), Times.Once);
     }
@@ -27,18 +18,24 @@ public sealed class PlayArmedListeningCueEffectTests
     [Fact]
     public async Task ExecuteAsync_WhenEarconPlaybackFails_DoesNotThrow()
     {
+        var earconPlayer = await ExecuteCueAsync(() => ValueTask.FromException(new InvalidOperationException("boom")));
+
+        earconPlayer.Verify(player => player.PlayAsync(EarconId.FlowListening, CancellationToken.None), Times.Once);
+    }
+
+    private static async Task<Mock<IEarconPlayer>> ExecuteCueAsync(Func<ValueTask> play)
+    {
         var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
         earconPlayer
             .Setup(player => player.PlayAsync(EarconId.FlowListening, CancellationToken.None))
-            .Returns(() => ValueTask.FromException(new InvalidOperationException("boom")));
+            .Returns(play);
 
         var context = CreateContext(earconPlayer.Object);
         var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
 
         var effect = new PlayArmedListeningCueEffect();
         await effect.ExecuteAsync(context, dispatcher.Object, CancellationToken.None);
-
-        earconPlayer.Verify(player => player.PlayAsync(EarconId.FlowListening, CancellationToken.None), Times.Once);
+        return earconPlayer;
     }
 
     private static SpeechAssistantContext CreateContext(IEarconPlayer earconPlayer)

@@ -12,18 +12,15 @@ public sealed class SpeechCapturePlaybackTests : TestContext
     public async Task RecordAsync_WhenPromptInterruptionModeDetectsSpeech_TriggersBargeInHandlerOnce()
     {
         await using var recording = CreateInjectedRecording(JSInterop);
-        var bargeInHandler = CreateBargeInHandler(allowCaptureStarting: true);
-        var (captureClient, browserDebugConsole) = await CreateRecordingClientAsync(
-            recording, bargeInHandler.Object, CreateTextToSpeechPlaybackState(playing: true).Object);
+        var (captureClient, browserDebugConsole, bargeInHandler) =
+            await CreateRecordingClientWithActivePlaybackAsync(recording, allowCaptureStarting: true);
         await using var client = captureClient;
 
         const SpeechCaptureMode mode = SpeechCaptureMode.PromptInterruption;
         var recordTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(mode, CancellationToken.None);
         await WaitForCaptureArmedAsync(browserDebugConsole, mode, SpeechCaptureStartContext.AssistantPlaybackActive);
 
-        FeedPcmChunks(recording, count: 8, sampleValue: 600);
-        FeedSpeechChunks(recording, count: 6);
-        FeedClosingSilence(recording, mode);
+        FeedSpeechDuringPlayback(recording, mode);
 
         var utterance = await recordTask;
 
@@ -64,9 +61,8 @@ public sealed class SpeechCapturePlaybackTests : TestContext
     private async Task AssertPlaybackLeakageDoesNotInterruptAsync(Action<ScriptedMicrophoneRecording> feedLeakage)
     {
         await using var recording = CreateInjectedRecording(JSInterop);
-        var bargeInHandler = CreateBargeInHandler();
-        var (captureClient, browserDebugConsole) = await CreateRecordingClientAsync(
-            recording, bargeInHandler.Object, CreateTextToSpeechPlaybackState(playing: true).Object);
+        var (captureClient, browserDebugConsole, bargeInHandler) =
+            await CreateRecordingClientWithActivePlaybackAsync(recording);
         await using var client = captureClient;
 
         const SpeechCaptureMode mode = SpeechCaptureMode.PromptInterruption;
@@ -97,18 +93,15 @@ public sealed class SpeechCapturePlaybackTests : TestContext
     public async Task RecordAsync_WhenPromptInterruptionDetectionModeDetectsSpeech_DoesNotTriggerBargeInHandler()
     {
         await using var recording = CreateInjectedRecording(JSInterop);
-        var bargeInHandler = CreateBargeInHandler();
-        var (captureClient, browserDebugConsole) = await CreateRecordingClientAsync(
-            recording, bargeInHandler.Object, CreateTextToSpeechPlaybackState(playing: true).Object);
+        var (captureClient, browserDebugConsole, bargeInHandler) =
+            await CreateRecordingClientWithActivePlaybackAsync(recording);
         await using var client = captureClient;
 
         const SpeechCaptureMode mode = SpeechCaptureMode.PromptInterruptionDetection;
         var recordTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(mode, CancellationToken.None);
         await WaitForCaptureArmedAsync(browserDebugConsole, mode, SpeechCaptureStartContext.AssistantPlaybackActive);
 
-        FeedPcmChunks(recording, count: 8, sampleValue: 600);
-        FeedSpeechChunks(recording, count: 6);
-        FeedClosingSilence(recording, mode);
+        FeedSpeechDuringPlayback(recording, mode);
 
         var utterance = await recordTask;
 
@@ -128,5 +121,12 @@ public sealed class SpeechCapturePlaybackTests : TestContext
         bargeInHandler.Verify(
             handler => handler.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    private static void FeedSpeechDuringPlayback(ScriptedMicrophoneRecording recording, SpeechCaptureMode mode)
+    {
+        FeedPcmChunks(recording, count: 8, sampleValue: 600);
+        FeedSpeechChunks(recording, count: 6);
+        FeedClosingSilence(recording, mode);
     }
 }

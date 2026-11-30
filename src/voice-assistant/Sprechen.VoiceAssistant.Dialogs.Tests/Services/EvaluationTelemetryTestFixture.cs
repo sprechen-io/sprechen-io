@@ -78,8 +78,25 @@ internal static class EvaluationTelemetryTestFixture
         return Assert.IsType<string>(entry.Values["data"]);
     }
 
+    internal static string AssertEventData(
+        IReadOnlyList<CapturingLogEntry> entries,
+        int expectedCount,
+        int eventIndex,
+        string eventName)
+    {
+        Assert.Equal(expectedCount, entries.Count);
+        return AssertEventData(entries[eventIndex], eventName);
+    }
+
     internal static JsonDocument ParseEventData(CapturingLogEntry entry, string eventName)
         => JsonDocument.Parse(AssertEventData(entry, eventName));
+
+    internal static JsonDocument ParseEventData(
+        IReadOnlyList<CapturingLogEntry> entries,
+        int expectedCount,
+        int eventIndex,
+        string eventName)
+        => JsonDocument.Parse(AssertEventData(entries, expectedCount, eventIndex, eventName));
 
     internal static void AssertJsonObjectPropertyNames(JsonElement element, params string[] expectedPropertyNames)
     {

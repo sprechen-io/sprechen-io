@@ -6,69 +6,49 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 
 public sealed class UserSpeechBargeInHandlerTests
 {
+    private readonly Mock<IBargeInCoordinator> _coordinator = new();
+    private readonly Mock<IPcmAudioPlayer> _pcmPlayer = new();
+    private readonly Mock<IClientMessageBus> _messageBus = new();
+
     [Fact]
     public async Task OnSpeechCaptureStartingAsync_WhenInvoked_BargesInAndResetsAudio()
     {
-        var coordinator = new Mock<IBargeInCoordinator>();
-
-        var pcmPlayer = new Mock<IPcmAudioPlayer>();
-        pcmPlayer
+        _pcmPlayer
             .Setup(p => p.ResetAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
         SpeechBargeInTriggered? published = null;
-        var messageBus = new Mock<IClientMessageBus>();
-        messageBus.Setup(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()))
+        _messageBus.Setup(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()))
             .Callback<SpeechBargeInTriggered>(msg => published = msg)
             .Returns(ValueTask.CompletedTask);
 
-        var playbackState = new Mock<IEarconPlaybackState>();
-        playbackState.SetupGet(state => state.IsPlaying).Returns(false);
-
-        var handler = new UserSpeechBargeInHandler(
-            coordinator.Object,
-            pcmPlayer.Object,
-            SpeechInteractionSignalsTestFactory.Create(messageBus.Object),
-            playbackState.Object,
-            NullLogger<UserSpeechBargeInHandler>.Instance);
+        var handler = CreateHandler();
 
         await handler.OnSpeechCaptureStartingAsync(CancellationToken.None);
 
-        coordinator.Verify(c => c.BargeIn(), Times.Once);
+        _coordinator.Verify(c => c.BargeIn(), Times.Once);
         Assert.NotNull(published);
-        pcmPlayer.Verify(p => p.ResetAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _pcmPlayer.Verify(p => p.ResetAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task OnSpeechCaptureStartingAsync_WhenPlaybackResetFails_DoesNotThrow()
     {
-        var coordinator = new Mock<IBargeInCoordinator>();
-
-        var pcmPlayer = new Mock<IPcmAudioPlayer>();
         var playbackFailure = new SpeechErrorException(
             SpeechErrorCode.ProviderFailure,
             "output graph unavailable");
-        pcmPlayer
+        _pcmPlayer
             .Setup(p => p.ResetAsync(It.IsAny<CancellationToken>()))
             .Returns(new ValueTask(Task.FromException(playbackFailure)));
 
-        var messageBus = new Mock<IClientMessageBus>();
-        messageBus.Setup(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()))
+        _messageBus.Setup(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()))
             .Returns(ValueTask.CompletedTask);
 
-        var playbackState = new Mock<IEarconPlaybackState>();
-        playbackState.SetupGet(state => state.IsPlaying).Returns(false);
-
-        var handler = new UserSpeechBargeInHandler(
-            coordinator.Object,
-            pcmPlayer.Object,
-            SpeechInteractionSignalsTestFactory.Create(messageBus.Object),
-            playbackState.Object,
-            NullLogger<UserSpeechBargeInHandler>.Instance);
+        var handler = CreateHandler();
 
         await handler.OnSpeechCaptureStartingAsync(CancellationToken.None);
 
-        coordinator.Verify(c => c.BargeIn(), Times.Once);
+        _coordinator.Verify(c => c.BargeIn(), Times.Once);
     }
 
     [Fact]
@@ -77,55 +57,43 @@ public sealed class UserSpeechBargeInHandlerTests
         using var cancellationSource = new CancellationTokenSource();
         cancellationSource.Cancel();
 
-        var coordinator = new Mock<IBargeInCoordinator>();
-        var pcmPlayer = new Mock<IPcmAudioPlayer>();
-        pcmPlayer
+        _pcmPlayer
             .Setup(p => p.ResetAsync(cancellationSource.Token))
             .Returns(new ValueTask(Task.FromCanceled(cancellationSource.Token)));
 
-        var messageBus = new Mock<IClientMessageBus>();
-        messageBus.Setup(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()))
+        _messageBus.Setup(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()))
             .Returns(ValueTask.CompletedTask);
 
-        var playbackState = new Mock<IEarconPlaybackState>();
-        playbackState.SetupGet(state => state.IsPlaying).Returns(false);
-
-        var handler = new UserSpeechBargeInHandler(
-            coordinator.Object,
-            pcmPlayer.Object,
-            SpeechInteractionSignalsTestFactory.Create(messageBus.Object),
-            playbackState.Object,
-            NullLogger<UserSpeechBargeInHandler>.Instance);
+        var handler = CreateHandler();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => handler.OnSpeechCaptureStartingAsync(cancellationSource.Token).AsTask());
-        coordinator.Verify(c => c.BargeIn(), Times.Once);
+        _coordinator.Verify(c => c.BargeIn(), Times.Once);
     }
 
     [Fact]
     public async Task OnSpeechCaptureStartingAsync_WhenEarconIsPlaying_DoesNotBargeIn()
     {
-        var coordinator = new Mock<IBargeInCoordinator>();
-
-        var pcmPlayer = new Mock<IPcmAudioPlayer>();
-
-        var messageBus = new Mock<IClientMessageBus>();
-
-        var playbackState = new Mock<IEarconPlaybackState>();
-        playbackState.SetupGet(state => state.IsPlaying).Returns(true);
-
-        var handler = new UserSpeechBargeInHandler(
-            coordinator.Object,
-            pcmPlayer.Object,
-            SpeechInteractionSignalsTestFactory.Create(messageBus.Object),
-            playbackState.Object,
-            NullLogger<UserSpeechBargeInHandler>.Instance);
+        var handler = CreateHandler(isEarconPlaying: true);
 
         await handler.OnSpeechCaptureStartingAsync(CancellationToken.None);
 
-        coordinator.Verify(c => c.BargeIn(), Times.Never);
-        messageBus.Verify(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()), Times.Never);
-        pcmPlayer.Verify(p => p.ResetAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _coordinator.Verify(c => c.BargeIn(), Times.Never);
+        _messageBus.Verify(b => b.PublishAsync(It.IsAny<SpeechBargeInTriggered>()), Times.Never);
+        _pcmPlayer.Verify(p => p.ResetAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private UserSpeechBargeInHandler CreateHandler(bool isEarconPlaying = false)
+    {
+        var playbackState = new Mock<IEarconPlaybackState>();
+        playbackState.SetupGet(state => state.IsPlaying).Returns(isEarconPlaying);
+
+        return new UserSpeechBargeInHandler(
+            _coordinator.Object,
+            _pcmPlayer.Object,
+            SpeechInteractionSignalsTestFactory.Create(_messageBus.Object),
+            playbackState.Object,
+            NullLogger<UserSpeechBargeInHandler>.Instance);
     }
 }
 

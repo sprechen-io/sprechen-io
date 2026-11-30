@@ -1,5 +1,5 @@
-using System.Collections.Immutable;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
@@ -47,23 +47,11 @@ public sealed class FormVoiceCommandDialogDiscoveryTests
             mdaFormContracts,
             telemetry);
 
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            contract.ApplicationId,
-            formId: contract.FormId,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
-
-        var completedTask = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
-        if (!ReferenceEquals(executionTask, completedTask))
-        {
-            var prompts = string.Join(" || ", tts.Calls.Select(call => call.Text));
-            throw new Xunit.Sdk.XunitException(
-                $"Dialog execution timed out. RecordCallCount={speechClient.RecordCallCount}, SpeechToTextCallCount={speechClient.SpeechToTextCallCount}, PromptCallCount={tts.Calls.Count}. Prompts={prompts}");
-        }
-
-        var result = await executionTask;
+        var result = await RunDialogWithTimeoutAsync(
+            dialog,
+            contract,
+            tts,
+            prompts => $"Dialog execution timed out. RecordCallCount={speechClient.RecordCallCount}, SpeechToTextCallCount={speechClient.SpeechToTextCallCount}, PromptCallCount={tts.Calls.Count}. Prompts={prompts}");
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("garage rechts", result.ValuesByVariableId["parkingNote"]);

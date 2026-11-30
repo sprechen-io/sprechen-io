@@ -12,18 +12,8 @@ internal static class LexicalWakeListenerTestOutcomes
     }
 
     internal static IWakeRuntimeOutcomeSink CreateRecordingOutcomeSink(
-        List<SpeechAssistantEvent> sink)
-    {
-        var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
-        dispatcher
-            .Setup(d => d.DispatchAsync(It.IsAny<SpeechAssistantEvent>(), It.IsAny<DispatchMode>(), It.IsAny<CancellationToken>()))
-            .Callback<SpeechAssistantEvent, DispatchMode, CancellationToken>((@event, _, _) =>
-            {
-                lock (sink) { sink.Add(@event); }
-            })
-            .Returns(ValueTask.CompletedTask);
-        return CreateOutcomeSink(dispatcher);
-    }
+        List<SpeechAssistantEvent> events)
+        => CreateOutcomeSink(RecordedWakeDispatch.RecordEvents(events));
 
     internal static IWakeRuntimeOutcomeSink CreateOutcomeSink(
         Mock<IEventDispatcher<SpeechAssistantEvent>> dispatcher)

@@ -17,9 +17,7 @@ public sealed class WakeWordMissGuidanceTests
     [Fact]
     public async Task HandleAsync_OnNthConsecutiveMiss_SpeaksGuidanceInsteadOfEarcon()
     {
-        var earcon = new RecordingEarconPlayer();
-        var tts = new RecordingTextToSpeechPlayer();
-        var (handler, context) = CreateHandler(earcon, tts, Guidance(missThreshold: 2));
+        var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(Guidance(missThreshold: 2));
 
         await HandleMissAsync(handler, context, PlainMiss());
         await HandleMissAsync(handler, context, PlainMiss());
@@ -34,11 +32,10 @@ public sealed class WakeWordMissGuidanceTests
     [Fact]
     public async Task HandleAsync_SecondGuidance_SpeaksTheVaryingAlternativesHelp_NotAVerbatimRepeat()
     {
-        var earcon = new RecordingEarconPlayer();
-        var tts = new RecordingTextToSpeechPlayer();
         // Wartezeit und Obergrenze null erlauben erneute Hilfe ohne Uhrfortschritt;
         // Schwelle 1 macht den nächsten echten Fehlschlag unmittelbar beobachtbar.
-        var (handler, context) = CreateHandler(earcon, tts, Guidance(missThreshold: 1, cooldownSeconds: 0, maxCooldownSeconds: 0));
+        var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(
+            Guidance(missThreshold: 1, cooldownSeconds: 0, maxCooldownSeconds: 0));
 
         await HandleMissAsync(handler, context, PlainMiss());
         await HandleMissAsync(handler, context, PlainMiss());
@@ -54,9 +51,7 @@ public sealed class WakeWordMissGuidanceTests
     [Fact]
     public async Task HandleAsync_BelowThreshold_PlaysEarconAndNeverSpeaks()
     {
-        var earcon = new RecordingEarconPlayer();
-        var tts = new RecordingTextToSpeechPlayer();
-        var (handler, context) = CreateHandler(earcon, tts, Guidance(missThreshold: 3));
+        var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(Guidance(missThreshold: 3));
 
         await HandleMissAsync(handler, context, PlainMiss());
         await HandleMissAsync(handler, context, PlainMiss());
@@ -68,9 +63,7 @@ public sealed class WakeWordMissGuidanceTests
     [Fact]
     public async Task HandleAsync_StitchStartedMiss_DoesNotCountTowardStreak()
     {
-        var earcon = new RecordingEarconPlayer();
-        var tts = new RecordingTextToSpeechPlayer();
-        var (handler, context) = CreateHandler(earcon, tts, Guidance(missThreshold: 2));
+        var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(Guidance(missThreshold: 2));
 
         // Ein zur Zusammenführung gespeicherter Anfang darf weder Ton noch Zählerfortschritt
         // auslösen. Erst zwei folgende echte Fehlschläge erreichen hier die Hilfeschwelle.
@@ -124,9 +117,7 @@ public sealed class WakeWordMissEarconFallbackTests
     [Fact]
     public async Task HandleAsync_WhenNoGuidanceModeled_AlwaysPlaysEarcon()
     {
-        var earcon = new RecordingEarconPlayer();
-        var tts = new RecordingTextToSpeechPlayer();
-        var (handler, context) = CreateHandler(earcon, tts, recoveryGuidance: null);
+        var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(recoveryGuidance: null);
 
         for (var i = 0; i < 3; i++)
         {
@@ -171,6 +162,18 @@ internal static class WakeWordMissTestFixture
             Inventory(),
             miss,
             CancellationToken.None);
+
+    internal static (
+        WakeWordMissOutcomeHandler Handler,
+        WakeRuntimeContext Context,
+        RecordingEarconPlayer Earcon,
+        RecordingTextToSpeechPlayer TextToSpeech) CreateHandlerWithRecordingPlayback(WakeRecoveryGuidance? recoveryGuidance)
+    {
+        var earcon = new RecordingEarconPlayer();
+        var tts = new RecordingTextToSpeechPlayer();
+        var (handler, context) = CreateHandler(earcon, tts, recoveryGuidance);
+        return (handler, context, earcon, tts);
+    }
 
     internal static (WakeWordMissOutcomeHandler Handler, WakeRuntimeContext Context) CreateHandler(
         IEarconPlayer earcon,

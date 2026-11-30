@@ -1,9 +1,21 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class InputAcceptedCueTestData
 {
+    internal static WakeWordSetupSpeechInteractor CreateWakeSetupInteractor(
+        ScriptedSpeechInputClient speechClient,
+        ISpeechCaptureRecordingIndicator indicator)
+        => new(
+            speechClient,
+            new SpeechRecognitionWorker(speechClient),
+            new RecordingTextToSpeechPlayer(),
+            new NoOpEarconPlayer(),
+            indicator,
+            NullLogger<WakeWordSetupSpeechInteractor>.Instance);
+
     internal static CapturedSpeechAudio Utterance() =>
         new(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
 

@@ -2,7 +2,9 @@ using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Moq.Language.Flow;
 using Sprechen.Proto;
+using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -23,6 +25,30 @@ internal static class TextToSpeechPlaybackTestFixture
         return pcmPlayer;
     }
 
+    public static void AllowPcmEnqueue(Mock<IPcmAudioPlayer> pcmPlayer)
+    {
+        pcmPlayer
+            .Setup(player => player.EnqueuePcm16LeAsync(It.IsAny<byte[]>(), It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.CompletedTask);
+    }
+
+    public static void AllowPcmEnqueueAndDrain(Mock<IPcmAudioPlayer> pcmPlayer)
+    {
+        AllowPcmEnqueue(pcmPlayer);
+        pcmPlayer
+            .Setup(player => player.DrainAsync(It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.CompletedTask);
+    }
+
+    public static Mock<IEarconPlayer> CreateEarconPlayer()
+    {
+        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
+        earconPlayer
+            .Setup(player => player.StopLoopingAsync(It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.CompletedTask);
+        return earconPlayer;
+    }
+
     public static AudioResponse CreatePcmResponse(byte[] bytes)
     {
         return new AudioResponse
@@ -34,6 +60,14 @@ internal static class TextToSpeechPlaybackTestFixture
     }
 
     public static AudioResponse CreateAlignedPcmChunk() => CreatePcmResponse([1, 2, 3, 4]);
+
+    public static ISetup<SpeechGrpcClient, AsyncServerStreamingCall<AudioResponse>> SetUpStreamCall(
+        Mock<SpeechGrpcClient> client)
+        => client.Setup(grpc => grpc.TextToSpeechToStream(
+            It.IsAny<TextRequest>(),
+            It.IsAny<Metadata>(),
+            It.IsAny<DateTime?>(),
+            It.IsAny<CancellationToken>()));
 
     public static AsyncServerStreamingCall<AudioResponse> CreateStreamingCall(
         IAsyncStreamReader<AudioResponse> responseStream,

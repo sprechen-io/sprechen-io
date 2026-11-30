@@ -1,6 +1,8 @@
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestContext;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeListenerLoopTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -121,10 +123,11 @@ file sealed class WakeUtteranceStitchingFixture
         SpeechClient = speechClient;
         Trace = new RecordingSpeechAssistantTrace();
         EarconPlayer = new RecordingEarconPlayer();
-        _context = WakeListenerLoopTestFixture.CreateContext(SpeechClient, wakeWordProvider, Trace, EarconPlayer);
+        _context = new WakeWordEffectScenario(SpeechClient, wakeWordProvider)
+            .CreateContext(speechAssistantTrace: Trace, earconPlayer: EarconPlayer);
 
         DispatchedEvents = new List<SpeechAssistantEvent>();
-        _dispatcher = WakeListenerLoopTestFixture.CreateRecordingDispatcher(DispatchedEvents).Object;
+        _dispatcher = RecordedWakeDispatch.RecordEvents(DispatchedEvents).Object;
     }
 
     private ScriptedSpeechInputClient SpeechClient { get; }
@@ -139,8 +142,8 @@ file sealed class WakeUtteranceStitchingFixture
         TimeSpan? secondRecordingDelay = null)
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var utterance1 = WakeListenerLoopTestFixture.CreateUtterance(1);
-        var utterance2 = WakeListenerLoopTestFixture.CreateUtterance(2);
+        var utterance1 = CreatePcmAudio(1);
+        var utterance2 = CreatePcmAudio(2);
         await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
         await speechClient.Script.EnqueueRecordStepAsync(secondRecordingDelay is { } delay
             ? async ct =>
@@ -152,13 +155,7 @@ file sealed class WakeUtteranceStitchingFixture
         speechClient.Script.EnqueueTranscript("Okay", confidencePercent: 80);
         speechClient.Script.EnqueueTranscript(secondTranscript, confidencePercent);
 
-        var window = new WakeUtteranceWindow
-        {
-            MaxInterCyclePauseMs = maxInterCyclePauseMs,
-            MaxCarriedCycles = 1,
-            PrefixOnlyFirstCycleAccepted = true
-        };
-        var wakeWordProvider = new FixedWakeWordProvider(["okay hilfe"], EarconId.WakeWordNotRecognized, window);
+        var wakeWordProvider = CreateTwoCycleWakeWordProvider(maxInterCyclePauseMs);
         return new WakeUtteranceStitchingFixture(speechClient, wakeWordProvider);
     }
 
