@@ -125,9 +125,7 @@ public sealed class FormsCatalogDialogConfirmationTests
     {
         var fixture = new FormsCatalogDialogFixture();
 
-        var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(
-            ConfirmationPolicy.Always,
-            [("eins", 95), ("ja", 95)]);
+        var dialog = await fixture.CreateAlphaBetaConfirmationDialogAsync(ConfirmationPolicy.Always, ("eins", 95));
 
         var result = await dialog.ExecuteAsync("de", CancellationToken.None);
 
@@ -199,9 +197,7 @@ public sealed class FormsCatalogDialogConfirmationTests
     {
         var fixture = new FormsCatalogDialogFixture();
 
-        var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(
-            ConfirmationPolicy.Ambiguous,
-            [("Alp", 95), ("ja", 95)]);
+        var dialog = await fixture.CreateAlphaBetaConfirmationDialogAsync(ConfirmationPolicy.Ambiguous, ("Alp", 95));
 
         var result = await dialog.ExecuteAsync("de", CancellationToken.None);
 
@@ -224,11 +220,7 @@ public sealed class FormsCatalogDialogInitialTranscriptTests
             new VoiceDialogSettings { ConfirmationPolicy = ConfirmationPolicy.Never });
         var dialog = fixture.CreateDialog(catalog, new NoOpSpeechAssistantTrace());
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "test-correlation",
-            new AppSpeechTranscript("Alpha", ConfidencePercent: 95),
-            CancellationToken.None);
+        var result = await ExecuteWithInitialTranscriptAsync(dialog, new AppSpeechTranscript("Alpha", ConfidencePercent: 95));
 
         AssertApplicationSelected("alpha", result);
         AssertSpeechTurns(fixture.SpeechClient, 0);
@@ -243,11 +235,7 @@ public sealed class FormsCatalogDialogInitialTranscriptTests
         var fixture = new FormsCatalogDialogFixture();
         var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(ConfirmationPolicy.Never, [("ja", 95)]);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "test-correlation",
-            new AppSpeechTranscript("Alpha", ConfidencePercent: null),
-            CancellationToken.None);
+        var result = await ExecuteWithInitialTranscriptAsync(dialog, new AppSpeechTranscript("Alpha", ConfidencePercent: null));
 
         AssertApplicationSelected("alpha", result);
         AssertSpeechTurns(fixture.SpeechClient, 1);
@@ -267,11 +255,7 @@ public sealed class FormsCatalogDialogInitialTranscriptTests
 
         var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(confirmationPolicy, [("ja", 95)]);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "test-correlation",
-            new AppSpeechTranscript("Alp", ConfidencePercent: 95),
-            CancellationToken.None);
+        var result = await ExecuteWithInitialTranscriptAsync(dialog, new AppSpeechTranscript("Alp", ConfidencePercent: 95));
 
         AssertApplicationSelected("alpha", result);
         AssertSpeechTurns(fixture.SpeechClient, 1);
@@ -289,11 +273,7 @@ public sealed class FormsCatalogDialogInitialTranscriptTests
 
         var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(ConfirmationPolicy.Never, [("zwei", 95)]);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "test-correlation",
-            new AppSpeechTranscript("bitte Anwendungskatalog oeffnen", ConfidencePercent: 95),
-            CancellationToken.None);
+        var result = await ExecuteWithInitialTranscriptAsync(dialog, new AppSpeechTranscript("bitte Anwendungskatalog oeffnen", ConfidencePercent: 95));
 
         AssertApplicationSelected("beta", result);
         Assert.Equal(1, fixture.SpeechClient.RecordCallCount);
@@ -308,11 +288,7 @@ public sealed class FormsCatalogDialogInitialTranscriptTests
 
         var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(ConfirmationPolicy.Never, [("zwei", 95)], trace);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "test-correlation",
-            new AppSpeechTranscript("okay", ConfidencePercent: 95),
-            CancellationToken.None);
+        var result = await ExecuteWithInitialTranscriptAsync(dialog, new AppSpeechTranscript("okay", ConfidencePercent: 95));
 
         AssertApplicationSelected("beta", result);
         AssertSpeechTurns(fixture.SpeechClient, 1);
@@ -333,6 +309,11 @@ public sealed class FormsCatalogDialogInitialTranscriptTests
             trace.Entries,
             entry => entry.Message == "Selection runtime starts with a prefetched transcript.");
     }
+
+    private static Task<FormsCatalogDialogResult> ExecuteWithInitialTranscriptAsync(
+        FormsCatalogDialog dialog,
+        AppSpeechTranscript initialTranscript)
+        => dialog.ExecuteAsync("de", "test-correlation", initialTranscript, CancellationToken.None);
 }
 
 [Collection(nameof(FormsCatalogDialogTests))]
@@ -397,13 +378,7 @@ public sealed class FormsCatalogDialogLanguageChangeTests
         var fixture = new FormsCatalogDialogFixture<ScriptedSpeechInputClient>(new());
         var trace = new RecordingSpeechAssistantTrace();
         fixture.LanguageState.SetSelectedIsoCode("de");
-        var catalog = CreateAlphaBetaCatalog(
-            new VoiceDialogSettings
-            {
-                ConfirmationPolicy = ConfirmationPolicy.Never,
-                MaxRetries = 0
-            },
-            supportedLanguages: ["de", "en"]);
+        var catalog = CreateAlphaBetaCaptureFailureCatalog(supportedLanguages: ["de", "en"]);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
         await fixture.SpeechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
         await fixture.SpeechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
@@ -432,12 +407,7 @@ public sealed class FormsCatalogDialogTerminationTests
     {
         var fixture = new FormsCatalogDialogFixture<ScriptedSpeechInputClient>(new());
         var trace = new RecordingSpeechAssistantTrace();
-        var catalog = CreateAlphaBetaCatalog(
-            new VoiceDialogSettings
-            {
-                ConfirmationPolicy = ConfirmationPolicy.Never,
-                MaxRetries = 0
-            });
+        var catalog = CreateAlphaBetaCaptureFailureCatalog();
         await SelectionDialogCaptureScript.EnqueueInterruptionAsync(fixture.SpeechClient, "Synthetic capture interruption.");
         var dialog = fixture.CreateDialog(catalog, trace);
 

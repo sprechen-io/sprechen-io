@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -17,46 +16,23 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionClosingTests
         // Nach dem letzten Feld den Abschlussdialog aufrufen. Die simulierte
         // Antwort Absenden wird an den Router übergeben; echte Speicherung
         // ist nicht Bestandteil dieses Tests.
-        var (closingFlow, closingSpeech, router, earconPlayer) = CreateClosingFlow("absenden");
-        router
-            .Setup(r => r.TryHandleAsync(
-                It.Is<CommandId>(c => c.Value == "submit"),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
-                "app",
-                "current",
-                ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));
+        var (closingFlow, closingSpeech, router, earconPlayer) = CreateExplicitSubmitClosingFlow();
 
         var completionSpeech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         var field = CreateFieldSnapshot();
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(false);
-        // Der Abschlussdialog benötigt die Kennung des zuletzt bearbeiteten Felds.
-        interpreter.Setup(i => i.GetFocusedFieldIdAsync()).ReturnsAsync(field.FieldId);
-        interpreter.Setup(i => i.GetFocusedFieldAsync()).ReturnsAsync(field);
+        var interpreter = CreateLastFieldInterpreter(field);
 
-        var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-            completionSpeech.Object,
-            earconPlayer.Object,
-            closingFlow);
-        var turnContext = CreateTurnContext(new VoiceDialogSettings(), interpreter.Object, field, out _);
+        var (flow, turnContext, _) = CreateCompletionTurn(
+            completionSpeech, earconPlayer, interpreter, field, closingFlow: closingFlow);
 
         var result = await flow.CompleteAsync(turnContext, CancellationToken.None);
 
         Assert.Equal(EvaluationOutcome.Submitted, result.DialogResult?.Outcome);
         interpreter.Verify(i => i.TryMoveFocusNextAsync(), Times.Once);
         // Die Abschlussfrage muss an die Aufnahme übergeben werden.
-        closingSpeech.Verify(
-            s => s.CaptureTranscriptAsync(
-                FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                RecognitionProfile.Conversational,
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
+        VerifyClosingCapture(
+            closingSpeech,
+            FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal),
             Times.Once);
         router.Verify(
             r => r.TryHandleAsync(It.Is<CommandId>(c => c.Value == "submit"), It.IsAny<FormVoiceCommandGlobalCommandContext>(), It.IsAny<CancellationToken>()),
@@ -69,29 +45,14 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionClosingTests
     [Fact]
     public async Task LastFieldComplete_WithCommittedValueReadback_PrefixesFirstClosingOffer()
     {
-        var (closingFlow, closingSpeech, router, earconPlayer) = CreateClosingFlow("absenden");
-        router
-            .Setup(r => r.TryHandleAsync(
-                It.Is<CommandId>(c => c.Value == "submit"),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
-                "app",
-                "current",
-                ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));
+        var (closingFlow, closingSpeech, _, earconPlayer) = CreateExplicitSubmitClosingFlow();
 
         var completionSpeech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         var field = CreateFieldSnapshot(label: "Kontaktkanäle");
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(false);
-        interpreter.Setup(i => i.GetFocusedFieldIdAsync()).ReturnsAsync(field.FieldId);
-        interpreter.Setup(i => i.GetFocusedFieldAsync()).ReturnsAsync(field);
+        var interpreter = CreateLastFieldInterpreter(field);
 
-        var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-            completionSpeech.Object,
-            earconPlayer.Object,
-            closingFlow);
-        var turnContext = CreateTurnContext(new VoiceDialogSettings(), interpreter.Object, field, out _);
+        var (flow, turnContext, _) = CreateCompletionTurn(
+            completionSpeech, earconPlayer, interpreter, field, closingFlow: closingFlow);
         var committedValueReadback = new FormVoiceCommandUnderstoodValue(
             "E-Mail, SMS",
             IncludesValue: true,
@@ -105,28 +66,26 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionClosingTests
         var result = await flow.CompleteAsync(turnContext, committedValueReadback, CancellationToken.None);
 
         Assert.Equal(EvaluationOutcome.Submitted, result.DialogResult?.Outcome);
-        closingSpeech.Verify(
-            s => s.CaptureTranscriptAsync(
-                string.Concat(expectedReadbackPrompt, " ", closingPrompt),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                RecognitionProfile.Conversational,
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-        closingSpeech.Verify(
-            s => s.CaptureTranscriptAsync(
-                closingPrompt,
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                RecognitionProfile.Conversational,
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        VerifyClosingCapture(closingSpeech, string.Concat(expectedReadbackPrompt, " ", closingPrompt), Times.Once);
+        VerifyClosingCapture(closingSpeech, closingPrompt, Times.Never);
         earconPlayer.Verify(e => e.PlayAsync(EarconId.FlowDone, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static void VerifyClosingCapture(
+        Mock<IFormVoiceCommandSpeechService> speech,
+        string prompt,
+        Func<Times> times)
+    {
+        speech.Verify(
+            s => s.CaptureTranscriptAsync(
+                prompt,
+                "de",
+                It.IsAny<FormVoiceCommandCaptureSettings>(),
+                It.IsAny<Action>(),
+                It.IsAny<SpeechCaptureTelemetryContext?>(),
+                RecognitionProfile.Conversational,
+                It.IsAny<SpeechKeyterms?>(),
+                It.IsAny<CancellationToken>()),
+            times);
     }
 }

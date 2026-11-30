@@ -1,7 +1,6 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.VoiceAssistant.Prompting.Dialogs.SpeechAssistant;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionClosingFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionFeedbackFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionTurnFixture;
 
@@ -21,15 +20,10 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionFlowTests
         var earconPlayer = CreateEarconPlayer();
 
         var field = CreateFieldSnapshot();
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(true);
-        interpreter.Setup(i => i.GetFocusedFieldAsync()).ReturnsAsync(field);
+        var interpreter = CreateAdvancingInterpreter(field);
 
-        var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService.Object,
-                earconPlayer.Object,
-                CreateNoopClosingFlow());
-        var turnContext = CreateTurnContext(new VoiceDialogSettings(), interpreter.Object, field, out _);
+        var (flow, turnContext, _) = CreateCompletionTurn(
+            speechService, earconPlayer, interpreter, field);
 
         var result = await flow.CompleteAsync(turnContext, CancellationToken.None);
 
@@ -55,15 +49,10 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionFlowTests
         var earconPlayer = CreateEarconPlayer();
 
         var field = CreateFieldSnapshot();
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(true);
-        interpreter.Setup(i => i.GetFocusedFieldAsync()).ReturnsAsync(field);
+        var interpreter = CreateAdvancingInterpreter(field);
 
-        var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService.Object,
-                earconPlayer.Object,
-                CreateNoopClosingFlow());
-        var turnContext = CreateTurnContext(new VoiceDialogSettings(), interpreter.Object, field, out _);
+        var (flow, turnContext, _) = CreateCompletionTurn(
+            speechService, earconPlayer, interpreter, field);
 
         var committedValueReadback = new FormVoiceCommandUnderstoodValue(
             "E-Mail, SMS",
@@ -92,15 +81,10 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionFlowTests
         var earconPlayer = CreateEarconPlayer();
 
         var field = CreateFieldSnapshot();
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(true);
-        interpreter.Setup(i => i.GetFocusedFieldAsync()).ReturnsAsync(field);
+        var interpreter = CreateAdvancingInterpreter(field);
 
-        var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService.Object,
-                earconPlayer.Object,
-                CreateNoopClosingFlow());
-        var turnContext = CreateTurnContext(new VoiceDialogSettings(), interpreter.Object, field, out _);
+        var (flow, turnContext, _) = CreateCompletionTurn(
+            speechService, earconPlayer, interpreter, field);
 
         var result = await flow.CompleteAsync(turnContext, FormVoiceCommandUnderstoodValue.WithoutValue, CancellationToken.None);
 

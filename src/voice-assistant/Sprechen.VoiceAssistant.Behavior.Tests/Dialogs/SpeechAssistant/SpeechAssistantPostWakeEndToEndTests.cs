@@ -1,7 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
-
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
 /// <summary>
@@ -15,54 +11,35 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
     private const string GenericInvitation = "Wie kann ich helfen?";
 
     private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan SimulatedUserResponseDelay = TimeSpan.FromMilliseconds(50);
 
     [Fact]
     public async Task Workflow_WhenLeadingWakeActivationRepeats_AnnouncesWithoutPrematureReadyCue()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
+        var harness = new SpeechAssistantSelectionEndToEndHarness(fixture);
         var recorders = fixture.CreateFeedbackRecorders();
         var textToSpeechPlayer = recorders.TextToSpeechPlayer;
         var earconPlayer = recorders.EarconPlayer;
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
 
-        // Vor dem Aktivierungsdialog die vorgeschaltete Sprachauswahl vorbereiten.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(
-            speechInputClient,
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
             4,
             ("Hey Alex. Okay Alex.", null), // Wiederholte Aktivierung ohne Befehl.
             ("Beispiel", 95), // Name der angekündigten Anwendung.
             ("hallo welt", null)); // Erste Testeingabe nach dem Start.
 
-        var assistant = CreateAssistant(
-            interactionSignals,
-            speechInputClient,
+        await using var assistant = CreateAssistant(
+            harness,
             textToSpeechPlayer,
             earconPlayer,
-            userLanguageState,
-            ConfirmationPolicy.Never,
             wakeWordActivationForms: ["Okay Alex", "Hey Alex"]);
-
-        await using var _ = assistant;
 
         await assistant.StartAsync(CancellationToken.None);
 
-        try
-        {
-            await fixture.WaitUntilAsync(
-                () => textToSpeechPlayer.Calls.Any(call => call.Text == "hallo welt" && call.LanguageCode == "de"),
-                EndToEndTimeout);
-        }
-        catch (TimeoutException ex)
-        {
-            throw Describe("Repeated bare wake activation did not reach the voice command after announcing.", textToSpeechPlayer, ex);
-        }
+        await WaitForSpokenAsync(
+            fixture,
+            textToSpeechPlayer,
+            "hallo welt",
+            "Repeated bare wake activation did not reach the voice command after announcing.");
 
         // Die Katalogankündigung muss die Anwendung und die Möglichkeit zur Hilfe nennen.
         Assert.Contains(
@@ -70,7 +47,6 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
             call => call.LanguageCode == "de"
                 && call.Text.Contains("Es gibt eine Anwendung: Beispiel", StringComparison.Ordinal)
                 && call.Text.Contains("Hilfe", StringComparison.Ordinal));
-
 
         Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text == GenericInvitation);
 
@@ -89,47 +65,28 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
     public async Task Workflow_WhenRepeatedWakeIncludesHelp_RoutesOnlyHelpToTheCatalog()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
+        var harness = new SpeechAssistantSelectionEndToEndHarness(fixture);
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var earconPlayer = new RecordingEarconPlayer();
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
 
-        // Vor dem Aktivierungsdialog die vorgeschaltete Sprachauswahl vorbereiten.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(
-            speechInputClient,
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
             3,
             ("Hey Alex. Okay Alex. Hilfe", null), // Wiederholte Aktivierung mit angehängtem Hilfebefehl.
             ("abbrechen", null));
 
-        var assistant = CreateAssistant(
-            interactionSignals,
-            speechInputClient,
+        await using var assistant = CreateAssistant(
+            harness,
             textToSpeechPlayer,
             earconPlayer,
-            userLanguageState,
-            ConfirmationPolicy.Never,
             wakeWordActivationForms: ["Okay Alex", "Hey Alex"]);
-
-        await using var _ = assistant;
 
         await assistant.StartAsync(CancellationToken.None);
 
-        try
-        {
-            await fixture.WaitUntilAsync(
-                () => textToSpeechPlayer.Calls.Any(call => call.Text == SpeechAssistantPostWakeTestCatalog.HelpPrompt && call.LanguageCode == "de"),
-                EndToEndTimeout);
-        }
-        catch (TimeoutException ex)
-        {
-            throw Describe("Repeated wake did not route only 'Hilfe' into the catalog.", textToSpeechPlayer, ex);
-        }
-
+        await WaitForSpokenAsync(
+            fixture,
+            textToSpeechPlayer,
+            SpeechAssistantPostWakeTestCatalog.HelpPrompt,
+            "Repeated wake did not route only 'Hilfe' into the catalog.");
 
         Assert.Contains(
             textToSpeechPlayer.Calls,
@@ -144,19 +101,11 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
     public async Task Workflow_WhenDeviceWakeOverrideEqualsApplicationName_RequiresSelectionAndKeepsRecoveryAvailable()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
+        var harness = new SpeechAssistantSelectionEndToEndHarness(fixture);
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var earconPlayer = new RecordingEarconPlayer();
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
 
-        // Die Zustimmung zur Sprache wird vor dem Befehl zum Öffnen des Katalogs eingereiht.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(
-            speechInputClient,
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
             5,
             ("Beispiel", null), // Abweichendes Aktivierungswort ohne Befehl.
             ("unbekannter katalogname", null),
@@ -164,32 +113,19 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
             ("eins", 95),
             ("hallo welt", null));
 
-        var assistant = CreateAssistant(
-            interactionSignals,
-            speechInputClient,
+        await using var assistant = CreateAssistant(
+            harness,
             textToSpeechPlayer,
             earconPlayer,
-            userLanguageState,
-            ConfirmationPolicy.Never,
             wakeWordActivationForms: ["Beispiel"]);
-
-        await using var _ = assistant;
 
         await assistant.StartAsync(CancellationToken.None);
 
-        try
-        {
-            await fixture.WaitUntilAsync(
-                () => textToSpeechPlayer.Calls.Any(call => call.Text == "hallo welt" && call.LanguageCode == "de"),
-                EndToEndTimeout);
-        }
-        catch (TimeoutException ex)
-        {
-            throw Describe(
-                "The colliding device wake override did not preserve list/number recovery.",
-                textToSpeechPlayer,
-                ex);
-        }
+        await WaitForSpokenAsync(
+            fixture,
+            textToSpeechPlayer,
+            "hallo welt",
+            "The colliding device wake override did not preserve list/number recovery.");
 
         var spoken = textToSpeechPlayer.Calls.Select(call => call.Text).ToArray();
         var announcementIndex = Array.FindIndex(
@@ -215,44 +151,36 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
     }
 
     private static SpeechAssistantService CreateAssistant(
-        ClientMessageBusSpeechInteractionSignals interactionSignals,
-        QueuedSpeechInputClient speechInputClient,
+        SpeechAssistantSelectionEndToEndHarness harness,
         RecordingTextToSpeechPlayer textToSpeechPlayer,
         RecordingEarconPlayer earconPlayer,
-        UserLanguageState userLanguageState,
-        ConfirmationPolicy confirmationPolicy,
-        string[]? wakeWordActivationForms = null)
+        string[] wakeWordActivationForms)
     {
-        var catalog = SpeechAssistantPostWakeTestCatalog.Create(new VoiceDialogSettings { ConfirmationPolicy = confirmationPolicy });
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var applicationCatalogDialog = FormsCatalogDialogTestFactory.Create(
-            interactionSignals,
-            speechInputClient,
+        var context = harness.CreateCatalogContext(
+            SpeechAssistantPostWakeTestCatalog.CreatePostWakeCatalog(),
             textToSpeechPlayer,
-            mdaCatalog,
-            CatalogIntentParserFixtures.CreateParser(),
-            userLanguageState);
+            earconPlayer,
+            wakeWordActivationForms);
 
-        var assistantContext = SpeechAssistantContextTestFactory.Create(
-            interactionSignals,
-            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
-            new(speechInputClient),
-            new(textToSpeechPlayer, earconPlayer),
-            new FixedWakeWordProvider(wakeWordActivationForms ?? ["Okay"]),
-            SpeechAssistantContextTestFactory.CreateDialogs(
-                applicationCatalogDialog,
-                new FixedFormSelectionDialog("main-form"),
-                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
-            NullLogger<SpeechAssistantService>.Instance);
-
-        return new SpeechAssistantService(assistantContext);
+        return new SpeechAssistantService(context);
     }
 
-    private static TimeoutException Describe(string message, RecordingTextToSpeechPlayer textToSpeechPlayer, Exception inner)
+    private static async Task WaitForSpokenAsync(
+        SpeechAssistantEndToEndFixture fixture,
+        RecordingTextToSpeechPlayer textToSpeechPlayer,
+        string text,
+        string timeoutMessage)
     {
-        ArgumentNullException.ThrowIfNull(textToSpeechPlayer);
-        ArgumentNullException.ThrowIfNull(inner);
-        var spoken = string.Join(" | ", textToSpeechPlayer.Calls.Select(call => $"{call.LanguageCode}:{call.Text}"));
-        return new TimeoutException($"{message} spoken=[{spoken}]", inner);
+        try
+        {
+            await fixture.WaitUntilAsync(
+                () => textToSpeechPlayer.Calls.Any(call => call.Text == text && call.LanguageCode == "de"),
+                EndToEndTimeout);
+        }
+        catch (TimeoutException ex)
+        {
+            var spoken = string.Join(" | ", textToSpeechPlayer.Calls.Select(call => $"{call.LanguageCode}:{call.Text}"));
+            throw new TimeoutException($"{timeoutMessage} spoken=[{spoken}]", ex);
+        }
     }
 }

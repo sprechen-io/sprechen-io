@@ -1159,6 +1159,25 @@ worsened findings and zero parse errors. All 171 affected declarations and
 8,111 discovered names match. All 8,139 cases across Contracts, Forms, Service,
 Web HostSupport, Voice App, Speech Runtime and Dialogs pass.
 
+### Sixty-fifth follow-up batch
+
+The comparison base is `10fdf6da456184417f763cf541e7ff10d4fab7fd`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-VOICE-RUNTIME-EFFECTS-AND-ONBOARDING-ARRANGEMENTS` | Runtime effect, settings, onboarding and catalog tests reuse matching dependencies and repeated inputs. All 40 affected declarations and the original arrangements and 45 scoped case outcomes match. |
+| T012 | `DUP-POST-WAKE-FEEDBACK-AND-CONFIRMED-FIELD-ARRANGEMENTS` | Post-wake suites reuse the existing harness and preserve their catalog variants. Field completion tests share same-role advancing and closing setup. Original catalogs and behavior match across 21 affected cases. |
+| T012 | `TEST-HOSTED-SELECTION-AND-IDLE-DEADLINE-COVERAGE` | A controlled UTC clock verifies the already-expired gRPC deadline with no second read. The caller cancellation test verifies token propagation, one start trace and no dispatch. The null clock test verifies constructor validation. Two isolated coverage reports hit all four previously unhit lines. Exact hosted verification is pending. |
+| T012 | `TEST-HOSTED-VOICE-CANCELLATION-TRACE-COVERAGE` | Closed after PR #94 verified hits on all 11 previously unhit lines in [GitHub run 46504731304](https://github.com/sprechen-io/sprechen-io/actions/runs/46504731304). |
+
+Duplicated lines fall from 27,553 of 224,605 (12.267%) to 26,927 of 224,445
+(11.997%). Clone groups fall from 2,110 to 2,062. The scan reports zero new or
+worsened findings and zero parse errors. All 65 affected existing declarations
+and 7,352 discovered names match, with three added cases. All 149 Service,
+2,165 Speech Runtime, 4,912 Dialogs and 156 Behavior tests pass, with one
+existing Behavior skip. The Service-scoped check covers all changed lines and
+branches in the gRPC audio input stream.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1170,15 +1189,6 @@ Web HostSupport, Voice App, Speech Runtime and Dialogs pass.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
-- T012 tracks `TEST-HOSTED-VOICE-CANCELLATION-TRACE-COVERAGE` under Alexander
-  Bleissem in the sixty-third follow-up batch. The hosted coverage comparison
-  between PRs #90 and #91 found eleven previously covered lines without hits
-  in the form selection cancellation trace, the trace observer's pending
-  success path, and external wake cancellation. All three source blobs are
-  identical across the twelve sampled integrated revisions. The selection and
-  wake lines showed prior run-to-run variation. The assigned follow-up adds
-  deterministic cases where missing, checks the original log and cancellation
-  behavior, and verifies hits for the eleven lines in the exact CI report.
 - T012 tracks `TEST-HOSTED-SELECTION-AND-IDLE-DEADLINE-COVERAGE` under Alexander
   Bleissem in the sixty-fifth follow-up batch. Between PRs #91 and #92, the
   externally canceled form selection and already-expired gRPC idle deadline
@@ -1186,6 +1196,12 @@ Web HostSupport, Voice App, Speech Runtime and Dialogs pass.
   sampled revisions, with prior variation for both paths. The assigned
   follow-up verifies cancellation and the expired-deadline behavior without
   timing assumptions and checks the four exact lines in CI.
+- T012 tracks `TEST-LATE-ASSISTANT-FAULT-AFTER-DISPOSAL-COVERAGE` under
+  Alexander Bleissem in the sixty-sixth follow-up batch. Line 157 in
+  `SpeechAssistantLifecycle` skipped a late state-machine fault after disposal
+  in only two of fifteen sampled hosted runs from PRs #80 through #94. The
+  source blob is identical throughout. The assigned follow-up verifies the
+  behavior under controlled event ordering and checks the exact line hit.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

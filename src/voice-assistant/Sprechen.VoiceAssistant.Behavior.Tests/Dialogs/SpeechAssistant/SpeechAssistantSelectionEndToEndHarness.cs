@@ -37,7 +37,8 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
     internal SpeechAssistantContext CreateCatalogContext(
         FormsCatalog catalog,
         RecordingTextToSpeechPlayer textToSpeechPlayer,
-        IEarconPlayer earconPlayer)
+        IEarconPlayer earconPlayer,
+        string[]? wakeWordActivationForms = null)
     {
         var catalogDialog = FormsCatalogDialogTestFactory.Create(
             InteractionSignals,
@@ -47,7 +48,12 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
             CreateCatalogIntentParser(),
             UserLanguageState);
 
-        return CreateContext(textToSpeechPlayer, earconPlayer, catalogDialog, new FixedFormSelectionDialog("main-form"));
+        return CreateContext(
+            textToSpeechPlayer,
+            earconPlayer,
+            catalogDialog,
+            new FixedFormSelectionDialog("main-form"),
+            wakeWordActivationForms: wakeWordActivationForms);
     }
 
     internal SpeechAssistantContext CreateContext(
@@ -55,14 +61,15 @@ internal sealed class SpeechAssistantSelectionEndToEndHarness
         IEarconPlayer earconPlayer,
         IFormsCatalogDialog catalogDialog,
         IFormSelectionDialog formSelectionDialog,
-        IVoiceCommandDialog? voiceCommandDialog = null)
+        IVoiceCommandDialog? voiceCommandDialog = null,
+        string[]? wakeWordActivationForms = null)
     {
         return SpeechAssistantContextTestFactory.Create(
             InteractionSignals,
             SpeechAssistantContextTestFactory.CreateSetup(UserLanguageState),
             new(SpeechInputClient),
             new(textToSpeechPlayer, earconPlayer),
-            new FixedWakeWordProvider(["Okay"]),
+            new FixedWakeWordProvider(wakeWordActivationForms ?? ["Okay"]),
             SpeechAssistantContextTestFactory.CreateDialogs(
                 catalogDialog,
                 formSelectionDialog,

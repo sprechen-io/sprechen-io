@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Moq.Language;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
@@ -13,63 +14,31 @@ public sealed class SpeechAssistantSessionOnboardingAnnouncerTests
     [Fact]
     public async Task AnnounceOnceAsync_WhenCallsOverlap_WaitsForSingleAnnouncement()
     {
-        var firstCallStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseFirstCall = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var callCount = 0;
-        var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeech
-            .Setup(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(async (string _, string _, CancellationToken cancellationToken) =>
-            {
-                if (Interlocked.Increment(ref callCount) == 1)
-                {
-                    firstCallStarted.TrySetResult();
-                    await releaseFirstCall.Task.WaitAsync(cancellationToken);
-                }
-            });
-        var announcer = CreateAnnouncer(textToSpeech.Object);
+        var playback = new BlockingFirstPlayback();
+        var announcer = CreateAnnouncer(playback.Player.Object);
 
         var first = announcer.AnnounceOnceAsync("de", CancellationToken.None).AsTask();
-        await firstCallStarted.Task.WaitAsync(TestTimeout);
+        await playback.Started.WaitAsync(TestTimeout);
         var second = announcer.AnnounceOnceAsync("de", CancellationToken.None).AsTask();
 
         await Task.Yield();
         Assert.False(second.IsCompleted, "A concurrent caller may not pass onboarding while the owner is still speaking.");
 
-        releaseFirstCall.TrySetResult();
+        playback.Release();
         await Task.WhenAll(first, second).WaitAsync(TestTimeout);
 
-        Assert.Equal(2, Volatile.Read(ref callCount));
-        VerifySuccessfulAnnouncement(textToSpeech);
+        Assert.Equal(2, playback.CallCount);
+        VerifySuccessfulAnnouncement(playback.Player);
     }
 
     [Fact]
     public async Task AnnounceOnceAsync_WhenWaitingCallerCancels_PropagatesWithoutCancelingActiveAnnouncement()
     {
-        var firstCallStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releaseFirstCall = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var callCount = 0;
-        var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeech
-            .Setup(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(async (string _, string _, CancellationToken cancellationToken) =>
-            {
-                if (Interlocked.Increment(ref callCount) == 1)
-                {
-                    firstCallStarted.TrySetResult();
-                    await releaseFirstCall.Task.WaitAsync(cancellationToken);
-                }
-            });
-        var announcer = CreateAnnouncer(textToSpeech.Object);
+        var playback = new BlockingFirstPlayback();
+        var announcer = CreateAnnouncer(playback.Player.Object);
 
         var activeAnnouncement = announcer.AnnounceOnceAsync("de", CancellationToken.None).AsTask();
-        await firstCallStarted.Task.WaitAsync(TestTimeout);
+        await playback.Started.WaitAsync(TestTimeout);
         using var waitingCallerCancellation = new CancellationTokenSource();
         var waitingCaller = announcer
             .AnnounceOnceAsync("de", waitingCallerCancellation.Token)
@@ -79,11 +48,11 @@ public sealed class SpeechAssistantSessionOnboardingAnnouncerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waitingCaller);
         Assert.False(activeAnnouncement.IsCompleted, "Canceling a waiter may not cancel the active announcement.");
 
-        releaseFirstCall.TrySetResult();
+        playback.Release();
         await activeAnnouncement.WaitAsync(TestTimeout);
 
-        Assert.Equal(2, Volatile.Read(ref callCount));
-        VerifySuccessfulAnnouncement(textToSpeech);
+        Assert.Equal(2, playback.CallCount);
+        VerifySuccessfulAnnouncement(playback.Player);
     }
 
     [Fact]
@@ -91,11 +60,7 @@ public sealed class SpeechAssistantSessionOnboardingAnnouncerTests
     {
         var failure = new InvalidOperationException("intro failed");
         var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeech
-            .SetupSequence(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
+        ExpectPlaybackSequence(textToSpeech)
             .ThrowsAsync(failure)
             .Returns(Task.CompletedTask)
             .Returns(Task.CompletedTask);
@@ -114,11 +79,7 @@ public sealed class SpeechAssistantSessionOnboardingAnnouncerTests
     {
         var failure = new InvalidOperationException("repeat hint failed");
         var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeech
-            .SetupSequence(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
+        ExpectPlaybackSequence(textToSpeech)
             .Returns(Task.CompletedTask)
             .ThrowsAsync(failure)
             .Returns(Task.CompletedTask)
@@ -131,6 +92,42 @@ public sealed class SpeechAssistantSessionOnboardingAnnouncerTests
 
         Assert.Same(failure, exception);
         VerifySuccessfulAnnouncement(textToSpeech, expectedIntroCalls: 2, expectedRepeatHintCalls: 2);
+    }
+
+    private static ISetupSequentialResult<Task> ExpectPlaybackSequence(Mock<ITextToSpeechPlayer> player)
+        => player.SetupSequence(tts => tts.SpeakAsync(
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            It.IsAny<CancellationToken>()));
+
+    private sealed class BlockingFirstPlayback
+    {
+        private readonly TaskCompletionSource _firstCallStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _releaseFirstCall = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _callCount;
+
+        public Mock<ITextToSpeechPlayer> Player { get; } = new(MockBehavior.Strict);
+        public Task Started => _firstCallStarted.Task;
+        public int CallCount => Volatile.Read(ref _callCount);
+
+        public BlockingFirstPlayback()
+        {
+            Player
+                .Setup(player => player.SpeakAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns(async (string _, string _, CancellationToken cancellationToken) =>
+                {
+                    if (Interlocked.Increment(ref _callCount) == 1)
+                    {
+                        _firstCallStarted.TrySetResult();
+                        await _releaseFirstCall.Task.WaitAsync(cancellationToken);
+                    }
+                });
+        }
+
+        public void Release() => _releaseFirstCall.TrySetResult();
     }
 
     private static SpeechAssistantSessionOnboardingAnnouncer CreateAnnouncer(ITextToSpeechPlayer textToSpeechPlayer)
