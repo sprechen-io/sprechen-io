@@ -82,8 +82,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
     public async Task ProcessIntentAsync_WithChangeLanguage_DelegatesToLanguageChangeRoute()
     {
         string? observedLanguageTarget = null;
-        var router = new FormsCatalogDialogIntentRouter(
-            CatalogIntentParserFixtures.CreateParser(),
+        var router = CreateRouter(
             (context, rawLanguageTarget, _) =>
             {
                 observedLanguageTarget = rawLanguageTarget;
@@ -111,8 +110,7 @@ public sealed class FormsCatalogDialogIntentRouterTests
         const string languageTargetPrompt = "Bitte nennen Sie eine unterstuetzte Sprache.";
         var languageChangeCallCount = 0;
         string? observedLanguageTarget = "not-called";
-        var router = new FormsCatalogDialogIntentRouter(
-            CatalogIntentParserFixtures.CreateParser(),
+        var router = CreateRouter(
             (context, rawLanguageTarget, _) =>
             {
                 languageChangeCallCount++;
@@ -155,13 +153,15 @@ public sealed class FormsCatalogDialogIntentRouterTests
         Assert.Equal(SelectionDialogCandidateTransitionKind.TerminalClearance, result.CandidateTransition.Kind);
     }
 
-    private static FormsCatalogDialogIntentRouter CreateRouter()
+    private static FormsCatalogDialogIntentRouter CreateRouter(
+        Func<FormsCatalogDialogTurnContext, string?, CancellationToken, Task<FormsCatalogIntentHandlingResult>>?
+            handleLanguageChangeAsync = null)
         => new(
             CatalogIntentParserFixtures.CreateParser(),
-            (context, _, _) => Task.FromResult(new FormsCatalogIntentHandlingResult(
+            handleLanguageChangeAsync ?? ((_, _, _) => Task.FromResult(new FormsCatalogIntentHandlingResult(
                 SelectionDialogPhase.Listening,
                 SelectionDialogCandidateTransition<ApplicationInfo>.Preserve(),
-                SpokenPrompt: null)));
+                SpokenPrompt: null))));
 
     private static FormsCatalogDialogTurnContext CreateTurnContext()
         => CreateSearchTurnContext(

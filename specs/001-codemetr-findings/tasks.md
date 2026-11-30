@@ -1496,6 +1496,27 @@ and zero parse errors. All 127 affected declarations and 7,881 discovered
 cases remain. All 7,909 affected tests pass across Speech Runtime, Dialogs,
 Forms, Contracts and Voice App.
 
+### Eighty-third follow-up batch
+
+The comparison base is `5c68dcc984a5a31f724fb8a3085c0eace9e68320`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SHARED-BROWSER-JAVASCRIPT-FAKE-RESULT-OWNERSHIP` | Share configured JS result validation and retrieval. The existing fakes preserve their calling and exception behavior. |
+| T012 | `DUP-SHARED-VOICE-ACTIVATION-AND-LANGUAGE-SETTINGS-DOUBLES` | Reuse the existing test project boundary for in-memory settings. Test callers retain the same event, storage and default contracts. |
+| T012 | `DUP-LOCALIZED-DATE-AND-NUMBER-PARSER-OWNERSHIP` | Share date normalization and validation and the number lexicon lookup. Independent grammar and locale inputs keep their original interpretation. All 318 focused cases, including 29 added boundary examples, agree between original and candidate production. |
+| T012 | `DUP-SELECTION-CONFIRMATION-AND-DIALOG-ROUTE-TEST-FIXTURES` | Share test fixtures for route, no-input and confirmation transition scenarios while preserving each original outcome, budget and asserted event. |
+
+Duplicated lines fall from 18,328 of 221,353
+(8.280%) to 17,866 of 221,209
+(8.077%). Clone groups fall from 1,398 to 1,375.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 52 previous affected declarations and 7,566
+original discovered cases remain. With 29 additional parser cases, all 7,622
+affected tests pass and the existing Behavior skip remains. The local
+changed parser scope covers 96.9% of changed lines and 91.4% of
+changed branches.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

@@ -51,7 +51,7 @@ internal static class FormsCatalogIntentRoutingFixture
             promptRuntime);
     }
 
-    private static SelectionDialogCommonIntentHandler<ApplicationInfo> CreateIntentHandler(
+    internal static SelectionDialogCommonIntentHandler<ApplicationInfo> CreateIntentHandler(
         SelectionCandidateMatcher<ApplicationInfo> matcher,
         Func<SelectionDialogPrompt> buildHelpPrompt)
         => new(
