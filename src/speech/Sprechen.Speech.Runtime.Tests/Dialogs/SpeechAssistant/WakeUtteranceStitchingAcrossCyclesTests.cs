@@ -177,16 +177,16 @@ file sealed class WakeUtteranceStitchingFixture
         var speechClient = new ScriptedSpeechInputClient();
         var utterance1 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }]);
         var utterance2 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 2 }]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
-        await speechClient.EnqueueRecordStepAsync(secondRecordingDelay is { } delay
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
+        await speechClient.Script.EnqueueRecordStepAsync(secondRecordingDelay is { } delay
             ? async ct =>
             {
                 await Task.Delay(delay, ct);
                 return utterance2;
             }
             : _ => Task.FromResult(utterance2));
-        speechClient.EnqueueTranscript("Okay", confidencePercent: 80);
-        speechClient.EnqueueTranscript(secondTranscript, confidencePercent);
+        speechClient.Script.EnqueueTranscript("Okay", confidencePercent: 80);
+        speechClient.Script.EnqueueTranscript(secondTranscript, confidencePercent);
 
         var window = new WakeUtteranceWindow
         {

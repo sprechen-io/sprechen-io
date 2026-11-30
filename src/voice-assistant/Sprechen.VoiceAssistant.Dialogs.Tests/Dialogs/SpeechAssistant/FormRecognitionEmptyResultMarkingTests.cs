@@ -18,8 +18,8 @@ public sealed class FormRecognitionEmptyResultMarkingTests
     public async Task AnEmptyRecognition_IsMarkedAsRecognizedEmpty()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(Utterance());
-        speechClient.EnqueueTranscript(string.Empty);
+        await speechClient.Queue.EnqueueRecordingAsync(Utterance());
+        speechClient.Queue.EnqueueTranscript(string.Empty);
 
         var result = await RunAsync(speechClient);
 
@@ -34,8 +34,8 @@ public sealed class FormRecognitionEmptyResultMarkingTests
     {
         // Leerzeichen werden bei der Auswertung entfernt und ergeben dieselbe Markierung wie ein leerer Text.
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(Utterance());
-        speechClient.EnqueueTranscript("   ");
+        await speechClient.Queue.EnqueueRecordingAsync(Utterance());
+        speechClient.Queue.EnqueueTranscript("   ");
 
         var result = await RunAsync(speechClient);
 
@@ -47,8 +47,8 @@ public sealed class FormRecognitionEmptyResultMarkingTests
     {
         // Der Gegenfall verhindert, dass jedes Ergebnis pauschal als leer markiert wird.
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(Utterance());
-        speechClient.EnqueueTranscript("Max");
+        await speechClient.Queue.EnqueueRecordingAsync(Utterance());
+        speechClient.Queue.EnqueueTranscript("Max");
 
         var result = await RunAsync(speechClient);
 

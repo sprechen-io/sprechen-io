@@ -12,8 +12,8 @@ public sealed class LexicalWakeListenerCoordinatorTests
     public async Task RunAsync_WhenLexicalActivation_DispatchesWakeWordDetected()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.EnqueueTranscript("Okay");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
@@ -36,8 +36,8 @@ public sealed class LexicalWakeListenerCoordinatorTests
     public async Task RunAsync_WhenLexicalActivation_PlaysTheModeledActivationEarcon()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.EnqueueTranscript("Okay");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var earcon = new RecordingEarconPlayer();
         var inventory = new WakeWordInventory(["Okay"], []) { ActivatedEarconId = EarconId.FlowAck };
@@ -57,8 +57,8 @@ public sealed class LexicalWakeListenerCoordinatorTests
     public async Task RunAsync_WhenNoActivationEarconIsModeled_PlaysNothingOnActivation()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.EnqueueTranscript("Okay");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var earcon = new RecordingEarconPlayer();
         var inventory = new WakeWordInventory(["Okay"], []);
@@ -77,8 +77,8 @@ public sealed class LexicalWakeListenerCoordinatorTests
     public async Task RunAsync_WhenArbitratorReturnsStitch_DispatchesActivationFromStitchedEvaluation()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(9));
-        speechClient.EnqueueTranscript("hilfe");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(9));
+        speechClient.Queue.EnqueueTranscript("hilfe");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
@@ -113,8 +113,8 @@ public sealed class LexicalWakeListenerCoordinatorTests
     public async Task RunAsync_WhenArbitratorReturnsMiss_DispatchesWakeWordMissedAndContinues()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(7));
-        speechClient.EnqueueTranscript("noise");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(7));
+        speechClient.Queue.EnqueueTranscript("noise");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);

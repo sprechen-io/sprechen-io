@@ -331,7 +331,7 @@ public sealed class FormSelectionDialogEvidenceTests
                 ConfirmationPolicy = ConfirmationPolicy.Never,
                 MaxRetries = 0
             });
-        await speechClient.EnqueueRecordStepAsync(
+        await speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromException<CapturedSpeechAudio>(
                 new OperationCanceledException("Synthetic capture interruption.")));
         var turnRunner = FormSelectionDialogFixture.CreateTurnRunner(speechClient, speechClient, speechClient, tts);

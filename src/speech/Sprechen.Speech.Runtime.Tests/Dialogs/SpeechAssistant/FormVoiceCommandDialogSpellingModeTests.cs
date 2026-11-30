@@ -49,14 +49,15 @@ public sealed class FormVoiceCommandDialogSpellingModeTests
         var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
             telemetryLogger));
 
-        await EnqueueUtterancesAsync(speechClient, 6);
-        speechClient.EnqueueTranscript("befehl buchstabieren an");
-        speechClient.EnqueueTranscript("a wie anton b wie berta drei");
         // Das erste leere Erkennungsergebnis lässt die Zeichensammlung offen und fragt nach; erst das zweite aufeinanderfolgende leere Ergebnis schließt sie ab.
-        speechClient.EnqueueTranscript(string.Empty);
-        speechClient.EnqueueTranscript(string.Empty);
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        await EnqueueUtterancesAsync(
+            speechClient,
+            "befehl buchstabieren an",
+            "a wie anton b wie berta drei",
+            string.Empty,
+            string.Empty,
+            "übernehmen",
+            "absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -98,13 +99,14 @@ public sealed class FormVoiceCommandDialogSpellingModeTests
         var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
             telemetryLogger));
 
-        await EnqueueUtterancesAsync(speechClient, 6);
-        speechClient.EnqueueTranscript("befehl buchstabieren an");
-        speechClient.EnqueueTranscript("großes m wie martha a wie anton r wie richard t wie theodor a wie anton");
-        speechClient.EnqueueTranscript(string.Empty);
-        speechClient.EnqueueTranscript(string.Empty);
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        await EnqueueUtterancesAsync(
+            speechClient,
+            "befehl buchstabieren an",
+            "großes m wie martha a wie anton r wie richard t wie theodor a wie anton",
+            string.Empty,
+            string.Empty,
+            "übernehmen",
+            "absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

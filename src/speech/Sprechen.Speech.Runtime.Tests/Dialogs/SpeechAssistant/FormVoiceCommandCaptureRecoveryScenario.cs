@@ -19,6 +19,7 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
     private readonly FixedFormsCatalogDataClient _catalog = new(catalog);
 
     internal ScriptedSpeechInputClient SpeechClient { get; } = new();
+    internal SpeechInputScript Script => SpeechClient.Script;
     internal RecordingTextToSpeechPlayer TextToSpeech { get; } = new();
 
     internal static FormVoiceCommandCaptureRecoveryScenario CreateSingleField(
@@ -62,8 +63,16 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
         => new RecordingEvaluationTelemetry(CreateTelemetry(new StructuredCapturingLogger<EvaluationTelemetry>()));
 
     internal ValueTask EnqueuePcmRecordingAsync()
-        => SpeechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
+        => Script.EnqueueRecordStepAsync(_ => Task.FromResult(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
+
+    internal async Task EnqueueNameAndConfirmationAsync()
+    {
+        await Script.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }])));
+        await Script.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }])));
+        Script.EnqueueTranscript("Max");
+        Script.EnqueueTranscript("übernehmen");
+    }
 
     internal Task<VoiceCommandDialogResult> ExecuteAsync(IEvaluationTelemetry telemetry)
     {

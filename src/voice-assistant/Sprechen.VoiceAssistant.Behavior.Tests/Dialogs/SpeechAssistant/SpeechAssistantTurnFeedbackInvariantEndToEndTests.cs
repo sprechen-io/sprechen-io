@@ -34,10 +34,10 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(6);
-        harness.SpeechInputClient.EnqueueTranscript("Okay");   // Aktivierung ohne angehängten Befehl.
-        harness.SpeechInputClient.EnqueueTranscript("ja");     // Ja ohne ausstehende Bestätigung.
-        harness.SpeechInputClient.EnqueueTranscript(AppName, confidencePercent: 95);
-        harness.SpeechInputClient.EnqueueTranscript("fertig"); // Der gestartete Testdialog gibt diese Eingabe zurück.
+        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");   // Aktivierung ohne angehängten Befehl.
+        harness.SpeechInputClient.Queue.EnqueueTranscript("ja");     // Ja ohne ausstehende Bestätigung.
+        harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95);
+        harness.SpeechInputClient.Queue.EnqueueTranscript("fertig"); // Der gestartete Testdialog gibt diese Eingabe zurück.
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -63,11 +63,11 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(7);
-        harness.SpeechInputClient.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.EnqueueTranscript("sprache wechseln englisch");
-        harness.SpeechInputClient.EnqueueTranscript("nein");
-        harness.SpeechInputClient.EnqueueTranscript(AppName, confidencePercent: 95);
-        harness.SpeechInputClient.EnqueueTranscript("fertig");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("sprache wechseln englisch");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("nein");
+        harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95);
+        harness.SpeechInputClient.Queue.EnqueueTranscript("fertig");
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -90,9 +90,9 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(6);
-        harness.SpeechInputClient.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.EnqueueTranscript("sprache wechseln englisch");
-        harness.SpeechInputClient.EnqueueTranscript("abbrechen"); // Während der Sprachwechselbestätigung abbrechen.
+        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("sprache wechseln englisch");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("abbrechen"); // Während der Sprachwechselbestätigung abbrechen.
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -117,9 +117,9 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var tts = recorders.TextToSpeechPlayer;
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(6);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog oeffnen");
-        speechInputClient.EnqueueTranscript("eins");      // Erstes Formular auswählen.
-        speechInputClient.EnqueueTranscript("abbrechen"); // Während der Formularbestätigung abbrechen.
+        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog oeffnen");
+        speechInputClient.Queue.EnqueueTranscript("eins");      // Erstes Formular auswählen.
+        speechInputClient.Queue.EnqueueTranscript("abbrechen"); // Während der Formularbestätigung abbrechen.
 
         var catalog = fixture.CreateMultiFormCatalog(
             "test-app",
@@ -164,14 +164,14 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(6);
-        harness.SpeechInputClient.EnqueueTranscript("Okay");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
         // Drei aufeinanderfolgende Erkennungsfehler sollen die Wiederholungen des Erkennungsdienstes ausschöpfen und eine Fehlermeldung im Dialog auslösen.
         // Danach folgt ein gültiges Transkript, damit die Fortsetzung geprüft werden kann.
-        harness.SpeechInputClient.EnqueueSpeechToTextException(new InvalidOperationException("stt-fault"));
-        harness.SpeechInputClient.EnqueueSpeechToTextException(new InvalidOperationException("stt-fault"));
-        harness.SpeechInputClient.EnqueueSpeechToTextException(new InvalidOperationException("stt-fault"));
-        harness.SpeechInputClient.EnqueueTranscript(AppName, confidencePercent: 95); // Nach dem Fehler die Anwendung auswählen.
-        harness.SpeechInputClient.EnqueueTranscript("fertig");
+        harness.SpeechInputClient.Queue.EnqueueSpeechToTextException(new InvalidOperationException("stt-fault"));
+        harness.SpeechInputClient.Queue.EnqueueSpeechToTextException(new InvalidOperationException("stt-fault"));
+        harness.SpeechInputClient.Queue.EnqueueSpeechToTextException(new InvalidOperationException("stt-fault"));
+        harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95); // Nach dem Fehler die Anwendung auswählen.
+        harness.SpeechInputClient.Queue.EnqueueTranscript("fertig");
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -194,11 +194,11 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(7);
-        harness.SpeechInputClient.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.EnqueueTranscript("sprache wechseln englisch");
-        harness.SpeechInputClient.EnqueueTranscript("ja");
-        harness.SpeechInputClient.EnqueueTranscript("one", confidencePercent: 95); // Im neu gestarteten englischen Dialog auswählen.
-        harness.SpeechInputClient.EnqueueTranscript("done");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("sprache wechseln englisch");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("ja");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("one", confidencePercent: 95); // Im neu gestarteten englischen Dialog auswählen.
+        harness.SpeechInputClient.Queue.EnqueueTranscript("done");
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -222,9 +222,9 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(5);
-        harness.SpeechInputClient.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.EnqueueTranscript(AppName, confidencePercent: 95);
-        harness.SpeechInputClient.EnqueueTranscript("fertig");
+        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
+        harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95);
+        harness.SpeechInputClient.Queue.EnqueueTranscript("fertig");
 
         await using var assistant = new SpeechAssistantService(context);
 

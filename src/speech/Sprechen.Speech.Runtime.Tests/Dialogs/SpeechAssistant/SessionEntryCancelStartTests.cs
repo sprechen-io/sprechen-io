@@ -51,14 +51,14 @@ public sealed class SessionEntryCancelStartTests
             });
 
         var queued = new QueuedSpeechInputClient();
-        await queued.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
-        queued.EnqueueTranscript(cancelWord);
+        await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
+        queued.Queue.EnqueueTranscript(cancelWord);
 
         // Vorbereitete Stille für weitere Angebote lässt einen verschluckten Abbruch sichtbar werden, ohne echte Antwortfenster abzuwarten.
         foreach (var _ in SessionEntryLanguageOfferTurnHarness.SilenceOnEveryRung().Skip(1))
         {
-            await queued.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
-            queued.EnqueueNoSpeechDetected();
+            await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
+            queued.Queue.EnqueueNoSpeechDetected();
         }
 
         var context = SessionEntryStartTestSetup.CreateContext(
@@ -129,8 +129,8 @@ public sealed class SessionEntryCancelStartTests
             .Returns(Task.CompletedTask);
 
         var queued = new QueuedSpeechInputClient();
-        await queued.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
-        queued.EnqueueTranscript("abbrechen");
+        await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
+        queued.Queue.EnqueueTranscript("abbrechen");
 
         var context = SessionEntryStartTestSetup.CreateContext(
             SessionEntryStartTestSetup.CreateSignals(),

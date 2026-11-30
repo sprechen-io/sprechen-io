@@ -33,7 +33,7 @@ public sealed class FormSummaryEmptySetProjectionTests
         var applyResult = await handler.HandleAsync(new ApplyTranscriptCommand(string.Empty));
         Assert.True(applyResult.ValueCaptured);
 
-        var items = await interpreter.BuildSummaryItemsAsync();
+        var items = await ((IFormDialogRuntimeState)interpreter).BuildSummaryItemsAsync();
 
 
         var item = Assert.Single(items);
@@ -46,7 +46,7 @@ public sealed class FormSummaryEmptySetProjectionTests
     public async Task BuildSummaryItems_UnansweredOptionalSet_StaysOmittedFromTheSummary()
     {
         // Ohne angewendete Eingabe fehlt der Wertschlüssel für die Auswahlvariable.
-        var interpreter = CreateOptionalSetInterpreter("de");
+        IFormDialogRuntimeState interpreter = CreateOptionalSetInterpreter("de");
 
         var items = await interpreter.BuildSummaryItemsAsync();
 

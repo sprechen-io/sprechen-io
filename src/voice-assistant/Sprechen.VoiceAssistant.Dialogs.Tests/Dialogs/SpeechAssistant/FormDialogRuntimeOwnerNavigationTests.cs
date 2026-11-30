@@ -14,7 +14,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     public async Task TryMoveFocusNext_WhenSectionHiddenByRule_SkipsHiddenFields()
     {
         var contract = CreateVisibilityContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.Equal("shippingDifferentField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
@@ -30,7 +30,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     public async Task TryMoveFocusNext_WhenSectionVisibleByRule_AllowsNavigatingIntoSection()
     {
         var contract = CreateVisibilityContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var result = await interpreter.TryApplyTranscriptAsync("ja");
 
@@ -45,10 +45,11 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     public async Task TryMoveFocusNext_RecordsFocusMovedEventUnderSessionId()
     {
         var interpreter = CreateNavigationInterpreter("session-next");
+        IFormDialogRuntime runtime = interpreter;
 
-        Assert.Equal("field1", (await interpreter.GetFocusedFieldAsync()).FieldId);
-        Assert.True(await interpreter.TryMoveFocusNextAsync());
-        Assert.Equal("field2", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.Equal("field1", (await runtime.GetFocusedFieldAsync()).FieldId);
+        Assert.True(await runtime.TryMoveFocusNextAsync());
+        Assert.Equal("field2", (await runtime.GetFocusedFieldAsync()).FieldId);
 
         var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
         var events = await eventStore.GetEventsAsync("session-next");
@@ -63,10 +64,11 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     public async Task TryMoveFocusBack_RecordsFocusMovedEventUnderSessionId()
     {
         var interpreter = CreateNavigationInterpreter("session-back");
+        IFormDialogRuntime runtime = interpreter;
 
-        Assert.True(await interpreter.TryMoveFocusNextAsync());
-        Assert.True(await interpreter.TryMoveFocusBackAsync());
-        Assert.Equal("field1", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.True(await runtime.TryMoveFocusNextAsync());
+        Assert.True(await runtime.TryMoveFocusBackAsync());
+        Assert.Equal("field1", (await runtime.GetFocusedFieldAsync()).FieldId);
 
         var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
         var events = await eventStore.GetEventsAsync("session-back");
@@ -82,9 +84,10 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     public async Task TryNavigateToFieldGroup_RecordsFieldGroupNavigatedEventUnderSessionId()
     {
         var interpreter = CreateNavigationInterpreter("session-field-group");
+        IFormDialogRuntime runtime = interpreter;
 
-        Assert.True(await interpreter.TryNavigateToFieldGroupAsync("section2"));
-        Assert.Equal("field2", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.True(await runtime.TryNavigateToFieldGroupAsync("section2"));
+        Assert.Equal("field2", (await runtime.GetFocusedFieldAsync()).FieldId);
 
         var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
         var events = await eventStore.GetEventsAsync("session-field-group");

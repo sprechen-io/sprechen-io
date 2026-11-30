@@ -97,10 +97,10 @@ internal sealed class SessionEntryStartHarness
             });
 
         var queued = new QueuedSpeechInputClient();
-        await queued.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
 
         // Den Sprachnamen aus dem Katalog lesen, damit die Testantwort dem tatsächlichen Angebot folgt.
-        queued.EnqueueTranscript(
+        await EnqueueLanguageAnswerAsync(
+            queued,
             VoiceInterfaceLanguageCatalog.CreateDefault().GetEndonym(LanguageCode.ParseIso6391(isoCode)));
         var speechClient = new SessionEntryLoggingSpeechInputClient(queued, events, clock);
 
@@ -128,5 +128,11 @@ internal sealed class SessionEntryStartHarness
         await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
 
         return new SessionEntryStartHarness(events);
+    }
+
+    internal static async Task EnqueueLanguageAnswerAsync(QueuedSpeechInputClient client, string languageName)
+    {
+        await client.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
+        client.Queue.EnqueueTranscript(languageName);
     }
 }

@@ -47,8 +47,8 @@ public sealed class FormVoiceCommandDialogCarryoverTests
                 GlobalCommandIds.Next));
 
         await EnqueueUtterancesAsync(speechClient, 2);
-        speechClient.EnqueueTranscript("befehl weiter");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl weiter");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
             messageBus.Signals,

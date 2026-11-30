@@ -28,11 +28,11 @@ public sealed class SpeechAssistantCatalogAmbiguityWorkflowTests
         // Die vorbereitete Zustimmung behält beim vorgeschalteten Spracheinstieg Deutsch bereits im ersten Angebot.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 5);
-        speechInputClient.EnqueueTranscript("Okay");
-        speechInputClient.EnqueueTranscript("Reise", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("zwei", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("Nachfolger erreicht");
+        speechInputClient.Queue.EnqueueTranscript("Okay");
+        speechInputClient.Queue.EnqueueTranscript("Reise", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("zwei", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("ja", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("Nachfolger erreicht");
 
         var catalogDialog = FormsCatalogDialogTestFactory.Create(
             interactionSignals,

@@ -16,7 +16,7 @@ public sealed class SetFocusToFieldIdCommandHandlerTests
         var result = await handler.HandleAsync(new SetFocusToFieldIdCommand(FieldId.From("cityField")));
 
         Assert.True(result);
-        Assert.Equal("cityField", (await interpreter.GetFocusedFieldAsync()).FieldId);
+        Assert.Equal("cityField", (await ((IFormDialogRuntimeState)interpreter).GetFocusedFieldAsync()).FieldId);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class SetFocusToFieldIdCommandHandlerTests
     public async Task SetFocusToFieldId_BlankFieldId_ReturnsFalse()
     {
         // Ein leeres Sprungziel wird vor dem Erzeugen einer typisierten Feldkennung abgewiesen.
-        var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
+        IFormDialogValueCaptureInput interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
 
         var result = await interpreter.TrySetFocusToFieldIdAsync("   ");
 

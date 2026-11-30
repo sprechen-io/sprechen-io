@@ -19,14 +19,14 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var evaluationSession = new EvaluationSession("repair-session", EvaluationChannel.Voice, "one-field", "form-1");
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
+        await scenario.Script.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
+        scenario.Script.EnqueueTranscript("Max");
+        scenario.Script.EnqueueTranscript("übernehmen");
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        scenario.Script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -71,11 +71,11 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
             .ReturnsAsync(evaluationSession);
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("Max");
+        scenario.Script.EnqueueTranscript("Max");
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("übernehmen");
+        scenario.Script.EnqueueTranscript("übernehmen");
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        scenario.Script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -111,14 +111,14 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var evaluationSession = new EvaluationSession("stall-recovery-session", EvaluationChannel.Voice, "one-field", "form-1");
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(recoverableCaptureFailure));
+        await scenario.Script.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(recoverableCaptureFailure));
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
+        scenario.Script.EnqueueTranscript("Max");
+        scenario.Script.EnqueueTranscript("übernehmen");
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        scenario.Script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -152,7 +152,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
     public async Task ExecuteAsync_WhenRecoverableFaultAtGroupBoundaryEnumConfirmation_StaysInFormAndPreservesCommittedGroup()
     {
         var scenario = FormVoiceCommandCaptureRecoveryScenario.CreateAtGroupBoundary();
-        var speechClient = scenario.SpeechClient;
+        var script = scenario.Script;
         var tts = scenario.TextToSpeech;
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         telemetry
@@ -162,16 +162,16 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureStreamStalledException()));
+        await script.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureStreamStalledException()));
         await scenario.EnqueuePcmRecordingAsync();
 
-        speechClient.EnqueueTranscript("max@example.com");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("buch");
-        speechClient.EnqueueTranscript("übernehmen");
+        script.EnqueueTranscript("max@example.com");
+        script.EnqueueTranscript("übernehmen");
+        script.EnqueueTranscript("buch");
+        script.EnqueueTranscript("übernehmen");
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry.Object, "Boundary-enum", includeSpeechToTextCallCount: true);
 
@@ -187,7 +187,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         string recoverableCaptureFailureKind)
     {
         var scenario = FormVoiceCommandCaptureRecoveryScenario.CreateForDigits();
-        var speechClient = scenario.SpeechClient;
+        var script = scenario.Script;
         var tts = scenario.TextToSpeech;
         var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateRecordingTelemetry();
 
@@ -196,20 +196,20 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         // Die Fehler verbrauchen Wiederholungsversuche, aber nicht die einmalige Nachfrage bei tatsächlicher Pause.
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
 
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("eins zwei drei");
-        speechClient.EnqueueTranscript("vier funf sechs");
-        speechClient.EnqueueTranscript("weiter");
-        speechClient.EnqueueTranscript("übernehmen");
+        script.EnqueueTranscript("befehl ziffernmodus");
+        script.EnqueueTranscript("eins zwei drei");
+        script.EnqueueTranscript("vier funf sechs");
+        script.EnqueueTranscript("weiter");
+        script.EnqueueTranscript("übernehmen");
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry, "Digits-capture recoverable-fault");
 
@@ -224,7 +224,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         string recoverableCaptureFailureKind)
     {
         var scenario = FormVoiceCommandCaptureRecoveryScenario.CreateForSpelling();
-        var speechClient = scenario.SpeechClient;
+        var script = scenario.Script;
         var tts = scenario.TextToSpeech;
         var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateRecordingTelemetry();
 
@@ -232,20 +232,20 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
 
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
 
-        speechClient.EnqueueTranscript("befehl buchstabieren an");
-        speechClient.EnqueueTranscript("a wie anton b wie berta drei");
-        speechClient.EnqueueTranscript("c wie caesar");
-        speechClient.EnqueueTranscript("fertig");
-        speechClient.EnqueueTranscript("übernehmen");
+        script.EnqueueTranscript("befehl buchstabieren an");
+        script.EnqueueTranscript("a wie anton b wie berta drei");
+        script.EnqueueTranscript("c wie caesar");
+        script.EnqueueTranscript("fertig");
+        script.EnqueueTranscript("übernehmen");
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry, "Spelling-capture recoverable-fault");
 
@@ -258,7 +258,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
     public async Task ExecuteAsync_WhenRecognizerNeverRecoversDuringDigitsCapture_ReAsksTheFieldAndNeverCommitsThePartialValue()
     {
         var scenario = FormVoiceCommandCaptureRecoveryScenario.CreateForDigits();
-        var speechClient = scenario.SpeechClient;
+        var script = scenario.Script;
         var tts = scenario.TextToSpeech;
         var telemetry = FormVoiceCommandCaptureRecoveryScenario.CreateRecordingTelemetry();
 
@@ -266,22 +266,22 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
 
         await scenario.EnqueuePcmRecordingAsync();
         await scenario.EnqueuePcmRecordingAsync();
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
-        await speechClient.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
+        await script.EnqueueRecordStepAsync(recoverableFaultStep);
         for (var i = 0; i < 6; i++)
         {
             await scenario.EnqueuePcmRecordingAsync();
         }
 
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("eins zwei drei");
-        speechClient.EnqueueTranscript("befehl ziffernmodus");
-        speechClient.EnqueueTranscript("sieben acht neun");
-        speechClient.EnqueueTranscript("weiter");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        script.EnqueueTranscript("befehl ziffernmodus");
+        script.EnqueueTranscript("eins zwei drei");
+        script.EnqueueTranscript("befehl ziffernmodus");
+        script.EnqueueTranscript("sieben acht neun");
+        script.EnqueueTranscript("weiter");
+        script.EnqueueTranscript("übernehmen");
+        script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry, "Dead-recognizer digits");
 
@@ -303,15 +303,15 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
     {
         var scenario = FormVoiceCommandCaptureRecoveryScenario.CreateSingleField(
             new VoiceDialogSettings { MaxRetries = 0 }, useNoOpMessageBus: true);
-        var speechClient = scenario.SpeechClient;
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
-        await EnqueueNameAndConfirmationAsync(speechClient);
+        var script = scenario.Script;
+        await script.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
+        await scenario.EnqueueNameAndConfirmationAsync();
 
         var evaluationSession = new EvaluationSession("retry-session", EvaluationChannel.Voice, "one-field", "form-1");
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        script.EnqueueTranscript("absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -328,16 +328,16 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
                 MaxRetries = 0
             },
             useNoOpMessageBus: true);
-        var speechClient = scenario.SpeechClient;
+        var script = scenario.Script;
         // NoSpeechDetectedException simuliert die abgelaufene Anfangsstillefrist; der Test misst deren Dauer nicht.
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        await EnqueueNameAndConfirmationAsync(speechClient);
+        await script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await scenario.EnqueueNameAndConfirmationAsync();
 
         var evaluationSession = new EvaluationSession("timeout-session", EvaluationChannel.Voice, "one-field", "form-1");
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await scenario.EnqueuePcmRecordingAsync();
-        speechClient.EnqueueTranscript("absenden");
+        script.EnqueueTranscript("absenden");
 
         var executionTask = scenario.ExecuteAsync(telemetry.Object);
 
@@ -348,14 +348,6 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
 
         AssertSingleFieldRepairCompleted(scenario, result);
     }
-    private static async Task EnqueueNameAndConfirmationAsync(ScriptedSpeechInputClient speechClient)
-    {
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } })));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } })));
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-    }
-
     private static void AssertSingleFieldRepairCompleted(
         FormVoiceCommandCaptureRecoveryScenario scenario,
         VoiceCommandDialogResult result)

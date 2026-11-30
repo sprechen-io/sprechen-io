@@ -14,7 +14,7 @@ internal static class FormVoiceCommandFieldTranscriptTestField
         IFormVoiceCommandPromptService? helpPromptService = null)
     {
         contract ??= CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             contract,
             requestedIsoCode: "de",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));

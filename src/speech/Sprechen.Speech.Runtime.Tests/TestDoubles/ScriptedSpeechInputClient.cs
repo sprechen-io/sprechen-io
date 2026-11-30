@@ -7,12 +7,14 @@ internal sealed class ScriptedSpeechInputClient : ISpeechInputClient, IModeAware
     private readonly Queue<Func<SpeechTranscript>> _transcripts = new();
     private readonly Queue<(string? LanguageCode, RecognitionProfile Profile, SpeechKeyterms? Keyterms)> _speechToTextCalls = new();
     private int _speechToTextCallCount;
-    private Task? _hold;
 
     public ScriptedSpeechInputClient()
     {
         _capture = new ScriptedSpeechCapture(_gate);
+        Script = new SpeechInputScript(_gate, _capture, _transcripts);
     }
+
+    public SpeechInputScript Script { get; }
 
     public int RecordCallCount => _capture.RecordCallCount;
 
@@ -37,52 +39,15 @@ internal sealed class ScriptedSpeechInputClient : ISpeechInputClient, IModeAware
 
     public IReadOnlyList<TimeSpan?> InitialSilenceTimeouts => _capture.InitialSilenceTimeouts;
 
-    public SampleCursor? LiveCaptureCursor
-    {
-        get => _capture.LiveCaptureCursor;
-        set => _capture.LiveCaptureCursor = value;
-    }
-
     public IReadOnlyList<SampleCursor?> StartCursors => _capture.StartCursors;
 
-    public SampleCursor? SnapshotLiveCaptureCursor() => LiveCaptureCursor;
+    public SampleCursor? SnapshotLiveCaptureCursor() => _capture.LiveCaptureCursor;
 
     public Task RequestMicrophoneAccessAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task EnsureCaptureSessionReadyAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public ValueTask EnqueueRecordStepAsync(Func<CancellationToken, Task<CapturedSpeechAudio>> step)
-        => _capture.EnqueueRecordStepAsync(step);
-
-    public void EnqueueTranscript(string text, int? confidencePercent = null)
-    {
-        EnqueueTranscript(new SpeechTranscript(text, confidencePercent));
-    }
-
-    public void EnqueueTranscript(SpeechTranscript transcript)
-    {
-        ArgumentNullException.ThrowIfNull(transcript);
-
-        lock (_gate)
-        {
-            _transcripts.Enqueue(() => transcript);
-        }
-    }
-
-    /// <summary>
-    /// Bereitet einen Erkennungsaufruf vor, der mit der angegebenen Ausnahme endet.
-    /// </summary>
-    public void EnqueueSpeechToTextFault(Exception exception)
-    {
-        ArgumentNullException.ThrowIfNull(exception);
-
-        lock (_gate)
-        {
-            _transcripts.Enqueue(() => throw exception);
-        }
-    }
 
     public Task<CapturedSpeechAudio> RecordAsync(CancellationToken cancellationToken)
         => RecordAsync(SpeechCaptureMode.Listening, cancellationToken);
@@ -103,15 +68,6 @@ internal sealed class ScriptedSpeechInputClient : ISpeechInputClient, IModeAware
         CancellationToken cancellationToken)
         => await _capture.RecordFromCursorAsync(captureMode, initialSilenceTimeout, startCursor, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// Hält die Transkription an, bis <paramref name="release"/> abgeschlossen ist.
-    /// </summary>
-    public void HoldCallsUntil(Task release)
-    {
-        ArgumentNullException.ThrowIfNull(release);
-        Volatile.Write(ref _hold, release);
-    }
-
     public async Task<SpeechTranscript> SpeechToTextAsync(CapturedSpeechAudio utterance, string? languageCode, RecognitionProfile recognitionProfile, CancellationToken cancellationToken, SpeechKeyterms? keyterms = null)
     {
         ArgumentNullException.ThrowIfNull(utterance);
@@ -120,7 +76,7 @@ internal sealed class ScriptedSpeechInputClient : ISpeechInputClient, IModeAware
         await Task.Yield();
 
         // Der Test kann die Fortsetzung gezielt freigeben, statt sich auf Thread-Pool-Timing zu verlassen.
-        var hold = Volatile.Read(ref _hold);
+        var hold = Script.RecognitionHold;
         if (hold is not null)
         {
             await hold.ConfigureAwait(false);

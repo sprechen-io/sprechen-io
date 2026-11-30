@@ -18,7 +18,7 @@ public sealed class FormDialogRuntimeOwnerPrivacyTests
 
         var initialValues = ImmutableDictionary.Create<string, string>()
             .Add("name", "Max");
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        IFormDialogRuntimeState interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
 
         var items = (await interpreter.BuildSummaryItemsAsync());
 
@@ -39,7 +39,7 @@ public sealed class FormDialogRuntimeOwnerPrivacyTests
             SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
         };
 
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogPrivacyReadbackPolicy interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var result = await interpreter.IsVoiceInputAllowedAsync("name");
 
@@ -53,7 +53,7 @@ public sealed class FormDialogRuntimeOwnerPrivacyTests
         var contract = CreateRequiredContract();
         contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
 
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogPrivacyReadbackPolicy interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.True(await interpreter.RequiresReadbackOptInAsync("name"));
         Assert.False(await interpreter.CanSpeakValueInConfirmationAsync("name", explicitOptIn: false));
@@ -66,7 +66,7 @@ public sealed class FormDialogRuntimeOwnerPrivacyTests
         var contract = CreateRequiredContract();
         contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
 
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogPrivacyReadbackPolicy interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.False(await interpreter.IsSpellOutAllowedInConfirmationAsync("name"));
     }
@@ -82,7 +82,7 @@ public sealed class FormDialogRuntimeOwnerPrivacyTests
         var contract = CreateRequiredContract();
         contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
 
-        var interpreter = new FormInterpreterRuntimeOwner(contract, isoCode, ImmutableDictionary<string, string>.Empty);
+        IFormDialogPrivacyReadbackPolicy interpreter = new FormInterpreterRuntimeOwner(contract, isoCode, ImmutableDictionary<string, string>.Empty);
 
         var masked = await interpreter.BuildMaskedReadbackAsync("name", "ABCDEF", isoCode);
 
@@ -100,7 +100,7 @@ public sealed class FormDialogRuntimeOwnerPrivacyTests
         var contract = CreateRequiredContract();
         contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
 
-        var interpreter = new FormInterpreterRuntimeOwner(contract, isoCode, ImmutableDictionary<string, string>.Empty);
+        IFormDialogPrivacyReadbackPolicy interpreter = new FormInterpreterRuntimeOwner(contract, isoCode, ImmutableDictionary<string, string>.Empty);
 
         var masked = await interpreter.BuildMaskedReadbackAsync("name", "ABCDEF", isoCode);
 
@@ -113,7 +113,7 @@ public sealed class FormDialogRuntimeOwnerPrivacyTests
         var contract = CreateRequiredContract();
         contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
 
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogPrivacyReadbackPolicy interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var offer = await interpreter.ShouldOfferSilentInputOptionAsync("name");
 

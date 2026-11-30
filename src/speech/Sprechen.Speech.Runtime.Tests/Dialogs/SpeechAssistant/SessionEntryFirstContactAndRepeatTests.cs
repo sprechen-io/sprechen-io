@@ -120,7 +120,7 @@ public sealed class SessionEntryFirstContactAndRepeatTests
         // verbuchen würde den einen Erstkontakt für eine Sitzung ausgeben, die der Teilnehmer
         // gestoppt hat.
         var harness = SessionEntryLanguageOfferTurnHarness.Create(enabled: true, entryOfferHeardIsoCode: null);
-        harness.SpeechClient.ArmVoiceInputPauseOnNextCancellation();
+        harness.SpeechClient.Queue.ArmVoiceInputPauseOnNextCancellation();
 
         using var cancellation = new CancellationTokenSource();
         var decision = harness.Turn.DecideLanguageAsync("de", cancellation.Token).AsTask();

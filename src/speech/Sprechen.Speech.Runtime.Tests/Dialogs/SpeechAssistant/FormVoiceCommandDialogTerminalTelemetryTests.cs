@@ -26,9 +26,9 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
             telemetryLogger);
 
         await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(
             messageBus.Signals,
@@ -92,8 +92,8 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
 
         await EnqueueUtterancesAsync(speechClient, 2);
         // Der Abbruch während der Feldeingabe verwendet den ausdrücklichen Anker befehl.
-        speechClient.EnqueueTranscript("befehl abbrechen");
-        speechClient.EnqueueTranscript("ja");
+        speechClient.Queue.EnqueueTranscript("befehl abbrechen");
+        speechClient.Queue.EnqueueTranscript("ja");
 
         var dialog = CreateDialog(
             messageBus.Signals,
@@ -132,7 +132,7 @@ public sealed class FormVoiceCommandDialogTerminalTelemetryTests
 
         await EnqueueUtterancesAsync(speechClient, 1);
         // Das Navigationskommando trägt den konfigurierten Anker Okay; ohne Anker wäre die Äußerung Feldinhalt.
-        speechClient.EnqueueTranscript("Okay andere anwendung");
+        speechClient.Queue.EnqueueTranscript("Okay andere anwendung");
 
         var dialog = CreateDialog(
             messageBus.Signals,

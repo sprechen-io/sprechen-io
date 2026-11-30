@@ -14,7 +14,7 @@ public sealed class FormConditionalGroupValidationScopeTests
     [Fact]
     public async Task ValidateAll_WhenGateIsDeclined_IgnoresTheRequiredEntryInTheHiddenGroup()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             CreateGatedContract(), "de", ImmutableDictionary<string, string>.Empty);
 
         var declined = await interpreter.TryApplyTranscriptAsync("nein");
@@ -27,7 +27,7 @@ public sealed class FormConditionalGroupValidationScopeTests
     [Fact]
     public async Task ValidateAll_WhenGateIsAccepted_DemandsTheRequiredEntryInTheNowVisibleGroup()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             CreateGatedContract(), "de", ImmutableDictionary<string, string>.Empty);
 
         var accepted = await interpreter.TryApplyTranscriptAsync("ja");
@@ -43,7 +43,7 @@ public sealed class FormConditionalGroupValidationScopeTests
     {
         // Auch nach vorherigem Einblenden muss das erneute Ausblenden die Pflichtprüfung aufheben.
         // Eine nur in eine Richtung wirkende Regel würde eine nicht mehr angebotene Eingabe verlangen.
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             CreateGatedContract(), "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.True((await interpreter.TryApplyTranscriptAsync("ja")).ValueCaptured);

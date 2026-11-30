@@ -4,7 +4,6 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 using Sprechen.Speech.TestDoubles;
-using System.Collections.Immutable;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionHandlerFactory;
@@ -41,11 +40,9 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
             router);
 
         var contract = CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        Assert.True(await interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Keyboard));
+        var interpreter = FormVoiceCommandFieldInteractionTurn.CreateInterpreter(contract);
+        IFormDialogRuntime runtime = interpreter;
+        Assert.True(await runtime.TrySetFocusedFieldInputModeAsync(InputModes.Keyboard));
 
         var context = CreateContext(contract);
         var turn = new FormVoiceCommandFieldInteractionTurn(
@@ -55,7 +52,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
 
         Assert.True(result.ShouldContinue);
         Assert.NotNull(interpreter.MutableState.FocusedFieldId);
-        Assert.Equal(InputMode.Voice, (await interpreter.GetFocusedFieldAsync()).InputMode);
+        Assert.Equal(InputMode.Voice, (await runtime.GetFocusedFieldAsync()).InputMode);
     }
 
     [Fact]

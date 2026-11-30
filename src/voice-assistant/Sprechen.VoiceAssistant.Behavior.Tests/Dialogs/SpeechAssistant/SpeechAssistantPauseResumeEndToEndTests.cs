@@ -33,9 +33,8 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
 
         // Die Zustimmung zur Sprache wird vor der Formulareingabe eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 2);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript(DictatedValue);
+        await fixture.EnqueueUtterancesAsync(
+            speechInputClient, 2, ("Okay bitte Anwendungskatalog öffnen", null), (DictatedValue, null));
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
         var voiceCommandDialog = new PauseThenSubmitVoiceCommandDialog(speechInputClient, FieldVariableId);
@@ -66,8 +65,7 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
             "pause-resume dialog start");
 
         // Die nächste Unterbrechung erst nach dem ersten Feldwert als Mikrofonpause behandeln, damit frühere Abbrüche den Test nicht auslösen.
-        speechInputClient.ArmVoiceInputPauseOnNextCancellation();
-        var pausedActivationState = await assistant.ToggleVoiceInputAsync(CancellationToken.None);
+        var pausedActivationState = await fixture.PauseVoiceInputAsync(assistant, speechInputClient);
         Assert.Equal(SpeechAssistantActivationState.Paused, pausedActivationState);
 
         await fixture.WaitUntilAsync(
@@ -112,9 +110,8 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
 
         // Die Zustimmung zur Sprache wird vor den Eingaben für den Fehlerfall eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 4);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
+        await fixture.EnqueueUtterancesAsync(
+            speechInputClient, 4, ("Okay bitte Anwendungskatalog öffnen", null), ("Okay bitte Anwendungskatalog öffnen", null));
 
         var expectedFailureText = ResolveResourceText(
             VoiceInterfaceResourceIds.SpeechCaptureFailureVoiceCommandDialogFailed,

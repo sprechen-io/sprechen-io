@@ -21,7 +21,7 @@ public sealed class ApplyTranscriptCommandHandlerTests
         var result = await handler.HandleAsync(new ApplyTranscriptCommand("Max"));
 
         Assert.True(result.ValueCaptured);
-        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        Assert.Equal("Max", (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["name"]);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class ApplyTranscriptCommandHandlerTests
 
         Assert.True(result.ValueCaptured);
         Assert.Empty(result.Violations);
-        Assert.Equal(string.Empty, (await interpreter.GetValuesSnapshotAsync())["channels"]);
+        Assert.Equal(string.Empty, (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["channels"]);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class ApplyTranscriptCommandHandlerTests
         var result = await handler.HandleAsync(new ApplyTranscriptCommand(""));
 
         Assert.False(result.ValueCaptured);
-        Assert.False((await interpreter.GetValuesSnapshotAsync()).ContainsKey("channels"));
+        Assert.False((await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync()).ContainsKey("channels"));
     }
 
     private static FormInterpreterRuntimeOwner CreateSetFieldInterpreter(int? minSelected)

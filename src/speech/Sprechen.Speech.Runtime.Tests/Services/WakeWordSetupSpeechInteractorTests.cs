@@ -21,7 +21,7 @@ public sealed class WakeWordSetupSpeechInteractorTests
         var firstTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
         await slowClient.WaitForFirstCallAsync(TimeSpan.FromSeconds(2));
         var secondTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
 
         var result = await interactor.PromptSpeechToTextAsync("Bitte sprechen", "de", CancellationToken.None);
 
@@ -41,7 +41,7 @@ public sealed class WakeWordSetupSpeechInteractorTests
     {
         var speechClient = new ScriptedSpeechInputClient();
         var recordingIndicator = new SynchronousClientMessageBus().Signals;
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
         await using var worker = new SpeechRecognitionWorker(
             new AlwaysFailingSpeechRecognitionClient(),
             backoff: new RecordingBackoffPolicy(maxRetries: 1),
@@ -62,10 +62,10 @@ public sealed class WakeWordSetupSpeechInteractorTests
     {
         var speechClient = new ScriptedSpeechInputClient();
         var recordingIndicator = new SynchronousClientMessageBus().Signals;
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
 
         // Dieser Abbruch stammt vom Erkenner, nicht vom weiterhin gültigen Aufrufertoken.
-        speechClient.EnqueueSpeechToTextFault(new OperationCanceledException("backend cancelled"));
+        speechClient.Script.EnqueueSpeechToTextFault(new OperationCanceledException("backend cancelled"));
 
         await using var worker = new SpeechRecognitionWorker(
             speechClient,

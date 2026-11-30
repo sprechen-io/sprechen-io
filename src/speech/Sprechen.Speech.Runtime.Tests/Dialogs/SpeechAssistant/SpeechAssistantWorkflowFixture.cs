@@ -37,8 +37,8 @@ internal sealed class SpeechAssistantWorkflowFixture
 
     public static async Task EnqueueUtteranceAsync(ScriptedSpeechInputClient speechClient, string transcript)
     {
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance()));
-        speechClient.EnqueueTranscript(transcript);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateUtterance()));
+        speechClient.Script.EnqueueTranscript(transcript);
     }
 
     public static CapturedSpeechAudio CreateUtterance()

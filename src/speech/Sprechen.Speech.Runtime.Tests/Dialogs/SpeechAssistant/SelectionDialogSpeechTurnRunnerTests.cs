@@ -36,7 +36,7 @@ public sealed class SelectionDialogSpeechTurnRunnerTests
     public async Task ListenAsync_WhenCaptureIsCancelledWithoutCallerCancellation_ReturnsRecoverableInterruptedFailure()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(
+        await speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromException<CapturedSpeechAudio>(new OperationCanceledException("Capture was interrupted.")));
         var runner = CreateSpeechTurnRunner(speechClient, new RecordingTextToSpeechPlayer());
 
@@ -54,7 +54,7 @@ public sealed class SelectionDialogSpeechTurnRunnerTests
     {
         using var callerCts = new CancellationTokenSource();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ =>
+        await speechClient.Script.EnqueueRecordStepAsync(_ =>
         {
             callerCts.Cancel();
             return Task.FromException<CapturedSpeechAudio>(new OperationCanceledException(callerCts.Token));
@@ -70,7 +70,7 @@ public sealed class SelectionDialogSpeechTurnRunnerTests
     {
         var speechClient = new ScriptedSpeechInputClient();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        await speechClient.EnqueueRecordStepAsync(async _ =>
+        await speechClient.Script.EnqueueRecordStepAsync(async _ =>
         {
             await textToSpeechPlayer.WaitForFirstCallAsync(TimeSpan.FromSeconds(1));
             throw new OperationCanceledException("Capture was interrupted.");
@@ -105,7 +105,7 @@ public sealed class SelectionDialogSpeechTurnRunnerTests
             .Setup(player => player.SpeakAsync("prompt", "de", 1.0d, SpokenAnnouncementKind.Prompt, It.IsAny<CancellationToken>()))
             .Callback(() => promptStarted.TrySetResult())
             .Returns(promptCompletion.Task);
-        await speechClient.EnqueueRecordStepAsync(async _ =>
+        await speechClient.Script.EnqueueRecordStepAsync(async _ =>
         {
             await promptStarted.Task.WaitAsync(TimeSpan.FromSeconds(1));
             callerCts.Cancel();

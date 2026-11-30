@@ -6,19 +6,19 @@ internal static class FormsCatalogLanguageChangeTestInput
         ScriptedSpeechInputClient speechClient,
         string transcript)
     {
-        speechClient.EnqueueTranscript(transcript, confidencePercent: 95);
-        return speechClient.EnqueueRecordStepAsync(
+        speechClient.Script.EnqueueTranscript(transcript, confidencePercent: 95);
+        return speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromResult(new CapturedSpeechAudio(
                 SpeechAudioMimeType.Pcm,
                 [Array.Empty<byte>()])));
     }
 
     internal static ValueTask EnqueueSilenceAsync(ScriptedSpeechInputClient speechClient)
-        => speechClient.EnqueueRecordStepAsync(
+        => speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
 
     internal static ValueTask EnqueueCaptureFailureAsync(ScriptedSpeechInputClient speechClient)
-        => speechClient.EnqueueRecordStepAsync(
+        => speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromException<CapturedSpeechAudio>(
                 new OperationCanceledException("Synthetic capture interruption.")));
 }

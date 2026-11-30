@@ -39,10 +39,12 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
 
         // Vor dem Aktivierungsdialog die vorgeschaltete Sprachauswahl vorbereiten.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 4);
-        speechInputClient.EnqueueTranscript("Hey Alex. Okay Alex."); // Wiederholte Aktivierung ohne Befehl.
-        speechInputClient.EnqueueTranscript("Beispiel", confidencePercent: 95); // Name der angekündigten Anwendung.
-        speechInputClient.EnqueueTranscript("hallo welt"); // Erste Testeingabe nach dem Start.
+        await fixture.EnqueueUtterancesAsync(
+            speechInputClient,
+            4,
+            ("Hey Alex. Okay Alex.", null), // Wiederholte Aktivierung ohne Befehl.
+            ("Beispiel", 95), // Name der angekündigten Anwendung.
+            ("hallo welt", null)); // Erste Testeingabe nach dem Start.
 
         var assistant = CreateAssistant(
             interactionSignals,
@@ -104,9 +106,11 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
 
         // Vor dem Aktivierungsdialog die vorgeschaltete Sprachauswahl vorbereiten.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.EnqueueTranscript("Hey Alex. Okay Alex. Hilfe"); // Wiederholte Aktivierung mit angehängtem Hilfebefehl.
-        speechInputClient.EnqueueTranscript("abbrechen");
+        await fixture.EnqueueUtterancesAsync(
+            speechInputClient,
+            3,
+            ("Hey Alex. Okay Alex. Hilfe", null), // Wiederholte Aktivierung mit angehängtem Hilfebefehl.
+            ("abbrechen", null));
 
         var assistant = CreateAssistant(
             interactionSignals,
@@ -157,12 +161,14 @@ public sealed class SpeechAssistantPostWakeEndToEndTests
 
         // Die Zustimmung zur Sprache wird vor dem Befehl zum Öffnen des Katalogs eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 5);
-        speechInputClient.EnqueueTranscript("Beispiel");                 // Abweichendes Aktivierungswort ohne Befehl.
-        speechInputClient.EnqueueTranscript("unbekannter katalogname");
-        speechInputClient.EnqueueTranscript("alle Anwendungen");
-        speechInputClient.EnqueueTranscript("eins", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("hallo welt");
+        await fixture.EnqueueUtterancesAsync(
+            speechInputClient,
+            5,
+            ("Beispiel", null), // Abweichendes Aktivierungswort ohne Befehl.
+            ("unbekannter katalogname", null),
+            ("alle Anwendungen", null),
+            ("eins", 95),
+            ("hallo welt", null));
 
         var assistant = CreateAssistant(
             interactionSignals,

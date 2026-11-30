@@ -9,7 +9,7 @@ public sealed class FormDiscoveryProjectionTests
     public async Task GetDiscoverySnapshot_UsesFieldGroupOrderAndCurrentFieldGroupFields()
     {
         var contract = CreateDiscoveryContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.True(await interpreter.TryNavigateToFieldGroupAsync("address"));
 

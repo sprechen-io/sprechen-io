@@ -27,10 +27,10 @@ public sealed class FormVoiceCommandDialogValidationOutcomeTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.EnqueueTranscript("keine Zahl");
-        speechClient.EnqueueTranscript("5");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("keine Zahl");
+        speechClient.Queue.EnqueueTranscript("5");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -79,9 +79,9 @@ public sealed class FormVoiceCommandDialogValidationOutcomeTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 5);
-        speechClient.EnqueueTranscript("5");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("5");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

@@ -14,7 +14,7 @@ public sealed class FormDialogRuntimeOwnerInputEditingTests
     public async Task TryApplyTranscript_WhenSingleSelect_SetsCanonicalCode()
     {
         var contract = CreateSingleSelectContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var result = await interpreter.TryApplyTranscriptAsync("Deutschland");
 
@@ -28,7 +28,7 @@ public sealed class FormDialogRuntimeOwnerInputEditingTests
     public async Task TrySetFocusedFieldInputMode_WhenSpellingIsSet_OverridesFieldInputMode()
     {
         var contract = CreateRequiredContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         Assert.Equal(InputMode.Voice, (await interpreter.GetFocusedFieldAsync()).InputMode);
 
@@ -44,7 +44,7 @@ public sealed class FormDialogRuntimeOwnerInputEditingTests
         // Für ein boolesches Feld wird Buchstabieren abgelehnt; die Tastatureingabe bleibt eingestellt.
         var contract = CreateRequiredContract();
         contract.Variables[0].ValueType = JsonDocument.Parse("""{"kind":"boolean"}""").RootElement;
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
         Assert.True(await interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Keyboard));
 
         var result = await interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Spelling);
@@ -59,7 +59,7 @@ public sealed class FormDialogRuntimeOwnerInputEditingTests
         // Für die Geheimhaltungsstufe Secret muss der Wechsel zum Buchstabieren abgelehnt werden.
         var contract = CreateRequiredContract();
         contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
 
         var result = await interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Spelling);
 
@@ -73,12 +73,13 @@ public sealed class FormDialogRuntimeOwnerInputEditingTests
         // Ein zur Laufzeit schreibgeschütztes Feld darf nicht zum Buchstabiermodus wechseln.
         var contract = CreateRequiredContract();
         var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime runtime = interpreter;
         interpreter.MutableState.SetFieldReadOnly(FieldId.From("nameField"), readOnly: true);
 
-        var result = await interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Spelling);
+        var result = await runtime.TrySetFocusedFieldInputModeAsync(InputModes.Spelling);
 
         Assert.False(result);
-        Assert.Equal(InputMode.Voice, (await interpreter.GetFocusedFieldAsync()).InputMode);
+        Assert.Equal(InputMode.Voice, (await runtime.GetFocusedFieldAsync()).InputMode);
     }
 
     private static FormContract CreateSingleSelectContract()

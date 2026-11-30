@@ -16,7 +16,7 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
         // zu verändern oder einen Navigationsfehler zu melden. Der simulierte Sprachdienst
         // würde jeden Aufnahmeversuch als Fehler zurückweisen.
         var jump = new FormReadOnlyFieldJumpFixture();
-        var interpreter = CreateInterpreter(CreateInstructionContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
         var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Hinweis");
 
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
@@ -40,7 +40,7 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
         // Beim direkten Sprung zu einem leeren Hinweisfeld enthält der Ausgabetext
         // dessen Bezeichnung und den Hinweis auf den fehlenden Inhalt.
         var jump = new FormReadOnlyFieldJumpFixture();
-        var interpreter = CreateInterpreter(CreateReadOnlyGroupContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateReadOnlyGroupContract());
         var context = FormReadOnlyFieldJumpFixture.CreateContext(interpreter, argument: "Leerhinweis");
 
         await jump.HandleAsync(context);
@@ -81,7 +81,7 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
     public async Task DirectFocus_OnReadOnlyField_IsRefused_AndFocusStaysPut()
     {
         // Die direkte Fokussetzung lehnt das Hinweisfeld ab und lässt den bisherigen Fokus bestehen.
-        var interpreter = CreateInterpreter(CreateInstructionContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
         Assert.Equal("refField", (await interpreter.GetFocusedFieldAsync()).FieldId);
 
         Assert.False(await interpreter.TrySetFocusToFieldIdAsync("instructionField"));
@@ -93,7 +93,7 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
     {
         // Der vorbelegte Wert erfüllt das schreibgeschützte Pflichtfeld.
         // Damit bleibt nur das leere bearbeitbare Pflichtfeld offen.
-        var interpreter = CreateInterpreter(CreateRequiredReadOnlyContract(seedInstructionValue: true));
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateRequiredReadOnlyContract(seedInstructionValue: true));
 
         var snapshot = await interpreter.GetStatusSnapshotAsync();
 
@@ -104,7 +104,7 @@ public sealed class FormReadOnlyFieldNavigationBehaviorTests
     public async Task Summary_OmitsTheReadOnlyFieldValue()
     {
         // Die Zusammenfassung enthält Eingabeantworten; der vorbelegte Hinweiswert gehört nicht dazu.
-        var interpreter = CreateInterpreter(CreateInstructionContract());
+        IFormDialogRuntime interpreter = CreateInterpreter(CreateInstructionContract());
 
         var items = await interpreter.BuildSummaryItemsAsync();
 

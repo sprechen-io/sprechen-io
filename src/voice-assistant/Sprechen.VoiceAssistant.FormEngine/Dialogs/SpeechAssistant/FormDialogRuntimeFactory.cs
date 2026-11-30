@@ -36,7 +36,7 @@ internal sealed class FormDialogRuntimeFactory : IFormDialogRuntimeFactory
             loopGuardFeedback);
     }
 
-    internal FormInterpreterRuntimeOwner Create(
+    internal IFormDialogRuntime Create(
         FormContract contract,
         string isoCode,
         IReadOnlyDictionary<string, string> valuesByVariableId,

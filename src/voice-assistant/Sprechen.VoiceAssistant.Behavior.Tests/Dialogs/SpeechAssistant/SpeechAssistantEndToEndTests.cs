@@ -31,8 +31,8 @@ public sealed class SpeechAssistantEndToEndTests
         // Die vorbereitete Zustimmung behält beim vorgeschalteten Spracheinstieg Deutsch bereits im ersten Angebot.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 2);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript("hallo welt");
+        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
+        speechInputClient.Queue.EnqueueTranscript("hallo welt");
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
 
@@ -126,9 +126,9 @@ public sealed class SpeechAssistantEndToEndTests
         // Die vorbereitete Zustimmung behält beim vorgeschalteten Spracheinstieg Deutsch bereits im ersten Angebot.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript("zwei", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("hallo beta");
+        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
+        speechInputClient.Queue.EnqueueTranscript("zwei", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("hallo beta");
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
 

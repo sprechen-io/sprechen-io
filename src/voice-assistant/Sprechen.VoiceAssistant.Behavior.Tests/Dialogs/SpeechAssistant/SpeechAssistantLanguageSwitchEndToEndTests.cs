@@ -73,8 +73,8 @@ public sealed class SpeechAssistantLanguageSwitchEndToEndTests
         // Die Zustimmung zur eingestellten Sprache wird vor dem Befehl zum Öffnen des Katalogs eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 2);
-        speechInputClient.EnqueueTranscript(catalogCommand);
-        speechInputClient.EnqueueTranscript(voiceCommand);
+        speechInputClient.Queue.EnqueueTranscript(catalogCommand);
+        speechInputClient.Queue.EnqueueTranscript(voiceCommand);
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
 

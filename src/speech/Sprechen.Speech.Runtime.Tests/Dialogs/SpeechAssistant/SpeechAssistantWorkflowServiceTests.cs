@@ -72,7 +72,7 @@ public sealed class SpeechAssistantWorkflowServiceTests
         // vorbereiteten Aufnahmen gehören dadurch zum Aktivierungsablauf.
         await EnqueueUtteranceAsync(speechClient, "Deutsch");
 
-        await speechClient.EnqueueRecordStepAsync(async cancellationToken =>
+        await speechClient.Script.EnqueueRecordStepAsync(async cancellationToken =>
         {
             firstRecordStarted.TrySetResult(true);
             try
@@ -87,7 +87,7 @@ public sealed class SpeechAssistantWorkflowServiceTests
 
             return CreateUtterance();
         });
-        await speechClient.EnqueueRecordStepAsync(async cancellationToken =>
+        await speechClient.Script.EnqueueRecordStepAsync(async cancellationToken =>
         {
             secondRecordStarted.TrySetResult(true);
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);

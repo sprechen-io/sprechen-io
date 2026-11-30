@@ -86,7 +86,7 @@ public sealed class FormRuleLoopGuardEmissionTests
             Times.Never);
     }
 
-    private static FormInterpreterRuntimeOwner CreateRuntimeOwner(
+    private static IFormDialogTrustedValueState CreateRuntimeOwner(
         FormContract contract,
         IFormRuleLoopGuardFeedback loopGuardFeedback,
         string sessionId,

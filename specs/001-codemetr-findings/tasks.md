@@ -845,15 +845,33 @@ test declarations, parameters and attributes match. Two new declarations
 provide three regression cases. All 4,912 Dialogs, 2,162 Speech Runtime and
 155 Behavior tests passed. One existing Behavior test remains skipped.
 
+### Forty-seventh follow-up batch
+
+The comparison base is `46aa8ca6db9f0db598310e250a45599a7d19d569`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-44943e206b732974`, `CM-019756a47eca8f7b`, `CM-9bbabed77ba1abbf`, `CM-cce2d079e7ce1b70`, `CM-197b605363ed06b7`, `CM-5409aa3ea8a865bd` | Capture terminal, playback, diagnostics and microphone tests use focused fixtures. All 74 test declarations, 14 theory rows, 193 assertion calls and exact PCM match. All 84 focused cases passed on both versions. |
+| T010 | `CM-6c322077a6969dd8` | The example state reducer routes ambiguity, spelling, field values, numeric codes and confirmations to their owners. Maintainability rises from 2 to 38. All 25 original method bodies and 76 State cases match. |
+| T010 | `CM-a134580c8320f5b6`, `CM-2c9dc7a0d19de9fa` | Speech test doubles expose queue and script setup through dedicated roles. Capture and recognition queues keep FIFO, exception, cancellation, pause and counter behavior. Public methods fall from 15 to 10 and 14 to 9. All 299 focused cases pass on both versions. |
+| T010 | `CM-b420fc0d46f07c92` | The internal form runtime implements its existing operation roles explicitly. The factory returns the same runtime under its existing interface and the composition owns executor dispatch. All 34 operations and three accessors preserve their delegation and state identity. Concrete public methods fall from 34 to zero. |
+
+The count falls from 62 to 52, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 42,707 of 231,402 (18.46%) to 42,643
+of 231,559 (18.42%). Clone groups fall from 3,420 to 3,414. All 457 original
+test declarations, parameters and attributes match. All 76 State, 2,162 Speech
+Runtime, 4,912 Dialogs and 155 Behavior tests passed. One existing Behavior
+test remains skipped.
+
 ### Open batches
 
-- T010 has 57 original findings open. Continue the capture and playback test
-  scenarios, speech input test scripts and form runtime contracts.
-- T010 also tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem.
-  The Italian session-entry timing case measured 738 ms on attempt 1 of
-  GitHub run 46466685683 and passed on attempt 2 at the same source.
-  Reproduce under controlled scheduling and verify whether the test can
-  distinguish scheduler delay from a deliberately introduced 500 ms
-  application delay while preserving the existing behavior and bound.
+- T010 has 47 original findings open. Continue trace, form handler, telemetry
+  and Behavior test responsibilities.
+- T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
+  scheduling probe reproduced the 500 ms guard failure with the original
+  production code. The fake-clock prototype missed an injected raw 500 ms
+  application delay. Keep the existing test while evaluating a timing seam
+  that detects that delay and isolates unrelated scheduling. The same head
+  passed attempt 2 of GitHub run 46466685683.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

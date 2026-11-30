@@ -20,12 +20,12 @@ public sealed class SpeechAssistantFormSelectionConfirmEndToEndTests
         // Die Zustimmung zur Sprache wird vor den Eingaben für die Formularauswahl eingereiht.
         await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
         await fixture.EnqueueUtterancesAsync(speechInputClient, 6);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript("eins", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("nein");
-        speechInputClient.EnqueueTranscript("zwei", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("ja", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("hallo welt");
+        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
+        speechInputClient.Queue.EnqueueTranscript("eins", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("nein");
+        speechInputClient.Queue.EnqueueTranscript("zwei", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("ja", confidencePercent: 95);
+        speechInputClient.Queue.EnqueueTranscript("hallo welt");
 
         await using var assistant = MultiFormSelectionTestSetup.Create(
             fixture,

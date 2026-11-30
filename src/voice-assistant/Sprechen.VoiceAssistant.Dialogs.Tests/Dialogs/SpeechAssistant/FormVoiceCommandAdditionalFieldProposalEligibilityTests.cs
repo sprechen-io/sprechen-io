@@ -34,7 +34,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalEligibilityTests
     public async Task ProposeAsync_WhenTargetIsDeclaredReadOnly_DoesNotOfferAndRecordsCorrected()
     {
         var contract = CreateContract(cityEditability: FieldEditability.ReadOnly);
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
         var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, "ja");
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
@@ -88,7 +88,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalEligibilityTests
     [Fact]
     public async Task ProposeAsync_WhenFocusedValueContainsLabelLikeWord_IsNoOp()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
         Assert.True(await interpreter.TrySetFocusToFieldIdAsync("noteField"));
         var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Strict);
         var (handler, speechService, _) = CreateHandler(commandTelemetry.Object, "ja");

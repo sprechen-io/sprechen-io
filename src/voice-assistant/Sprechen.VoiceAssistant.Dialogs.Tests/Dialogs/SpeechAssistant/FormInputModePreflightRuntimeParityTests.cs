@@ -98,7 +98,7 @@ public sealed class FormInputModePreflightRuntimeParityTests
             preferredInputModes: ["digits", "voice"]);
 
         var preflight = FormContractPreflight.Validate(contract);
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntimeState interpreter = new FormInterpreterRuntimeOwner(
             contract,
             requestedIsoCode: "de",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));

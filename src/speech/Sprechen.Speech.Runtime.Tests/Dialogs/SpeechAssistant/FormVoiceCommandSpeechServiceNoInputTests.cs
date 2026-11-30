@@ -14,7 +14,7 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
         var speechClient = new ScriptedSpeechInputClient();
         for (var i = 0; i < 3; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         }
 
         var tts = new RecordingTextToSpeechPlayer();
@@ -40,7 +40,7 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
     {
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
 
         var tts = new RecordingTextToSpeechPlayer();
         var service = CreateNoInputService(messageBus, speechClient, tts);
@@ -64,7 +64,7 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
     {
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
 
         var tts = new RecordingTextToSpeechPlayer();
         var service = CreateNoInputService(messageBus, speechClient, tts);
@@ -89,7 +89,7 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
         var speechClient = new ScriptedSpeechInputClient();
         for (var i = 0; i < 3; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         }
 
         var tts = new RecordingTextToSpeechPlayer();
@@ -119,7 +119,7 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
         // MaxRetries 3 erlaubt vier Versuche, nicht vier mal vier.
         for (var i = 0; i < 20; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         }
 
         var textToSpeechPlayer = CreateCompletedPromptPlayer("Bitte bestaetigen", "de");

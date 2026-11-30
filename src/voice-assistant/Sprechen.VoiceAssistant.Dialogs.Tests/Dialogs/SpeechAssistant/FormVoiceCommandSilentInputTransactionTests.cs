@@ -13,7 +13,7 @@ public sealed class FormVoiceCommandSilentInputTransactionTests
     [Fact]
     public async Task ExecuteAsync_Replace_AppliesOnFreshRuntimeAndMergesSession()
     {
-        var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
+        IFormDialogRuntime interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
         var otherForm = new SpeechAssistantFormSessionState(
             ImmutableDictionary.Create<string, string>(StringComparer.Ordinal).Add("kept", "yes"),
             IsSubmitted: false);

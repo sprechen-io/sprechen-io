@@ -16,7 +16,7 @@ public sealed class FormTranscriptApplicatorTests
 
         Assert.False(result.ValueCaptured);
         Assert.Empty(result.Violations);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class FormTranscriptApplicatorTests
 
         Assert.True(result.ValueCaptured);
         Assert.Empty(result.Violations);
-        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        Assert.Equal("Max", (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["name"]);
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class FormTranscriptApplicatorTests
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("Max");
 
         Assert.True(result.ValueCaptured);
-        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        Assert.Equal("Max", (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["name"]);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class FormTranscriptApplicatorTests
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("vielleicht");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class FormTranscriptApplicatorTests
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("abc");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class FormTranscriptApplicatorTests
         var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("bald");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
     private static FormContract CreateRequiredContract(string valueTypeJson = """{"kind":"string"}""")

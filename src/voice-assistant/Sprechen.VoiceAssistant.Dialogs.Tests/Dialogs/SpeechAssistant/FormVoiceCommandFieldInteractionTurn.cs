@@ -10,7 +10,7 @@ internal sealed class FormVoiceCommandFieldInteractionTurn
     private readonly FormVoiceCommandStateTracker stateTracker;
     private readonly FormVoiceCommandAutoHelpTracker autoHelp;
 
-    internal FormInterpreterRuntimeOwner Interpreter { get; }
+    internal IFormDialogRuntime Interpreter { get; }
 
     internal FormVoiceCommandFieldInteractionTurn(
         FormVoiceCommandContext context,
@@ -20,10 +20,7 @@ internal sealed class FormVoiceCommandFieldInteractionTurn
             context,
             telemetry,
             session,
-            new FormInterpreterRuntimeOwner(
-                context.Contract,
-                requestedIsoCode: "de",
-                ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)),
+            CreateInterpreter(context.Contract),
             new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict).Object)
     {
     }
@@ -32,7 +29,7 @@ internal sealed class FormVoiceCommandFieldInteractionTurn
         FormVoiceCommandContext context,
         IEvaluationTelemetry telemetry,
         EvaluationSession session,
-        FormInterpreterRuntimeOwner interpreter,
+        IFormDialogRuntime interpreter,
         IFormVoiceCommandPromptService promptService)
     {
         this.context = context;
@@ -42,6 +39,12 @@ internal sealed class FormVoiceCommandFieldInteractionTurn
         autoHelp = new FormVoiceCommandAutoHelpTracker(
             context.VoiceSettings, promptService, stateTracker, interpreter, context.IsoCode);
     }
+
+    internal static FormInterpreterRuntimeOwner CreateInterpreter(FormContract contract)
+        => new(
+            contract,
+            requestedIsoCode: "de",
+            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
 
     internal async Task<FormVoiceCommandFieldHandlingResult> RunAsync(
         FormVoiceCommandFieldInteractionHandler handler)

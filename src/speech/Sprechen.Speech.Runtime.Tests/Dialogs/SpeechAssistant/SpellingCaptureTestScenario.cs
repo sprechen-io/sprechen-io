@@ -8,7 +8,7 @@ internal static class SpellingCaptureTestScenario
     public static async Task<(
         CharacterAccumulationResult Result,
         FormVoiceCommandContext Context,
-        FormInterpreterRuntimeOwner Interpreter,
+        IFormDialogRuntime Interpreter,
         IReadOnlyList<string> AuditoryEvents)> CaptureAsync(
         string sessionId,
         PrivacyClass? privacyClass,
@@ -23,9 +23,9 @@ internal static class SpellingCaptureTestScenario
 
         foreach (var (text, confidencePercent) in turns)
         {
-            await speechClient.EnqueueRecordStepAsync(
+            await speechClient.Script.EnqueueRecordStepAsync(
                 _ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()])));
-            speechClient.EnqueueTranscript(text, confidencePercent);
+            speechClient.Script.EnqueueTranscript(text, confidencePercent);
         }
 
         await using var recognitionWorker = new SpeechRecognitionWorker(speechClient);

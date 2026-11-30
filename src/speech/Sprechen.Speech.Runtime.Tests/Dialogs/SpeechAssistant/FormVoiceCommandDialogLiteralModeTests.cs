@@ -26,10 +26,10 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("befehl wörtlich an");
-        speechClient.EnqueueTranscript("weiter");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
+        speechClient.Queue.EnqueueTranscript("weiter");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -83,10 +83,10 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript("befehl wörtlich an");
-        speechClient.EnqueueTranscript(spokenUtterance);
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
+        speechClient.Queue.EnqueueTranscript(spokenUtterance);
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -125,9 +125,9 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.EnqueueTranscript("befehl wörtlich an");
-        speechClient.EnqueueTranscript(commandUtterance);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
+        speechClient.Queue.EnqueueTranscript(commandUtterance);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -170,11 +170,11 @@ public sealed class FormVoiceCommandDialogLiteralModeTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 5);
-        speechClient.EnqueueTranscript("befehl wörtlich an");
-        speechClient.EnqueueTranscript(exitUtterance);
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl wörtlich an");
+        speechClient.Queue.EnqueueTranscript(exitUtterance);
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

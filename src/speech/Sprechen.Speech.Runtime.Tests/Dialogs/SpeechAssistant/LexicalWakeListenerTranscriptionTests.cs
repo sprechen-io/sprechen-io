@@ -12,10 +12,10 @@ public sealed class LexicalWakeListenerTranscriptionTests
     public async Task RunAsync_WhenTranscriptionReturnsEmpty_RetriesUntilWakeWordDetected()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1));
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(2));
-        speechClient.EnqueueTranscript(string.Empty);
-        speechClient.EnqueueTranscript("Okay");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(2));
+        speechClient.Queue.EnqueueTranscript(string.Empty);
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
@@ -37,13 +37,13 @@ public sealed class LexicalWakeListenerTranscriptionTests
     public async Task RunAsync_WhenTranscriptionIsCancelledByTheFarSide_KeepsListening()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1));
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(2));
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(2));
 
         // Ein Erkennungsabbruch ohne Abbruch des Aufrufers darf die aktive Zuhörsitzung
         // nicht beenden; nachfolgende Aufnahmen müssen weiter verarbeitet werden.
-        speechClient.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
@@ -66,8 +66,8 @@ public sealed class LexicalWakeListenerTranscriptionTests
         // Die Erkennung benötigt die konfigurierten Aktivierungsformen als Hinweise,
         // einschließlich des entscheidenden Namensteils und nicht nur vollständiger Phrasen.
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.EnqueueTranscript("Okay Alex");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        speechClient.Queue.EnqueueTranscript("Okay Alex");
 
         var inventory = new WakeWordInventory(["Okay Alex", "Hey Alex"], ["Ok Alex"]);
         var (context, _) = CreateContext(speechClient);
@@ -93,12 +93,12 @@ public sealed class LexicalWakeListenerTranscriptionTests
         var speechClient = new QueuedSpeechInputClient();
         for (var i = 0; i < 3; i++)
         {
-            await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1));
+            await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
         }
 
-        speechClient.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
-        speechClient.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
+        speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
@@ -126,15 +126,15 @@ public sealed class LexicalWakeListenerTranscriptionTests
         var speechClient = new QueuedSpeechInputClient();
         for (var i = 0; i < 5; i++)
         {
-            await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1));
+            await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
         }
 
         for (var i = 0; i < 4; i++)
         {
-            speechClient.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
+            speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         }
 
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
@@ -168,14 +168,14 @@ public sealed class LexicalWakeListenerTranscriptionTests
         var speechClient = new QueuedSpeechInputClient();
         for (var i = 0; i < 5; i++)
         {
-            await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1));
+            await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
         }
 
-        speechClient.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
-        speechClient.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
-        speechClient.EnqueueTranscript("nichts dergleichen");
-        speechClient.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
-        speechClient.EnqueueTranscript("Okay");
+        speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
+        speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
+        speechClient.Queue.EnqueueTranscript("nichts dergleichen");
+        speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
+        speechClient.Queue.EnqueueTranscript("Okay");
 
         var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);

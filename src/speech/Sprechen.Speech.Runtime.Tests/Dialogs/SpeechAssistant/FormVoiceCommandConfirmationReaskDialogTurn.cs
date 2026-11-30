@@ -12,7 +12,7 @@ internal static class FormVoiceCommandConfirmationReaskDialogTurn
         IEvaluationTelemetry telemetry)
     {
         var session = new EvaluationSession("reask-session", EvaluationChannel.Voice, "app", "app/current");
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
             contract,
             context.IsoCode,
             ImmutableDictionary.CreateRange(StringComparer.OrdinalIgnoreCase, [new KeyValuePair<string, string>("name", "max")]));

@@ -13,7 +13,7 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
     public async Task GetSurfaceFieldValues_PublicKeepsValue_PersonalPresence_SecretOmitted()
     {
         var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogSurfaceState interpreter = new FormInterpreterRuntimeOwner(
             contract,
             "de",
             new Dictionary<string, string>(StringComparer.Ordinal)

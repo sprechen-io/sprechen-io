@@ -69,7 +69,7 @@ public sealed class FormFocusedFieldSnapshotBuilderTests
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
 
-        Assert.True(await interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Keyboard));
+        Assert.True(await ((IFormDialogValueCaptureInput)interpreter).TrySetFocusedFieldInputModeAsync(InputModes.Keyboard));
 
         var snapshot = interpreter.Services.FocusedFieldSnapshotBuilder.Build();
 

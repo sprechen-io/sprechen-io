@@ -26,9 +26,9 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueNoSpeechDetected();
-        speechClient.EnqueueTranscript("befehl abbrechen");
-        speechClient.EnqueueTranscript("ja");
+        speechClient.Queue.EnqueueNoSpeechDetected();
+        speechClient.Queue.EnqueueTranscript("befehl abbrechen");
+        speechClient.Queue.EnqueueTranscript("ja");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -74,12 +74,12 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 10);
-        speechClient.EnqueueTranscript("befehl buchstabieren");
-        speechClient.EnqueueTranscript("anton");
-        speechClient.EnqueueTranscript("fertig");
-        speechClient.EnqueueTranscript("nein");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("befehl buchstabieren");
+        speechClient.Queue.EnqueueTranscript("anton");
+        speechClient.Queue.EnqueueTranscript("fertig");
+        speechClient.Queue.EnqueueTranscript("nein");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -126,11 +126,11 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueTranscript("g wie gustav");
-        speechClient.EnqueueTranscript("fertig");
-        speechClient.EnqueueTranscript("nein");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("g wie gustav");
+        speechClient.Queue.EnqueueTranscript("fertig");
+        speechClient.Queue.EnqueueTranscript("nein");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -178,9 +178,9 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueTranscript("Max");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Max");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -219,10 +219,10 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript(SensitiveSentinel);
-        speechClient.EnqueueTranscript("nein");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript(SensitiveSentinel);
+        speechClient.Queue.EnqueueTranscript("nein");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -257,10 +257,10 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             telemetryLogger));
 
         await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.EnqueueTranscript(SensitiveSentinel);
-        speechClient.EnqueueTranscript("ja");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript(SensitiveSentinel);
+        speechClient.Queue.EnqueueTranscript("ja");
+        speechClient.Queue.EnqueueTranscript("übernehmen");
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 

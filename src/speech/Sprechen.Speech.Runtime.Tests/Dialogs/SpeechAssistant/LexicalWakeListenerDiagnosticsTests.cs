@@ -14,8 +14,8 @@ public sealed class LexicalWakeListenerDiagnosticsTests
     public async Task RunAsync_WhenTranscriptionIsEmpty_RecordsAnEmptyResult_NotSilence()
     {
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.EnqueueTranscript(string.Empty);
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        speechClient.Queue.EnqueueTranscript(string.Empty);
 
         var (context, trace) = CreateContext(speechClient);
         var outcomeSink = CreateRecordingOutcomeSink([]);
@@ -49,10 +49,10 @@ public sealed class LexicalWakeListenerDiagnosticsTests
         // Der fehlgeschlagene Aktivierungsversuch wird mit Längen und Status gemeldet,
         // ohne seinen Transkripttext in Diagnosemeldungen aufzunehmen. Die folgende Aktivierung erzeugt keinen weiteren Fehlbericht.
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.EnqueueTranscript(participantSpeech);
-        await speechClient.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.EnqueueTranscript("Okay Alex");
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        speechClient.Queue.EnqueueTranscript(participantSpeech);
+        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        speechClient.Queue.EnqueueTranscript("Okay Alex");
 
         var reporter = new RecordingWakeMissDiagnosticsReporter();
         var inventory = new WakeWordInventory(["Okay Alex", "Hey Alex"], ["Ok Alex"]);

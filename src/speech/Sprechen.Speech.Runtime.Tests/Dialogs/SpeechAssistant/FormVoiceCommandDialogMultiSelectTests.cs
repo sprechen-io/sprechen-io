@@ -25,8 +25,8 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 5);
-        speechClient.EnqueueTranscript("E-mail, sms, fertig.", 86);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("E-mail, sms, fertig.", 86);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -60,9 +60,9 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 5);
-        speechClient.EnqueueTranscript("Fertig", 97);
-        speechClient.EnqueueTranscript("ja", 90);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Fertig", 97);
+        speechClient.Queue.EnqueueTranscript("ja", 90);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -89,12 +89,12 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.EnqueueTranscript("Fertig", 96);
-        speechClient.EnqueueTranscript("E-Mail", 88);
-        speechClient.EnqueueTranscript("fertig", 95);
-        speechClient.EnqueueTranscript("absenden");
-        speechClient.EnqueueTranscript("ja", 90);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("Fertig", 96);
+        speechClient.Queue.EnqueueTranscript("E-Mail", 88);
+        speechClient.Queue.EnqueueTranscript("fertig", 95);
+        speechClient.Queue.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("ja", 90);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -120,9 +120,9 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueTranscript("E-Mail, SMS", 90);
-        speechClient.EnqueueTranscript("übernehmen", 95);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("E-Mail, SMS", 90);
+        speechClient.Queue.EnqueueTranscript("übernehmen", 95);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -152,10 +152,10 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueTranscript("E-Mail", 88);
-        speechClient.EnqueueTranscript("SMS", 90);
-        speechClient.EnqueueTranscript("übernehmen", 95);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("E-Mail", 88);
+        speechClient.Queue.EnqueueTranscript("SMS", 90);
+        speechClient.Queue.EnqueueTranscript("übernehmen", 95);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -182,9 +182,9 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.EnqueueTranscript("E-Mail", 88);
-        speechClient.EnqueueTranscript("fertig", 95);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("E-Mail", 88);
+        speechClient.Queue.EnqueueTranscript("fertig", 95);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -210,9 +210,9 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 10);
-        speechClient.EnqueueTranscript("E-mail, sms, fertig.", 86);
-        speechClient.EnqueueTranscript("E-Mail, fertig.", 90);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("E-mail, sms, fertig.", 86);
+        speechClient.Queue.EnqueueTranscript("E-Mail, fertig.", 90);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
@@ -242,10 +242,10 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
             new StructuredCapturingLogger<EvaluationTelemetry>()));
 
         await EnqueueUtterancesAsync(speechClient, 10);
-        speechClient.EnqueueTranscript("E-Mail", 88);
-        speechClient.EnqueueTranscript("fertig", 95);
-        speechClient.EnqueueTranscript("E-Mail, fertig.", 90);
-        speechClient.EnqueueTranscript("absenden");
+        speechClient.Queue.EnqueueTranscript("E-Mail", 88);
+        speechClient.Queue.EnqueueTranscript("fertig", 95);
+        speechClient.Queue.EnqueueTranscript("E-Mail, fertig.", 90);
+        speechClient.Queue.EnqueueTranscript("absenden");
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
 
