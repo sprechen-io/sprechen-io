@@ -21,24 +21,19 @@ internal sealed class ActiveCaptureSlotArming
     }
 
     internal ActiveCaptureSlot Arm(
-        SpeechAudioMimeType mimeType,
-        int silenceDebounceMs,
-        SpeechCaptureStartContext captureStartContext,
-        SpeechCaptureModeBehavior behavior,
-        TimeSpan? initialSilenceTimeout,
-        SampleCursor? startCursor,
+        CaptureAttemptSettings settings,
         int speechAmplitudeThreshold,
         long attemptId)
     {
         var armedSegmenter = _segmenterFactory.CreateSegmenter(
-            mimeType,
-            silenceDebounceMs,
-            captureStartContext,
-            behavior,
-            initialSilenceTimeout,
+            settings.MimeType,
+            settings.SilenceDebounceMs,
+            settings.StartContext,
+            settings.Behavior,
+            settings.InitialSilenceTimeout,
             speechAmplitudeThreshold);
 
-        return _slotStore.Arm(armedSegmenter, behavior, startCursor, attemptId);
+        return _slotStore.Arm(armedSegmenter, settings.Behavior, settings.StartCursor, attemptId);
     }
 
     internal CaptureAttemptAdmission AdmitAttempt() => _slotStore.AdmitAttempt();

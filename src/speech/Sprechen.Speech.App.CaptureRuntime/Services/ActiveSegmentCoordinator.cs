@@ -14,7 +14,6 @@ internal sealed class ActiveSegmentCoordinator : ISpeechCaptureChunkConsumer, ID
     private static readonly TimeSpan DefaultChunkLivenessTimeout = new SpeechCaptureClientOptions().ChunkArrivalLivenessTimeout;
 
     private readonly SpeechCaptureSegmenterFactory _segmenterFactory;
-    private readonly SpeechSampleRing _sampleRing;
     private readonly ActiveCaptureTrace _trace;
     private readonly ActiveSegmentSlotStore _slotStore = new();
     private readonly ActiveSegmentTerminalSignal _terminalSignal;
@@ -57,14 +56,14 @@ internal sealed class ActiveSegmentCoordinator : ISpeechCaptureChunkConsumer, ID
         ArgumentNullException.ThrowIfNull(browserDebugConsole);
 
         _segmenterFactory = segmenterFactory ?? throw new ArgumentNullException(nameof(segmenterFactory));
-        _sampleRing = sampleRing ?? throw new ArgumentNullException(nameof(sampleRing));
+        ArgumentNullException.ThrowIfNull(sampleRing);
         _trace = new ActiveCaptureTrace(browserDebugConsole, NullLogger<ActiveSegmentCoordinator>.Instance);
         _chunkLiveness = new CaptureChunkLivenessGuard(
             chunkLivenessTimeout > TimeSpan.Zero ? chunkLivenessTimeout : DefaultChunkLivenessTimeout,
             browserDebugConsole,
             "capture segment stalled; no chunk within liveness window");
         _terminalSignal = new ActiveSegmentTerminalSignal(_slotStore);
-        _cursorBacklogDrainer = new ContinuousSegmentCursorBacklogDrainer(_slotStore, _sampleRing, browserDebugConsole);
+        _cursorBacklogDrainer = new ContinuousSegmentCursorBacklogDrainer(_slotStore, sampleRing, browserDebugConsole);
         _chunkFlow = new ActiveSegmentChunkFlow(_slotStore, browserDebugConsole);
         _terminalFlow = new CaptureTerminalFlow(_trace);
     }
@@ -77,7 +76,7 @@ internal sealed class ActiveSegmentCoordinator : ISpeechCaptureChunkConsumer, ID
 
     public void ResetToLiveEdge()
     {
-        _slotStore.ResetToLiveEdge(_sampleRing);
+        _cursorBacklogDrainer.ResetToLiveEdge();
     }
 
     internal long BeginCaptureAttempt() => _slotStore.BeginAttempt();

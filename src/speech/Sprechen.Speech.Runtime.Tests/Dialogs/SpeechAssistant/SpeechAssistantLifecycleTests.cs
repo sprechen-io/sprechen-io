@@ -1,8 +1,7 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
 using Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant.Exceptions;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SpeechAssistantLifecycleTestSetup;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -126,69 +125,5 @@ public sealed class SpeechAssistantLifecycleTests
         Assert.Same(secondHost.Object, restarted);
         Assert.Equal(2, createdHosts);
         Assert.Equal(3, resetCalls);
-    }
-
-    [Fact]
-    public async Task Toggle_WhenPausing_QueuesPauseBeforeInterruptingTheDialog()
-    {
-        var capture = CreateSpeechCaptureClient();
-        capture.Setup(c => c.PauseAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        var context = CreateContext(capture.Object);
-        var host = CreateHost();
-        var dispatches = new List<DispatchMode>();
-        host.Setup(h => h.DispatchToActiveAsync(
-                It.IsAny<SpeechAssistantVoiceInputPausedEvent>(), It.IsAny<DispatchMode>(), It.IsAny<CancellationToken>()))
-            .Callback<SpeechAssistantEvent, DispatchMode, CancellationToken>((_, mode, _) => dispatches.Add(mode))
-            .Returns(ValueTask.CompletedTask);
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed };
-        await using var lifecycle = new SpeechAssistantLifecycle(context, () => host.Object, _ => { }, () => { });
-        var toggle = new SpeechAssistantVoiceInputToggle(context, lifecycle, () => state, next => state = next);
-        await lifecycle.EnsureStartedAsync(CancellationToken.None);
-
-        var outcome = await toggle.ToggleAsync(CancellationToken.None);
-
-        Assert.Equal(SpeechAssistantActivationState.Paused, outcome);
-        Assert.Equal([DispatchMode.Enqueue, DispatchMode.Interrupt], dispatches);
-    }
-
-    private static Mock<IDialogHost<SpeechAssistantEvent>> CreateHost()
-    {
-        var host = new Mock<IDialogHost<SpeechAssistantEvent>>(MockBehavior.Strict);
-        host.Setup(h => h.StartAsync(It.IsAny<IDialogFlow<SpeechAssistantEvent>>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        host.Setup(h => h.DisposeAsync())
-            .Returns(ValueTask.CompletedTask);
-
-        return host;
-    }
-
-    private static Mock<ISpeechCaptureClient> CreateSpeechCaptureClient()
-    {
-        var speechCaptureClient = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
-        speechCaptureClient.Setup(c => c.StopAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        return speechCaptureClient;
-    }
-
-    private static SpeechAssistantContext CreateContext(
-        ISpeechCaptureClient speechCaptureClient,
-        ISpeechInteractionSignals? speechInteractionSignals = null)
-    {
-        return SpeechAssistantContextTestFactory.Create(
-            speechInteractionSignals ?? SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechCaptureClient,
-            null,
-            Mock.Of<ISpeechInputClient>(),
-            Mock.Of<ITextToSpeechPlayer>(),
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance);
     }
 }

@@ -1,0 +1,76 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Sprechen.Speech.Runtime.Tests.Services;
+using Sprechen.Speech.Runtime.Tests.TestDoubles;
+
+namespace Sprechen.Speech.Runtime.Tests.Capture;
+
+internal static class CaptureLifecycleTestSetup
+{
+    internal static SpeechCaptureLocalSessionLifecycle CreateLifecycle(
+        IMicrophoneRecorder recorder,
+        TimeSpan idleTimeout)
+    {
+        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
+        var captureOptions = new SpeechCaptureClientOptions
+        {
+
+            LocalSessionIdleTimeout = idleTimeout,
+        };
+        var segmenterFactory = CreateSegmenterFactory(captureOptions);
+        var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+            new NoOpUserSpeechBargeInHandler(),
+            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
+            new NoOpBrowserDebugConsole(),
+            segmenterFactory,
+            ring,
+            new StubMicGateState(isHardOff: false));
+        var dispatcher = new SpeechCaptureChunkDispatcher(activeCaptureCoordinator);
+        var sessionCoordinator = new SpeechCaptureSessionCoordinator(
+            recorder,
+            ring,
+            new SpeechAudioMimeTypeResolver(),
+            NullLogger<SpeechCaptureSessionCoordinator>.Instance);
+
+        return new SpeechCaptureLocalSessionLifecycle(
+            sessionCoordinator,
+            dispatcher,
+            Options.Create(captureOptions));
+    }
+
+    internal static SpeechCaptureSegmenterFactory CreateSegmenterFactory(SpeechCaptureClientOptions captureOptions)
+    {
+        return new SpeechCaptureSegmenterFactory(
+            new SpeechCaptureSegmenterOptionsFactory(
+                Options.Create(captureOptions),
+                Options.Create(new PcmSpeechCaptureSegmenterOptions
+                {
+                    SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
+                    TailSilence = TimeSpan.FromMilliseconds(80),
+                    MaxInitialSilence = TimeSpan.FromSeconds(5),
+                })));
+    }
+
+    internal static async Task WaitUntilAsync(Func<bool> predicate, TimeSpan timeout)
+    {
+        using var cts = new CancellationTokenSource(timeout);
+
+        while (!cts.IsCancellationRequested)
+        {
+            if (predicate())
+            {
+                return;
+            }
+
+            await Task.Delay(10, cts.Token).ConfigureAwait(false);
+        }
+
+        throw new TimeoutException("Condition was not met before the timeout elapsed.");
+    }
+
+    internal static async IAsyncEnumerable<byte[]> EmptyChunks()
+    {
+        await Task.CompletedTask;
+        yield break;
+    }
+}

@@ -1,0 +1,49 @@
+using Sprechen.Speech.State;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using Sprechen.Speech.Runtime.Tests.TestDoubles;
+
+namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
+
+internal static class SpeechAssistantLifecycleTestSetup
+{
+    internal static Mock<IDialogHost<SpeechAssistantEvent>> CreateHost()
+    {
+        var host = new Mock<IDialogHost<SpeechAssistantEvent>>(MockBehavior.Strict);
+        host.Setup(h => h.StartAsync(It.IsAny<IDialogFlow<SpeechAssistantEvent>>(), It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.CompletedTask);
+        host.Setup(h => h.DisposeAsync())
+            .Returns(ValueTask.CompletedTask);
+
+        return host;
+    }
+
+    internal static Mock<ISpeechCaptureClient> CreateSpeechCaptureClient()
+    {
+        var speechCaptureClient = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
+        speechCaptureClient.Setup(c => c.StopAsync(It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        return speechCaptureClient;
+    }
+
+    internal static SpeechAssistantContext CreateContext(
+        ISpeechCaptureClient speechCaptureClient,
+        ISpeechInteractionSignals? speechInteractionSignals = null)
+    {
+        return SpeechAssistantContextTestFactory.Create(
+            speechInteractionSignals ?? SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
+            new UserLanguageState(),
+            Mock.Of<IUserLanguageSettingsWorkflow>(),
+            speechCaptureClient,
+            null,
+            Mock.Of<ISpeechInputClient>(),
+            Mock.Of<ITextToSpeechPlayer>(),
+            Mock.Of<IEarconPlayer>(),
+            Mock.Of<IWakeWordProvider>(),
+            new NoOpFormsCatalogDialog(),
+            new NoOpFormSelectionDialog(),
+            Mock.Of<IVoiceCommandDialog>(),
+            NullLogger<SpeechAssistantService>.Instance);
+    }
+}
