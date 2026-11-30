@@ -203,17 +203,11 @@ internal static class FormSelectionPromptBuilder
         CatalogPromptContext promptContext,
         string isoCode,
         PolitenessLevel politenessLevel)
-    {
-        // Die formularbezogene Wiederaufnahme bleibt an dieser Fassade, damit der gemeinsame
-        // Prompt-Katalog dafür keine zusätzliche Rolle benötigt.
-        ArgumentNullException.ThrowIfNull(promptContext);
-        return SelectionDialogPrompt.FromText(
-            CatalogPromptComposer.ResolvePromptOrThrow(
-                promptContext,
-                CatalogDialogPromptIds.FormReListen,
-                isoCode,
-                politenessLevel));
-    }
+        => CatalogPromptComposer.BuildTextSelectionPrompt(
+            promptContext,
+            CatalogDialogPromptIds.FormReListen,
+            isoCode,
+            politenessLevel);
 
     internal static SelectionDialogPrompt GetNoFormsPrompt(
         CatalogPromptContext promptContext,

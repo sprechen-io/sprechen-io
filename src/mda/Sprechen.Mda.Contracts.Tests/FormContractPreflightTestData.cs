@@ -16,6 +16,29 @@ internal static class FormContractPreflightTestData
     internal static FormContract CreateNameContract() =>
         CreateSingleFieldContract("name", "Name", """{"kind":"string"}""", "nameField", "Name");
 
+    internal static FormContract CreateStrictNameContract()
+    {
+        var contract = CreateNameContract();
+        contract.StrictLocalization = true;
+        return contract;
+    }
+
+    internal static FormContract CreateStrictBindingContract(string variableId, string fieldId, string valueTypeJson)
+    {
+        var contract = CreateSingleFieldContract(variableId, variableId, valueTypeJson, fieldId, fieldId);
+        contract.StrictLocalization = true;
+        contract.Variables[0].PrivacyClass = PrivacyClass.Personal;
+        return contract;
+    }
+
+    internal static void SetConfirmationStyle(FieldDefinition field, string confirmationStyle)
+    {
+        field.Projections = new FieldProjections
+        {
+            Voice = new FieldVoiceProjection { ConfirmationStyle = confirmationStyle }
+        };
+    }
+
     internal static FormContract CreateValueTypeContract(string valueTypeJson) =>
         CreateSingleFieldContract("v1", "Var1", valueTypeJson, "f1", "Feld");
 

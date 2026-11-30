@@ -198,17 +198,11 @@ internal static class FormsCatalogPromptBuilder
         CatalogPromptContext promptContext,
         string isoCode,
         PolitenessLevel politenessLevel)
-    {
-        // Die anwendungsbezogene Wiederaufnahme bleibt an dieser Fassade, damit der gemeinsame
-        // Prompt-Katalog dafür keine zusätzliche Rolle benötigt.
-        ArgumentNullException.ThrowIfNull(promptContext);
-        return SelectionDialogPrompt.FromText(
-            CatalogPromptComposer.ResolvePromptOrThrow(
-                promptContext,
-                CatalogDialogPromptIds.AppReListen,
-                isoCode,
-                politenessLevel));
-    }
+        => CatalogPromptComposer.BuildTextSelectionPrompt(
+            promptContext,
+            CatalogDialogPromptIds.AppReListen,
+            isoCode,
+            politenessLevel);
 
     internal static SelectionDialogPrompt GetNoApplicationsPrompt(
         CatalogPromptContext promptContext,

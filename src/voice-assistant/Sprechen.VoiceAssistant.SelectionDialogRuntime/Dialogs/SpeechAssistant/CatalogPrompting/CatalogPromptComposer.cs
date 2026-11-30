@@ -44,6 +44,13 @@ internal static class CatalogPromptComposer
             $"Selection-dialog prompt '{promptId}' could not be resolved for language '{isoCode}' (politeness '{politenessLevel}') under the dialog's declared localization; refusing a foreign-language fallback.");
     }
 
+    public static SelectionDialogPrompt BuildTextSelectionPrompt(
+        CatalogPromptContext promptContext,
+        string promptId,
+        string isoCode,
+        PolitenessLevel politenessLevel)
+        => SelectionDialogPrompt.FromText(ResolvePromptOrThrow(promptContext, promptId, isoCode, politenessLevel));
+
     public static string BuildNumberedSequencePrompt<TItem>(
         CatalogNumberedSequencePromptRequest<TItem> request)
     {

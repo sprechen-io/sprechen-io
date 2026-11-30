@@ -245,34 +245,7 @@ public sealed class WakeWordSetupWorkflowTests
     [Fact]
     public async Task WhenUserChangesWakeWordsAndConfirms_PersistsOverride()
     {
-        var voiceSettings = new Mock<IVoiceActivationSettings>();
-        voiceSettings
-            .Setup(settings => settings.GetWakeWordActivationFormsOverrideAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<string[]>(Array.Empty<string>()));
-
-        var utteranceClient = new Mock<ISpeechInputClient>();
-        utteranceClient
-            .SetupSequence(client => client.RecordAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateUtterance())
-            .ReturnsAsync(CreateUtterance())
-            .ReturnsAsync(CreateUtterance());
-
-        utteranceClient
-            .SetupSequence(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), It.IsAny<string?>(), It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
-            .ReturnsAsync(new AppSpeechTranscript("yes", null))
-            .ReturnsAsync(new AppSpeechTranscript("alpha, beta", null))
-            .ReturnsAsync(new AppSpeechTranscript("yes", null));
-
-        var tts = new Mock<ITextToSpeechPlayer>();
-        tts.Setup(player => player.SpeakAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var workflow = WakeWordSetupWorkflowTestFactory.Create(
-            voiceSettings.Object,
-            utteranceClient.Object,
-            tts.Object,
-            Mock.Of<IEarconPlayer>(),
-            SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()));
+        var (workflow, voiceSettings) = CreateEnrollmentWorkflow("alpha, beta");
 
         await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
 
@@ -285,6 +258,20 @@ public sealed class WakeWordSetupWorkflowTests
 
     [Fact]
     public async Task WhenUserIncludesOkayPrefixInWakeWords_PersistsFullActivationForms()
+    {
+        var (workflow, voiceSettings) = CreateEnrollmentWorkflow("Okay alpha, beta");
+
+        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+
+        voiceSettings.Verify(
+            settings => settings.SetWakeWordActivationFormsOverrideAsync(
+                It.Is<string[]>(wakeWords => wakeWords.SequenceEqual(new[] { "Okay alpha", "beta" }, StringComparer.OrdinalIgnoreCase)),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    private static (WakeWordSetupWorkflow Workflow, Mock<IVoiceActivationSettings> VoiceSettings) CreateEnrollmentWorkflow(
+        string wakeWordsTranscript)
     {
         var voiceSettings = new Mock<IVoiceActivationSettings>();
         voiceSettings
@@ -301,7 +288,7 @@ public sealed class WakeWordSetupWorkflowTests
         utteranceClient
             .SetupSequence(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), It.IsAny<string?>(), It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
             .ReturnsAsync(new AppSpeechTranscript("yes", null))
-            .ReturnsAsync(new AppSpeechTranscript("Okay alpha, beta", null))
+            .ReturnsAsync(new AppSpeechTranscript(wakeWordsTranscript, null))
             .ReturnsAsync(new AppSpeechTranscript("yes", null));
 
         var tts = new Mock<ITextToSpeechPlayer>();
@@ -315,13 +302,7 @@ public sealed class WakeWordSetupWorkflowTests
             Mock.Of<IEarconPlayer>(),
             SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()));
 
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
-
-        voiceSettings.Verify(
-            settings => settings.SetWakeWordActivationFormsOverrideAsync(
-                It.Is<string[]>(wakeWords => wakeWords.SequenceEqual(new[] { "Okay alpha", "beta" }, StringComparer.OrdinalIgnoreCase)),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        return (workflow, voiceSettings);
     }
 
     private static CapturedSpeechAudio CreateUtterance()
