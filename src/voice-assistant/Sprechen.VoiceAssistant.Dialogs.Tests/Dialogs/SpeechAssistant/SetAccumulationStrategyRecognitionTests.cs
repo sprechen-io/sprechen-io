@@ -72,14 +72,9 @@ public sealed class SetAccumulationStrategyRecognitionTests
 
         var service = AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, parser);
 
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
+        var session = AccumulationListeningTurnTestSetup.CreateSession();
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
-        var autoHelp = new FormVoiceCommandAutoHelpTracker(
-            new VoiceDialogSettings(),
-            new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-            new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            "de");
+        var autoHelp = AccumulationListeningTurnTestSetup.CreateAutoHelpTracker();
 
         await service.CaptureSetTranscriptAsync(
             CreateListeningTurnContext("de", minSelected: 1, ContactOptions, session, telemetry, autoHelp),

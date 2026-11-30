@@ -9,13 +9,10 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyKnownVocabu
     [Fact]
     public void ConstrainedField_KnownVocabulary_NamesTheTokenInsteadOfRepeatingTheOptionList()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.Enum, options: ColorOptions);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Enum, options: ColorOptions));
 
-        var prompt = policy.SelectUnrecognizedInputPrompt(
-            context, field, "Ja", FormRepairReason.KnownVocabularyInvalidHere,
-            offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var prompt = turn.SelectPrompt("Ja", FormRepairReason.KnownVocabularyInvalidHere,
+            offerConstructiveFallback: false);
 
         Assert.Contains("Ja", prompt, StringComparison.Ordinal);
     }
@@ -24,16 +21,12 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyKnownVocabu
     [Fact]
     public void ConstrainedField_SameKnownToken_IsNamedOnlyOncePerRun()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.Enum, options: ColorOptions);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Enum, options: ColorOptions));
 
-        var first = policy.SelectUnrecognizedInputPrompt(
-            context, field, "Ja", FormRepairReason.KnownVocabularyInvalidHere,
-            offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(
-            context, field, "Ja", FormRepairReason.KnownVocabularyInvalidHere,
-            offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt("Ja", FormRepairReason.KnownVocabularyInvalidHere,
+            offerConstructiveFallback: false);
+        var second = turn.SelectPrompt("Ja", FormRepairReason.KnownVocabularyInvalidHere,
+            offerConstructiveFallback: false);
 
         Assert.NotEqual(first, second);
     }
@@ -42,13 +35,10 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyKnownVocabu
     [Fact]
     public void ConstrainedField_MisheardWord_IsStillNeverQuoted()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.Enum, options: ColorOptions);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Enum, options: ColorOptions));
 
-        var prompt = policy.SelectUnrecognizedInputPrompt(
-            context, field, "Blaumeise", FormRepairReason.NoMatchingOption,
-            offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var prompt = turn.SelectPrompt("Blaumeise", FormRepairReason.NoMatchingOption,
+            offerConstructiveFallback: false);
 
         Assert.DoesNotContain("Blaumeise", prompt, StringComparison.Ordinal);
     }
@@ -57,13 +47,10 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyKnownVocabu
     [Fact]
     public void SensitiveField_NeverNamesTheToken_EvenForKnownVocabulary()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.Enum, options: ColorOptions, speakValueInConfirmation: false);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Enum, options: ColorOptions, speakValueInConfirmation: false));
 
-        var prompt = policy.SelectUnrecognizedInputPrompt(
-            context, field, "Ja", FormRepairReason.KnownVocabularyInvalidHere,
-            offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var prompt = turn.SelectPrompt("Ja", FormRepairReason.KnownVocabularyInvalidHere,
+            offerConstructiveFallback: false);
 
         Assert.DoesNotContain("\u201EJa\u201C", prompt, StringComparison.Ordinal);
     }

@@ -7,14 +7,13 @@ public sealed class FormVoiceCommandInputModeHandlerTests
 {
     private const string SpellingFeedback = "Buchstabiermodus aktiv. Nutzen Sie am besten die Buchstabiertafel, zum Beispiel Anton, Berta, Dora. Sagen Sie zurück, um das letzte Zeichen zu löschen, wiederholen, um das Erfasste zu hören, oder fertig, wenn der Wert vollständig ist.";
     private const string VoiceFeedback = "Normale Spracheingabe aktiv.";
+    private const string BooleanValueType = """{"kind":"boolean"}""";
 
     [Fact]
     public async Task HandleAsync_WhenSpellingCommand_SetsSpellingModeAndSpeaksFeedback()
     {
         var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
             InputModes.Voice, InputModes.Spelling, SpellingFeedback);
-        var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeSpelling);
 
@@ -22,8 +21,7 @@ public sealed class FormVoiceCommandInputModeHandlerTests
 
         Assert.Null(result);
         Assert.Equal(InputMode.Spelling, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyModeChange();
     }
 
     [Fact]
@@ -31,8 +29,6 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     {
         var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
             InputModes.Spelling, InputModes.Voice, VoiceFeedback);
-        var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeVoice);
         Assert.True(await context.Interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Spelling));
@@ -41,8 +37,7 @@ public sealed class FormVoiceCommandInputModeHandlerTests
 
         Assert.Null(result);
         Assert.Equal(InputMode.Voice, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyModeChange();
     }
 
     [Fact]
@@ -72,7 +67,7 @@ public sealed class FormVoiceCommandInputModeHandlerTests
         var speechService = fixture.SpeechService;
         speechService.ExpectFeedback("de", "Stille Eingabe ist für dieses Feld nicht verfügbar.");
 
-        var context = fixture.CreateContext(GlobalCommandIds.InputModeKeyboard, """{"kind":"boolean"}""");
+        var context = fixture.CreateContext(GlobalCommandIds.InputModeKeyboard, BooleanValueType);
 
         var result = await fixture.Handler.HandleAsync(context, CancellationToken.None);
 
@@ -87,8 +82,6 @@ public sealed class FormVoiceCommandInputModeHandlerTests
         // Der Formathinweis phone macht den Ziffernmodus für dieses Textfeld verfügbar.
         var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
             InputModes.Voice, InputModes.Digits, "Ziffernmodus aktiv.");
-        var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeDigits, """{"kind":"string","formatHint":"phone"}""");
 
@@ -96,8 +89,7 @@ public sealed class FormVoiceCommandInputModeHandlerTests
 
         Assert.Null(result);
         Assert.Equal(InputMode.Digits, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyModeChange();
     }
 
     [Fact]
@@ -105,8 +97,6 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     {
         var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
             InputModes.Voice, InputModes.Literal, "W\u00f6rtlichmodus aktiv.");
-        var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeLiteral);
 
@@ -114,8 +104,7 @@ public sealed class FormVoiceCommandInputModeHandlerTests
 
         Assert.Null(result);
         Assert.Equal(InputMode.Literal, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyModeChange();
     }
 
     [Fact]
@@ -123,8 +112,6 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     {
         var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
             InputModes.Literal, InputModes.Voice, VoiceFeedback);
-        var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
         var context = fixture.CreateContext(GlobalCommandIds.InputModeLiteralOff);
         Assert.True(await context.Interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Literal));
@@ -133,8 +120,7 @@ public sealed class FormVoiceCommandInputModeHandlerTests
 
         Assert.Null(result);
         Assert.Equal(InputMode.Voice, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyModeChange();
     }
 
     [Fact]
@@ -142,8 +128,6 @@ public sealed class FormVoiceCommandInputModeHandlerTests
     {
         var fixture = FormVoiceCommandInputModeHandlerFixture.ForModeChange(
             InputModes.Voice, InputModes.Spelling, SpellingFeedback);
-        var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
         var context = fixture.CreateContext(
             GlobalCommandIds.InputModeSpelling,
@@ -158,46 +142,29 @@ public sealed class FormVoiceCommandInputModeHandlerTests
 
         Assert.Null(result);
         Assert.Equal(InputMode.Spelling, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyModeChange();
     }
 
     // Ein für das Wahrheitswertfeld ungeeigneter Modus darf weder gesetzt noch als Moduswechsel erfasst werden.
     [Fact]
-    public async Task HandleAsync_WhenSpellingCommandTargetsBooleanField_DoesNotChangeModeOrTrackIt()
-    {
-        var fixture = new FormVoiceCommandInputModeHandlerFixture(
-            telemetryBehavior: MockBehavior.Loose, speechBehavior: MockBehavior.Loose);
-        var telemetry = fixture.Telemetry;
-        var context = fixture.CreateContext(GlobalCommandIds.InputModeSpelling, """{"kind":"boolean"}""");
-
-        var result = await fixture.Handler.HandleAsync(context, CancellationToken.None);
-
-        Assert.Null(result);
-        Assert.Equal(InputMode.Voice, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        telemetry.Verify(
-            t => t.TrackInputModeChanged(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string>()),
-            Times.Never);
-    }
+    public Task HandleAsync_WhenSpellingCommandTargetsBooleanField_DoesNotChangeModeOrTrackIt()
+        => AssertModeChangeUnsupportedOnBooleanFieldAsync(GlobalCommandIds.InputModeSpelling);
 
     [Fact]
-    public async Task HandleAsync_WhenDigitsCommandTargetsBooleanField_DoesNotChangeModeOrTrackIt()
+    public Task HandleAsync_WhenDigitsCommandTargetsBooleanField_DoesNotChangeModeOrTrackIt()
+        => AssertModeChangeUnsupportedOnBooleanFieldAsync(GlobalCommandIds.InputModeDigits);
+
+    private static async Task AssertModeChangeUnsupportedOnBooleanFieldAsync(string commandId)
     {
         var fixture = new FormVoiceCommandInputModeHandlerFixture(
             telemetryBehavior: MockBehavior.Loose, speechBehavior: MockBehavior.Loose);
-        var telemetry = fixture.Telemetry;
-        var context = fixture.CreateContext(GlobalCommandIds.InputModeDigits, """{"kind":"boolean"}""");
+        var context = fixture.CreateContext(commandId, BooleanValueType);
 
         var result = await fixture.Handler.HandleAsync(context, CancellationToken.None);
 
         Assert.Null(result);
         Assert.Equal(InputMode.Voice, (await context.Interpreter.GetFocusedFieldAsync()).InputMode);
-        telemetry.Verify(
+        fixture.Telemetry.Verify(
             t => t.TrackInputModeChanged(
                 It.IsAny<EvaluationSession>(),
                 It.IsAny<string>(),

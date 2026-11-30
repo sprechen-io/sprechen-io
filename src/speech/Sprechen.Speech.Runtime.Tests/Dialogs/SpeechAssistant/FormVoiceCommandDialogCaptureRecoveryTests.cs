@@ -13,14 +13,10 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
     [Fact]
     public async Task ExecuteAsync_WhenNoInputOnce_RepromptsAndEmitsRepairTelemetry()
     {
-        var evaluationSession = new EvaluationSession("repair-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
-
-        var scenario = await ArrangeSingleFieldCaptureAsync(
-            new VoiceDialogSettings { MaxRetries = 0 },
-            telemetry.Object,
-            script => EnqueueSingleFieldRecoveryAsync(
-                script, _ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()), fieldAudio: [1, 2]));
+        var (scenario, telemetry, evaluationSession) = await ArrangeSingleFieldRepairAsync(
+            "repair-session",
+            _ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()),
+            fieldAudio: [1, 2]);
 
         var result = await scenario.ExecuteAsync();
 
@@ -85,14 +81,10 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
             _ => throw new ArgumentOutOfRangeException(nameof(recoverableCaptureFailureKind)),
         };
 
-        var evaluationSession = new EvaluationSession("stall-recovery-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
-
-        var scenario = await ArrangeSingleFieldCaptureAsync(
-            new VoiceDialogSettings { MaxRetries = 0 },
-            telemetry.Object,
-            script => EnqueueSingleFieldRecoveryAsync(
-                script, _ => Task.FromException<CapturedSpeechAudio>(recoverableCaptureFailure), fieldAudio: [1, 2]));
+        var (scenario, telemetry, evaluationSession) = await ArrangeSingleFieldRepairAsync(
+            "stall-recovery-session",
+            _ => Task.FromException<CapturedSpeechAudio>(recoverableCaptureFailure),
+            fieldAudio: [1, 2]);
 
         var result = await scenario.ExecuteAsync();
 
@@ -238,13 +230,10 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
     [Fact]
     public async Task ExecuteAsync_WhenCatalogMaxRetriesIsZero_DoesNotRetryRecordingAndReprompts()
     {
-        var evaluationSession = new EvaluationSession("retry-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
-        var scenario = await ArrangeSingleFieldCaptureAsync(
-            new VoiceDialogSettings { MaxRetries = 0 },
-            telemetry.Object,
-            script => EnqueueSingleFieldRecoveryAsync(
-                script, _ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()), fieldAudio: [1]),
+        var (scenario, _, _) = await ArrangeSingleFieldRepairAsync(
+            "retry-session",
+            _ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()),
+            fieldAudio: [1],
             useNoOpMessageBus: true);
 
         var result = await scenario.ExecuteAsync();
@@ -255,19 +244,13 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
     [Fact]
     public async Task ExecuteAsync_WhenCatalogNoInputTimeoutReached_CancelsRecordingAndReprompts()
     {
-        var evaluationSession = new EvaluationSession("timeout-session", EvaluationChannel.Voice, "one-field", "form-1");
-        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
-        var scenario = await ArrangeSingleFieldCaptureAsync(
-            new VoiceDialogSettings
-            {
-                NoInputTimeoutMs = (int)SpeechInputTestTimeouts.SchedulerSafeNoInputTimeout.TotalMilliseconds,
-                MaxRetries = 0
-            },
-            telemetry.Object,
+        var (scenario, _, _) = await ArrangeSingleFieldRepairAsync(
+            "timeout-session",
             // NoSpeechDetectedException simuliert die abgelaufene Anfangsstillefrist; der Test misst deren Dauer nicht.
-            script => EnqueueSingleFieldRecoveryAsync(
-                script, _ => throw new NoSpeechDetectedException(), fieldAudio: [1]),
-            useNoOpMessageBus: true);
+            _ => throw new NoSpeechDetectedException(),
+            fieldAudio: [1],
+            useNoOpMessageBus: true,
+            noInputTimeoutMs: (int)SpeechInputTestTimeouts.SchedulerSafeNoInputTimeout.TotalMilliseconds);
 
         var executionTask = scenario.ExecuteAsync();
 
@@ -277,6 +260,27 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var result = await executionTask;
 
         AssertSingleFieldRepairCompleted(scenario, result);
+    }
+
+    private static async Task<(
+        FormVoiceCommandCaptureRecoveryScenario Scenario,
+        Mock<IEvaluationTelemetry> Telemetry,
+        EvaluationSession EvaluationSession)> ArrangeSingleFieldRepairAsync(
+        string sessionId,
+        Func<CancellationToken, Task<CapturedSpeechAudio>> firstCapture,
+        byte[] fieldAudio,
+        bool useNoOpMessageBus = false,
+        int? noInputTimeoutMs = null)
+    {
+        var evaluationSession = new EvaluationSession(sessionId, EvaluationChannel.Voice, "one-field", "form-1");
+        var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
+        var scenario = await ArrangeSingleFieldCaptureAsync(
+            new VoiceDialogSettings { MaxRetries = 0, NoInputTimeoutMs = noInputTimeoutMs },
+            telemetry.Object,
+            script => EnqueueSingleFieldRecoveryAsync(script, firstCapture, fieldAudio),
+            useNoOpMessageBus);
+
+        return (scenario, telemetry, evaluationSession);
     }
 
     private static void AssertSingleFieldRepairCompleted(

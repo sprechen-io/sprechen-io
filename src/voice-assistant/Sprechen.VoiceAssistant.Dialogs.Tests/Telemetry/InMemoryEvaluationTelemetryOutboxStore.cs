@@ -7,6 +7,8 @@ internal sealed class InMemoryEvaluationTelemetryOutboxStore : IEvaluationTeleme
     private readonly object _gate = new();
     private readonly Dictionary<string, string> _checkpoints = new(StringComparer.Ordinal);
 
+    internal event Action<string>? CheckpointWritten;
+
     internal int DeleteFailuresRemaining { get; set; }
 
     internal IReadOnlyDictionary<string, string> Checkpoints
@@ -41,6 +43,7 @@ internal sealed class InMemoryEvaluationTelemetryOutboxStore : IEvaluationTeleme
         lock (_gate)
         {
             _checkpoints[key] = checkpoint;
+            CheckpointWritten?.Invoke(checkpoint);
         }
     }
 

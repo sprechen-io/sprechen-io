@@ -11,11 +11,9 @@ public sealed class SpellingWorkflowCommandActionFlowTests
     [Fact]
     public async Task HandleAsync_Complete_NonEmptyBuffer_Finalizes()
     {
-        var spoken = new List<string>();
-        var flow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("ab", "c");
 
-        var outcome = await HandleCommandAsync(flow, SpellingWorkflowCommand.Complete, buffer, spoken, spellOutAllowed: true);
+        var (outcome, spoken) = await HandleCommandAsync(SpellingWorkflowCommand.Complete, buffer, spellOutAllowed: true);
 
         Assert.True(outcome.Finalized);
         Assert.Empty(spoken);
@@ -24,11 +22,9 @@ public sealed class SpellingWorkflowCommandActionFlowTests
     [Fact]
     public async Task HandleAsync_Complete_EmptyBuffer_SpeaksNoValue_AndWaits()
     {
-        var spoken = new List<string>();
-        var flow = CreateActionFlow(spoken);
         var buffer = new SpellingWorkflowBuffer();
 
-        var outcome = await HandleCommandAsync(flow, SpellingWorkflowCommand.Complete, buffer, spoken, spellOutAllowed: true);
+        var (outcome, spoken) = await HandleCommandAsync(SpellingWorkflowCommand.Complete, buffer, spellOutAllowed: true);
 
         Assert.False(outcome.Finalized);
         Assert.Single(spoken);
@@ -40,11 +36,9 @@ public sealed class SpellingWorkflowCommandActionFlowTests
     [InlineData(SpellingWorkflowCommand.ClearBuffer, "")]
     public async Task HandleAsync_EditCommand_MutatesBuffer_AndSpeaks(SpellingWorkflowCommand command, string expected)
     {
-        var spoken = new List<string>();
-        var flow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("a", "b");
 
-        var outcome = await HandleCommandAsync(flow, command, buffer, spoken, spellOutAllowed: true);
+        var (outcome, spoken) = await HandleCommandAsync(command, buffer, spellOutAllowed: true);
 
         Assert.False(outcome.Finalized);
         Assert.Equal(expected, buffer.GetValue());
@@ -55,11 +49,9 @@ public sealed class SpellingWorkflowCommandActionFlowTests
     [Fact]
     public async Task HandleAsync_EditCommand_EmptyBuffer_SpeaksNoValue()
     {
-        var spoken = new List<string>();
-        var flow = CreateActionFlow(spoken);
         var buffer = new SpellingWorkflowBuffer();
 
-        await HandleCommandAsync(flow, SpellingWorkflowCommand.RemoveLastBlock, buffer, spoken, spellOutAllowed: true);
+        var (_, spoken) = await HandleCommandAsync(SpellingWorkflowCommand.RemoveLastBlock, buffer, spellOutAllowed: true);
 
         Assert.Equal(string.Empty, buffer.GetValue());
         Assert.Single(spoken);
@@ -68,11 +60,9 @@ public sealed class SpellingWorkflowCommandActionFlowTests
     [Fact]
     public async Task HandleAsync_ReadbackCharacters_NonEmpty_SpeaksReadback_DoesNotMutate()
     {
-        var spoken = new List<string>();
-        var flow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("ab", "c");
 
-        await HandleCommandAsync(flow, SpellingWorkflowCommand.ReadbackCharacters, buffer, spoken, spellOutAllowed: true);
+        var (_, spoken) = await HandleCommandAsync(SpellingWorkflowCommand.ReadbackCharacters, buffer, spellOutAllowed: true);
 
         Assert.Equal("abc", buffer.GetValue());
         Assert.Single(spoken);
@@ -86,15 +76,13 @@ public sealed class SpellingWorkflowCommandActionFlowTests
         string commandId,
         bool isGlobal)
     {
-        var spoken = new List<string>();
-        var flow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("ab", "c");
         SpellingWorkflowCommand command;
         var mapped = isGlobal
             ? new SpellingWorkflowGlobalCommandMapper().TryMap(commandId, out command)
             : new SpellingWorkflowLocalCommandMapper().TryMap(commandId, out command);
 
-        var outcome = await HandleCommandAsync(flow, command, buffer, spoken, spellOutAllowed: false);
+        var (outcome, spoken) = await HandleCommandAsync(command, buffer, spellOutAllowed: false);
 
         Assert.True(mapped);
         Assert.False(outcome.Finalized);
@@ -107,11 +95,9 @@ public sealed class SpellingWorkflowCommandActionFlowTests
     [Fact]
     public async Task HandleAsync_ReadbackCharacters_EmptyBuffer_SpeaksNoValue()
     {
-        var spoken = new List<string>();
-        var flow = CreateActionFlow(spoken);
         var buffer = new SpellingWorkflowBuffer();
 
-        await HandleCommandAsync(flow, SpellingWorkflowCommand.ReadbackCharacters, buffer, spoken, spellOutAllowed: true);
+        var (_, spoken) = await HandleCommandAsync(SpellingWorkflowCommand.ReadbackCharacters, buffer, spellOutAllowed: true);
 
         Assert.Single(spoken);
         Assert.DoesNotContain("PHON[", spoken[0], StringComparison.Ordinal);
@@ -126,20 +112,18 @@ public sealed class SpellingWorkflowCommandActionFlowTests
             new SpellingWorkflowNoValuePrompt(speech));
     }
 
-    private static Task<CharacterAccumulationTurnOutcome> HandleCommandAsync(
-        SpellingWorkflowCommandActionFlow flow,
+    private static async Task<(CharacterAccumulationTurnOutcome Outcome, List<string> Spoken)> HandleCommandAsync(
         SpellingWorkflowCommand command,
         SpellingWorkflowBuffer buffer,
-        List<string> spoken,
         bool spellOutAllowed)
     {
-        var privacy = SpellingWorkflowTestFactory.CreateSpellOutPrivacy(spellOutAllowed);
-        var renderer = SpellingWorkflowTestFactory.CreateValueRenderer();
-        var readback = new SpellingBlockReadback(
-            CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text)).Object,
-            privacy.Object,
-            renderer.Object);
-        return flow.HandleAsync(
+        var spoken = new List<string>();
+        var flow = CreateActionFlow(spoken);
+        var readback = SpellingWorkflowTestFactory.CreateBlockReadback(
+            CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text)),
+            spellOutAllowed,
+            (value, _) => $"PHON[{value}]");
+        var outcome = await flow.HandleAsync(
             command,
             buffer,
             readback,
@@ -147,6 +131,7 @@ public sealed class SpellingWorkflowCommandActionFlowTests
             SpellingWorkflowTestFactory.CreateField(),
             AccumulationListeningTurnTestSetup.CreateSession(),
             CancellationToken.None);
+        return (outcome, spoken);
     }
 
     private static SpellingWorkflowBuffer CreateBuffer(params string[] blocks)

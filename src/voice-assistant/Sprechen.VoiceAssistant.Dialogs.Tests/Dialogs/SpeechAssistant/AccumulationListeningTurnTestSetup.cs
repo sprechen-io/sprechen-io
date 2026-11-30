@@ -18,11 +18,13 @@ internal static class AccumulationListeningTurnTestSetup
         return tracker;
     }
 
-    internal static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker()
+    internal static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker(
+        string isoCode = "de",
+        IFormVoiceCommandPromptService? promptService = null)
         => new FormVoiceCommandAutoHelpTracker(
             new VoiceDialogSettings(),
-            new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
+            promptService ?? new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
             new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
             new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            "de");
+            isoCode);
 }

@@ -37,6 +37,12 @@ internal sealed class FormVoiceCommandInputModeHandlerFixture
         return fixture;
     }
 
+    internal void VerifyModeChange()
+    {
+        SpeechService.VerifyAll();
+        Telemetry.VerifyAll();
+    }
+
     internal FormVoiceCommandGlobalCommandContext CreateContext(
         string commandId,
         string valueTypeJson = """{"kind":"string"}""",

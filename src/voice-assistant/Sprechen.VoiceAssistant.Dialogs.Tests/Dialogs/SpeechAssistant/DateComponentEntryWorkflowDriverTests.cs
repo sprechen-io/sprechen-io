@@ -206,12 +206,7 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task YearNotFourDigitsReask_DoesNotContributeItsConfidence()
     {
-        var run = await RunComponentsWithConfidenceAsync(
-            "de",
-            ("8", 90),
-            ("1", 90),
-            ("80", 10),
-            ("1980", 85));
+        var run = await RunWithYearReaskAsync("de", ("80", 10), ("1980", 85));
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         Assert.Equal(85, run.Result.AggregatedConfidencePercent);
@@ -222,12 +217,7 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     [Fact]
     public async Task YearUncertainReask_DoesNotContributeItsConfidence()
     {
-        var run = await RunComponentsWithConfidenceAsync(
-            "it",
-            ("8", 90),
-            ("1", 90),
-            ("1980", 10),
-            ("1 9 8 0", 85));
+        var run = await RunWithYearReaskAsync("it", ("1980", 10), ("1 9 8 0", 85));
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         Assert.Equal(85, run.Result.AggregatedConfidencePercent);
@@ -271,6 +261,12 @@ internal static class DateComponentEntryWorkflowTestScenario
         params string?[] steps)
         => RunAsync(iso, initialTranscript: "", steps);
 
+    internal static Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunWithYearReaskAsync(
+        string iso,
+        (string Transcript, int? Confidence) rejectedYear,
+        (string Transcript, int? Confidence) correctedYear)
+        => RunComponentsWithConfidenceAsync(iso, ("8", 90), ("1", 90), rejectedYear, correctedYear);
+
     internal static Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunComponentsWithConfidenceAsync(
         string iso,
         params (string? Transcript, int? Confidence)[] steps)
@@ -305,16 +301,11 @@ internal static class DateComponentEntryWorkflowTestScenario
             return capture;
         });
 
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
+        var session = AccumulationListeningTurnTestSetup.CreateSession();
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
-        var autoHelp = new FormVoiceCommandAutoHelpTracker(
-            new VoiceDialogSettings(),
-            new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-            new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            iso);
+        var autoHelp = AccumulationListeningTurnTestSetup.CreateAutoHelpTracker(iso);
         var interpreter = Mock.Of<IFormDialogRuntime>();
-        var stateTracker = ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session));
+        var stateTracker = AccumulationListeningTurnTestSetup.CreateListeningStateTracker(telemetry, session);
 
         var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             SpellingWorkflowTestFactory.CreateContext(iso),
@@ -330,12 +321,5 @@ internal static class DateComponentEntryWorkflowTestScenario
             CancellationToken.None);
 
         return (result, prompts, consumed);
-    }
-
-    private static FormVoiceCommandStateTracker ArmFieldLoop(FormVoiceCommandStateTracker tracker)
-    {
-        tracker.BeginFieldPrompt("main");
-        tracker.BeginListening();
-        return tracker;
     }
 }

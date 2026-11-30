@@ -12,9 +12,9 @@ public sealed class PlaybackDiagnosticsFieldCoverageTests
 {
     private static readonly string[] SentByTheClient =
     [
-        "event",
+        EventField,
         "utteranceSeq",
-        "ts",
+        TimestampField,
         "writtenSeconds",
         "playedOutSeconds",
         "underruns",

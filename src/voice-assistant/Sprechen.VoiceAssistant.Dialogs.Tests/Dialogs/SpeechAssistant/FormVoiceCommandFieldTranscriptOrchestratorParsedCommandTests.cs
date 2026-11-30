@@ -1,10 +1,10 @@
 using Moq;
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -17,10 +17,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTest
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var speechService = CreateSpeechServiceWithFieldTranscript("kommando weiter");
 
-        var expectedDialogResult = VoiceCommandDialogResult.BackToFormSelection(
-            "app",
-            "current",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
+        var expectedDialogResult = CreateBackToSelectionResult();
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         SetupNextCommand(router, expectedDialogResult);
 
@@ -49,15 +46,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTest
     [Fact]
     public async Task OrchestrateAsync_WhenFormerInputPrefixWordIsSpoken_ReturnsTranscriptForApplyVerbatim()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateSpeechServiceWithFieldTranscript("eingabe max mustermann");
-
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
-
-        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-3");
-
-        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
+        var (result, router) = await RunVoiceTranscriptWithoutRouterSetupAsync("eingabe max mustermann", "session-3");
 
         Assert.False(result.HasFinalResult);
         Assert.Equal("eingabe max mustermann", result.RequiredTranscriptForApply);
@@ -104,15 +93,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTest
     [Fact]
     public async Task OrchestrateAsync_WhenRepeatIsEmbeddedInFlowingText_ClassifiesAsNoCommand()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateSpeechServiceWithFieldTranscript("meine adresse ist wiederholen strasse 1");
-
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
-
-        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-4");
-
-        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
+        var (result, router) = await RunVoiceTranscriptWithoutRouterSetupAsync("meine adresse ist wiederholen strasse 1", "session-4");
 
         Assert.False(result.HasFinalResult);
         Assert.Equal("meine adresse ist wiederholen strasse 1", result.RequiredTranscriptForApply);
@@ -122,5 +103,16 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTest
         Assert.Null(result.AmbiguityTelemetry.Value.CommandId);
 
         router.VerifyNoOtherCalls();
+    }
+
+    private static async Task<(FormVoiceCommandFieldOrchestrationResult Result, Mock<IFormVoiceCommandGlobalCommandRouter> Router)>
+        RunVoiceTranscriptWithoutRouterSetupAsync(string transcript, string sessionId)
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
+        var speechService = CreateSpeechServiceWithFieldTranscript(transcript);
+        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
+        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, sessionId);
+        return (await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice), router);
     }
 }

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CharacterAccumulationWorkflowDriverTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -63,17 +62,9 @@ public sealed class CharacterAccumulationWorkflowDriverTests
     {
         // Die vorgegebene Strategie deutet „fertig“ als Abschluss.
         // Nach der Nachfrage ist deshalb keine zweite Meldung ohne Sprache nötig.
-        var strategy = new ScriptedStrategy(
-            outcomes:
-            [
-                CharacterAccumulationTurnOutcome.AwaitNextTurn(),
-                CharacterAccumulationTurnOutcome.Finalize()
-            ],
-            captures: [CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Transcribed("fertig")],
-            hasContent: _ => true)
-        {
-            FinalizedValue = "ab"
-        };
+        var strategy = CreateCompletionOnSecondTranscript(
+            finalizedValue: "ab",
+            captures: [CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Transcribed("fertig")]);
 
         var result = await RunAsync(strategy, "first");
 
@@ -87,13 +78,7 @@ public sealed class CharacterAccumulationWorkflowDriverTests
     [Fact]
     public async Task ExplicitCompletion_FinalizesWithoutCapturingAnotherTurn()
     {
-        var strategy = new ScriptedStrategy(
-            outcomes: [CharacterAccumulationTurnOutcome.Finalize()],
-            captures: [],
-            hasContent: _ => true)
-        {
-            FinalizedValue = "abc"
-        };
+        var strategy = CreateImmediateCompletion("abc");
 
         var result = await RunAsync(strategy, "fertig");
 
@@ -154,14 +139,7 @@ public sealed class CharacterAccumulationWorkflowDriverTests
     [Fact]
     public async Task AggregatedConfidence_FlowsFromStrategyToResult()
     {
-        var strategy = new ScriptedStrategy(
-            outcomes: [CharacterAccumulationTurnOutcome.Finalize()],
-            captures: [],
-            hasContent: _ => true)
-        {
-            FinalizedValue = "v",
-            AggregatedConfidencePercent = 42
-        };
+        var strategy = CreateImmediateCompletion("v", confidencePercent: 42);
 
         var result = await RunAsync(strategy, "fertig");
 
@@ -197,22 +175,14 @@ public sealed class CharacterAccumulationRecognizerRecoveryTests
         // Ein Erkennerfehler sagt nichts darüber aus, ob gesprochen wurde. Zwei solche Fehler
         // dürfen deshalb nicht wie zwei Meldungen ohne Sprache einen Teilwert abschließen.
         // Die vorgegebene Strategie liefert nach den Wiederholungen den vollständigen Testwert.
-        var strategy = new ScriptedStrategy(
-            outcomes:
-            [
-                CharacterAccumulationTurnOutcome.AwaitNextTurn(),
-                CharacterAccumulationTurnOutcome.Finalize()
-            ],
+        var strategy = CreateCompletionOnSecondTranscript(
+            finalizedValue: "de893704",
             captures:
             [
                 CharacterAccumulationTurnCapture.RecognizerUnavailable,
                 CharacterAccumulationTurnCapture.RecognizerUnavailable,
                 CharacterAccumulationTurnCapture.Transcribed("3704")
-            ],
-            hasContent: _ => true)
-        {
-            FinalizedValue = "de893704"
-        };
+            ]);
 
         var result = await RunAsync(strategy, "de89");
 
@@ -328,9 +298,27 @@ internal static class CharacterAccumulationWorkflowDriverTestFixture
         => new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
             .RunAsync(strategy, CreateContext(), initialTranscript, CancellationToken.None);
 
+    internal static ScriptedStrategy CreateImmediateCompletion(string finalizedValue, int? confidencePercent = null)
+        => new(outcomes: [CharacterAccumulationTurnOutcome.Finalize()], captures: [], hasContent: _ => true)
+        {
+            FinalizedValue = finalizedValue,
+            AggregatedConfidencePercent = confidencePercent
+        };
+
+    internal static ScriptedStrategy CreateCompletionOnSecondTranscript(
+        string finalizedValue,
+        IEnumerable<CharacterAccumulationTurnCapture> captures)
+        => new(
+            outcomes: [CharacterAccumulationTurnOutcome.AwaitNextTurn(), CharacterAccumulationTurnOutcome.Finalize()],
+            captures,
+            hasContent: _ => true)
+        {
+            FinalizedValue = finalizedValue
+        };
+
     private static CharacterAccumulationContext CreateContext()
     {
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
+        var session = AccumulationListeningTurnTestSetup.CreateSession();
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
         return new CharacterAccumulationContext(
             SpellingWorkflowTestFactory.CreateContext("de"),
@@ -338,12 +326,7 @@ internal static class CharacterAccumulationWorkflowDriverTestFixture
             SpellingWorkflowTestFactory.CreateField(),
             session,
             new FormVoiceCommandStateTracker(telemetry, session),
-            new FormVoiceCommandAutoHelpTracker(
-                new VoiceDialogSettings(),
-                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-                "de"),
+            AccumulationListeningTurnTestSetup.CreateAutoHelpTracker(),
             new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
             AnchoredCommandFlowTestFactory.Create());
     }

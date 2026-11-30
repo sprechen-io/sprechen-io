@@ -5,6 +5,9 @@ namespace Sprechen.Web.HostSupport.Tests.Endpoints;
 
 internal static class DiagnosticsFieldCoverage
 {
+    internal const string EventField = "event";
+    internal const string TimestampField = "ts";
+
     public static IReadOnlyList<string> DiagnosticModeFields { get; } =
     [
         "sessionId",

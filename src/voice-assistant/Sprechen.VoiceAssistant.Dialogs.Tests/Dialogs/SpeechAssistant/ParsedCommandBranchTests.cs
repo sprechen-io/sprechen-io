@@ -1,23 +1,23 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.Telemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 [Collection(FormVoiceCommandFieldTranscriptBranchTestCollection.Name)]
 public sealed class ParsedCommandBranchTests
 {
+    private readonly Mock<IEvaluationTelemetry> _telemetry = new(MockBehavior.Loose);
+    private readonly Mock<IFormVoiceCommandSpeechService> _speechService = CreateStrictSpeechWithConfirmationForwarding();
+    private readonly Mock<IFormVoiceCommandGlobalCommandRouter> _router = new(MockBehavior.Strict);
+
     // Ein als wörtliche Eingabe markierter „weiter“-Befehl bleibt in diesem Zweig unbehandelt.
     // Die Verarbeitung als Feldwert liegt beim aufrufenden Orchestrator.
     [Fact]
     public async Task TryHandleAsync_WhenLiteralModeNonOffCommand_DoesNotHandle()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateStrictSpeechWithConfirmationForwarding();
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var (owner, turnContext) = CreateBranchTurn(telemetry.Object, speechService.Object, router.Object);
+        var (owner, turnContext) = CreateTurn();
 
         var result = await owner.TryHandleAsync(
             turnContext,
@@ -26,18 +26,15 @@ public sealed class ParsedCommandBranchTests
             CancellationToken.None);
 
         Assert.Null(result);
-        router.VerifyNoOtherCalls();
-        speechService.VerifyNoOtherCalls();
+        _router.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task TryHandleAsync_WhenCommandConfidenceSufficient_ExecutesCommand()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateStrictSpeechWithConfirmationForwarding();
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        SetupNextCommand(router, result: null);
-        var (owner, turnContext) = CreateBranchTurn(telemetry.Object, speechService.Object, router.Object);
+        SetupNextCommand(_router, result: null);
+        var (owner, turnContext) = CreateTurn();
 
         var result = await owner.TryHandleAsync(
             turnContext,
@@ -47,31 +44,22 @@ public sealed class ParsedCommandBranchTests
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
-        router.Verify(
-            r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Next), It.IsAny<FormVoiceCommandGlobalCommandContext>(), It.IsAny<CancellationToken>()),
-            Times.Once);
-        telemetry.Verify(
+        _router.Verify(RoutedCommand(GlobalCommandIds.Next), Times.Once);
+        _telemetry.Verify(
             t => t.TrackCommandRecognitionFailure(
                 It.IsAny<EvaluationSession>(),
                 It.IsAny<string>(),
                 It.IsAny<string?>()),
             Times.Never);
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task TryHandleAsync_WhenCommandConfidenceUncertainAndUserConfirms_ExecutesCommand()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateStrictSpeechWithConfirmationForwarding();
-        AllowGermanFeedback(speechService);
-        CaptureTurnFixture.SetupVoiceCapture(speechService)
-            .ReturnsAsync(new SpeechCaptureResult("ja", 99));
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        SetupNextCommand(router, result: null);
-        var yesNoParser = CreateYesNoParser(parsedValue: true);
-        var (owner, turnContext) = CreateBranchTurn(telemetry.Object, speechService.Object, router.Object, yesNoParser);
+        var yesNoParser = SetupConfirmationAnswer("ja", parsedValue: true);
+        SetupNextCommand(_router, result: null);
+        var (owner, turnContext) = CreateTurn(yesNoParser);
 
         var result = await owner.TryHandleAsync(
             turnContext,
@@ -81,23 +69,14 @@ public sealed class ParsedCommandBranchTests
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
-        router.Verify(
-            r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Next), It.IsAny<FormVoiceCommandGlobalCommandContext>(), It.IsAny<CancellationToken>()),
-            Times.Once);
+        _router.Verify(RoutedCommand(GlobalCommandIds.Next), Times.Once);
     }
 
     [Fact]
     public async Task TryHandleAsync_WhenCommandConfidenceUncertainAndUserDeclines_RejectsWithReprompt()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateStrictSpeechWithConfirmationForwarding();
-        AllowGermanFeedback(speechService);
-        CaptureTurnFixture.SetupVoiceCapture(speechService)
-            .ReturnsAsync(new SpeechCaptureResult("nein", 99));
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var yesNoParser = CreateYesNoParser(parsedValue: false);
-        var (owner, turnContext) = CreateBranchTurn(telemetry.Object, speechService.Object, router.Object, yesNoParser);
+        var yesNoParser = SetupConfirmationAnswer("nein", parsedValue: false);
+        var (owner, turnContext) = CreateTurn(yesNoParser);
 
         var result = await owner.TryHandleAsync(
             turnContext,
@@ -107,25 +86,16 @@ public sealed class ParsedCommandBranchTests
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
-        telemetry.Verify(
-            t => t.TrackConstraintViolation(
-                turnContext.Session,
-                turnContext.Field.FieldId,
-                FormVoiceCommandFieldErrorCodes.LowSttConfidence,
-                SeverityLevels.Warning,
-                TelemetryErrorTriggers.SystemRecognition),
-            Times.Once);
-        router.VerifyNoOtherCalls();
+        _telemetry.VerifyFieldRecognitionWarning(
+            turnContext, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
+        _router.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task TryHandleAsync_WhenCommandConfidenceInsufficient_RejectsWithoutExecuting()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateStrictSpeechWithConfirmationForwarding();
-        AllowGermanFeedback(speechService);
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var (owner, turnContext) = CreateBranchTurn(telemetry.Object, speechService.Object, router.Object);
+        AllowGermanFeedback(_speechService);
+        var (owner, turnContext) = CreateTurn();
 
         var result = await owner.TryHandleAsync(
             turnContext,
@@ -135,32 +105,23 @@ public sealed class ParsedCommandBranchTests
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
-        telemetry.Verify(
-            t => t.TrackConstraintViolation(
-                turnContext.Session,
-                turnContext.Field.FieldId,
-                FormVoiceCommandFieldErrorCodes.LowSttConfidence,
-                SeverityLevels.Warning,
-                TelemetryErrorTriggers.SystemRecognition),
-            Times.Once);
-        telemetry.Verify(
+        _telemetry.VerifyFieldRecognitionWarning(
+            turnContext, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
+        _telemetry.Verify(
             t => t.TrackCommandRecognitionFailure(
                 turnContext.Session,
                 FormVoiceCommandFieldErrorCodes.LowSttConfidence,
                 null),
             Times.Once);
-        router.VerifyNoOtherCalls();
-        speechService.VerifyValueCapture(Times.Never());
+        _router.VerifyNoOtherCalls();
+        _speechService.VerifyValueCapture(Times.Never());
     }
 
     [Fact]
     public async Task TryHandleAsync_WhenCommandPrefixMatchesNoCommand_EmitsRecognitionFailure()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = CreateStrictSpeechWithConfirmationForwarding();
-        AllowGermanFeedback(speechService);
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var (owner, turnContext) = CreateBranchTurn(telemetry.Object, speechService.Object, router.Object);
+        AllowGermanFeedback(_speechService);
+        var (owner, turnContext) = CreateTurn();
 
         var result = await owner.TryHandleAsync(
             turnContext,
@@ -170,12 +131,24 @@ public sealed class ParsedCommandBranchTests
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
-        telemetry.Verify(
+        _telemetry.Verify(
             t => t.TrackCommandRecognitionFailure(
                 turnContext.Session,
                 FormVoiceCommandFieldErrorCodes.UnknownCommand,
                 null),
             Times.Once);
-        router.VerifyNoOtherCalls();
+        _router.VerifyNoOtherCalls();
+    }
+
+    private (ParsedCommandBranch Branch, FormVoiceCommandFieldTurnContext Context) CreateTurn(
+        IFormTranscriptParser? yesNoParser = null)
+        => CreateBranchTurn(_telemetry.Object, _speechService.Object, _router.Object, yesNoParser);
+
+    private IFormTranscriptParser SetupConfirmationAnswer(string answer, bool parsedValue)
+    {
+        AllowGermanFeedback(_speechService);
+        CaptureTurnFixture.SetupVoiceCapture(_speechService)
+            .ReturnsAsync(new SpeechCaptureResult(answer, 99));
+        return CreateYesNoParser(parsedValue);
     }
 }

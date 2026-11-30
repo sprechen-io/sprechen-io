@@ -27,22 +27,8 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
         telemetry.Verify(
             t => t.TrackGlobalCommand(It.IsAny<EvaluationSession>(), GlobalCommandIds.Help),
             Times.Once);
-        telemetry.Verify(
-            t => t.TrackCommandRecognitionFailure(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                It.IsAny<string>()),
-            Times.Never);
-        telemetry.Verify(
-            t => t.TrackAmbiguityResolved(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                "accepted",
-                It.IsAny<string>(),
-                It.IsAny<string>()),
-            Times.Never);
+        VerifyRecognitionFailure(telemetry, Times.Never());
+        VerifyAmbiguityAccepted(telemetry, Times.Never());
         // Die gespeicherten Texte enthalten die Frage nach zwei Optionen genau einmal.
         Assert.Equal(
             1,
@@ -63,22 +49,8 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
         Assert.True(result.HasFinalResult);
         Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);
         router.Verify(RoutedCommand(GlobalCommandIds.Cancel), Times.Once);
-        telemetry.Verify(
-            t => t.TrackCommandRecognitionFailure(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                It.IsAny<string>()),
-            Times.Never);
-        telemetry.Verify(
-            t => t.TrackAmbiguityResolved(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                "accepted",
-                It.IsAny<string>(),
-                It.IsAny<string>()),
-            Times.Never);
+        VerifyRecognitionFailure(telemetry, Times.Never());
+        VerifyAmbiguityAccepted(telemetry, Times.Never());
     }
 
     // Die Antwort „ja“ bestätigt den ursprünglichen Weiter-Befehl samt Annahmeeintrag.
@@ -92,16 +64,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
         Assert.True(result.HasFinalResult);
         Assert.True(result.FinalResult!.ShouldContinue);
         router.Verify(RoutedCommand(GlobalCommandIds.Next), Times.Once);
-        telemetry.Verify(
-            t => t.TrackAmbiguityResolved(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                "accepted",
-                It.IsAny<string>(),
-                It.IsAny<string>()),
-            Times.Once);
+        VerifyAmbiguityAccepted(telemetry, Times.Once());
     }
 
     // Ohne Aktivierungswort wird „hilfe“ in dieser Bestätigungsfrage nicht ausgeführt und als Erkennungsfehler erfasst.
@@ -118,13 +81,24 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
         telemetry.Verify(
             t => t.TrackGlobalCommand(It.IsAny<EvaluationSession>(), It.IsAny<string>()),
             Times.Never);
-        telemetry.Verify(
-            t => t.TrackCommandRecognitionFailure(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<string>(),
-                It.IsAny<string>()),
-            Times.Once);
+        VerifyRecognitionFailure(telemetry, Times.Once());
     }
+
+    private static void VerifyAmbiguityAccepted(Mock<IEvaluationTelemetry> telemetry, Times times)
+        => telemetry.Verify(t => t.TrackAmbiguityResolved(
+            It.IsAny<EvaluationSession>(),
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            "accepted",
+            It.IsAny<string>(),
+            It.IsAny<string>()), times);
+
+    private static void VerifyRecognitionFailure(Mock<IEvaluationTelemetry> telemetry, Times times)
+        => telemetry.Verify(t => t.TrackCommandRecognitionFailure(
+            It.IsAny<EvaluationSession>(),
+            It.IsAny<string>(),
+            It.IsAny<string>()), times);
 
     private static async Task<(
         FormVoiceCommandFieldOrchestrationResult Result,

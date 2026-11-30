@@ -1,6 +1,5 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -14,17 +13,7 @@ public sealed class DigitsWorkflowCommandActionFlowTests
     [InlineData("it")]
     public async Task HandleAsync_WhenReadbackDigits_DoesNotMutateBuffer_AndSpeaks(string isoCode)
     {
-        var spoken = new List<string>();
-        var actionFlow = CreateActionFlow(spoken);
-        var buffer = CreateBuffer("123", "45");
-
-        await actionFlow.HandleAsync(
-            DigitsWorkflowCommand.ReadbackDigits,
-            buffer,
-            CreateContext(isoCode),
-            CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var (buffer, spoken) = await RunCommandAsync(DigitsWorkflowCommand.ReadbackDigits, isoCode);
 
         Assert.Equal("12345", buffer.GetDigits());
         Assert.Single(spoken);
@@ -34,17 +23,7 @@ public sealed class DigitsWorkflowCommandActionFlowTests
     [Fact]
     public async Task HandleAsync_WhenReadbackDigits_GermanReadback_NamesTheCapturedDigits()
     {
-        var spoken = new List<string>();
-        var actionFlow = CreateActionFlow(spoken);
-        var buffer = CreateBuffer("123", "45");
-
-        await actionFlow.HandleAsync(
-            DigitsWorkflowCommand.ReadbackDigits,
-            buffer,
-            CreateContext("de"),
-            CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var (buffer, spoken) = await RunCommandAsync(DigitsWorkflowCommand.ReadbackDigits, "de");
 
         // Der Ausgabetext trennt Ziffern durch Leerzeichen und Blöcke durch Kommas.
         // Der gespeicherte Wert bleibt ohne Trennzeichen; tatsächliche Sprechpausen werden nicht gemessen.
@@ -60,17 +39,7 @@ public sealed class DigitsWorkflowCommandActionFlowTests
     [InlineData("it")]
     public async Task HandleAsync_WhenRedictateLastBlock_RemovesLastBlock_AndAnnounces(string isoCode)
     {
-        var spoken = new List<string>();
-        var actionFlow = CreateActionFlow(spoken);
-        var buffer = CreateBuffer("123", "45");
-
-        await actionFlow.HandleAsync(
-            DigitsWorkflowCommand.RedictateLastBlock,
-            buffer,
-            CreateContext(isoCode),
-            CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var (buffer, spoken) = await RunCommandAsync(DigitsWorkflowCommand.RedictateLastBlock, isoCode);
 
         Assert.Equal("123", buffer.GetDigits());
         Assert.Single(spoken);
@@ -80,17 +49,7 @@ public sealed class DigitsWorkflowCommandActionFlowTests
     [Fact]
     public async Task HandleAsync_WhenRedictateLastBlock_GermanPrompt_AnnouncesTheDeletion()
     {
-        var spoken = new List<string>();
-        var actionFlow = CreateActionFlow(spoken);
-        var buffer = CreateBuffer("123", "45");
-
-        await actionFlow.HandleAsync(
-            DigitsWorkflowCommand.RedictateLastBlock,
-            buffer,
-            CreateContext("de"),
-            CreateField(),
-            CreateSession(),
-            CancellationToken.None);
+        var (_, spoken) = await RunCommandAsync(DigitsWorkflowCommand.RedictateLastBlock, "de");
 
         // Der Hinweis nennt die Löschung, damit die Änderung ohne Sichtkontrolle verständlich ist.
         Assert.Contains("gelöscht", spoken[0]);
@@ -104,6 +63,16 @@ public sealed class DigitsWorkflowCommandActionFlowTests
         DigitsWorkflowCommand command,
         string expectedDigits)
     {
+        var (buffer, spoken) = await RunCommandAsync(command, "de");
+
+        Assert.Equal(expectedDigits, buffer.GetDigits());
+        Assert.Single(spoken);
+    }
+
+    private static async Task<(DigitsWorkflowBuffer Buffer, List<string> Spoken)> RunCommandAsync(
+        DigitsWorkflowCommand command,
+        string isoCode)
+    {
         var spoken = new List<string>();
         var actionFlow = CreateActionFlow(spoken);
         var buffer = CreateBuffer("123", "45");
@@ -111,29 +80,17 @@ public sealed class DigitsWorkflowCommandActionFlowTests
         await actionFlow.HandleAsync(
             command,
             buffer,
-            CreateContext("de"),
-            CreateField(),
-            CreateSession(),
+            CharacterWorkflowTestContext.Create(isoCode, wakeWordActivationForms: []),
+            SpellingWorkflowTestFactory.CreateField(InputMode.Digits),
+            AccumulationListeningTurnTestSetup.CreateSession(),
             CancellationToken.None);
 
-        Assert.Equal(expectedDigits, buffer.GetDigits());
-        Assert.Single(spoken);
+        return (buffer, spoken);
     }
 
     private static DigitsWorkflowCommandActionFlow CreateActionFlow(List<string> spoken)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) =>
-            {
-                spoken.Add(text);
-                return Task.CompletedTask;
-            });
+        var speechService = CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text));
         speechService.SetupValueCapture()
             .ReturnsCapture(
                 (_, _, _, onStartListening, _, _, _, _) =>
@@ -158,26 +115,4 @@ public sealed class DigitsWorkflowCommandActionFlowTests
 
         return buffer;
     }
-
-    private static EvaluationSession CreateSession()
-        => new("test-session", EvaluationChannel.Voice, "test-app", "form-1");
-
-    private static FormFieldSnapshot CreateField()
-        => new(
-            Identity: new FormFieldIdentitySnapshot(FieldId: "name", VariableId: "name", FieldGroupId: "main"),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Name",
-                HelpText: null,
-                Examples: [],
-                Options: []),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Digits,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.String,
-                SpeakValueInConfirmation: true));
-
-    private static FormVoiceCommandContext CreateContext(string isoCode)
-        => CharacterWorkflowTestContext.Create(isoCode, wakeWordActivationForms: []);
 }

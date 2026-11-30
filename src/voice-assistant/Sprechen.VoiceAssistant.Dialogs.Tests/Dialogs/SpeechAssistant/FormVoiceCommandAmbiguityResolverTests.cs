@@ -5,6 +5,10 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 public sealed class FormVoiceCommandAmbiguityResolverTests
 {
+    private readonly Mock<IFormVoiceCommandSpeechService> _speechService = new(MockBehavior.Strict);
+    private readonly FormVoiceCommandAmbiguityResolver _resolver = new();
+    private readonly FormVoiceCommandAmbiguityResolverTurn _turn = new();
+
     // Prüft, dass die gezeigten Eingaben keine zusätzliche Rückfrage zur
     // Unterscheidung von Befehl und Feldwert auslösen sollen. Der Resolver
     // liefert dafür None. Die weitere Befehlsausführung wird hier nicht geprüft.
@@ -12,12 +16,8 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
     [Fact]
     public async Task ResolveAsync_WhenNoParsedCommand_ReturnsNone()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var resolver = new FormVoiceCommandAmbiguityResolver();
-        var turn = new FormVoiceCommandAmbiguityResolverTurn();
-
-        var result = await turn.ResolveAsync(
-            resolver,
+        var result = await _turn.ResolveAsync(
+            _resolver,
             CreateInterpretation(
                 hasParsedCommand: false,
                 parsedCommandId: GlobalCommandIds.Next,
@@ -27,18 +27,14 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
             CancellationToken.None);
 
         AssertNone(result);
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ResolveAsync_WhenNotTextField_ReturnsNone()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var resolver = new FormVoiceCommandAmbiguityResolver();
-        var turn = new FormVoiceCommandAmbiguityResolverTurn();
-
-        var result = await turn.ResolveAsync(
-            resolver,
+        var result = await _turn.ResolveAsync(
+            _resolver,
             CreateInterpretation(
                 hasParsedCommand: true,
                 parsedCommandId: GlobalCommandIds.Next,
@@ -48,18 +44,14 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
             CancellationToken.None);
 
         AssertNone(result);
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ResolveAsync_WhenHasExplicitCommandPrefix_ReturnsNone()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var resolver = new FormVoiceCommandAmbiguityResolver();
-        var turn = new FormVoiceCommandAmbiguityResolverTurn();
-
-        var result = await turn.ResolveAsync(
-            resolver,
+        var result = await _turn.ResolveAsync(
+            _resolver,
             CreateInterpretation(
                 hasParsedCommand: true,
                 parsedCommandId: GlobalCommandIds.Next,
@@ -69,7 +61,7 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
             CancellationToken.None);
 
         AssertNone(result);
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -79,12 +71,8 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
     [InlineData(GlobalCommandIds.OpenApplications)]
     public async Task ResolveAsync_WhenAlwaysGlobalCommandWithoutAnchor_ReturnsNone(string commandId)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var resolver = new FormVoiceCommandAmbiguityResolver();
-        var turn = new FormVoiceCommandAmbiguityResolverTurn();
-
-        var result = await turn.ResolveAsync(
-            resolver,
+        var result = await _turn.ResolveAsync(
+            _resolver,
             CreateInterpretation(
                 hasParsedCommand: true,
                 parsedCommandId: commandId,
@@ -94,7 +82,7 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
             CancellationToken.None);
 
         AssertNone(result);
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -110,12 +98,8 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
         string parsedCommandId,
         string transcript)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var resolver = new FormVoiceCommandAmbiguityResolver();
-        var turn = new FormVoiceCommandAmbiguityResolverTurn();
-
-        var result = await turn.ResolveAsync(
-            resolver,
+        var result = await _turn.ResolveAsync(
+            _resolver,
             CreateInterpretation(
                 hasParsedCommand: true,
                 parsedCommandId: parsedCommandId,
@@ -125,18 +109,14 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
             CancellationToken.None);
 
         AssertNone(result);
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ResolveAsync_WhenOkayLeadIn_ReturnsNone()
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var resolver = new FormVoiceCommandAmbiguityResolver();
-        var turn = new FormVoiceCommandAmbiguityResolverTurn();
-
-        var result = await turn.ResolveAsync(
-            resolver,
+        var result = await _turn.ResolveAsync(
+            _resolver,
             CreateInterpretation(
                 hasParsedCommand: true,
                 parsedCommandId: GlobalCommandIds.Next,
@@ -146,7 +126,7 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
             CancellationToken.None);
 
         AssertNone(result);
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     private static void AssertNone(AmbiguityResolutionResult result)
@@ -164,7 +144,7 @@ public sealed class FormVoiceCommandAmbiguityResolverTests
     {
         var resolver = new FormVoiceCommandAmbiguityResolver(new FiringAmbiguitySignalTestDouble());
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => new FormVoiceCommandAmbiguityResolverTurn().ResolveAsync(
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => _turn.ResolveAsync(
             resolver,
             CreateInterpretation(
                 hasParsedCommand: true,

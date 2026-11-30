@@ -10,7 +10,9 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 internal static class SpellingWorkflowTestFactory
 {
-    public static FormFieldSnapshot CreateField()
+    public static FormFieldSnapshot CreateField() => CreateField(InputMode.Spelling);
+
+    internal static FormFieldSnapshot CreateField(InputMode inputMode)
         => new(
             Identity: new FormFieldIdentitySnapshot(FieldId: "name", VariableId: "name", FieldGroupId: "main"),
             Presentation: new FormFieldPresentationSnapshot(
@@ -21,7 +23,7 @@ internal static class SpellingWorkflowTestFactory
                 Options: []),
             Interaction: new FormFieldInteractionSnapshot(
                 CodeStyle: false,
-                InputMode: InputMode.Spelling,
+                InputMode: inputMode,
                 Editability: EditabilityModes.UserEditable,
                 ValueTypeKind: ValueTypeKinds.String,
                 SpeakValueInConfirmation: true));
