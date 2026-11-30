@@ -311,9 +311,12 @@ public sealed class FormLocalizationResolverTests
     {
         return new FormLocalizationResolver(
             requestedIsoCode,
-            DefaultLanguage,
-            SupportedLanguages,
-            strictLocalization,
+            new FormContract
+            {
+                DefaultLanguage = DefaultLanguage,
+                SupportedLanguages = [.. SupportedLanguages],
+                StrictLocalization = strictLocalization
+            },
             Sprechen.Mda.Contracts.V1.Catalog.PolitenessLevel.Formal,
             (variables ?? CreateVariables()).ToImmutableDictionary(kvp => VariableId.From(kvp.Key), kvp => kvp.Value),
             (fieldGroups ?? CreateFieldGroups()).ToImmutableDictionary(kvp => FieldGroupId.From(kvp.Key), kvp => kvp.Value));

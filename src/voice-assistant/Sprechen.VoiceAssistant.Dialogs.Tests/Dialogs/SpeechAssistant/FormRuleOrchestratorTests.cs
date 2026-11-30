@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using Moq;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -110,8 +109,7 @@ public sealed class FormRuleOrchestratorTests
             contract,
             ruleEngine,
             actionExecutor,
-            takeSnapshot: () => CreateSnapshot(state),
-            restoreSnapshot: snapshot => RestoreSnapshot(state, snapshot),
+            state,
             (loopGuardFeedback ?? new Mock<IFormRuleLoopGuardFeedback>()).Object,
             maxRuleIterations: maxIterations);
     }
@@ -137,25 +135,6 @@ public sealed class FormRuleOrchestratorTests
         }
 
         return FormValue.FromString(rawValue);
-    }
-
-    private static FormDialogStateSnapshot CreateSnapshot(TestFormState state)
-    {
-        return new FormDialogStateSnapshot(
-            new Dictionary<string, string>(state.GetVariableValuesSnapshot(), StringComparer.Ordinal),
-            new Dictionary<FieldGroupId, bool>(),
-            new Dictionary<FieldId, bool>(),
-            new Dictionary<FieldId, bool>(),
-            new Dictionary<FieldId, bool>(),
-            new Dictionary<FieldId, string>(),
-            FocusedFieldId: null);
-    }
-
-    private static void RestoreSnapshot(
-        TestFormState state,
-        FormDialogStateSnapshot snapshot)
-    {
-        state.ReplaceVariableValues(snapshot.ValuesByVariableId);
     }
 
     private static JsonElement ParseElement(string json)

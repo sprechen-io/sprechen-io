@@ -12,7 +12,8 @@ internal sealed class RecordingFormDialogState :
     IFormActionVisibilityState,
     IFormActionFieldAccessState,
     IFormActionVariableValueState,
-    IFormActionNavigationState
+    IFormActionNavigationState,
+    IFormRuleRollback
 {
     public Dictionary<string, string> ValuesByVariableId { get; } = new(StringComparer.Ordinal);
 
@@ -27,6 +28,16 @@ internal sealed class RecordingFormDialogState :
     public Dictionary<FieldId, string> FieldInputModeOverrides { get; } = [];
 
     public string? FocusedFieldId { get; set; }
+
+    FormDialogStateSnapshot IFormRuleRollback.TakeSnapshot()
+        => FormDialogStateSnapshotStore.Take(
+            ValuesByVariableId,
+            FieldGroupVisibleById,
+            FieldVisibleById,
+            FieldEnabledById,
+            FieldReadOnlyById,
+            FieldInputModeOverrides,
+            FocusedFieldId);
 
     /// <summary>
     /// Ersetzt die hier gespeicherten Formulardaten vollständig durch den Snapshot für die Wiederherstellung nach Regelabbrüchen.

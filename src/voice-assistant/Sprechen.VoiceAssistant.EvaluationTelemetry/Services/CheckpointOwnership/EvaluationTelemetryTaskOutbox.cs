@@ -80,7 +80,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
     private EvaluationTelemetryOutboxCheckpoint? LoadIdentityCheckpoint(
         EvaluationTelemetryEnvelopeIdentity identity)
     {
-        var matchingKeys = _store.ListKeys()
+        var matchingKeys = _infrastructure.Store.ListKeys()
             .Where(static key => key.StartsWith(EvaluationTelemetryOutboxKeys.StorageKeyPrefix, StringComparison.Ordinal))
             .Where(key => EvaluationTelemetryOutboxKeys.TryReadTaskIdentity(key, out var keyIdentity, out _)
                 && keyIdentity == identity)
@@ -95,7 +95,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             return null;
         }
 
-        var serialized = _store.Read(matchingKeys[0]);
+        var serialized = _infrastructure.Store.Read(matchingKeys[0]);
         if (string.IsNullOrWhiteSpace(serialized))
         {
             return null;
@@ -137,7 +137,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 
     private EvaluationTelemetryOutboxCheckpoint? ReloadCheckpoint(string storageKey)
     {
-        var serialized = _store.Read(storageKey);
+        var serialized = _infrastructure.Store.Read(storageKey);
         if (string.IsNullOrWhiteSpace(serialized))
         {
             lock (_gate)
@@ -192,7 +192,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 
         _validator.Validate(checkpoint.StorageKey, checkpoint);
         var serialized = JsonSerializer.Serialize(checkpoint, CheckpointSerializerOptions);
-        _store.Write(checkpoint.StorageKey, serialized);
+        _infrastructure.Store.Write(checkpoint.StorageKey, serialized);
         _checkpoints[checkpoint.StorageKey] = checkpoint;
     }
 
@@ -222,7 +222,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
     {
         using var document = JsonDocument.Parse(storedEvent.Body);
         var root = document.RootElement;
-        _logger.LogInformation(
+        _infrastructure.Logger.LogInformation(
             DeliveryEnqueuedMessageTemplate,
             root.GetProperty(TelemetryEnvelopeFieldNames.EventId).GetString(),
             root.TryGetProperty(TelemetryEnvelopeFieldNames.SessionId, out var sessionId)

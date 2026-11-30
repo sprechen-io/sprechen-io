@@ -75,7 +75,7 @@ private void StartOutsideTaskPump(string storageKey)
         try
         {
             var leaseKey = EvaluationTelemetryOutboxKeys.BuildOutsideTaskLeaseKey(storageKey);
-            await using var lease = await _exclusiveLease.TryAcquireAsync(leaseKey, _shutdown.Token).ConfigureAwait(false);
+            await using var lease = await _infrastructure.ExclusiveLease.TryAcquireAsync(leaseKey, _shutdown.Token).ConfigureAwait(false);
             if (lease is null)
             {
                 return;
@@ -114,7 +114,7 @@ private void StartOutsideTaskPump(string storageKey)
                 var result = await DeliverAsync(pendingEvent).ConfigureAwait(false);
                 if (result.Status == EvaluationTelemetryDeliveryStatus.TransientFailure)
                 {
-                    await _retryDelay.WaitAsync(
+                    await _infrastructure.RetryDelay.WaitAsync(
                         pendingEvent.DeliveryAttempts,
                         result.RetryAfter,
                         _shutdown.Token).ConfigureAwait(false);
@@ -134,7 +134,7 @@ private void StartOutsideTaskPump(string storageKey)
                     }
                     else
                     {
-                        _store.Delete(storageKey);
+                        _infrastructure.Store.Delete(storageKey);
                         _checkpoints.Remove(storageKey);
                     }
                 }
@@ -147,7 +147,7 @@ private void StartOutsideTaskPump(string storageKey)
         }
         catch (Exception exception)
         {
-            _logger.LogError(
+            _infrastructure.Logger.LogError(
                 exception,
                 "Evaluation outside-task owner {StorageKey} stopped; its persisted event remains quarantined.",
                 storageKey);

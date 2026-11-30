@@ -45,10 +45,7 @@ internal static class FormDialogServiceFactory
             definitionState.LocalizationResolver,
             dependencies.NavigatorState);
         var visibilityService = new FormFieldVisibilityPolicy(
-            mutableState.FieldGroupVisibleById,
-            mutableState.FieldVisibleById,
-            mutableState.FieldEnabledById,
-            mutableState.FieldReadOnlyById,
+            mutableState,
             definitionState.ParentFieldGroupById,
             definitionState.FieldToFieldGroupId,
             definitionState.FieldsById);
@@ -104,20 +101,7 @@ internal static class FormDialogServiceFactory
             definitionState.Contract,
             ruleEngine,
             actionExecutor,
-            () => FormDialogStateSnapshotStore.Take(
-                mutableState.ValuesByVariableId,
-                mutableState.FieldGroupVisibleById,
-                mutableState.FieldVisibleById,
-                mutableState.FieldEnabledById,
-                mutableState.FieldReadOnlyById,
-                mutableState.FieldInputModeOverrides,
-                mutableState.FocusedFieldId?.Value),
-            snapshot =>
-            {
-                // Nach der Wiederherstellung erneut prüfen, ob das Fokusziel verfügbar ist.
-                mutableState.RestoreSnapshot(snapshot);
-                navigator.EnsureFocusIsValid();
-            },
+            new FormDialogStateSnapshotStore(mutableState, navigator),
             loopGuardFeedback,
             maxRuleIterations);
         var cqrsProjectionService = new FormCqrsProjectionAdapter(

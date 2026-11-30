@@ -21,7 +21,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 
     private async Task InitializeRestoredCheckpointsAsync()
     {
-        var storageKeys = _store.ListKeys()
+        var storageKeys = _infrastructure.Store.ListKeys()
             .Where(static key => key.StartsWith(EvaluationTelemetryOutboxKeys.StorageKeyPrefix, StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
             .ToArray();
@@ -50,7 +50,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             var identity = identityGroup.First()!.Identity!;
             var leaseKey = identityGroup.Key;
 
-            var lease = await _exclusiveLease.TryAcquireAsync(leaseKey, _shutdown.Token).ConfigureAwait(false);
+            var lease = await _infrastructure.ExclusiveLease.TryAcquireAsync(leaseKey, _shutdown.Token).ConfigureAwait(false);
             if (lease is null)
             {
                 continue;
@@ -64,7 +64,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                     continue;
                 }
 
-                var matchingKeys = _store.ListKeys()
+                var matchingKeys = _infrastructure.Store.ListKeys()
                     .Where(key => EvaluationTelemetryOutboxKeys.TryReadTaskIdentity(key, out var currentIdentity, out _)
                         && currentIdentity == identity)
                     .Order(StringComparer.Ordinal)
@@ -104,7 +104,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException or IOException)
             {
                 var quarantineFailure = QuarantineIdentity(leaseKey, exception);
-                _logger.LogError(
+                _infrastructure.Logger.LogError(
                     quarantineFailure,
                     "Evaluation checkpoint failed closed for identity {LeaseKey}; other identities remain available.",
                     leaseKey);
@@ -121,7 +121,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 
     private bool CanRestoreOutsideTask(string storageKey)
     {
-        var serialized = _store.Read(storageKey);
+        var serialized = _infrastructure.Store.Read(storageKey);
         if (serialized is null)
         {
             return false;
@@ -171,7 +171,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             LogEnqueued(terminalEvent);
         }
 
-        _logger.LogWarning(
+        _infrastructure.Logger.LogWarning(
             "Restored active evaluation run {SessionId} has no durable Voice dialog state; it is closed as session_abandoned before any new run may start.",
             checkpoint.SessionId);
         return abandoned;

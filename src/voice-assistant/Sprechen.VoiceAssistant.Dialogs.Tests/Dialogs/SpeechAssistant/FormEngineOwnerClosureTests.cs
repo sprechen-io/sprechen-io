@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -178,12 +179,10 @@ public sealed class FormEngineOwnerClosureTests
     {
         return new FormLocalizationResolver(
             "de",
-            defaultLanguage: "de",
-            ["de", "en"],
-            strictLocalization: false,
+            new FormContract { DefaultLanguage = "de", SupportedLanguages = ["de", "en"] },
             PolitenessLevel.Formal,
-            ImmutableDictionary<VariableId, VariableDefinition>.Empty,
-            ImmutableDictionary<FieldGroupId, FieldGroupDefinition>.Empty);
+            new Dictionary<VariableId, VariableDefinition>(),
+            new Dictionary<FieldGroupId, FieldGroupDefinition>());
     }
 
     private static JsonElement ParseJsonElement(string json)

@@ -208,9 +208,7 @@ public sealed class FormNavigationInvariantTests
 
         var localizationResolver = new FormLocalizationResolver(
             requestedIsoCode: "de",
-            defaultLanguage: "de",
-            supportedLanguages: ["de"],
-            strictLocalization: false,
+            contract: new FormContract { DefaultLanguage = "de", SupportedLanguages = ["de"] },
             politenessLevel: PolitenessLevel.Formal,
             variablesById: ImmutableDictionary<VariableId, VariableDefinition>.Empty,
             fieldGroupsById: fieldGroupsById.ToImmutableDictionary(kvp => FieldGroupId.From(kvp.Key), kvp => kvp.Value));

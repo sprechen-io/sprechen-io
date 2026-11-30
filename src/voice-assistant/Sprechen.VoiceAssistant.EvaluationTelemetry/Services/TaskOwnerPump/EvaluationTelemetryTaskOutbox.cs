@@ -62,7 +62,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                 var result = await DeliverAsync(pendingEvent!).ConfigureAwait(false);
                 if (result.Status == EvaluationTelemetryDeliveryStatus.TransientFailure)
                 {
-                    await _retryDelay.WaitAsync(
+                    await _infrastructure.RetryDelay.WaitAsync(
                         pendingEvent!.DeliveryAttempts,
                         result.RetryAfter,
                         _shutdown.Token).ConfigureAwait(false);
@@ -92,7 +92,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         catch (Exception exception)
         {
             completionFailure = exception;
-            _logger.LogError(
+            _infrastructure.Logger.LogError(
                 exception,
                 "Evaluation identity owner {LeaseKey} stopped; its persisted events remain quarantined.",
                 owner.LeaseKey);
@@ -138,7 +138,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         {
             lock (_gate)
             {
-                _store.Delete(owner.StorageKey);
+                _infrastructure.Store.Delete(owner.StorageKey);
                 _checkpoints.Remove(owner.StorageKey);
                 _checkpointSignals.Remove(owner.StorageKey);
                 _eventFactory.ForgetClientOffsetClock(owner.SessionId);
@@ -149,11 +149,11 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException)
         {
-            _logger.LogWarning(
+            _infrastructure.Logger.LogWarning(
                 exception,
                 "Committed evaluation checkpoint {StorageKey} could not be cleared; cleanup will retry under the identity lease.",
                 owner.StorageKey);
-            await _retryDelay.WaitAsync(1, retryAfter: null, cancellationToken: _shutdown.Token).ConfigureAwait(false);
+            await _infrastructure.RetryDelay.WaitAsync(1, retryAfter: null, cancellationToken: _shutdown.Token).ConfigureAwait(false);
             return false;
         }
     }
@@ -163,7 +163,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
     {
         try
         {
-            return await _transport.DeliverAsync(pendingEvent.Body, _shutdown.Token).ConfigureAwait(false);
+            return await _infrastructure.Transport.DeliverAsync(pendingEvent.Body, _shutdown.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
@@ -171,7 +171,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(
+            _infrastructure.Logger.LogWarning(
                 exception,
                 "Evaluation delivery attempt for {EventId} failed before an acknowledgement.",
                 pendingEvent.EventId);

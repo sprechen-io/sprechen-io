@@ -6,7 +6,8 @@ internal sealed class TestFormState :
     IFormActionVisibilityState,
     IFormActionFieldAccessState,
     IFormActionVariableValueState,
-    IFormActionNavigationState
+    IFormActionNavigationState,
+    IFormRuleRollback
 {
     private readonly Dictionary<string, bool> _fieldVisible = new(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> _sectionVisible = new(StringComparer.Ordinal);
@@ -58,6 +59,19 @@ internal sealed class TestFormState :
 
     public IReadOnlyDictionary<string, string> GetVariableValuesSnapshot()
         => new Dictionary<string, string>(_variableValues, StringComparer.Ordinal);
+
+    FormDialogStateSnapshot IFormRuleRollback.TakeSnapshot()
+        => new(
+            new Dictionary<string, string>(_variableValues, StringComparer.Ordinal),
+            new Dictionary<FieldGroupId, bool>(),
+            new Dictionary<FieldId, bool>(),
+            new Dictionary<FieldId, bool>(),
+            new Dictionary<FieldId, bool>(),
+            new Dictionary<FieldId, string>(),
+            FocusedFieldId: null);
+
+    void IFormRuleRollback.RestoreSnapshot(FormDialogStateSnapshot snapshot)
+        => ReplaceVariableValues(snapshot.ValuesByVariableId);
 
     public void ReplaceVariableValues(IReadOnlyDictionary<string, string> valuesByVariableId)
     {
