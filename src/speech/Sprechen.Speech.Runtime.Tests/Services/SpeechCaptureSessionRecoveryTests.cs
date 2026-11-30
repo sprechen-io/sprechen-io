@@ -11,9 +11,7 @@ public sealed class SpeechCaptureSessionRecoveryTests : TestContext
     [Fact]
     public async Task EnsureSessionStartedAsync_WhenPreviousSessionFaulted_RestartsMicrophoneSession()
     {
-        JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true).SetResult(new MicrophoneAcquisitionDto { SessionId = "1" });
-        JSInterop.Setup<string>("micRecorder.connect", _ => true).SetResult("audio/pcm;rate=16000");
-        JSInterop.SetupVoid("micRecorder.disconnect", _ => true).SetVoidResult();
+        ConfigureMicrophoneInterop(JSInterop);
 
         await using var firstRecording = CreateInjectedRecording();
         await using var secondRecording = CreateInjectedRecording();

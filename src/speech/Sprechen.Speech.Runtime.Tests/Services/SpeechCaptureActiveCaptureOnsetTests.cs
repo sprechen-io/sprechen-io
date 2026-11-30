@@ -76,7 +76,7 @@ public sealed class SpeechCaptureActiveCaptureOnsetTests : TestContext
     [Fact]
     public async Task CaptureAsync_WhenArmedWithSettleWindowCursor_ReplaysBacklogAnsweredDuringSettleDelay()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
 
         // Den Cursor vor den Testdaten erfassen, damit Capture anschließend bereits gepuffertes Audio liest.
@@ -104,7 +104,7 @@ public sealed class SpeechCaptureActiveCaptureOnsetTests : TestContext
     [Fact]
     public async Task CaptureAsync_WhenSettleWindowBacklogLeadsWithLeakageEcho_DoesNotFalseStartOnEcho()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(
             browserDebugConsole,
             out var ring,
@@ -138,7 +138,7 @@ public sealed class SpeechCaptureActiveCaptureOnsetTests : TestContext
     [Fact]
     public async Task CaptureAsync_WhenSettleWindowBacklogCarriesGenuineAnswerUnderLeakageGuard_CapturesIt()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
 
         var settleCursor = coordinator.OpenLiveCaptureCursor();

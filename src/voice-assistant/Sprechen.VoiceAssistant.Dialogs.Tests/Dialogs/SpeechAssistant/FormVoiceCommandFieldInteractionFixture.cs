@@ -37,12 +37,7 @@ internal static class FormVoiceCommandFieldInteractionFixture
                     ValueType = stringValueType,
                     InitialValue = JsonDocument.Parse("\"Marta\"").RootElement
                 },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = stringValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType)
             ],
             Fields =
             [
@@ -65,7 +60,7 @@ internal static class FormVoiceCommandFieldInteractionFixture
         var contract = CreateGuidedNamePairContract();
         var stringType = JsonDocument.Parse("""{"kind":"string"}""").RootElement;
         contract.Variables.Add(new VariableDefinition { VariableId = VariableId.From("nextGuidance"), Name = "nextGuidance", ValueType = stringType, InitialValue = JsonDocument.Parse("\"Lea\"").RootElement });
-        contract.Variables.Add(new VariableDefinition { VariableId = VariableId.From("next"), Name = "next", ValueType = stringType });
+        contract.Variables.Add(GermanFormTestBuilder.CreateVariable(VariableId.From("next"), "next", stringType));
         contract.Fields.Add(GermanFormTestBuilder.CreateField(
             "nextGuidanceField", "nextGuidance", "Zweiter Hinweis", FieldEditability.ReadOnly));
         contract.Fields.Add(GermanFormTestBuilder.CreateField(
@@ -140,12 +135,8 @@ internal static class FormVoiceCommandFieldInteractionFixture
     internal static FormContract CreateTeachingContract(params (string FieldId, string ValueTypeJson)[] fields)
     {
         var variables = fields
-            .Select(spec => new VariableDefinition
-            {
-                VariableId = VariableId.From(spec.FieldId),
-                Name = spec.FieldId,
-                ValueType = JsonDocument.Parse(spec.ValueTypeJson).RootElement
-            })
+            .Select(spec => GermanFormTestBuilder.CreateVariable(
+                VariableId.From(spec.FieldId), spec.FieldId, JsonDocument.Parse(spec.ValueTypeJson).RootElement))
             .ToList();
 
         var fieldDefinitions = fields

@@ -164,38 +164,18 @@ public sealed class FormDialogRuntimeOwnerValidationTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition { VariableId = VariableId.From("startDate"), Name = "startDate", ValueType = dateValueType },
-                new VariableDefinition { VariableId = VariableId.From("endDate"), Name = "endDate", ValueType = dateValueType }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("startDate"), "startDate", dateValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("endDate"), "endDate", dateValueType)
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("startDateField"),
-                    VariableId = VariableId.From("startDate"),
-                    Label = new LocalizedText { ["de"] = "Startdatum" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("endDateField"),
-                    VariableId = VariableId.From("endDate"),
-                    Label = new LocalizedText { ["de"] = "Enddatum" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField(
+                    "startDateField", "startDate", "Startdatum", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("endDateField", "endDate", "Enddatum", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Zeitraum" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("startDateField") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("endDateField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Zeitraum", "startDateField", "endDateField")
             ],
             Constraints =
             [
@@ -257,12 +237,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
                         new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("contact") }
                     ]
                 },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("contact"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("cityField") }]
-                }
+                GermanFormTestBuilder.CreateGroup("contact", "Kontakt", "cityField")
             ],
             Constraints =
             [
@@ -311,12 +286,7 @@ public sealed class FormDialogRuntimeOwnerValidationTests
             Fields = [postalCode.Field],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("postalCodeField") }]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Main", "postalCodeField")
             ],
             Constraints =
             [

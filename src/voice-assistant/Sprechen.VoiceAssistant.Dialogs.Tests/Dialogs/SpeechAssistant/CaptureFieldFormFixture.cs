@@ -44,12 +44,8 @@ internal static class CaptureFieldFormFixture
     {
         var variableId = VariableId.From(fieldId);
         var groupId = FieldGroupId.From("main");
-        var variable = new VariableDefinition
-        {
-            VariableId = variableId,
-            Name = fieldId,
-            ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-        };
+        var variable = GermanFormTestBuilder.CreateVariable(
+            variableId, fieldId, JsonDocument.Parse("""{"kind":"string"}""").RootElement);
         var field = GermanFormTestBuilder.CreateField(fieldId, fieldId, fieldLabel, FieldEditability.UserEditable);
         var group = GermanFormTestBuilder.CreateGroup(groupId, "Main", fieldId);
 

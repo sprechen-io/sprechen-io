@@ -85,34 +85,16 @@ public sealed class ApplyTranscriptCommandHandlerTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("channels"),
-                    Name = "channels",
-                    ValueType = setValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("channels"), "channels", setValueType)
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("channelsField"),
-                    VariableId = VariableId.From("channels"),
-                    Label = new LocalizedText { ["de"] = "Kontaktkanäle" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField(
+                    "channelsField", "channels", "Kontaktkanäle", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Hauptbereich" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("channelsField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Hauptbereich", "channelsField")
             ]
         };
 

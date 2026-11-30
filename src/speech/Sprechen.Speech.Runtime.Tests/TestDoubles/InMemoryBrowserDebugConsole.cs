@@ -6,6 +6,13 @@ internal sealed class InMemoryBrowserDebugConsole : IBrowserDebugConsole
     private bool _enabled;
     private readonly List<string> _entries = [];
 
+    internal static async Task<InMemoryBrowserDebugConsole> CreateEnabledAsync()
+    {
+        var browserDebugConsole = new InMemoryBrowserDebugConsole();
+        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        return browserDebugConsole;
+    }
+
     public bool Enabled
     {
         get

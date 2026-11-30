@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
@@ -51,6 +52,32 @@ internal static class FormVoiceCommandContextLoaderTestData
             new SharedVariableResolver(),
             userLanguageState,
             new FixedWakeWordProvider([]));
+    }
+
+    internal static Task<FormVoiceCommandContextLoadResult> LoadGermanFormAsync(
+        FormVoiceCommandContextLoader loader)
+        => loader.LoadAsync(
+            "de",
+            "app",
+            "form",
+            SpeechAssistantApplicationSessionState.Empty,
+            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
+            CancellationToken.None);
+
+    internal static Task<FormVoiceCommandContextLoadResult> LoadGermanFormAsync(
+        FormsCatalog catalog,
+        FormContract? contract = null,
+        IUserLanguageState? userLanguageState = null,
+        bool? deviceAllowBargeInOverride = null,
+        bool? applicationAllowBargeInOverride = null)
+    {
+        var loader = CreateLoader(
+            new FixedFormsCatalogDataClient(catalog),
+            new FixedMdaFormContractDataClient(contract ?? CreateContractWithField()),
+            userLanguageState ?? new UserLanguageState(),
+            CreateOverrideStore(deviceAllowBargeInOverride, applicationAllowBargeInOverride));
+
+        return LoadGermanFormAsync(loader);
     }
 
     internal static FormsCatalog CreateCatalog(

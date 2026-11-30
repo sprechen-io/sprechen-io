@@ -186,12 +186,8 @@ public sealed class FormVoiceCommandAllowBargeInHandlerTests
             EntryFieldGroupId = FieldGroupId.From("main"),
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-                }
+                GermanFormTestBuilder.CreateVariable(
+                    VariableId.From("name"), "name", JsonDocument.Parse("""{"kind":"string"}""").RootElement)
             ],
             Fields =
             [

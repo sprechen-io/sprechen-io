@@ -11,31 +11,15 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerInteractionDataTests
     [Fact]
     public void AcceptAndLog_ManualStep_WithoutData_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "manual_step",
-            Data = null,
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging("manual_step", null);
     }
 
     [Fact]
     public void AcceptAndLog_ManualStep_WithNonStringNote_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "manual_step",
-            Data = ParseJson("""{"note":123,"canonical_transitions":[]}"""),
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging(
+            "manual_step",
+            """{"note":123,"canonical_transitions":[]}""");
     }
 
     [Fact]
@@ -57,76 +41,41 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerInteractionDataTests
     [Fact]
     public void AcceptAndLog_ValueChange_WithOutOfRangeSttConfidence_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "value_change",
-            Data = ParseJson("""{"field_id":"f1","stt_confidence":101,"canonical_transitions":[]}"""),
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging(
+            "value_change",
+            """{"field_id":"f1","stt_confidence":101,"canonical_transitions":[]}""");
     }
 
     [Fact]
     public void AcceptAndLog_ValueChange_WithNonIntegerSttConfidence_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "value_change",
-            Data = ParseJson("""{"field_id":"f1","stt_confidence":0.85,"canonical_transitions":[]}"""),
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging(
+            "value_change",
+            """{"field_id":"f1","stt_confidence":0.85,"canonical_transitions":[]}""");
     }
 
     [Fact]
     public void AcceptAndLog_AmbiguityResolved_WithInvalidSignalClass_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "ambiguity_resolved",
-            Data = ParseJson("""{"ambiguity_type":"input_vs_command","resolution_strategy":"context_default","signal_class":"unclear","result":"accepted","canonical_transitions":[]}"""),
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging(
+            "ambiguity_resolved",
+            """{"ambiguity_type":"input_vs_command","resolution_strategy":"context_default","signal_class":"unclear","result":"accepted","canonical_transitions":[]}""");
     }
 
     [Fact]
     public void AcceptAndLog_AmbiguityResolved_WithUnsupportedAmbiguityType_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "ambiguity_resolved",
-            Data = ParseJson("""{"ambiguity_type":"command_vs_input","resolution_strategy":"context_default","signal_class":"ambiguous","result":"accepted","canonical_transitions":[]}"""),
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging(
+            "ambiguity_resolved",
+            """{"ambiguity_type":"command_vs_input","resolution_strategy":"context_default","signal_class":"ambiguous","result":"accepted","canonical_transitions":[]}""");
     }
 
     [Fact]
     public void AcceptAndLog_AmbiguityResolved_WithUnsupportedResolutionStrategy_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "ambiguity_resolved",
-            Data = ParseJson("""{"ambiguity_type":"input_vs_command","resolution_strategy":"deterministic","signal_class":"ambiguous","result":"accepted","canonical_transitions":[]}"""),
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging(
+            "ambiguity_resolved",
+            """{"ambiguity_type":"input_vs_command","resolution_strategy":"deterministic","signal_class":"ambiguous","result":"accepted","canonical_transitions":[]}""");
     }
 
     [Fact]
@@ -149,15 +98,8 @@ public sealed class EvaluationTelemetryAcceptedEventLoggerInteractionDataTests
     [Fact]
     public void AcceptAndLog_InputModeChanged_WithUnsupportedMode_DoesNotLog()
     {
-        var payload = CreateValidPayload() with
-        {
-            Event = "input_mode_changed",
-            Data = ParseJson("""{"from_mode":"touch","to_mode":"keyboard","field_id":"f1","trigger":"explicit_command","canonical_transitions":[]}"""),
-        };
-
-        var accepted = _scenario.AcceptAndLog(payload);
-
-        Assert.False(accepted);
-        Assert.Empty(_scenario.LogEntries);
+        _scenario.AssertRejectedWithoutLogging(
+            "input_mode_changed",
+            """{"from_mode":"touch","to_mode":"keyboard","field_id":"f1","trigger":"explicit_command","canonical_transitions":[]}""");
     }
 }

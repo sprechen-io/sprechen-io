@@ -5,13 +5,6 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 
 internal static class ActiveCaptureCoordinatorTestSetup
 {
-    internal static async Task<InMemoryBrowserDebugConsole> CreateEnabledDebugConsoleAsync()
-    {
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        return browserDebugConsole;
-    }
-
     internal static SpeechCaptureActiveCaptureCoordinator CreateCoordinator(
         InMemoryBrowserDebugConsole browserDebugConsole,
         out InMemorySpeechSampleRing ring)

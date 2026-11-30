@@ -64,12 +64,7 @@ internal static class TaskCardMismatchScenario
                     ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement,
                     InitialValue = target
                 },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("answer"),
-                    Name = "answer",
-                    ValueType = valueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("answer"), "answer", valueType)
             ],
             Fields =
             [

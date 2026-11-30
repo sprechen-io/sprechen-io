@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class PackageMicrophoneJsRuntime : IJSRuntime, IJSObjectReference, IDirectPackageMicrophoneRuntime
+internal sealed class PackageMicrophoneJsRuntime : ForwardingJsRuntime, IJSObjectReference, IDirectPackageMicrophoneRuntime
 {
     private readonly List<string> _calls = [];
     private readonly List<BrowserMicrophoneSession> _sessions = [];
@@ -45,10 +45,7 @@ internal sealed class PackageMicrophoneJsRuntime : IJSRuntime, IJSObjectReferenc
     public ValueTask<bool> IsLiveAsync()
         => ValueTask.FromResult(Volatile.Read(ref _released) == 0 && _sessions.Count > 0);
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(
+    public override ValueTask<TValue> InvokeAsync<TValue>(
         string identifier,
         CancellationToken cancellationToken,
         object?[]? args)

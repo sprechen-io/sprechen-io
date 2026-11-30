@@ -102,15 +102,7 @@ public sealed class FormDialogCqrsStateAdapterTests
                         new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("section2") }
                     ]
                 },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("section2"),
-                    Title = new LocalizedText { ["de"] = "Unterbereich" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("field2") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("section2", "Unterbereich", "field2")
             ]
         };
     }

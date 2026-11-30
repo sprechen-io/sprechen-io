@@ -222,34 +222,16 @@ public sealed class ParsedCommandBranchDecisionResolverTests
             EntryFieldGroupId = FieldGroupId.From("main"),
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-                }
+                GermanFormTestBuilder.CreateVariable(
+                    VariableId.From("name"), "name", JsonDocument.Parse("""{"kind":"string"}""").RootElement)
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("name") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Main", "name")
             ]
         };
 

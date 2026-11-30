@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class StoppedDuringConnectJsRuntime : IJSRuntime
+internal sealed class StoppedDuringConnectJsRuntime : ForwardingJsRuntime
 {
     private readonly TaskCompletionSource _connectEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -24,10 +24,7 @@ internal sealed class StoppedDuringConnectJsRuntime : IJSRuntime
 
     public void CompleteConnect() => _connectCompletion.TrySetResult();
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(
+    public override ValueTask<TValue> InvokeAsync<TValue>(
         string identifier,
         CancellationToken cancellationToken,
         object?[]? args)

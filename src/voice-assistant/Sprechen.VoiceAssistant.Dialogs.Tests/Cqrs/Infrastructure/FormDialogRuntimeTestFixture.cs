@@ -40,16 +40,7 @@ internal static class FormDialogRuntimeTestFixture
             Fields = [name.Field, city.Field],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Hauptbereich" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("nameField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("cityField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Hauptbereich", "nameField", "cityField")
             ]
         };
     }

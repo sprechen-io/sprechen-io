@@ -34,12 +34,7 @@ internal static class FormNavigationCollisionFixture
                     new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("address") }
                 ]
             },
-            ["address"] = new()
-            {
-                FieldGroupId = FieldGroupId.From("address"),
-                Title = new LocalizedText { ["de"] = "Adresse" },
-                Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("cityField") }]
-            }
+            ["address"] = GermanFormTestBuilder.CreateGroup("address", "Adresse", "cityField")
         };
 
         var localizationResolver = new FormLocalizationResolver(

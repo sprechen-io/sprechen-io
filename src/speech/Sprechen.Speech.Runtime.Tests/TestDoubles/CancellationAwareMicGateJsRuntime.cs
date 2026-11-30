@@ -1,8 +1,6 @@
-using Microsoft.JSInterop;
-
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class CancellationAwareMicGateJsRuntime : IJSRuntime
+internal sealed class CancellationAwareMicGateJsRuntime : ForwardingJsRuntime
 {
     private readonly TaskCompletionSource _closeEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -25,10 +23,7 @@ internal sealed class CancellationAwareMicGateJsRuntime : IJSRuntime
 
     public Task WaitForOpenAsync() => _openApplied.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(
+    public override ValueTask<TValue> InvokeAsync<TValue>(
         string identifier,
         CancellationToken cancellationToken,
         object?[]? args)

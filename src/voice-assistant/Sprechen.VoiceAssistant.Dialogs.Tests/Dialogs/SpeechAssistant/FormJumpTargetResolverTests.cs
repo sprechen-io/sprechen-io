@@ -161,13 +161,8 @@ public sealed class FormJumpTargetResolverTests
                     }
                 }
             },
-            ["cityField"] = new()
-            {
-                FieldId = FieldId.From("cityField"),
-                VariableId = VariableId.From("city"),
-                Label = new LocalizedText { ["de"] = "Stadt" },
-                Editability = FieldEditability.UserEditable
-            }
+            ["cityField"] = GermanFormTestBuilder.CreateField(
+                "cityField", "city", "Stadt", FieldEditability.UserEditable)
         }.ToImmutableDictionary(kvp => FieldId.From(kvp.Key), kvp => kvp.Value);
 
         var fieldGroupsById = new Dictionary<string, FieldGroupDefinition>(StringComparer.Ordinal)
@@ -182,15 +177,7 @@ public sealed class FormJumpTargetResolverTests
                     new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("address") }
                 ]
             },
-            ["address"] = new()
-            {
-                FieldGroupId = FieldGroupId.From("address"),
-                Title = new LocalizedText { ["de"] = "Adresse" },
-                Members =
-                [
-                    new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("cityField") }
-                ]
-            }
+            ["address"] = GermanFormTestBuilder.CreateGroup("address", "Adresse", "cityField")
         };
 
         var localizationResolver = new FormLocalizationResolver(

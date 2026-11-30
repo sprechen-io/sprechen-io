@@ -95,22 +95,11 @@ public sealed class FormDialogValueCaptureInputPortParityTests
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("field"),
-                    VariableId = VariableId.From("variable"),
-                    Label = new LocalizedText { ["de"] = "Feld" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("field", "variable", "Feld", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("field") }]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Main", "field")
             ]
         };
         return new FormInterpreterRuntimeOwner(

@@ -73,12 +73,7 @@ public sealed class FormSummaryEmptySetProjectionTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("channels"),
-                    Name = "channels",
-                    ValueType = setValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("channels"), "channels", setValueType)
             ],
             Fields =
             [

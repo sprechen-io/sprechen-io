@@ -1,4 +1,5 @@
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantConfidenceRecoveryAssertions;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantConfidenceRecoveryScenario;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -22,8 +23,6 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     private const string RepairExhaustedTerminal = "Das Formular Einfaches Formular konnte nicht eindeutig bestätigt werden und wurde nicht geöffnet. Die Formularauswahl ist beendet.";
     private const string Launch = "Starte Einfaches Formular.";
 
-    private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
-
     [Theory]
     [InlineData(65)]
     [InlineData(68)]
@@ -32,42 +31,15 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
         int confirmationConfidence)
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = CreateFormSelectionDialog(scenario);
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches formular", 88),
-            ("ja", confirmationConfidence));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync(
-            "de",
-            ApplicationId,
+        var result = await RunFormSelectionAsync(
+            scenario,
             "form-candidate-authorization",
-            [],
-            cts.Token);
+            BoundYes("einfaches formular", confirmationConfidence));
 
         Assert.False(result.WasCancelled);
         Assert.Equal(SelectedFormId, result.SelectedFormId);
         Assert.Equal(SelectedFormName, result.SelectedFormName);
-        Assert.Equal(2, scenario.SpeechInputClient.RecordCallCount);
-        Assert.Equal(
-            [
-                SpeechCaptureMode.Listening,
-                SpeechCaptureMode.ShortConfirmation
-            ],
-            scenario.SpeechInputClient.RecordModes);
-
-        var spoken = scenario.ReadSpokenPrompts();
-        var confirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var launchIndex = FindIndex(spoken, Launch, confirmationIndex + 1);
-
-        Assert.True(confirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(launchIndex > confirmationIndex, DescribeCalls(spoken));
-        Assert.DoesNotContain(spoken, text => text == ExplicitAuthorization);
-        Assert.DoesNotContain(spoken, text => text == VerificationUnavailable);
-        Assert.DoesNotContain(
-            spoken[..launchIndex],
-            text => text.StartsWith("Starte ", StringComparison.Ordinal));
+        AssertBoundYesLaunch(scenario, InitialConfirmation, ExplicitAuthorization, VerificationUnavailable, Launch);
     }
 
     [Theory]
@@ -81,110 +53,42 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
         string conflictingUtterance)
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = CreateFormSelectionDialog(scenario);
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches formular", 88),
-            ("ja", 64),
-            (conflictingUtterance, 100),
-            ("einfaches formular", 88),
-            ("ja", 68));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync(
-            "de",
-            ApplicationId,
+        var result = await RunFormSelectionAsync(
+            scenario,
             "form-conflicted-candidate-authorization",
-            [],
-            cts.Token);
+            ConflictingAuthorization("einfaches formular", conflictingUtterance));
 
         Assert.False(result.WasCancelled);
         Assert.Equal(SelectedFormId, result.SelectedFormId);
         Assert.Equal(SelectedFormName, result.SelectedFormName);
 
         var spoken = scenario.ReadSpokenPrompts();
-        var firstConfirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var authorizationIndex = FindIndex(spoken, ExplicitAuthorization, firstConfirmationIndex + 1);
-        var reselectIndex = FindIndex(spoken, NotOpenedReselect, authorizationIndex + 1);
-        var secondConfirmationIndex = FindIndex(spoken, InitialConfirmation, reselectIndex + 1);
-        var launchIndex = FindIndex(spoken, Launch, secondConfirmationIndex + 1);
-
-        Assert.True(firstConfirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(authorizationIndex > firstConfirmationIndex, DescribeCalls(spoken));
-        Assert.True(reselectIndex > authorizationIndex, DescribeCalls(spoken));
-        Assert.True(secondConfirmationIndex > reselectIndex, DescribeCalls(spoken));
-        Assert.True(launchIndex > secondConfirmationIndex, DescribeCalls(spoken));
-        Assert.DoesNotContain(spoken[..secondConfirmationIndex], text => text.StartsWith("Starte ", StringComparison.Ordinal));
-        Assert.DoesNotContain(spoken, text => text == $"Starte {OtherFormName}.");
+        AssertConflictingAuthorizationRecovery(
+            spoken, InitialConfirmation, ExplicitAuthorization, NotOpenedReselect, Launch, OtherFormName);
     }
 
     [Fact]
     public async Task FormDialog_CapturedButEmptyConfirmation_UsesShortReminderThenAcceptsBoundYes()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = CreateFormSelectionDialog(scenario);
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches formular", 88),
-            (string.Empty, null),
-            (string.Empty, null),
-            (string.Empty, null),
-            ("ja", 68));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync(
-            "de",
-            ApplicationId,
+        var result = await RunFormSelectionAsync(
+            scenario,
             "form-captured-empty-confirmation-recovery",
-            [],
-            cts.Token);
+            CapturedEmptyConfirmation("einfaches formular"));
 
         Assert.False(result.WasCancelled);
         Assert.Equal(SelectedFormId, result.SelectedFormId);
-        Assert.Equal(5, scenario.SpeechInputClient.RecordCallCount);
-        Assert.Equal(
-            [
-                SpeechCaptureMode.Listening,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation
-            ],
-            scenario.SpeechInputClient.RecordModes);
-
-        var spoken = scenario.ReadSpokenPrompts();
-        var confirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var reminderIndex = FindIndex(spoken, ConfirmationRepeat, confirmationIndex + 1);
-        var launchIndex = FindIndex(spoken, Launch, reminderIndex + 1);
-
-        Assert.True(confirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(reminderIndex > confirmationIndex, DescribeCalls(spoken));
-        Assert.True(launchIndex > reminderIndex, DescribeCalls(spoken));
-        Assert.Equal(1, spoken.Count(text => text == ConfirmationRepeat));
-        Assert.DoesNotContain(spoken, text => text == ExplicitAuthorization);
+        AssertCapturedEmptyConfirmationRecovery(scenario, InitialConfirmation, ConfirmationRepeat, ExplicitAuthorization, Launch);
     }
 
     [Fact]
     public async Task FormDialog_ExactCandidateAuthorization_RejectsBelowAndAcceptsAtConfirmThreshold()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = CreateFormSelectionDialog(scenario);
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches formular", 88),
-            ("ja", 64),
-            ("öffnen sie einfaches formular", 64),
-            ("einfaches formular", 88),
-            ("ja", 64),
-            ("öffnen sie einfaches formular", 65));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync(
-            "de",
-            ApplicationId,
+        var result = await RunFormSelectionAsync(
+            scenario,
             "form-candidate-authorization-confidence-floor",
-            [],
-            cts.Token);
+            ExactAuthorizationAtThreshold("einfaches formular", "öffnen sie einfaches formular"));
 
         Assert.False(result.WasCancelled);
         Assert.Equal(SelectedFormId, result.SelectedFormId);
@@ -210,42 +114,19 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     public async Task FormDialog_MissingConfirmationConfidenceTwice_EndsWithFormTerminalWithoutLaunch()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = CreateFormSelectionDialog(scenario);
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches formular", 88),
-            ("ja", null),
-            ("ja", null));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync(
-            "de",
-            ApplicationId,
+        var result = await RunFormSelectionAsync(
+            scenario,
             "form-missing-confirmation-confidence",
-            [],
-            cts.Token);
+            MissingConfirmationConfidenceTwice("einfaches formular", 88));
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.ConfirmationVerificationFailed, result.CancellationReason);
         Assert.Null(result.SelectedFormId);
         Assert.Null(result.SelectedFormName);
-        Assert.Equal(3, scenario.SpeechInputClient.RecordCallCount);
-        Assert.Equal(
-            [
-                SpeechCaptureMode.Listening,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation
-            ],
-            scenario.SpeechInputClient.RecordModes);
+        AssertVerificationFailureCapture(scenario);
 
         var spoken = scenario.ReadSpokenPrompts();
-        var confirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var verificationIndex = FindIndex(spoken, VerificationUnavailable, confirmationIndex + 1);
-        var terminalIndex = FindIndex(spoken, VerificationFailedTerminal, verificationIndex + 1);
-
-        Assert.True(confirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(verificationIndex > confirmationIndex, DescribeCalls(spoken));
-        Assert.True(terminalIndex > verificationIndex, DescribeCalls(spoken));
+        AssertVerificationFailurePromptOrder(spoken, InitialConfirmation, VerificationUnavailable, VerificationFailedTerminal);
         Assert.DoesNotContain(spoken, text => text.StartsWith("Starte ", StringComparison.Ordinal));
     }
 
@@ -253,23 +134,10 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
     public async Task FormDialog_BareLowConfidenceYesAcrossFreshCandidates_ReselectsThenEndsWithNeutralRepairTerminal()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = CreateFormSelectionDialog(scenario);
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches formular", 88),
-            ("ja", 64),
-            ("ja", 64),
-            ("einfaches formular", 88),
-            ("ja", 64),
-            ("ja", 64));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync(
-            "de",
-            ApplicationId,
+        var result = await RunFormSelectionAsync(
+            scenario,
             "form-repair-budget",
-            [],
-            cts.Token);
+            BareLowConfidenceYesAcrossFreshCandidates("einfaches formular"));
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.ConfirmationRepairExhausted, result.CancellationReason);
@@ -282,11 +150,15 @@ public sealed class SpeechAssistantFormSelectionConfidenceRecoveryEndToEndTests
             spoken, InitialConfirmation, ExplicitAuthorization, NotOpenedReselect, RepairExhaustedTerminal);
     }
 
-    private static FormSelectionDialog CreateFormSelectionDialog(SpeechAssistantConfidenceRecoveryScenario scenario)
+    private static Task<FormSelectionDialogResult> RunFormSelectionAsync(
+        SpeechAssistantConfidenceRecoveryScenario scenario,
+        string interactionId,
+        params (string Text, int? ConfidencePercent)[] utterances)
     {
-        return scenario.CreateFormDialog(
+        return scenario.RunFormSelectionAsync(
             ApplicationId,
-            (SelectedFormId, SelectedFormName),
-            ("beta-complex", "Komplexes Formular"));
+            [(SelectedFormId, SelectedFormName), ("beta-complex", OtherFormName)],
+            interactionId,
+            utterances);
     }
 }

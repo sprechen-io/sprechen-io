@@ -12,7 +12,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
     [Fact]
     public async Task CaptureAsync_WhenSpeechCompletes_ClearsPendingCaptureAndAllowsNextCapture()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
 
         var firstCapture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
@@ -35,7 +35,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
     [Fact]
     public async Task CaptureAsync_WhenCallerCancellationIsRequested_CancelsCaptureAndClearsPendingCapture()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
         using var cancellation = new CancellationTokenSource();
 
@@ -57,7 +57,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
     [Fact]
     public async Task FailActiveCapture_WhenCaptureIsArmed_FailsCaptureAndClearsPendingCapture()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
         var failure = new InvalidOperationException("forced active capture failure");
 
@@ -80,7 +80,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
     [Fact]
     public async Task CaptureAsync_WhenSegmenterCompletesWithNoSpeechException_FailsCaptureAndClearsPendingCapture()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(
             browserDebugConsole,
             out var ring,
@@ -117,7 +117,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
     {
         // Dieselbe TurnId verbindet das erfasste Audio mit seinem Diagnosebericht.
         var reporter = new CapturingReporter();
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         var optionsFactory = new SpeechCaptureSegmenterOptionsFactory(
             Options.Create(new SpeechCaptureClientOptions()),
             Options.Create(CreateFastSegmenterOptions()));

@@ -2,7 +2,7 @@ using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class DelayedGateJsRuntime(bool firstGateFails) : IJSRuntime
+internal sealed class DelayedGateJsRuntime(bool firstGateFails) : ForwardingJsRuntime
 {
     private readonly TaskCompletionSource _firstGateEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -44,10 +44,7 @@ internal sealed class DelayedGateJsRuntime(bool firstGateFails) : IJSRuntime
 
     public void CompleteFirstGateWrite() => _completeFirstGate.TrySetResult();
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(
+    public override ValueTask<TValue> InvokeAsync<TValue>(
         string identifier,
         CancellationToken cancellationToken,
         object?[]? args)

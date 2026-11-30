@@ -42,21 +42,7 @@ public sealed class FormVoiceCommandContextLoaderTests
     [Fact]
     public async Task LoadAsync_WhenContractMissingFields_ReturnsAbandoned()
     {
-        var catalogClient = new FixedFormsCatalogDataClient(CreateCatalog());
-        var contractClient = new FixedMdaFormContractDataClient(CreateEmptyContract());
-        var loader = CreateLoader(
-            catalogClient,
-            contractClient,
-            new UserLanguageState(),
-            CreateOverrideStore(deviceAllowBargeInOverride: null, applicationAllowBargeInOverride: null));
-
-        var result = await loader.LoadAsync(
-            "de",
-            "app",
-            "form",
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await LoadGermanFormAsync(CreateCatalog(), contract: CreateEmptyContract());
 
         Assert.Null(result.Context);
         Assert.NotNull(result.AbandonedResult);
@@ -80,13 +66,7 @@ public sealed class FormVoiceCommandContextLoaderTests
             new UserLanguageState(),
             new FixedWakeWordProvider(["Okay"]));
 
-        var result = await loader.LoadAsync(
-            "de",
-            "app",
-            "form",
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        var result = await LoadGermanFormAsync(loader);
 
         Assert.NotNull(result.Context);
         Assert.Equal(["Okay"], result.Context!.WakeWordActivationForms.ToArray());

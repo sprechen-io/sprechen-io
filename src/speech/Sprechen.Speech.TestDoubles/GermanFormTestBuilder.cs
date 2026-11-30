@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -6,6 +7,14 @@ namespace Sprechen.Speech.TestDoubles;
 
 public static class GermanFormTestBuilder
 {
+    public static VariableDefinition CreateVariable(VariableId variableId, string name, JsonElement valueType)
+        => new()
+        {
+            VariableId = variableId,
+            Name = name,
+            ValueType = valueType
+        };
+
     public static FieldDefinition CreateField(
         string fieldId,
         string variableId,

@@ -2,7 +2,7 @@ using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class GateReleaseReacquisitionJsRuntime : IJSRuntime
+internal sealed class GateReleaseReacquisitionJsRuntime : ForwardingJsRuntime
 {
     private readonly TaskCompletionSource _oldSessionReleaseEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -44,10 +44,7 @@ internal sealed class GateReleaseReacquisitionJsRuntime : IJSRuntime
 
     public void FailGateWrite() => _failGateWrite.TrySetResult();
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(
+    public override ValueTask<TValue> InvokeAsync<TValue>(
         string identifier,
         CancellationToken cancellationToken,
         object?[]? args)

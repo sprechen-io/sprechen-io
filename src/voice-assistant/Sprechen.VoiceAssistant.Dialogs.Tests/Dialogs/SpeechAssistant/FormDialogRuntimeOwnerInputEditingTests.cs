@@ -105,31 +105,16 @@ public sealed class FormDialogRuntimeOwnerInputEditingTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("country"),
-                    Name = "country",
-                    ValueType = JsonDocument.Parse(valueTypeJson).RootElement
-                }
+                GermanFormTestBuilder.CreateVariable(
+                    VariableId.From("country"), "country", JsonDocument.Parse(valueTypeJson).RootElement)
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("countryField"),
-                    VariableId = VariableId.From("country"),
-                    Label = new LocalizedText { ["de"] = "Land" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("countryField", "country", "Land", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("countryField") }]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Main", "countryField")
             ]
         };
     }

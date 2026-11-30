@@ -6,6 +6,8 @@ namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
 internal sealed class SpeechAssistantConfidenceRecoveryScenario
 {
+    private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
+
     private readonly SpeechAssistantEndToEndFixture fixture = new();
     private readonly ClientMessageBusSpeechInteractionSignals interactionSignals;
     private readonly UserLanguageState userLanguageState = new();
@@ -21,7 +23,85 @@ internal sealed class SpeechAssistantConfidenceRecoveryScenario
 
     internal QueuedSpeechInputClient SpeechInputClient { get; } = new(TimeSpan.FromMilliseconds(25));
 
-    internal FormsCatalogDialog CreateApplicationDialog(FormsCatalog catalog)
+    internal async Task<FormsCatalogDialogResult> RunApplicationSelectionAsync(
+        FormsCatalog catalog,
+        string interactionId,
+        params (string Text, int? ConfidencePercent)[] utterances)
+    {
+        var dialog = CreateApplicationDialog(catalog);
+        await EnqueueUtterancesAsync(utterances);
+
+        using var cts = new CancellationTokenSource(EndToEndTimeout);
+        return await dialog.ExecuteAsync("de", interactionId, cts.Token);
+    }
+
+    internal async Task<FormSelectionDialogResult> RunFormSelectionAsync(
+        string applicationId,
+        (string FormId, string DisplayName)[] forms,
+        string interactionId,
+        params (string Text, int? ConfidencePercent)[] utterances)
+    {
+        var dialog = CreateFormDialog(applicationId, forms);
+        await EnqueueUtterancesAsync(utterances);
+
+        using var cts = new CancellationTokenSource(EndToEndTimeout);
+        return await dialog.ExecuteAsync("de", applicationId, interactionId, [], cts.Token);
+    }
+
+    internal static (string Text, int? ConfidencePercent)[] BoundYes(
+        string selection, int confirmationConfidence)
+        => [(selection, 88), ("ja", confirmationConfidence)];
+
+    internal static (string Text, int? ConfidencePercent)[] ConflictingAuthorization(
+        string selection, string conflictingUtterance)
+        =>
+        [
+            (selection, 88),
+            ("ja", 64),
+            (conflictingUtterance, 100),
+            (selection, 88),
+            ("ja", 68)
+        ];
+
+    internal static (string Text, int? ConfidencePercent)[] CapturedEmptyConfirmation(string selection)
+        =>
+        [
+            (selection, 88),
+            (string.Empty, null),
+            (string.Empty, null),
+            (string.Empty, null),
+            ("ja", 68)
+        ];
+
+    internal static (string Text, int? ConfidencePercent)[] ExactAuthorizationAtThreshold(
+        string selection, string authorization)
+        =>
+        [
+            (selection, 88),
+            ("ja", 64),
+            (authorization, 64),
+            (selection, 88),
+            ("ja", 64),
+            (authorization, 65)
+        ];
+
+    internal static (string Text, int? ConfidencePercent)[] MissingConfirmationConfidenceTwice(
+        string selection, int selectionConfidence)
+        => [(selection, selectionConfidence), ("ja", null), ("ja", null)];
+
+    internal static (string Text, int? ConfidencePercent)[] BareLowConfidenceYesAcrossFreshCandidates(
+        string selection)
+        =>
+        [
+            (selection, 88),
+            ("ja", 64),
+            ("ja", 64),
+            (selection, 88),
+            ("ja", 64),
+            ("ja", 64)
+        ];
+
+    private FormsCatalogDialog CreateApplicationDialog(FormsCatalog catalog)
     {
         return FormsCatalogDialogTestFactory.Create(
             interactionSignals,
@@ -32,9 +112,9 @@ internal sealed class SpeechAssistantConfidenceRecoveryScenario
             userLanguageState);
     }
 
-    internal FormSelectionDialog CreateFormDialog(
+    private FormSelectionDialog CreateFormDialog(
         string applicationId,
-        params (string FormId, string DisplayName)[] forms)
+        (string FormId, string DisplayName)[] forms)
     {
         var catalog = fixture.CreateMultiFormCatalog(
             applicationId,
@@ -53,7 +133,7 @@ internal sealed class SpeechAssistantConfidenceRecoveryScenario
             userLanguageState);
     }
 
-    internal async Task EnqueueUtterancesAsync(params (string Text, int? ConfidencePercent)[] utterances)
+    private async Task EnqueueUtterancesAsync((string Text, int? ConfidencePercent)[] utterances)
     {
         await fixture.EnqueueUtterancesAsync(SpeechInputClient, utterances.Length);
         foreach (var (text, confidencePercent) in utterances)

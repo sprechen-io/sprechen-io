@@ -105,12 +105,8 @@ public sealed class FormContractTopologyBuilderTests
             ],
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("v1"),
-                    Name = "v1",
-                    ValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement
-                }
+                GermanFormTestBuilder.CreateVariable(
+                    VariableId.From("v1"), "v1", JsonDocument.Parse("{\"kind\":\"string\"}").RootElement)
             ]
         };
 

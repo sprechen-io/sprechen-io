@@ -51,6 +51,12 @@ internal static class SpeechCaptureClientTestSetup
         return recording;
     }
 
+    internal static ScriptedMicrophoneRecording CreateInjectedRecording(BunitJSInterop jsInterop)
+    {
+        ConfigureMicrophoneInterop(jsInterop);
+        return CreateInjectedRecording();
+    }
+
     internal static byte[] CreatePcmChunk(int durationMs, short sampleValue)
     {
         var samples = durationMs * SampleRateHz / 1000;
@@ -108,6 +114,21 @@ internal static class SpeechCaptureClientTestSetup
             await Task.Delay(TimeSpan.FromMilliseconds(10), cancellation.Token);
         }
     }
+
+    internal static SpeechCaptureClient CreateClient(
+        IMicrophoneRecorder microphoneRecorder,
+        IUserSpeechBargeInHandler bargeInHandler,
+        ITextToSpeechPlaybackState textToSpeechPlaybackState,
+        IBrowserDebugConsole browserDebugConsole,
+        CaptureClientTestOptions? options = null)
+        => CreateClient(
+            microphoneRecorder,
+            bargeInHandler,
+            CreateIdleEarconPlaybackState().Object,
+            textToSpeechPlaybackState,
+            CreateCaptureSettings().Object,
+            browserDebugConsole,
+            options);
 
     internal static SpeechCaptureClient CreateClient(
         IMicrophoneRecorder microphoneRecorder,

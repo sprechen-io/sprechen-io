@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Sprechen.EvaluationTelemetry.Ingestion;
 using Sprechen.Mda.Contracts.V1.Preflight;
+using Xunit;
+using static Sprechen.Forms.Tests.Services.EvaluationTelemetryEventPayloadFixture;
 
 namespace Sprechen.Forms.Tests.Services;
 
@@ -17,6 +19,18 @@ internal sealed class EvaluationTelemetryAcceptedEventScenario
     internal EvaluationTelemetryEnvelopeBuilder Builder { get; } = new(new TelemetryEnvelopeSchemaValidator());
 
     internal List<string> LogEntries => _logger.LogEntries;
+
+    internal void AssertRejectedWithoutLogging(string eventName, string? dataJson)
+    {
+        var payload = CreateValidPayload() with
+        {
+            Event = eventName,
+            Data = dataJson is null ? null : ParseJson(dataJson),
+        };
+
+        Assert.False(AcceptAndLog(payload));
+        Assert.Empty(LogEntries);
+    }
 
     internal bool AcceptAndLog(TelemetryEventPayload payload)
     {
