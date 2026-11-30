@@ -358,13 +358,13 @@ The comparison base is `83c8a06fbc98ceaf38a900e1542d91d1980efcb4`.
 | T010 | `DUP-WORKFLOW-COMMAND-CATALOGS` | Digits and spelling use the same catalog loader and matcher while keeping separate lazy catalogs and public entry points. The common form catalog uses the identical loader. The 208-, 128-, and 73-token clones are gone. All 5,216 baseline output comparisons matched. |
 | T010 | `DUP-FORM-DIALOG-CONSTRAINT-VALIDATION` | Thirteen cases now group retry, accepted values, numeric parsing, and cross-field validation. Two numeric cases share exact range data. The original fixture falls from 38 to 25 public methods and retains its remaining four findings. All tests remain in the same serial collection. |
 | T010 | `CM-a5fabee477053999`, `CM-b459e3046c103aae`, `CM-70de283467b9dbb5`, `CM-251b0a1b544a8554` | Outbox fixtures group delivery, checkpoint validation, identity, logging, ownership, recovery, terminal validation and transition adoption. The original 41 methods, data and assertions were retained. All 4,908 Dialogs tests passed. |
-| T010 | `TEST-OUTBOX-UNKNOWN-CORRUPTION` | The three moved switch statements reject unknown mutation names explicitly. All original theory data and assertions remain valid. The full Dialogs suite passed again. |
+| T010 | `TEST-OUTBOX-UNKNOWN-CORRUPTION` | All four moved switch statements reject unknown mutation names explicitly. All original theory data and assertions remain valid. The full Dialogs suite passed again. |
 | T011 | `CM-1a183a72671652cf`, `CM-e1fa9001eed286d8`, `CM-93efc8be178e8389`, `CM-940009d429e23ede` | Voice App fixtures group settings interactions and overrides, announcements, diagnostics, study identity, and disposal. All 347 Voice App tests passed. |
 | T011 | `CM-3febd5a2b19c938d`, `CM-ac22e550c852bb7a`, `CM-7a751bf8393213a2` | Schema tests organize references, array, object, string and number validation and reuse three exact input pairs. All 160 Schema Engine tests passed. |
 
 The count falls from 398 to 387, with zero new or worsened findings and zero
-parse errors. Duplicated lines fall from 52,420 of 234,878 (22.32%) to 51,999
-of 234,876 (22.14%). Clone groups fall from 4,051 to 4,043. The declaration
+parse errors. Duplicated lines fall from 52,420 of 234,878 (22.32%) to 52,002
+of 234,878 (22.14%). Clone groups fall from 4,051 to 4,042. The declaration
 comparison confirms 165 existing test declarations, parameters and attributes.
 
 ### Twenty-second follow-up batch
