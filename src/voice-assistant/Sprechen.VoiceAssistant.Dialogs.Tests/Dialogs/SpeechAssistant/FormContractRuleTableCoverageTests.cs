@@ -12,6 +12,8 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 [Collection(nameof(FormContractRuleEvaluationTableTests))]
 public sealed class FormContractRuleTableCoverageTests
 {
+    private static readonly TimeSpan PatternMatchTimeout = TimeSpan.FromSeconds(1);
+
     [Fact]
     public void Table_ExercisesWhatCouldDifferBetweenTheEngines()
     {
@@ -165,12 +167,12 @@ public sealed class FormContractRuleTableCoverageTests
     private static bool HasTheShapeOfADateWithoutBeingOne(JsonElement authoredCase)
     {
         var value = authoredCase.GetProperty("value").GetString()!;
-        return Regex.IsMatch(value, @"^\d{4}-\d{2}-\d{2}$")
+        return Regex.IsMatch(value, @"^\d{4}-\d{2}-\d{2}$", RegexOptions.None, PatternMatchTimeout)
             && !DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     }
 
     // Prüft, ob diese alternative Musterauslegung der Solltabelle widerspricht.
     private static bool Disagrees(JsonElement authoredCase, string asRead)
-        => Regex.IsMatch(authoredCase.GetProperty("value").GetString()!, asRead)
+        => Regex.IsMatch(authoredCase.GetProperty("value").GetString()!, asRead, RegexOptions.None, PatternMatchTimeout)
             == authoredCase.GetProperty("expectedBroken").GetBoolean();
 }
