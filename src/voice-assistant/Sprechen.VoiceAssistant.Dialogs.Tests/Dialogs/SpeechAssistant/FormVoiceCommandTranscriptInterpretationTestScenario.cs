@@ -8,16 +8,27 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandTranscriptInterpretationTestScenario
 {
-    internal static (
-        FormVoiceCommandTranscriptInterpretationService Service,
-        FormVoiceCommandContext Context,
-        FormFieldSnapshot Field) CreateVoiceFieldScenario()
+    internal static FormVoiceCommandTranscriptInterpretation InterpretTextField(
+        string transcript,
+        InputMode inputMode = InputMode.Voice,
+        ImmutableArray<string> wakeWordSuffixes = default)
+        => Interpret(transcript, CreateTextFieldSnapshot(inputMode), inputMode, wakeWordSuffixes);
+
+    internal static FormVoiceCommandTranscriptInterpretation InterpretChoiceField(
+        string transcript,
+        FormFieldSnapshot field)
+        => Interpret(transcript, field, InputMode.Voice, wakeWordSuffixes: default);
+
+    private static FormVoiceCommandTranscriptInterpretation Interpret(
+        string transcript,
+        FormFieldSnapshot field,
+        InputMode expectedInputMode,
+        ImmutableArray<string> wakeWordSuffixes)
     {
         var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Voice, codeStyle: false);
-        return (service, context, field);
+        var contract = NameFieldFormTestFixture.CreateMinimalContract();
+        var context = CreateContext(contract, wakeWordSuffixes);
+        return service.Interpret(context, field, expectedInputMode, transcript);
     }
 
     internal static FormFieldSnapshot CreateCareChoiceFieldSnapshot()
@@ -50,7 +61,7 @@ internal static class FormVoiceCommandTranscriptInterpretationTestScenario
                 SpeakValueInConfirmation: true));
     }
 
-    internal static FormFieldSnapshot CreateFieldSnapshot(InputMode inputMode, bool codeStyle)
+    private static FormFieldSnapshot CreateTextFieldSnapshot(InputMode inputMode)
     {
         return new FormFieldSnapshot(
             Identity: new FormFieldIdentitySnapshot(
@@ -64,17 +75,14 @@ internal static class FormVoiceCommandTranscriptInterpretationTestScenario
                 Examples: [],
                 Options: []),
             Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: codeStyle,
+                CodeStyle: false,
                 InputMode: inputMode,
                 Editability: EditabilityModes.UserEditable,
                 ValueTypeKind: ValueTypeKinds.String,
                 SpeakValueInConfirmation: true));
     }
 
-    internal static FormContract CreateMinimalContract()
-        => NameFieldFormTestFixture.CreateMinimalContract();
-
-    internal static FormVoiceCommandContext CreateContext(FormContract contract, ImmutableArray<string> wakeWordSuffixes = default)
+    private static FormVoiceCommandContext CreateContext(FormContract contract, ImmutableArray<string> wakeWordSuffixes)
     {
         // Diese Tests verwenden standardmäßig „okay“ als akzeptierte Aktivierungsform im Sitzungskontext.
         if (wakeWordSuffixes.IsDefaultOrEmpty)

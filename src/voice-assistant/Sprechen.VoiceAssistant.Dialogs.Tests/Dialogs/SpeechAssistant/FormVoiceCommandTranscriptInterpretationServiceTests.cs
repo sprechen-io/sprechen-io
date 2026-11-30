@@ -8,13 +8,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
     [Fact]
     public void Interpret_WhenCommandPrefixIsUsed_ParsesAndExecutesCommand()
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: "kommando weiter");
+        var interpretation = InterpretTextField("kommando weiter");
 
         Assert.True(interpretation.HasExplicitCommandPrefix);
         Assert.True(interpretation.HasParsedCommand);
@@ -27,13 +21,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
     [Fact]
     public void Interpret_WhenCommandWordEmbeddedInFlowingText_StaysContent()
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: "ich gehe weiter nach hause");
+        var interpretation = InterpretTextField("ich gehe weiter nach hause");
 
         // Das eingebettete „weiter“ wird erkannt, aber ohne Aktivierungsform nicht zur Ausführung freigegeben.
         Assert.True(interpretation.HasParsedCommand);
@@ -49,13 +37,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
     [InlineData("wiederholen", GlobalCommandIds.Repeat)]
     public void Interpret_WhenIsolatedCommandWordWithoutAnchor_StaysContent(string transcript, string expectedCommandId)
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: transcript);
+        var interpretation = InterpretTextField(transcript);
 
         // Die vier gewöhnlichen Befehlswörter werden hier ohne Aktivierungsform nicht ausgeführt.
         Assert.True(interpretation.HasParsedCommand);
@@ -71,13 +53,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
     [InlineData("okay wiederholen", GlobalCommandIds.Repeat)]
     public void Interpret_WhenCommandWordCarriesOkayAnchor_ExecutesCommand(string transcript, string expectedCommandId)
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: transcript);
+        var interpretation = InterpretTextField(transcript);
 
         // Die für diesen Test konfigurierte Aktivierungsform „okay“ erlaubt die Befehlsausführung.
         Assert.True(interpretation.HasParsedCommand);
@@ -89,13 +65,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
     [Fact]
     public void Interpret_WhenTextContainsRepeatInsideFlowingText_DoesNotAutoExecute()
     {
-        var (service, context, field) = CreateVoiceFieldScenario();
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: "meine adresse ist wiederholen strasse 1");
+        var interpretation = InterpretTextField("meine adresse ist wiederholen strasse 1");
 
         Assert.True(interpretation.HasParsedCommand);
         Assert.Equal(GlobalCommandIds.Repeat, interpretation.ParsedCommandId);
@@ -106,16 +76,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
     [Fact]
     public void Interpret_WhenLeadingWakeWordCommandIsPresent_ExecutesCommandInTextField()
     {
-        var service = new FormVoiceCommandTranscriptInterpretationService();
-        var contract = CreateMinimalContract();
-        var context = CreateContext(contract, ["Okay"]);
-        var field = CreateFieldSnapshot(inputMode: InputMode.Voice, codeStyle: false);
-
-        var interpretation = service.Interpret(
-            context,
-            field,
-            expectedInputMode: InputMode.Voice,
-            transcript: "Okay weiter");
+        var interpretation = InterpretTextField("Okay weiter", wakeWordSuffixes: ["Okay"]);
 
         Assert.True(interpretation.HasExplicitCommandPrefix);
         Assert.True(interpretation.HasParsedCommand);

@@ -1,8 +1,6 @@
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandMultiSelectContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -14,7 +12,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenMultiSelectFirstTurnNamesOptionsAndDoneInOneBreath_SelectsBothAndCompletesWithoutASecondConfirmation()
     {
         // Zwei Optionen und fertig in einer Äußerung müssen direkt zur kanonischen Auswahl führen. fertig bestätigt die Auswahl bereits; eine zusätzliche generische Wertbestätigung entfällt.
-        var contract = CreateMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", minSelected: 1);
+        var contract = CreateRequiredContactChannelsContract();
 
         var (result, tts, telemetry) = await RunMultiSelectAsync(
             contract,
@@ -58,7 +56,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenMandatoryMultiSelectDoneOnEmpty_RefusesAndCompletesOnlyAfterASelection()
     {
         // Bei minSelected 1 darf fertig ohne Auswahl nicht genügen; erst nach einer tatsächlich genannten Option kann das Feld enden.
-        var contract = CreateMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", minSelected: 1);
+        var contract = CreateRequiredContactChannelsContract();
 
         var (result, tts, _) = await RunMultiSelectAsync(
             contract,
@@ -79,7 +77,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenMultiSelectNamesOptionsThenAccepts_SelectionConfirmNamesBothAndUebernehmenCommitsOnce()
     {
         // Ohne Abschlusswort fragt die gemeinsame Auswahlbestätigung nach und nennt beide Optionen. Einmal übernehmen genügt; Absenden bleibt eine eigene Aktion.
-        var contract = CreateMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", minSelected: 1);
+        var contract = CreateRequiredContactChannelsContract();
 
         var (result, tts, _) = await RunMultiSelectAsync(
             contract,
@@ -101,7 +99,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenMultiSelectExtendedAtConfirmTurn_ReConfirmsBothThenAcceptCommits()
     {
         // Eine weitere Option an der Bestätigungsfrage erweitert die Menge und muss in der erneuten Bestätigung zusammen mit der bisherigen Auswahl erscheinen.
-        var contract = CreateMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", minSelected: 1);
+        var contract = CreateRequiredContactChannelsContract();
 
         var (result, tts, _) = await RunMultiSelectAsync(
             contract,
@@ -121,7 +119,7 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
     public async Task ExecuteAsync_WhenMultiSelectFinalizedWithDoneSynonym_StillCommitsAndSkipsTheGenericConfirmation()
     {
         // fertig bestätigt die Auswahl auch in einer eigenen späteren Äußerung. Danach ist keine generische Bestätigung nötig; absenden beendet das Formular.
-        var contract = CreateMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", minSelected: 1);
+        var contract = CreateRequiredContactChannelsContract();
 
         var (result, tts, _) = await RunMultiSelectAsync(
             contract,
@@ -180,27 +178,26 @@ public sealed class FormVoiceCommandDialogMultiSelectTests
                 && call.Text.Contains("E-Mail", StringComparison.Ordinal));
     }
 
+    private static FormContract CreateRequiredContactChannelsContract()
+        => CreateMultiSelectContract("channels-form", "contactChannels", "Kontaktkanäle", minSelected: 1);
+
     private static async Task<(VoiceCommandDialogResult Result, RecordingTextToSpeechPlayer Tts, RecordingEvaluationTelemetry Telemetry)>
         RunMultiSelectAsync(
             FormContract contract,
             int recordingCount,
             params (string Text, int? ConfidencePercent)[] transcripts)
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateCatalogForContract(contract));
-        var mdaFormContracts = new MapMdaFormContractDataClient([contract]);
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            new StructuredCapturingLogger<EvaluationTelemetry>()));
+        var (dialog, speechClient, tts, telemetry, _) = await ArrangeContractDialogAsync(
+            contract,
+            async client =>
+            {
+                await EnqueueUtterancesAsync(client, recordingCount);
+                foreach (var (text, confidencePercent) in transcripts)
+                {
+                    client.Queue.EnqueueTranscript(text, confidencePercent);
+                }
+            });
 
-        await EnqueueUtterancesAsync(speechClient, recordingCount);
-        foreach (var (text, confidencePercent) in transcripts)
-        {
-            speechClient.Queue.EnqueueTranscript(text, confidencePercent);
-        }
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
         var result = await RunDialogWithTimeoutAsync(
             dialog,
             contract,

@@ -4,6 +4,18 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandDialogTelemetryExpectations
 {
+    internal static Mock<IEvaluationTelemetry> CreateVoiceSessionTelemetry(
+        EvaluationSession evaluationSession,
+        string applicationId,
+        string formId)
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
+        telemetry
+            .Setup(t => t.StartSessionAsync(applicationId, formId, "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(evaluationSession);
+        return telemetry;
+    }
+
     internal static void ConfigureSubmittedSessionTelemetry(
         Mock<IEvaluationTelemetry> telemetry,
         EvaluationSession evaluationSession)
@@ -66,10 +78,7 @@ internal static class FormVoiceCommandDialogTelemetryExpectations
 
     internal static Mock<IEvaluationTelemetry> CreateSingleFieldRepairTelemetry(EvaluationSession evaluationSession)
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        telemetry
-            .Setup(t => t.StartSessionAsync("one-field", "one-field", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(evaluationSession);
+        var telemetry = CreateVoiceSessionTelemetry(evaluationSession, "one-field", "one-field");
         ConfigureSubmittedSessionTelemetry(telemetry, evaluationSession);
         ConfigureFieldAndCommandTelemetry(telemetry, evaluationSession);
         ConfigureRepairTelemetry(telemetry, evaluationSession);

@@ -14,18 +14,14 @@ public sealed class DeepgramTextToSpeechConnectionTests
         var wsClient = CreateSubscribedClient();
         wsClient.Setup(ConnectRequest)
             .ReturnsAsync(false);
-        wsClient.As<IDisposable>().Setup(c => c.Dispose());
-
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => wsClient.Object);
-
-        var adapter = CreateAdapter(new DeepgramOptions
+        var (adapter, factory) = CreateAdapterWithDisposableClient(wsClient, new DeepgramOptions
         {
             ApiKey = "k",
             Endpoint = "https://api.eu.deepgram.com/",
             TtsRateLimitMaxRetries = 2,
             TtsRateLimitInitialDelayMs = 0,
             TtsRateLimitMaxDelayMs = 0
-        }, factory);
+        });
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             DrainSynthesisAsync(adapter.SynthesizeAsync("Hello", AudioMimeType.Pcm, "de", CancellationToken.None)));
@@ -42,16 +38,12 @@ public sealed class DeepgramTextToSpeechConnectionTests
         var wsClient = CreateSubscribedClient();
         wsClient.Setup(ConnectRequest)
             .ThrowsAsync(new WebSocketException("boom"));
-        wsClient.As<IDisposable>().Setup(c => c.Dispose());
-
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => wsClient.Object);
-
-        var adapter = CreateAdapter(new DeepgramOptions
+        var (adapter, factory) = CreateAdapterWithDisposableClient(wsClient, new DeepgramOptions
         {
             ApiKey = "k",
             Endpoint = "https://api.eu.deepgram.com/",
             TtsEndpoint = "https://api.deepgram.com"
-        }, factory);
+        });
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             DrainSynthesisAsync(adapter.SynthesizeAsync("Hello", AudioMimeType.Pcm, "de", CancellationToken.None)));
@@ -71,16 +63,12 @@ public sealed class DeepgramTextToSpeechConnectionTests
         var wsClient = CreateSubscribedClient();
         wsClient.Setup(ConnectRequest)
             .ThrowsAsync(new WebSocketException("The server returned status code \"429\" when status code \"101\" was expected."));
-        wsClient.As<IDisposable>().Setup(c => c.Dispose());
-
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => wsClient.Object);
-
-        var adapter = CreateAdapter(new DeepgramOptions
+        var (adapter, factory) = CreateAdapterWithDisposableClient(wsClient, new DeepgramOptions
         {
             ApiKey = "k",
             Endpoint = "https://api.eu.deepgram.com/",
             TtsRateLimitMaxRetries = 0
-        }, factory);
+        });
 
         await Assert.ThrowsAsync<SpeechProviderRateLimitedException>(() =>
             DrainSynthesisAsync(adapter.SynthesizeAsync("Hello", AudioMimeType.Pcm, "de", CancellationToken.None)));

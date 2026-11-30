@@ -23,15 +23,7 @@ public sealed class DeepgramSpeakConnectionCleanupTests
         wsClient.Setup(c => c.Stop(It.IsAny<CancellationTokenSource>(), It.IsAny<bool>()))
             .Callback<CancellationTokenSource, bool>((source, _) => cleanupWasCancelled = source.IsCancellationRequested)
             .ReturnsAsync(true);
-        wsClient.As<IDisposable>().Setup(c => c.Dispose());
-
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => wsClient.Object);
-
-        var adapter = CreateAdapter(new DeepgramOptions
-        {
-            ApiKey = "k",
-            Endpoint = "https://api.eu.deepgram.com/"
-        }, factory);
+        var (adapter, factory) = CreateAdapterWithDisposableClient(wsClient);
 
         var received = new List<AudioSynthesisChunk>();
         await foreach (var chunk in adapter.SynthesizeAsync("Hello", AudioMimeType.Pcm, "de", caller.Token))
@@ -58,15 +50,7 @@ public sealed class DeepgramSpeakConnectionCleanupTests
         wsClient.Setup(c => c.Stop(It.IsAny<CancellationTokenSource>(), It.IsAny<bool>()))
             .Throws(new NullReferenceException("Deepgram stop bug"));
         wsClient.Setup(c => c.SendClose(It.IsAny<bool>(), It.IsAny<CancellationTokenSource>())).Returns(Task.CompletedTask);
-        wsClient.As<IDisposable>().Setup(c => c.Dispose());
-
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => wsClient.Object);
-
-        var adapter = CreateAdapter(new DeepgramOptions
-        {
-            ApiKey = "k",
-            Endpoint = "https://api.eu.deepgram.com/"
-        }, factory);
+        var (adapter, factory) = CreateAdapterWithDisposableClient(wsClient);
 
         var received = new List<AudioSynthesisChunk>();
         await foreach (var chunk in adapter.SynthesizeAsync("Hello", AudioMimeType.Pcm, "de", CancellationToken.None))

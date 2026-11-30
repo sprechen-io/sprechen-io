@@ -1,8 +1,5 @@
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -14,24 +11,16 @@ public sealed class FormVoiceCommandDialogCrossFieldConstraintTests
     {
         var contract = FormVoiceCommandDialogDateOrderContract.Create();
 
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(CreateCatalogForContract(contract));
-        var mdaFormContracts = new MapMdaFormContractDataClient([contract]);
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            new StructuredCapturingLogger<EvaluationTelemetry>()));
-
         // Ein Enddatum vor dem Beginn verletzt die feldübergreifende Bedingung; die Korrektur muss nur das Endfeld erneut abfragen.
-        await EnqueueUtterancesAsync(speechClient, 7);
-        speechClient.Queue.EnqueueTranscript("2026-04-10");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("2026-04-01");
-        speechClient.Queue.EnqueueTranscript("2026-04-20");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var dialog = CreateDialog(messageBus.Signals, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, _, tts, telemetry, _) = await ArrangeContractDialogAsync(
+            contract,
+            recordingCount: 7,
+            "2026-04-10",
+            "übernehmen",
+            "2026-04-01",
+            "2026-04-20",
+            "übernehmen",
+            "absenden");
 
         var result = await RunDialogWithTimeoutAsync(
             dialog,

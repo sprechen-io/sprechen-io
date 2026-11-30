@@ -37,11 +37,7 @@ public sealed class DeepgramSpeechToTextAdapterTests
     {
         var setup = new PrerecordedTranscriptionTestSetup();
 
-        var result = await setup.Adapter.TranscribeStreamingAsync(
-            SingleChunk(PcmForDurationMs(100)),
-            AudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: "de");
+        var result = await setup.TranscribePcmAsync(100, languageCode: "de");
 
         Assert.Equal(string.Empty, result.Text);
         Assert.Null(result.ConfidencePercent);
@@ -59,11 +55,7 @@ public sealed class DeepgramSpeechToTextAdapterTests
         var setup = new PrerecordedTranscriptionTestSetup();
         setup.RespondWithTranscript("Okay, Hilfe.", 0.981);
 
-        var transcript = await setup.Adapter.TranscribeStreamingAsync(
-            SingleChunk(PcmForDurationMs(300)),
-            AudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: " de ");
+        var transcript = await setup.TranscribePcmAsync(300, languageCode: " de ");
 
         Assert.Equal("Okay, Hilfe.", transcript.Text);
         Assert.Equal(98, transcript.ConfidencePercent);
@@ -106,11 +98,7 @@ public sealed class DeepgramSpeechToTextAdapterTests
         var setup = new PrerecordedTranscriptionTestSetup();
         setup.RespondWith(new SyncResponse());
 
-        await setup.Adapter.TranscribeStreamingAsync(
-            SingleChunk(PcmForDurationMs(300)),
-            AudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: null);
+        await setup.TranscribePcmAsync(300, languageCode: null);
 
         var requestSchema = setup.RequestSchema;
         Assert.NotNull(requestSchema);
@@ -125,11 +113,7 @@ public sealed class DeepgramSpeechToTextAdapterTests
         var setup = new PrerecordedTranscriptionTestSetup();
         setup.RespondWithTranscript("Hallo.", 0.95);
 
-        await setup.Adapter.TranscribeStreamingAsync(
-            SingleChunk(PcmForDurationMs(300)),
-            AudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: "de",
+        await setup.TranscribePcmAsync(300, languageCode: "de",
             clientCorrelationId: "turn-1a2b3c");
 
         // Der Abschlusslog muss die Korrelationskennung als strukturierte Eigenschaft und im formatierten Text enthalten.
@@ -160,11 +144,7 @@ public sealed class DeepgramSpeechToTextAdapterTests
             secondPrivateContext
         };
 
-        var transcript = await setup.Adapter.TranscribeStreamingAsync(
-            SingleChunk(PcmForDurationMs(300)),
-            AudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: "de",
+        var transcript = await setup.TranscribePcmAsync(300, languageCode: "de",
             recognitionProfile: RecognitionProfile.Conversational,
             keyterms: new SpeechKeyterms(keyterms, KeytermComposition.WithServerBase));
 
@@ -225,11 +205,7 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
         setup.FailWith(deepgramException);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            setup.Adapter.TranscribeStreamingAsync(
-                SingleChunk(PcmForDurationMs(300)),
-                AudioMimeType.Pcm,
-                CancellationToken.None,
-                languageCode: "de",
+            setup.TranscribePcmAsync(300, languageCode: "de",
                 keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_GENERIC"], KeytermComposition.WithServerBase)));
 
         Assert.Contains("Deepgram transcription failed", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -254,11 +230,7 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
         setup.FailWith(deepgramException);
 
         var exception = await Assert.ThrowsAsync<SpeechProviderRateLimitedException>(() =>
-            setup.Adapter.TranscribeStreamingAsync(
-                SingleChunk(PcmForDurationMs(300)),
-                AudioMimeType.Pcm,
-                CancellationToken.None,
-                languageCode: "de",
+            setup.TranscribePcmAsync(300, languageCode: "de",
                 keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_RATE_LIMIT"], KeytermComposition.WithServerBase)));
 
         Assert.Equal("Deepgram", exception.Provider);
@@ -278,11 +250,7 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
         setup.FailWith(httpException);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            setup.Adapter.TranscribeStreamingAsync(
-                SingleChunk(PcmForDurationMs(300)),
-                AudioMimeType.Pcm,
-                CancellationToken.None,
-                languageCode: "de",
+            setup.TranscribePcmAsync(300, languageCode: "de",
                 keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_RESPONSE"], KeytermComposition.WithServerBase)));
 
         Assert.Contains("response ended prematurely", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -299,11 +267,7 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
         setup.FailWith(new TaskCanceledException("provider timeout"));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            setup.Adapter.TranscribeStreamingAsync(
-                SingleChunk(PcmForDurationMs(300)),
-                AudioMimeType.Pcm,
-                CancellationToken.None,
-                languageCode: "de",
+            setup.TranscribePcmAsync(300, languageCode: "de",
                 keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_TIMEOUT"], KeytermComposition.WithServerBase)));
 
         AssertFailedKeytermLog(setup.Logger, "timeout", "<none>", "FAILURE_CONTEXT_TIMEOUT");
@@ -354,8 +318,7 @@ public sealed class DeepgramLiveTranscriptionTests
     [Fact]
     public async Task TranscribeStreamingFeed_InterimAndFinal_EmitsUpdates()
     {
-        var setup = new LiveTranscriptionTestSetup();
-        setup.AllowTranscription(requireMipOptOut: true);
+        var setup = LiveTranscriptionTestSetup.CreateForTranscription(requireMipOptOut: true);
         var wsClient = setup.Client;
         wsClient.Setup(c => c.Send(It.IsAny<byte[]>(), It.IsAny<int>()))
             .Callback(() =>
@@ -363,13 +326,7 @@ public sealed class DeepgramLiveTranscriptionTests
                 setup.EmitResult("hello", isFinal: false, confidence: 0.81);
                 setup.EmitResult("hello", isFinal: false, confidence: 0.81);
             });
-        wsClient.Setup(c => c.SendFinalize())
-            .Callback(() =>
-            {
-                setup.EmitResult("hello world", isFinal: true, confidence: 0.92);
-                setup.Close();
-            })
-            .Returns(Task.CompletedTask);
+        setup.ExpectFinalResultOnFinalize("hello world", 0.92);
 
         var emitted = new List<SpeechTranscript>();
         await foreach (var transcript in setup.Adapter.TranscribeStreamingFeed(SingleChunk(new byte[] { 1, 2 }), AudioMimeType.Pcm, CancellationToken.None))
@@ -396,18 +353,10 @@ public sealed class DeepgramLiveTranscriptionTests
     [Fact]
     public async Task StreamConversationAsync_Transcripts_EmitsUpdateFinalAndEndOfTurn()
     {
-        var setup = new LiveTranscriptionTestSetup();
-        setup.AllowTranscription();
+        var setup = LiveTranscriptionTestSetup.CreateForTranscription();
         var wsClient = setup.Client;
-        wsClient.Setup(c => c.Send(It.IsAny<byte[]>(), It.IsAny<int>()))
-            .Callback(() => setup.EmitResult("hello", isFinal: false, confidence: 0.75));
-        wsClient.Setup(c => c.SendFinalize())
-            .Callback(() =>
-            {
-                setup.EmitResult("hello world", isFinal: true, confidence: 0.89);
-                setup.Close();
-            })
-            .Returns(Task.CompletedTask);
+        setup.ExpectInterimOnSend("hello", 0.75);
+        setup.ExpectFinalResultOnFinalize("hello world", 0.89);
 
         var events = new List<SpeechConversationEvent>();
         await foreach (var conversationEvent in setup.Adapter.StreamConversationAsync(
@@ -458,11 +407,9 @@ public sealed class DeepgramLiveTranscriptionLifetimeTests
     [Fact]
     public async Task TranscribeStreamingFeed_WhenConsumerStopsEarly_StopsWebSocket()
     {
-        var setup = new LiveTranscriptionTestSetup();
-        setup.AllowTranscription();
+        var setup = LiveTranscriptionTestSetup.CreateForTranscription();
         var wsClient = setup.Client;
-        wsClient.Setup(c => c.Send(It.IsAny<byte[]>(), It.IsAny<int>()))
-            .Callback(() => setup.EmitResult("hello", isFinal: false, confidence: 0.75));
+        setup.ExpectInterimOnSend("hello", 0.75);
 
         var emitted = new List<SpeechTranscript>();
         await foreach (var transcript in setup.Adapter.TranscribeStreamingFeed(

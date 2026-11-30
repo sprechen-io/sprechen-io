@@ -6,6 +6,7 @@ using Sprechen.Service.Deepgram.Options;
 using Sprechen.Service.Deepgram.Services;
 using Xunit;
 using static Sprechen.Service.Deepgram.Tests.Services.DeepgramPrerecordedSchemaTestSetup;
+using static Sprechen.Service.Deepgram.Tests.Services.DeepgramSpeechToTextTestSetup;
 
 namespace Sprechen.Service.Deepgram.Tests.Services;
 
@@ -185,14 +186,8 @@ public sealed class DeepgramPrerecordedSchemaServerKeytermTests
     [Fact]
     public void Compose_WhenServerVocabularyExceedsProviderKeytermLimit_FailsClosed()
     {
-        var commands = new CommandKeytermVocabulary(
-            new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal)
-            {
-                ["de"] = Enumerable.Range(0, DeepgramKeytermRequestPolicy.MaximumCount + 1)
-                    .Select(index => $"command-{index}")
-            });
         var factory = CreateFactory(
-            commandKeyterms: commands,
+            commandKeyterms: CreateOverLimitCommandVocabulary(),
             enableWakeWordKeyterms: false,
             enableConfirmationKeyterms: false);
 
@@ -363,11 +358,6 @@ internal static class DeepgramPrerecordedSchemaTestSetup
             enableConfirmationKeyterms: false);
     }
 
-    internal static string[] CreateExampleKeyterms()
-    {
-        return ["Einfaches Beispiel", "Komplexes Beispiel"];
-    }
-
     internal static DeepgramPrerecordedSchemaFactory CreateFactory(
         SpellingKeytermVocabulary? spellingKeyterms = null,
         CommandKeytermVocabulary? commandKeyterms = null,
@@ -378,15 +368,7 @@ internal static class DeepgramPrerecordedSchemaTestSetup
         ConfirmationKeytermVocabulary? confirmationKeyterms = null)
     {
         return new DeepgramPrerecordedSchemaFactory(
-            new DeepgramOptions
-            {
-                ApiKey = "k",
-                Endpoint = "https://api.eu.deepgram.com/",
-                SttModel = "nova-3-general",
-                EnableCommandKeyterms = enableCommandKeyterms,
-                EnableWakeWordKeyterms = enableWakeWordKeyterms,
-                EnableConfirmationKeyterms = enableConfirmationKeyterms
-            },
+            CreateSchemaOptions(enableCommandKeyterms, enableWakeWordKeyterms, enableConfirmationKeyterms),
             spellingKeyterms,
             commandKeyterms,
             wakeWordKeyterms,

@@ -46,6 +46,17 @@ internal static class DeepgramTextToSpeechTestSetup
         return client;
     }
 
+    public static (DeepgramTextToSpeechAdapter Adapter, DelegatingDeepgramSpeakWebSocketClientFactory Factory)
+        CreateAdapterWithDisposableClient(Mock<DeepgramSpeakWebSocketClient> client, DeepgramOptions? settings = null)
+    {
+        client.As<IDisposable>().Setup(c => c.Dispose());
+        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => client.Object);
+        var adapter = CreateAdapter(
+            settings ?? new DeepgramOptions { ApiKey = "k", Endpoint = "https://api.eu.deepgram.com/" },
+            factory);
+        return (adapter, factory);
+    }
+
     public static async Task<List<AudioSynthesisChunk>> ReadSynthesisAsync(
         DeepgramTextToSpeechAdapter adapter,
         CancellationToken token)

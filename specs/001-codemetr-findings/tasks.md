@@ -1178,6 +1178,23 @@ and 7,352 discovered names match, with three added cases. All 149 Service,
 existing Behavior skip. The Service-scoped check covers all changed lines and
 branches in the gRPC audio input stream.
 
+### Sixty-sixth follow-up batch
+
+The comparison base is `e7ec3a9dba9effbc3dfdb103bfc1e46a2535dfee`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-DIALOG-SEQUENCE-SUBMISSION-AND-ACCEPTED-CUE-SETUP` | Multi-select, spoken sequences, submission and capture cue cases reuse matching dialog and recorder arrangements. All 149 focused cases pass on both builds, including 25 in edited classes. |
+| T012 | `DUP-PARSED-COMMAND-DECISION-AND-TRANSCRIPT-INTERPRETATION-SETUP` | Decision and interpretation suites share compatible router, capture and scenario construction while preserving original inputs, conditions and assertions. All 81 focused cases pass on both builds. |
+| T012 | `DUP-DEEPGRAM-ADAPTER-AND-STREAMING-TEST-SETUP` | Provider tests reuse equivalent request and lifetime arrangements within their roles. All 202 cases and the original mock inputs, assertion calls and discovery match. |
+| T012 | `TEST-LATE-ASSISTANT-FAULT-AFTER-DISPOSAL-COVERAGE` | A controlled public lifecycle test releases an in-flight reducer after disposal begins. It verifies there is no fault log, dispatch or second cleanup and hits line 157 in the isolated report. The exact hosted coverage check is pending. |
+
+Duplicated lines fall from 26,927 of 224,445 (11.997%) to 26,207 of 224,124
+(11.693%). Clone groups fall from 2,062 to 2,004. The scan reports zero new or
+worsened findings and zero parse errors. All 139 existing affected case
+declarations and 7,251 discovered names match, with one added case. All
+202 Deepgram, 2,166 Speech Runtime and 4,912 Dialogs tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
