@@ -127,6 +127,8 @@ public sealed class EvaluationTelemetryTaskOutboxTransitionAdoptionTests
             case "state_version":
                 baseline["state_version"] = baseline["state_version"]!.GetValue<int>() + 1;
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(corruption), corruption, "Unknown test corruption.");
         }
 
         store.Write(key, checkpoint.ToJsonString());
