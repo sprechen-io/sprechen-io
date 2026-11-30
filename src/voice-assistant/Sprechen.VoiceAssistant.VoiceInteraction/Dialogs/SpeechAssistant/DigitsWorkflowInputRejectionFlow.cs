@@ -30,7 +30,6 @@ internal sealed class DigitsWorkflowInputRejectionFlow
             session,
             stateTracker,
             escalation,
-            rejectedTranscript,
-            DigitsWorkflowRepairEventCodes.UnrecognizedBlock,
+            new WorkflowRejectedInput(rejectedTranscript, DigitsWorkflowRepairEventCodes.UnrecognizedBlock),
             cancellationToken);
 }

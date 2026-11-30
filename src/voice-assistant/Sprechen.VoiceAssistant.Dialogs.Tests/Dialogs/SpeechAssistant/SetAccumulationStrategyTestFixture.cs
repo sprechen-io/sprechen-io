@@ -110,8 +110,7 @@ internal static class SetAccumulationStrategyTestFixture
             SetTranscriptCaptureTestSetup.CreateSetField(minSelected, options),
             session,
             ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             Mock.Of<IFormDialogPrivacyReadbackPolicy>());
 
     private static FormVoiceCommandStateTracker ArmFieldLoop(FormVoiceCommandStateTracker tracker)

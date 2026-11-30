@@ -48,8 +48,7 @@ internal static class AdditionalFieldProposalTestTurn
             field,
             session,
             stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             interpreter as IFormDialogPrivacyReadbackPolicy ?? Mock.Of<IFormDialogPrivacyReadbackPolicy>());
 
         return (turnContext, session);

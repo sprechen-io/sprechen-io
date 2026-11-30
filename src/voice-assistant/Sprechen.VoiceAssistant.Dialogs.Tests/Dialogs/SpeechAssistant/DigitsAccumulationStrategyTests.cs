@@ -323,15 +323,14 @@ public sealed class DigitsAccumulationStrategyTests
             "de");
 
         var result = await service.CaptureDigitsTranscriptAsync(
-            new FormVoiceCommandFieldTurnContext(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
                 SpellingWorkflowTestFactory.CreateContext("de"),
                 new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
                 SpellingWorkflowTestFactory.CreateField(),
                 session,
                 ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
                 autoHelp,
-                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
+                () => Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript,
             initialConfidence,
             CancellationToken.None);

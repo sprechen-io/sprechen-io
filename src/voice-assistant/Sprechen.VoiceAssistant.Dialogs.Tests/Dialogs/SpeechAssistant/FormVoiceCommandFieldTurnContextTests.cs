@@ -19,8 +19,7 @@ public sealed class FormVoiceCommandFieldTurnContextTests
             parts.Field,
             parts.Session,
             parts.StateTracker,
-            parts.AutoHelp,
-            parts.Escalation,
+            new FormVoiceCommandFieldFeedback(parts.AutoHelp, parts.Escalation),
             parts.PrivacyReadbackPolicy));
     }
 
@@ -35,8 +34,7 @@ public sealed class FormVoiceCommandFieldTurnContextTests
             parts.Field,
             parts.Session,
             parts.StateTracker,
-            parts.AutoHelp,
-            parts.Escalation,
+            new FormVoiceCommandFieldFeedback(parts.AutoHelp, parts.Escalation),
             parts.PrivacyReadbackPolicy));
     }
 
@@ -51,8 +49,7 @@ public sealed class FormVoiceCommandFieldTurnContextTests
             parts.Field,
             parts.Session,
             parts.StateTracker,
-            parts.AutoHelp,
-            parts.Escalation,
+            new FormVoiceCommandFieldFeedback(parts.AutoHelp, parts.Escalation),
             parts.PrivacyReadbackPolicy);
 
         Assert.Same(parts.Context, turnContext.Context);

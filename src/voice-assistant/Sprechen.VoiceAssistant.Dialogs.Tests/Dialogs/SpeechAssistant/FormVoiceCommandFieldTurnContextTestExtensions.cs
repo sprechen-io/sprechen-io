@@ -59,14 +59,16 @@ internal static class FormVoiceCommandFieldTurnContextTestExtensions
         FormFieldSnapshot field,
         EvaluationSession session,
         FormVoiceCommandStateTracker stateTracker,
-        FormVoiceCommandAutoHelpTracker autoHelp)
+        FormVoiceCommandAutoHelpTracker autoHelp,
+        Func<IFormDialogPrivacyReadbackPolicy>? createPrivacyReadbackPolicy = null)
         => new(
             context,
             interpreter,
             field,
             session,
             stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            interpreter as IFormDialogPrivacyReadbackPolicy ?? Mock.Of<IFormDialogPrivacyReadbackPolicy>());
+            new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
+            createPrivacyReadbackPolicy is null
+                ? interpreter as IFormDialogPrivacyReadbackPolicy ?? Mock.Of<IFormDialogPrivacyReadbackPolicy>()
+                : createPrivacyReadbackPolicy());
 }

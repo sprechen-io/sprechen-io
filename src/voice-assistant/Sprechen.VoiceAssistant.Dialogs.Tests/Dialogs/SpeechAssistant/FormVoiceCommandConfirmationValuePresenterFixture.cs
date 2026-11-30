@@ -32,13 +32,14 @@ internal static class FormVoiceCommandConfirmationValuePresenterFixture
             field,
             session,
             new FormVoiceCommandStateTracker(telemetry.Object, session),
-            new FormVoiceCommandAutoHelpTracker(
-                new VoiceDialogSettings(),
-                promptService.Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>().Object,
-                interpreter.Object,
-                isoCode),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(
+                new FormVoiceCommandAutoHelpTracker(
+                    new VoiceDialogSettings(),
+                    promptService.Object,
+                    new Mock<IFormVoiceCommandDialogStateTracker>().Object,
+                    interpreter.Object,
+                    isoCode),
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             privacy.Object);
     }
 }

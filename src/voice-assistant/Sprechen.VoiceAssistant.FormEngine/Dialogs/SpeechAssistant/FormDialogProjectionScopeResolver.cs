@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
@@ -33,6 +34,22 @@ internal sealed class FormDialogProjectionScopeResolver
         _fieldToFieldGroupId = fieldToFieldGroupId ?? throw new ArgumentNullException(nameof(fieldToFieldGroupId));
         _answerableFieldIds = answerableFieldIds ?? throw new ArgumentNullException(nameof(answerableFieldIds));
     }
+
+    internal static FormDialogProjectionScopeResolver CreateForDefinition(FormDialogDefinitionState definitionState)
+    {
+        var answerableFieldIds = definitionState.FieldsById
+            .Where(entry => entry.Value.Editability is FieldEditability.UserEditable)
+            .Select(entry => entry.Key.Value)
+            .ToImmutableHashSet(StringComparer.Ordinal);
+        return new FormDialogProjectionScopeResolver(
+            definitionState.OrderedFieldGroupIds,
+            definitionState.OrderedFieldIds,
+            definitionState.FieldToFieldGroupId,
+            answerableFieldIds);
+    }
+
+    internal ImmutableArray<string> GetOrderedAnswerableFieldIds()
+        => _orderedFieldIds.Where(_answerableFieldIds.Contains).ToImmutableArray();
 
     public FormDialogProjectionScope Resolve(
         Func<string, bool> isFieldEffectivelyVisible,

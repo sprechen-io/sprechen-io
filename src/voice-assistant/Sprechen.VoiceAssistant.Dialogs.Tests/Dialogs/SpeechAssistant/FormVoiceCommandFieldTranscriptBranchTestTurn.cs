@@ -28,13 +28,14 @@ internal static class FormVoiceCommandFieldTranscriptBranchTestTurn
             SpellingWorkflowTestFactory.CreateField(),
             session,
             ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            new FormVoiceCommandAutoHelpTracker(
-                new VoiceDialogSettings(),
-                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                interpreter,
-                isoCode),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(
+                new FormVoiceCommandAutoHelpTracker(
+                    new VoiceDialogSettings(),
+                    new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
+                    new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
+                    interpreter,
+                    isoCode),
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             (privacy ?? new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose)).Object);
     }
 

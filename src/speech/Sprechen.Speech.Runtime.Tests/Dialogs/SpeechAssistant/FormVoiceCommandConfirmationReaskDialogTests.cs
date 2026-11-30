@@ -76,13 +76,13 @@ public sealed class FormVoiceCommandConfirmationReaskDialogTests
             field,
             session,
             stateTracker,
-            new FormVoiceCommandAutoHelpTracker(
-                context.VoiceSettings,
-                Mock.Of<IFormVoiceCommandPromptService>(),
-                Mock.Of<IFormVoiceCommandDialogStateTracker>(),
-                interpreter,
-                context.IsoCode),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            FormVoiceCommandFieldTurnTestSetup.CreateDefaultFeedback(
+                new FormVoiceCommandAutoHelpTracker(
+                    context.VoiceSettings,
+                    Mock.Of<IFormVoiceCommandPromptService>(),
+                    Mock.Of<IFormVoiceCommandDialogStateTracker>(),
+                    interpreter,
+                    context.IsoCode)),
             privacy.Object);
 
         var result = await handler.HandleAsync(

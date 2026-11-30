@@ -715,9 +715,27 @@ Voice App tests passed on the refactor. The qualified clock correction passed
 all 2,162 Speech Runtime and 347 Voice App tests again. One existing Behavior
 test remains skipped.
 
+### Fortieth follow-up batch
+
+The comparison base is `9b5406c73becf7a3b9bcd5605a7e4f1047293416`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-7cd0f4d364101111`, `CM-0a6f091a2f952e69` | Field-turn feedback and rejection input group values used together. Both internal entry points take seven arguments. All 27 construction sites and three announcement sites retain their state, event order and cancellation. All 43 focused tests passed. Shared setup retains separate privacy and escalation behavior and keeps the six affected test coupling values at or below baseline. |
+| T010 | `CM-9d644fd56195c3bf`, `CM-d7e6c0124e1579b5` | Form projection owns answerable-field selection, and silent input delegates surface observation. Validation, rollback, focus and observation order remain. Coupling falls from 44 to 34 and from 45 to 37 in the scoped checks. All 198 focused cases passed on both versions. |
+| T010 | `CM-73ae93972524c739`, `CM-fe013f5e02899d51`, `CM-7e4415a8995987c9`, `CM-6828f8f7d718c799` | Action tests are grouped by behavior in one serial collection. Status test state groups its counters while retaining nullable IDs and default indices. The 31 action declarations and bodies and four status cases match. |
+| T010 | `DUP-LOCALIZED-RUNTIME-FIXTURE-CONTEXT` | Runtime and transcript tests reuse the localized field and context factory. Serialized models and settings match, including both independent ID sets, privacy, retries, dictionary comparers and fresh objects. The 247-token match is gone. |
+
+The count falls from 151 to 143, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 44,364 of 231,863 (19.13%) to 44,132
+of 231,766 (19.04%). Clone groups fall from 3,521 to 3,505. The declaration
+comparison confirms 70 original declarations, parameters and attributes.
+All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
+App tests passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 146 original findings open. Continue field-turn and input
-  rejection roles and reduce coupling in form composition and projection.
+- T010 has 138 original findings open. Continue lexical wake input, catalog
+  and confirmation fixtures, and repeated navigation and proposal setup.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

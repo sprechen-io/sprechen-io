@@ -23,7 +23,6 @@ internal sealed class SetWorkflowInputRejectionFlow
             context.Session,
             context.StateTracker,
             context.Escalation,
-            rejectedTranscript,
-            SetWorkflowRepairEventCodes.UnrecognizedSelection,
+            new WorkflowRejectedInput(rejectedTranscript, SetWorkflowRepairEventCodes.UnrecognizedSelection),
             cancellationToken);
 }

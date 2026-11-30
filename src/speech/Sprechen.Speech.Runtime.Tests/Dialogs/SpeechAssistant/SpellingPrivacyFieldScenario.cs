@@ -53,8 +53,7 @@ internal static class SpellingPrivacyFieldScenario
                 field,
                 session,
                 stateTracker,
-                autoHelp,
-                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                FormVoiceCommandFieldTurnTestSetup.CreateDefaultFeedback(autoHelp),
                 interpreter as IFormDialogPrivacyReadbackPolicy ?? Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             CancellationToken.None);
 

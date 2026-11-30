@@ -87,8 +87,7 @@ internal static class SpellingAccumulationScenario
             SpellingWorkflowTestFactory.CreateField(),
             session,
             tracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             privacy.Object);
     }
 }

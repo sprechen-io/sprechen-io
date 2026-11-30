@@ -91,13 +91,14 @@ public sealed class FormVoiceCommandSetTranscriptBranchTests
             SetTranscriptCaptureTestSetup.CreateSetField(minSelected, ContactOptions),
             session,
             ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            new FormVoiceCommandAutoHelpTracker(
-                new VoiceDialogSettings(),
-                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                interpreter,
-                "de"),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(
+                new FormVoiceCommandAutoHelpTracker(
+                    new VoiceDialogSettings(),
+                    new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
+                    new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
+                    interpreter,
+                    "de"),
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose).Object);
 
         var interpretation = new FormVoiceCommandTranscriptInterpretation(

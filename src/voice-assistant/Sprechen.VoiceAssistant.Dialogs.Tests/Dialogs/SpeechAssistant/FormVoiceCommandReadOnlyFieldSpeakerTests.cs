@@ -173,15 +173,14 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
             interpreter,
             isoCode: "de");
 
-        return new FormVoiceCommandFieldTurnContext(
+        return FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             CreateContext(contract),
             interpreter,
             CreateInputFieldSnapshot(),
             session,
             stateTracker,
             autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            interpreter);
+            () => interpreter);
     }
 
     private static FormFieldSnapshot CreateInputFieldSnapshot()

@@ -1,6 +1,4 @@
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
@@ -58,15 +56,7 @@ internal static class FormDialogServiceFactory
             mutableState,
             inputModeAvailabilityPolicy,
             privacyReadbackService);
-        var answerableFieldIds = definitionState.FieldsById
-            .Where(entry => entry.Value.Editability is FieldEditability.UserEditable)
-            .Select(entry => entry.Key.Value)
-            .ToImmutableHashSet(StringComparer.Ordinal);
-        var projectionScopeResolver = new FormDialogProjectionScopeResolver(
-            definitionState.OrderedFieldGroupIds,
-            definitionState.OrderedFieldIds,
-            definitionState.FieldToFieldGroupId,
-            answerableFieldIds);
+        var projectionScopeResolver = FormDialogProjectionScopeResolver.CreateForDefinition(definitionState);
         var discoveryProjectionService = new FormDiscoveryProjectionBuilder(
             definitionState.FieldsById,
             definitionState.FieldToFieldGroupId,
@@ -76,9 +66,7 @@ internal static class FormDialogServiceFactory
             definitionState,
             projectionScopeResolver);
         var summaryProjectionService = new FormSummaryProjectionBuilder(
-            definitionState.OrderedFieldIds
-                .Where(answerableFieldIds.Contains)
-                .ToImmutableArray(),
+            projectionScopeResolver.GetOrderedAnswerableFieldIds(),
             definitionState.FieldsById,
             definitionState.FieldToVariableId,
             definitionState.VariablesById,
