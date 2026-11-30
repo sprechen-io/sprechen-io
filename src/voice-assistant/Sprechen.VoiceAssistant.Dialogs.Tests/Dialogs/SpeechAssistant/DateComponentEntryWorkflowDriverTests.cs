@@ -1,24 +1,18 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Xunit.Abstractions;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.DateComponentEntryWorkflowTestScenario;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
-/// <summary>
-/// Prüft die schrittweise Datumseingabe mit vorgegebenen Transkripten und Konfidenzen.
-/// Abgedeckt sind Reihenfolge, ungültige Komponenten, vollständige Datumsangaben,
-/// Abbruch und erneute Erfassung nach einer Meldung ohne Sprache.
-/// Geprüft werden ISO-Datum, Ausgabetexte und Konfidenz; die spätere Bestätigung ist nicht Teil dieses Tests.
-/// </summary>
+[CollectionDefinition(nameof(DateComponentEntryWorkflowTestCollection))]
+public sealed class DateComponentEntryWorkflowTestCollection
+{
+}
+
+[Collection(nameof(DateComponentEntryWorkflowTestCollection))]
 public sealed class DateComponentEntryWorkflowDriverTests
 {
-    private readonly ITestOutputHelper _output;
-
-    public DateComponentEntryWorkflowDriverTests(ITestOutputHelper output)
-    {
-        _output = output;
-    }
-
     [Fact]
     public async Task GermanOrder_DayMonthYear_AssemblesIsoDate()
     {
@@ -116,6 +110,18 @@ public sealed class DateComponentEntryWorkflowDriverTests
 
     // Die Konfidenz ergibt sich aus dem Minimum der erhalten gebliebenen Komponenten.
     // Fehlversuche und später ersetzte Eingaben tragen nicht dazu bei.
+}
+
+[Collection(nameof(DateComponentEntryWorkflowTestCollection))]
+public sealed class DateComponentEntryWorkflowConfidenceTests
+{
+    private readonly ITestOutputHelper _output;
+
+    public DateComponentEntryWorkflowConfidenceTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
+
     [Fact]
     public async Task Assembly_AggregatesTheMinimumSurvivingSlotConfidence()
     {
@@ -270,24 +276,11 @@ public sealed class DateComponentEntryWorkflowDriverTests
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         Assert.Null(run.Result.AggregatedConfidencePercent);
     }
+}
 
-    private static FormFieldSnapshot CreateDateField()
-        => new(
-            Identity: new FormFieldIdentitySnapshot(FieldId: "birthdate", VariableId: "birthdate", FieldGroupId: "main"),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Birthdate",
-                HelpText: null,
-                Examples: [],
-                Options: []),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Digits,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.Date,
-                SpeakValueInConfirmation: true));
-
-    private static Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunAsync(
+internal static class DateComponentEntryWorkflowTestScenario
+{
+    internal static Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunAsync(
         string iso,
         string initialTranscript,
         params string?[] steps)
@@ -297,7 +290,7 @@ public sealed class DateComponentEntryWorkflowDriverTests
             initialConfidence: null,
             steps.Select<string?, (string? Transcript, int? Confidence)>(transcript => (transcript, 95)).ToArray());
 
-    private static async Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunAsync(
+    internal static async Task<(DateComponentEntryResult Result, List<string> Prompts, int CapturesConsumed)> RunAsync(
         string iso,
         string initialTranscript,
         int? initialConfidence,
@@ -340,15 +333,20 @@ public sealed class DateComponentEntryWorkflowDriverTests
             new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
             new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
             iso);
+        var interpreter = Mock.Of<IFormDialogRuntime>();
+        var stateTracker = ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session));
 
         var driver = new DateComponentEntryWorkflowDriver(speech.Object, parser, parser);
 
-        var result = await driver.RunAsync(
+        var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             SpellingWorkflowTestFactory.CreateContext(iso),
-            CreateDateField(),
+            interpreter,
+            DateComponentEntryTestField.Create(),
             session,
-            ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            autoHelp,
+            stateTracker,
+            autoHelp);
+        var result = await driver.RunAsync(
+            turnContext,
             initialTranscript,
             initialConfidence,
             CancellationToken.None);
@@ -361,5 +359,23 @@ public sealed class DateComponentEntryWorkflowDriverTests
         tracker.BeginListening();
         return tracker;
     }
+}
 
+internal static class DateComponentEntryTestField
+{
+    internal static FormFieldSnapshot Create()
+        => new(
+            Identity: new FormFieldIdentitySnapshot(FieldId: "birthdate", VariableId: "birthdate", FieldGroupId: "main"),
+            Presentation: new FormFieldPresentationSnapshot(
+                FieldGroupTitle: "Main",
+                Label: "Birthdate",
+                HelpText: null,
+                Examples: [],
+                Options: []),
+            Interaction: new FormFieldInteractionSnapshot(
+                CodeStyle: false,
+                InputMode: InputMode.Digits,
+                Editability: EditabilityModes.UserEditable,
+                ValueTypeKind: ValueTypeKinds.Date,
+                SpeakValueInConfirmation: true));
 }

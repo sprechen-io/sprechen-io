@@ -13,7 +13,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 {
     private Task EnsureInitializedAsync()
     {
-        lock (_gate)
+        lock (_state.Gate)
         {
             return _initializationTask ??= InitializeRestoredCheckpointsAsync();
         }
@@ -79,7 +79,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                     throw new JsonException("More than one evaluation checkpoint exists for the same task identity.");
                 }
 
-                var reloaded = ReloadCheckpoint(matchingKeys[0]);
+                var reloaded = _state.ReloadCheckpoint(matchingKeys[0]);
                 if (reloaded is null || reloaded.Phase == EvaluationTelemetryOutboxPhases.Faulted)
                 {
                     continue;
@@ -87,7 +87,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 
                 reloaded = CloseRestoredActiveCheckpointAsAbandoned(reloaded);
 
-                var owner = RegisterTaskOwner(
+                var owner = _state.RegisterTaskOwner(
                     leaseKey,
                     reloaded,
                     lease,
@@ -103,7 +103,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             }
             catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException or IOException)
             {
-                var quarantineFailure = QuarantineIdentity(leaseKey, exception);
+                var quarantineFailure = _state.QuarantineIdentity(leaseKey, exception);
                 _infrastructure.Logger.LogError(
                     quarantineFailure,
                     "Evaluation checkpoint failed closed for identity {LeaseKey}; other identities remain available.",
@@ -149,23 +149,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             return checkpoint;
         }
 
-        var abandoned = checkpoint with
-        {
-            Phase = EvaluationTelemetryOutboxPhases.Ending,
-            TerminalIntent = TelemetryTaskEndProjection.Project(
-                processSubmitted: false,
-                requiredFieldsTotal: 0,
-                requiredFieldsCompleted: 0,
-                openBlockingValidationCount: 0,
-                TelemetryTaskTerminationClassifications.SessionAbandoned),
-        };
-        EvaluationTelemetryStoredEvent? terminalEvent = null;
-        if (abandoned.PendingEvents.Count == 0)
-        {
-            (abandoned, terminalEvent) = _eventFactory.AppendTerminalEvent(abandoned);
-        }
-
-        Persist(abandoned);
+        var (abandoned, terminalEvent) = _state.AbandonRecoveredActiveCheckpoint(checkpoint);
         if (terminalEvent is not null)
         {
             LogEnqueued(terminalEvent);

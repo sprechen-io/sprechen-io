@@ -621,10 +621,28 @@ comparison confirms 127 original declarations. All 343 Forms, 2,162 Speech
 Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests passed. One existing
 Behavior test remains skipped.
 
+### Thirty-fifth follow-up batch
+
+The comparison base is `0c990989cc32693693bb9f2fa47d8c7fcc04af02`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-56306fdc3fd9e2e4` | One outbox state owner coordinates checkpoint and owner registration, wakeups, quarantine and recovery under the same gate. Lease release still precedes owner removal and durable deletion precedes local commit notification. The outbox has eight fields. All 153 focused cases passed before and after. |
+| T010 | `CM-17bc38766ba4c12c`, `CM-e8df8806e102fb77`, `CM-e0fbeda40355c629` | The date flow takes its field turn directly and parsing uses its actual command inputs. The three methods have four, four and five arguments. All 154 focused cases passed. |
+| T010 | `CM-9c7e4f5436762b87`, `CM-33ebc61659678cf9` | Date entry and confidence tests share capture setup and a typed field example. All 19 declarations remain in one serial collection. |
+| T010 | `CM-3dda473319b672ee`, `CM-1a66669e31d81f40`, `CM-7553ddb66cddefce`, `CM-badaf2527a4355d6` | Acoustic dependencies belong to the detector owner. The language-offer fixture separates simulated inputs and outcome observations while retaining the original cases and the exact modeled language variants. |
+| T010 | `CM-4cc00f4d018c1c93`, `DUP-CANCEL-HANDLER-SETUP`, `DUP-FIELD-PROPOSAL-HANDLER-SETUP` | Cancellation and proposal test setup is shared where the scenarios match. All eight declarations and assertions remain. The 253-token cancellation match is gone and the proposal match shrinks. |
+
+The count falls from 196 to 185, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 45,491 of 232,128 (19.60%) to 45,444
+of 232,232 (19.57%). Clone groups fall from 3,615 to 3,612. The declaration
+comparison confirms 72 original declarations, parameters and attributes.
+All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
+App tests passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 191 original findings open. Continue outbox identity state
-  (`CM-56306fdc3fd9e2e4`), date and command inputs, and wake and language
-  offer ownership.
-- T011 has five original findings open. Keep the contract findings open
-  for a compatible change or a source-backed maintainer disposition.
+- T010 has 180 original findings open. Continue playback, digit and spelling
+  capture branch fixtures, navigation transitions and date branch tests.
+- T011 has five original findings open. Keep the public contract entries
+  open for a compatible change or a source-backed maintainer disposition.

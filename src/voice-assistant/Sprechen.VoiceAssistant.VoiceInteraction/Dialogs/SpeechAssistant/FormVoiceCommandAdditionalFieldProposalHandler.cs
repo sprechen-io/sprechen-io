@@ -220,9 +220,7 @@ internal sealed class FormVoiceCommandAdditionalFieldProposalHandler
                 out _))
         {
             var anchored = FormVoiceCommandCommandSemantics.ShouldExecuteParsedCommand(
-                context.Contract,
-                context.IsoCode,
-                politenessLevel,
+                context,
                 FormGlobalCommandParser.TryStripCommandPrefix(
                     context.Contract,
                     normalized,
@@ -231,8 +229,7 @@ internal sealed class FormVoiceCommandAdditionalFieldProposalHandler
                     out _),
                 isLiteralMode: false,
                 normalized,
-                commandId,
-                context.AcceptedCommandAnchorForms);
+                commandId);
             if (anchored)
             {
                 if (string.Equals(commandId, GlobalCommandIds.Cancel, StringComparison.Ordinal))

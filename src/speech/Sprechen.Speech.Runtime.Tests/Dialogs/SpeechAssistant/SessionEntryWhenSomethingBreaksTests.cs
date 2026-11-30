@@ -17,7 +17,7 @@ public sealed class SessionEntryWhenSomethingBreaksTests
     {
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
             enabled: true,
-            captureSessionFailure: failureCode);
+            input: new(captureSessionFailure: failureCode));
 
         await Assert.ThrowsAsync<MicrophoneAcquisitionException>(() =>
             harness.Turn.DecideLanguageAsync("de", Deadline()).AsTask());
@@ -35,8 +35,8 @@ public sealed class SessionEntryWhenSomethingBreaksTests
         // Scheitert das Speichern, nennt die Rückmeldung die beibehaltene Sprache in der angefragten Sprache.
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
             enabled: true,
-            transcripts: [null, null, null, null, "italiano"],
-            savingTheLanguageFails: true);
+            input: new([null, null, null, null, "italiano"]),
+            settings: new(SavingTheLanguageFails: true));
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
 
@@ -53,8 +53,8 @@ public sealed class SessionEntryWhenSomethingBreaksTests
         // zurück. Der Speicher bestimmt die tatsächlich geschriebene Sprache.
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
             enabled: true,
-            transcripts: [null, null, null, null, "italiano"],
-            persistedIsoCodeOverride: " ");
+            input: new([null, null, null, null, "italiano"]),
+            settings: new(PersistedIsoCodeOverride: " "));
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
 
@@ -70,8 +70,8 @@ public sealed class SessionEntryWhenSomethingBreaksTests
         // Ein fehlgeschlagener Marker verkürzt keine aktuelle Sitzung; er führt beim nächsten Einstieg zum längeren Fenster und darf den Start nicht verhindern.
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
             enabled: true,
-            transcripts: ["Deutsch"],
-            savingTheMarkerFails: true);
+            input: new(["Deutsch"]),
+            settings: new(SavingTheMarkerFails: true));
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
     }
@@ -129,8 +129,9 @@ public sealed class SessionEntryWhenSomethingBreaksTests
         // Auch nach einem Erkennungsfehler auf der letzten Stufe wird die beibehaltene Sprache angesagt.
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
             enabled: true,
-            transcripts: SessionEntryLanguageOfferTurnHarness.SilenceOnEveryRung(),
-            recogniserFailsOnRung: VoiceInterfaceModelCatalog.SupportedLanguages.Count);
+            input: new(
+                SessionEntryLanguageOfferTurnHarness.SilenceOnEveryRung(),
+                recogniserFailsOnRung: VoiceInterfaceModelCatalog.SupportedLanguages.Count));
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
 

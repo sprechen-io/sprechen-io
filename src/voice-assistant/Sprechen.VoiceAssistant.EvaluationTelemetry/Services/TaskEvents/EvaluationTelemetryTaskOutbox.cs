@@ -41,26 +41,18 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             return;
         }
 
-        IReadOnlyList<EvaluationTelemetryStoredEvent> storedEvents;
-        string storageKey;
-        lock (_gate)
+        var result = _state.AppendTaskEvents(session, identity, inputs, CanRestoreIdentity);
+        if (result is not { } appended)
         {
-            if (_suppressedRuns.Contains(session.SessionId))
-            {
-                return;
-            }
-
-            var checkpoint = GetActiveOwnedCheckpoint(session, identity, out storageKey);
-            (checkpoint, storedEvents) = AppendTaskEventBatch(checkpoint, identity, inputs);
-            Persist(checkpoint);
+            return;
         }
 
-        foreach (var storedEvent in storedEvents)
+        foreach (var storedEvent in appended.Events)
         {
             LogEnqueued(storedEvent);
         }
 
-        SignalCheckpoint(storageKey);
+        _state.SignalCheckpoint(appended.StorageKey);
     }
 
     internal void PrimeTaskCompletionAdoption(
@@ -76,37 +68,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             return;
         }
 
-        lock (_gate)
-        {
-            if (_suppressedRuns.Contains(session.SessionId))
-            {
-                return;
-            }
-
-            var checkpoint = GetActiveOwnedCheckpoint(session, identity, out _);
-            var adoption = EvaluationTelemetryTransitionAdoptionReducer.PrimeCompletionBaseline(
-                checkpoint.TransitionAdoptionState.LastStateVersion,
-                checkpoint.TransitionAdoptionState.AdoptedTransitionIdentities,
-                completionTransitions);
-            var baselineIdentities = completionTransitions
-                .Select(EvaluationTelemetryTransitionAdoptionReducer.BuildIdentity)
-                .ToArray();
-            Persist(checkpoint with
-            {
-                TransitionAdoptionState = checkpoint.TransitionAdoptionState with
-                {
-                    LastStateVersion = adoption.StateVersion,
-                    AdoptedTransitionIdentities = adoption.AdoptedTransitionIdentities,
-                    LedgerEntries =
-                    [
-                        .. checkpoint.TransitionAdoptionState.LedgerEntries,
-                        EvaluationTelemetryTransitionAdoptionCheckpointEntry.ForCompletionBaseline(
-                            adoption.StateVersion,
-                            baselineIdentities),
-                    ],
-                },
-            });
-        }
+        _state.PrimeTaskCompletionAdoption(session, identity, completionTransitions, CanRestoreIdentity);
     }
 
     private static void ValidateTaskEventInputs(
@@ -122,108 +84,5 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             ArgumentException.ThrowIfNullOrWhiteSpace(input.EventName);
             ArgumentNullException.ThrowIfNull(input.ProjectedTransitions);
         }
-    }
-
-    private EvaluationTelemetryOutboxCheckpoint GetActiveOwnedCheckpoint(
-        EvaluationSession session,
-        EvaluationTelemetryEnvelopeIdentity identity,
-        out string storageKey)
-    {
-        var owner = FindTaskOwner(session.SessionId);
-        if (owner is null)
-        {
-            ThrowUnownedTaskFailure(session.SessionId);
-        }
-
-        storageKey = owner!.StorageKey;
-        var checkpoint = _checkpoints[storageKey];
-        EnsureSessionBoundary(checkpoint, identity);
-        if (checkpoint.Phase == EvaluationTelemetryOutboxPhases.Faulted)
-        {
-            throw new EvaluationTelemetryDeliveryRejectedException(checkpoint.PermanentFailureStatusCode);
-        }
-
-        if (checkpoint.Phase != EvaluationTelemetryOutboxPhases.Active)
-        {
-            throw new InvalidOperationException("No evaluation event can be appended after task completion was requested.");
-        }
-
-        return checkpoint;
-    }
-
-    private void ThrowUnownedTaskFailure(string sessionId)
-    {
-        var unownedCheckpoint = FindTaskCheckpoint(sessionId);
-        if (unownedCheckpoint?.Phase == EvaluationTelemetryOutboxPhases.Faulted)
-        {
-            throw new EvaluationTelemetryDeliveryRejectedException(unownedCheckpoint.PermanentFailureStatusCode);
-        }
-
-        throw new InvalidOperationException("The evaluation task does not own its identity lease.");
-    }
-
-    private (EvaluationTelemetryOutboxCheckpoint Checkpoint, IReadOnlyList<EvaluationTelemetryStoredEvent> Events)
-        AppendTaskEventBatch(
-            EvaluationTelemetryOutboxCheckpoint checkpoint,
-            EvaluationTelemetryEnvelopeIdentity identity,
-            IReadOnlyList<EvaluationTelemetryTaskEventInput> inputs)
-    {
-        var projectedTransitions = inputs
-            .SelectMany(static input => input.ProjectedTransitions)
-            .ToArray();
-        var adoption = EvaluationTelemetryTransitionAdoptionReducer.Advance(
-            checkpoint.TransitionAdoptionState.LastStateVersion,
-            checkpoint.TransitionAdoptionState.AdoptedTransitionIdentities,
-            projectedTransitions);
-        var emittedIdentities = adoption.EmittedTransitions
-            .Select(EvaluationTelemetryTransitionAdoptionReducer.BuildIdentity)
-            .ToHashSet(StringComparer.Ordinal);
-        var storedEvents = inputs
-            .Select(input => CreateStoredTaskEvent(
-                input,
-                identity,
-                adoption,
-                emittedIdentities,
-                checkpoint.SessionId))
-            .ToArray();
-        var updatedCheckpoint = checkpoint with
-        {
-            TransitionAdoptionState = checkpoint.TransitionAdoptionState with
-            {
-                LastStateVersion = adoption.StateVersion,
-                AdoptedTransitionIdentities = adoption.AdoptedTransitionIdentities,
-                LedgerEntries =
-                [
-                    .. checkpoint.TransitionAdoptionState.LedgerEntries,
-                    EvaluationTelemetryTransitionAdoptionCheckpointEntry.ForEventBatch(
-                        adoption.StateVersion,
-                        storedEvents.Select(static storedEvent => storedEvent.EventId).ToArray()),
-                ],
-            },
-            PendingEvents = [.. checkpoint.PendingEvents, .. storedEvents],
-        };
-        return (updatedCheckpoint, storedEvents);
-    }
-
-    private EvaluationTelemetryStoredEvent CreateStoredTaskEvent(
-        EvaluationTelemetryTaskEventInput input,
-        EvaluationTelemetryEnvelopeIdentity identity,
-        EvaluationTelemetryTransitionAdoptionResult adoption,
-        IReadOnlySet<string> emittedIdentities,
-        string sessionId)
-    {
-        var emittedTransitions = input.ProjectedTransitions
-            .Where(transition => emittedIdentities.Contains(
-                EvaluationTelemetryTransitionAdoptionReducer.BuildIdentity(transition)))
-            .ToArray();
-        var emittedPayload = EvaluationTelemetryTransitionAttacher.ReplaceTransitions(
-            input.Payload,
-            emittedTransitions);
-        return _eventFactory.Create(
-            identity,
-            input.EventName,
-            adoption.StateVersion,
-            emittedPayload,
-            sessionId: sessionId);
     }
 }

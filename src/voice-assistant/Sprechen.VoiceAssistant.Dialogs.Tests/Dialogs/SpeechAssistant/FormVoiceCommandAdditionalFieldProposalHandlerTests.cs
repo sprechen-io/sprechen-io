@@ -65,9 +65,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
     public async Task ProposeAsync_WhenNoDecisionIsHeard_ReasksOnceThenSkipsAudibly()
     {
         var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
-        var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
-        var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, decisionTranscript: null);
+        var (interpreter, commandTelemetry, handler, speechService, spokenTexts) = CreateScenario(contract, decisionTranscript: null);
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
 
         await handler.ProposeAsync(turnContext, "Stadt: Berlin", CancellationToken.None);
@@ -96,9 +94,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
     public async Task ProposeAsync_WhenOkayAlexCancelIsHeard_DoesNotApplyAndStopsRemainingCandidates()
     {
         var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
-        var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
-        var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, "Okay Alex abbrechen");
+        var (interpreter, commandTelemetry, handler, speechService, spokenTexts) = CreateScenario(contract, "Okay Alex abbrechen");
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
 
         await handler.ProposeAsync(turnContext, "Stadt: Berlin; Notiz: Park", CancellationToken.None);
@@ -129,9 +125,7 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
     public async Task ProposeAsync_WhenOkayLeadInCancelIsHeard_DoesNotApplyAndStopsRemainingCandidates()
     {
         var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
-        var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
-        var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, "Okay abbrechen");
+        var (interpreter, commandTelemetry, handler, speechService, spokenTexts) = CreateScenario(contract, "Okay abbrechen");
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
 
         await handler.ProposeAsync(turnContext, "Stadt: Berlin; Notiz: Park", CancellationToken.None);

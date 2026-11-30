@@ -25,14 +25,11 @@ internal sealed class FormVoiceCommandInterpretationModeResolver
         var isSpellingMode = expectedInputMode == InputMode.Spelling;
         var shouldExecuteParsedCommand = parsedCommand.HasParsedCommand
             && FormVoiceCommandCommandSemantics.ShouldExecuteParsedCommand(
-                context.Contract,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel(),
+                context,
                 source.HasExplicitCommandPrefix,
                 isLiteralMode,
                 source.TrimmedTranscript,
-                parsedCommand.ParsedCommandId,
-                context.AcceptedCommandAnchorForms);
+                parsedCommand.ParsedCommandId);
 
         // Im Ziffernmodus globale Befehle nur mit explizitem Präfix oder
         // akzeptiertem führendem Aktivierungswort freigeben. Lokale

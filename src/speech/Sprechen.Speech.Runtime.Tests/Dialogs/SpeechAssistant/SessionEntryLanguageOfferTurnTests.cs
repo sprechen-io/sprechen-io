@@ -183,7 +183,9 @@ public sealed class SessionEntryLanguageOfferTurnTests
         // Die Speicherantwort bestimmt die tatsächlich gespeicherte Sprache. Ist sie
         // unbrauchbar, bleibt die Sitzung bei ihrer bisherigen Sprache.
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, "italiano"], persistedIsoCodeOverride: " ");
+            enabled: true,
+            input: new([null, null, null, null, "italiano"]),
+            settings: new(PersistedIsoCodeOverride: " "));
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
     }

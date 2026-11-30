@@ -9,26 +9,26 @@ namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 internal static class FormVoiceCommandCommandSemantics
 {
     public static bool ShouldExecuteParsedCommand(
-        FormContract contract,
-        string isoCode,
-        PolitenessLevel politenessLevel,
+        FormVoiceCommandContext context,
         bool hasExplicitCommandPrefix,
         bool isLiteralMode,
         string trimmedTranscript,
-        string parsedCommandId,
-        IReadOnlyCollection<string> acceptedAnchorForms)
+        string parsedCommandId)
     {
+        ArgumentNullException.ThrowIfNull(context);
+        var contract = context.Contract;
+        var isoCode = context.IsoCode;
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(trimmedTranscript);
         ArgumentException.ThrowIfNullOrWhiteSpace(parsedCommandId);
-        ArgumentNullException.ThrowIfNull(acceptedAnchorForms);
 
         if (hasExplicitCommandPrefix)
         {
             return true;
         }
 
+        var acceptedAnchorForms = context.AcceptedCommandAnchorForms;
         if (IsAnchorFreeModeSwitchCommand(parsedCommandId, isLiteralMode))
         {
             // Isolierte Moduswechsel dürfen in den vorgesehenen Kontexten ohne
@@ -39,7 +39,7 @@ internal static class FormVoiceCommandCommandSemantics
                 trimmedTranscript,
                 parsedCommandId,
                 isoCode,
-                politenessLevel,
+                context.VoiceSettings.GetPolitenessLevel(),
                 acceptedAnchorForms);
         }
 
