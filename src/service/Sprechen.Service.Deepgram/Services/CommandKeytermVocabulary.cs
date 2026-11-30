@@ -90,41 +90,7 @@ internal sealed class CommandKeytermVocabulary
             var byLanguage = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             foreach (var command in commands.EnumerateArray())
             {
-                if (!command.TryGetProperty(UtterancesPropertyName, out var utterances)
-                    || utterances.ValueKind != JsonValueKind.Array)
-                {
-                    continue;
-                }
-
-                foreach (var utterance in utterances.EnumerateArray())
-                {
-                    if (utterance.ValueKind != JsonValueKind.Object)
-                    {
-                        continue;
-                    }
-
-                    foreach (var localized in utterance.EnumerateObject())
-                    {
-                        if (localized.Value.ValueKind != JsonValueKind.String)
-                        {
-                            continue;
-                        }
-
-                        var text = localized.Value.GetString();
-                        if (string.IsNullOrEmpty(text))
-                        {
-                            continue;
-                        }
-
-                        if (!byLanguage.TryGetValue(localized.Name, out var list))
-                        {
-                            list = [];
-                            byLanguage[localized.Name] = list;
-                        }
-
-                        list.Add(text);
-                    }
-                }
+                AddCommandKeyterms(command, byLanguage);
             }
 
             return byLanguage.ToDictionary(
@@ -135,6 +101,45 @@ internal sealed class CommandKeytermVocabulary
         catch (JsonException)
         {
             return EmptyMap;
+        }
+    }
+
+    private static void AddCommandKeyterms(JsonElement command, Dictionary<string, List<string>> byLanguage)
+    {
+        if (!command.TryGetProperty(UtterancesPropertyName, out var utterances)
+            || utterances.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var utterance in utterances.EnumerateArray())
+        {
+            if (utterance.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            foreach (var localized in utterance.EnumerateObject())
+            {
+                if (localized.Value.ValueKind != JsonValueKind.String)
+                {
+                    continue;
+                }
+
+                var text = localized.Value.GetString();
+                if (string.IsNullOrEmpty(text))
+                {
+                    continue;
+                }
+
+                if (!byLanguage.TryGetValue(localized.Name, out var list))
+                {
+                    list = [];
+                    byLanguage[localized.Name] = list;
+                }
+
+                list.Add(text);
+            }
         }
     }
 }

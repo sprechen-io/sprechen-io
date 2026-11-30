@@ -1,7 +1,5 @@
-using Microsoft.Extensions.Logging;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.App.Contracts.Evaluation;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.VoiceRuntime.Dialogs.SpeechAssistant;
@@ -18,33 +16,18 @@ internal sealed class FormVoiceCommandSpeechService : IFormVoiceCommandSpeechSer
     private readonly FormVoiceCommandNoInputFeedbackObserver? _noInputFeedback;
     private readonly IFormVoiceCommandSpokenOutputReplayBuffer? _replayBuffer;
 
+    // Bei der DI-Auflösung zuerst den Erkennungsdienst beziehen, damit neu
+    // aufgelöste Aufnahmedienste beim Scope-Abbau weiterhin zuerst enden.
     public FormVoiceCommandSpeechService(
-        IEvaluationSessionTelemetry evaluationTelemetry,
-        ISpeechCaptureRecordingIndicator recordingIndicator,
-        ISpeechBargeInSignals bargeInSignals,
-        SpeechRecognitionWorker speechRecognitionWorker,
-        ITextToSpeechPlayer textToSpeechPlayer,
-        IFormVoiceCommandRecordingService recordingService,
-        ILogger<FormVoiceCommandSpeechService> logger,
+        FormVoiceCommandSpeechRecognitionRunner speechRecognitionRunner,
+        FormVoiceCommandPromptPlayback promptPlayback,
+        FormVoiceCommandPromptCaptureRunner captureRunner,
         FormVoiceCommandNoInputFeedbackObserver? noInputFeedback = null,
         IFormVoiceCommandSpokenOutputReplayBuffer? replayBuffer = null)
     {
-        ArgumentNullException.ThrowIfNull(evaluationTelemetry);
-        ArgumentNullException.ThrowIfNull(recordingIndicator);
-        ArgumentNullException.ThrowIfNull(bargeInSignals);
-        ArgumentNullException.ThrowIfNull(speechRecognitionWorker);
-        ArgumentNullException.ThrowIfNull(textToSpeechPlayer);
-        ArgumentNullException.ThrowIfNull(recordingService);
-        ArgumentNullException.ThrowIfNull(logger);
-
-        _promptPlayback = new FormVoiceCommandPromptPlayback(textToSpeechPlayer, logger);
-        _captureRunner = new FormVoiceCommandPromptCaptureRunner(
-            evaluationTelemetry,
-            recordingIndicator,
-            bargeInSignals,
-            recordingService,
-            _promptPlayback);
-        _speechRecognitionRunner = new FormVoiceCommandSpeechRecognitionRunner(speechRecognitionWorker, logger);
+        _promptPlayback = promptPlayback ?? throw new ArgumentNullException(nameof(promptPlayback));
+        _captureRunner = captureRunner ?? throw new ArgumentNullException(nameof(captureRunner));
+        _speechRecognitionRunner = speechRecognitionRunner ?? throw new ArgumentNullException(nameof(speechRecognitionRunner));
         _noInputFeedback = noInputFeedback;
         _replayBuffer = replayBuffer;
     }

@@ -66,7 +66,8 @@ internal sealed class DeepgramSpeechToTextAdapter : ISpeechToTextProvider, IConv
             _options.LiveFinalizeWaitTimeout,
             _options.LiveStopTimeout,
             _logger);
-        var sessionTask = session.RunAsync(chunks, mime, languageCode, recognitionProfile, channel.Writer, clientCts, runCts, keyterms);
+        var requestOptions = new DeepgramLiveTranscriptionSession.RequestOptions(mime, languageCode, recognitionProfile, keyterms);
+        var sessionTask = session.RunAsync(chunks, requestOptions, channel.Writer, clientCts, runCts);
 
         try
         {

@@ -97,15 +97,17 @@ internal sealed class WakeWordKeytermVocabulary
             {
                 foreach (var entry in leadInsElement.EnumerateArray())
                 {
-                    if (entry.ValueKind == JsonValueKind.Object
-                        && entry.TryGetProperty(LeadInPropertyName, out var leadIn)
-                        && leadIn.ValueKind == JsonValueKind.String)
+                    if (entry.ValueKind != JsonValueKind.Object
+                        || !entry.TryGetProperty(LeadInPropertyName, out var leadIn)
+                        || leadIn.ValueKind != JsonValueKind.String)
                     {
-                        var text = leadIn.GetString();
-                        if (!string.IsNullOrEmpty(text))
-                        {
-                            leadIns.Add(text);
-                        }
+                        continue;
+                    }
+
+                    var text = leadIn.GetString();
+                    if (!string.IsNullOrEmpty(text))
+                    {
+                        leadIns.Add(text);
                     }
                 }
             }
