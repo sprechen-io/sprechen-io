@@ -11,20 +11,12 @@ public sealed class LexicalWakeListenerCoordinatorTests
     [Fact]
     public async Task RunAsync_WhenLexicalActivation_DispatchesWakeWordDetected()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.Queue.EnqueueTranscript("Okay");
+        var speechClient = await WakeWordEffectScenario.QueueWakeWordAsync();
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
 
-        var loop = CreateLoop();
-        var parameters = BuildParameters(inventory);
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, parameters, cts.Token);
+        await RunLexicalAsync(CreateLoop(), context, outcomeSink, BuildOkayParameters());
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay", detected.Transcript);
@@ -35,19 +27,7 @@ public sealed class LexicalWakeListenerCoordinatorTests
     [Fact]
     public async Task RunAsync_WhenLexicalActivation_PlaysTheModeledActivationEarcon()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.Queue.EnqueueTranscript("Okay");
-
-        var earcon = new RecordingEarconPlayer();
-        var inventory = new WakeWordInventory(["Okay"], []) { ActivatedEarconId = EarconId.FlowAck };
-        var (context, _) = CreateContext(speechClient, earconPlayer: earcon);
-        var outcomeSink = CreateRecordingOutcomeSink([]);
-
-        var loop = CreateLoop();
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        var earcon = await RunLexicalActivationAsync(EarconId.FlowAck);
 
         Assert.Contains(EarconId.FlowAck, earcon.PlayedEarcons);
     }
@@ -56,19 +36,7 @@ public sealed class LexicalWakeListenerCoordinatorTests
     [Fact]
     public async Task RunAsync_WhenNoActivationEarconIsModeled_PlaysNothingOnActivation()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
-        speechClient.Queue.EnqueueTranscript("Okay");
-
-        var earcon = new RecordingEarconPlayer();
-        var inventory = new WakeWordInventory(["Okay"], []);
-        var (context, _) = CreateContext(speechClient, earconPlayer: earcon);
-        var outcomeSink = CreateRecordingOutcomeSink([]);
-
-        var loop = CreateLoop();
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        var earcon = await RunLexicalActivationAsync(null);
 
         Assert.Empty(earcon.PlayedEarcons);
     }
@@ -80,10 +48,8 @@ public sealed class LexicalWakeListenerCoordinatorTests
         await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(9));
         speechClient.Queue.EnqueueTranscript("hilfe");
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
 
         var stitchedEvaluation = new WakeWordActivationEvaluation(
             WakeWordActivationStatus.LeadingWakeWordDetected,
@@ -96,11 +62,7 @@ public sealed class LexicalWakeListenerCoordinatorTests
             "hilfe",
             stitchedEvaluation));
 
-        var loop = CreateLoop(fakeArbitrator);
-        var parameters = BuildParameters(inventory);
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, parameters, cts.Token);
+        await RunLexicalAsync(CreateLoop(fakeArbitrator), context, outcomeSink, BuildOkayParameters());
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay hilfe", detected.Transcript);
@@ -116,10 +78,8 @@ public sealed class LexicalWakeListenerCoordinatorTests
         await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(7));
         speechClient.Queue.EnqueueTranscript("noise");
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
 
         var missEvaluation = new WakeWordActivationEvaluation(
             WakeWordActivationStatus.MissingLeadingWakeWord,
@@ -131,7 +91,7 @@ public sealed class LexicalWakeListenerCoordinatorTests
             new WakeArbitrationOutcomeMiss(missEvaluation, stitchStartedTranscriptText: null));
 
         var loop = CreateLoop(fakeArbitrator);
-        var parameters = BuildParameters(inventory);
+        var parameters = BuildOkayParameters();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
@@ -140,6 +100,18 @@ public sealed class LexicalWakeListenerCoordinatorTests
         var miss = Assert.Single(dispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
         Assert.Equal(nameof(WakeWordActivationStatus.MissingLeadingWakeWord), miss.Status);
         Assert.Equal(30, miss.ConfidencePercent);
+    }
+
+    private static async Task<RecordingEarconPlayer> RunLexicalActivationAsync(EarconId? activatedEarconId)
+    {
+        var speechClient = await WakeWordEffectScenario.QueueWakeWordAsync();
+        var earcon = new RecordingEarconPlayer();
+        var (context, _) = CreateContext(speechClient, earconPlayer: earcon);
+        var outcomeSink = CreateRecordingOutcomeSink([]);
+
+        await RunLexicalAsync(CreateLoop(), context, outcomeSink, BuildOkayParameters(activatedEarconId));
+
+        return earcon;
     }
 }
 

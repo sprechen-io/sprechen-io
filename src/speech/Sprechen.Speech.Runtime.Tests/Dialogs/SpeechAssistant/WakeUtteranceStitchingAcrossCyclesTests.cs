@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
@@ -42,14 +40,7 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
             await Task.Delay(TimeSpan.FromMilliseconds(10));
         }
 
-        cts.Cancel();
-        try
-        {
-            await executeTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        await CancelListeningAsync(cts, executeTask);
 
         var detectedEvents = dispatchedEvents.OfType<SpeechAssistantWakeWordDetectedEvent>().ToArray();
         Assert.Single(detectedEvents);
@@ -69,23 +60,8 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
         using var cts = new CancellationTokenSource();
         var executeTask = fixture.StartListening(cts.Token);
 
-        var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
-        while (fixture.SpeechClient.SpeechToTextCallCount < 2 && DateTimeOffset.UtcNow < waitDeadline)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(10));
-        }
-
-        // Vor dem Abbruch bleibt kurz Zeit, den zweiten Erkennungsfehlschlag zu verarbeiten.
-        await Task.Delay(TimeSpan.FromMilliseconds(50));
-
-        cts.Cancel();
-        try
-        {
-            await executeTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        await fixture.WaitForSecondCycleAsync();
+        await CancelListeningAsync(cts, executeTask);
 
         Assert.DoesNotContain(fixture.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
 
@@ -109,22 +85,8 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
         using var cts = new CancellationTokenSource();
         var executeTask = fixture.StartListening(cts.Token);
 
-        var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
-        while (fixture.SpeechClient.SpeechToTextCallCount < 2 && DateTimeOffset.UtcNow < waitDeadline)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(10));
-        }
-
-        await Task.Delay(TimeSpan.FromMilliseconds(50));
-
-        cts.Cancel();
-        try
-        {
-            await executeTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        await fixture.WaitForSecondCycleAsync();
+        await CancelListeningAsync(cts, executeTask);
 
         Assert.DoesNotContain(fixture.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
         Assert.Single(fixture.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
@@ -135,35 +97,37 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
         Assert.Single(fixture.EarconPlayer.PlayedEarcons);
         Assert.Equal(EarconId.WakeWordNotRecognized, fixture.EarconPlayer.PlayedEarcons[0]);
     }
+
+    private static async Task CancelListeningAsync(CancellationTokenSource cts, Task executeTask)
+    {
+        cts.Cancel();
+        try
+        {
+            await executeTask;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
 }
 
 file sealed class WakeUtteranceStitchingFixture
 {
     private readonly SpeechAssistantContext _context;
-    private readonly Mock<IEventDispatcher<SpeechAssistantEvent>> _dispatcher;
+    private readonly IEventDispatcher<SpeechAssistantEvent> _dispatcher;
 
-    public WakeUtteranceStitchingFixture(ScriptedSpeechInputClient speechClient, IWakeWordProvider wakeWordProvider)
+    private WakeUtteranceStitchingFixture(ScriptedSpeechInputClient speechClient, IWakeWordProvider wakeWordProvider)
     {
         SpeechClient = speechClient;
         Trace = new RecordingSpeechAssistantTrace();
         EarconPlayer = new RecordingEarconPlayer();
-        _context = CreateContext(wakeWordProvider);
+        _context = WakeListenerLoopTestFixture.CreateContext(SpeechClient, wakeWordProvider, Trace, EarconPlayer);
 
         DispatchedEvents = new List<SpeechAssistantEvent>();
-        _dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
-        _dispatcher
-            .Setup(d => d.DispatchAsync(It.IsAny<SpeechAssistantEvent>(), It.IsAny<DispatchMode>(), It.IsAny<CancellationToken>()))
-            .Callback<SpeechAssistantEvent, DispatchMode, CancellationToken>((@event, _, _) =>
-            {
-                lock (DispatchedEvents)
-                {
-                    DispatchedEvents.Add(@event);
-                }
-            })
-            .Returns(ValueTask.CompletedTask);
+        _dispatcher = WakeListenerLoopTestFixture.CreateRecordingDispatcher(DispatchedEvents).Object;
     }
 
-    public ScriptedSpeechInputClient SpeechClient { get; }
+    private ScriptedSpeechInputClient SpeechClient { get; }
     public RecordingSpeechAssistantTrace Trace { get; }
     public RecordingEarconPlayer EarconPlayer { get; }
     public List<SpeechAssistantEvent> DispatchedEvents { get; }
@@ -175,8 +139,8 @@ file sealed class WakeUtteranceStitchingFixture
         TimeSpan? secondRecordingDelay = null)
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var utterance1 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }]);
-        var utterance2 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 2 }]);
+        var utterance1 = WakeListenerLoopTestFixture.CreateUtterance(1);
+        var utterance2 = WakeListenerLoopTestFixture.CreateUtterance(2);
         await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
         await speechClient.Script.EnqueueRecordStepAsync(secondRecordingDelay is { } delay
             ? async ct =>
@@ -201,23 +165,18 @@ file sealed class WakeUtteranceStitchingFixture
     public Task StartListening(CancellationToken cancellationToken)
     {
         var effect = new ListenForWakeWordEffect("de");
-        return effect.ExecuteAsync(_context, _dispatcher.Object, cancellationToken).AsTask();
+        return effect.ExecuteAsync(_context, _dispatcher, cancellationToken).AsTask();
     }
 
-    private SpeechAssistantContext CreateContext(IWakeWordProvider wakeWordProvider)
+    public async Task WaitForSecondCycleAsync()
     {
-        return SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus().Signals,
-            SpeechAssistantContextTestFactory.CreateSetup(
-                new UserLanguageState(),
-                Mock.Of<IUserLanguageSettingsWorkflow>()),
-            new(SpeechClient, SpeechClient, SpeechClient),
-            new(new NoOpTextToSpeechPlayer(), EarconPlayer),
-            SpeechAssistantContextTestFactory.CreateWakeDetection(wakeWordProvider),
-            SpeechAssistantContextTestFactory.CreateDialogs(
-                new NoOpFormsCatalogDialog(),
-                new NoOpFormSelectionDialog(),
-                new NoOpVoiceCommandDialog()),
-            new(NullLogger<SpeechAssistantService>.Instance, Trace));
+        var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
+        while (SpeechClient.SpeechToTextCallCount < 2 && DateTimeOffset.UtcNow < waitDeadline)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(10));
+        }
+
+        // Vor dem Abbruch bleibt kurz Zeit, den zweiten Erkennungsfehlschlag zu verarbeiten.
+        await Task.Delay(TimeSpan.FromMilliseconds(50));
     }
 }

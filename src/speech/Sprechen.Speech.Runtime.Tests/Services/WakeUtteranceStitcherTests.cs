@@ -69,10 +69,9 @@ public sealed class WakeUtteranceStitcherAttachmentTests
     [Fact]
     public void AttachOrStart_SecondCycleInWindow_StitchedMatch_ReturnsAttachedAndClearsState()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window();
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         var result = stitcher.AttachOrStart(new SpeechTranscript("Hilfe", 94), Anchor.AddMilliseconds(800), inventory, window);
 
@@ -86,10 +85,9 @@ public sealed class WakeUtteranceStitcherAttachmentTests
     [Fact]
     public void AttachOrStart_StitchedRepeatedActivation_ReturnsEmptyCommandText()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("hey alex", "okay alex");
         var window = Window();
-        stitcher.AttachOrStart(new SpeechTranscript("Hey", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window, prefix: "Hey");
 
         var result = stitcher.AttachOrStart(
             new SpeechTranscript("Alex. Okay Alex.", 94),
@@ -106,10 +104,9 @@ public sealed class WakeUtteranceStitcherAttachmentTests
     [Fact]
     public void AttachOrStart_SecondCycleInWindowNoMatch_ReturnsNoOpAndClearsState()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window();
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         var result = stitcher.AttachOrStart(new SpeechTranscript("Wetter", 70), Anchor.AddMilliseconds(500), inventory, window);
 
@@ -120,10 +117,9 @@ public sealed class WakeUtteranceStitcherAttachmentTests
     [Fact]
     public void AttachOrStart_EmptyTranscriptWithCarried_InWindow_ReturnsNoOpAndKeepsState()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window();
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         var result = stitcher.AttachOrStart(new SpeechTranscript("", null), Anchor.AddMilliseconds(200), inventory, window);
 
@@ -134,11 +130,9 @@ public sealed class WakeUtteranceStitcherAttachmentTests
     [Fact]
     public void AttachOrStart_FailedStitchWithEligibleSecondCycle_ReSeedsAsFreshCarry()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window();
-
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         // Das zweite „Okay“ bleibt als neuer Anfang erhalten, obwohl „Okay Okay“ nicht aktiviert.
         var reseed = stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor.AddMilliseconds(400), inventory, window);
@@ -158,10 +152,9 @@ public sealed class WakeUtteranceStitcherCarryLifetimeTests
     [Fact]
     public void AttachOrStart_SecondCycleOutOfWindow_ReturnsExpiredAndClearsState()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window(maxPauseMs: 500);
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         var result = stitcher.AttachOrStart(new SpeechTranscript("Hilfe", 94), Anchor.AddMilliseconds(900), inventory, window);
 
@@ -173,10 +166,9 @@ public sealed class WakeUtteranceStitcherCarryLifetimeTests
     [Fact]
     public void AttachOrStart_EmptyTranscriptWithCarried_OutOfWindow_ReturnsExpired()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window(maxPauseMs: 500);
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         var result = stitcher.AttachOrStart(new SpeechTranscript(" ", null), Anchor.AddMilliseconds(900), inventory, window);
 
@@ -187,8 +179,7 @@ public sealed class WakeUtteranceStitcherCarryLifetimeTests
     [Fact]
     public void Reset_ClearsCarriedState()
     {
-        var stitcher = new WakeUtteranceStitcher();
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, Inventory("okay hilfe"), Window());
+        var stitcher = CreateSeededStitcher(Inventory("okay hilfe"), Window());
         Assert.NotNull(stitcher.CarriedTranscriptText);
 
         stitcher.Reset();
@@ -203,12 +194,10 @@ public sealed class WakeUtteranceStitcherCarryLifetimeTests
         var inventory = Inventory("okay hilfe");
         var window = Window(maxPauseMs: 850);
 
-        var withinStitcher = new WakeUtteranceStitcher();
-        withinStitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var withinStitcher = CreateSeededStitcher(inventory, window);
         var within = withinStitcher.AttachOrStart(new SpeechTranscript("Hilfe", 94), Anchor.AddMilliseconds(800), inventory, window);
 
-        var pastStitcher = new WakeUtteranceStitcher();
-        pastStitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var pastStitcher = CreateSeededStitcher(inventory, window);
         var past = pastStitcher.AttachOrStart(new SpeechTranscript("Wetter", 70), Anchor.AddMilliseconds(900), inventory, window);
 
         Assert.IsType<WakeStitchAttachedResult>(within);
@@ -218,11 +207,9 @@ public sealed class WakeUtteranceStitcherCarryLifetimeTests
     [Fact]
     public void AttachOrStart_ExpiredCarryWithEligibleCurrentCycle_ReSeedsThenActivates()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window(maxPauseMs: 850);
-
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         // Ein verspätetes „Okay“ ersetzt den abgelaufenen Anfang, damit danach „Hilfe“ anschließen kann.
         var reseed = stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor.AddMilliseconds(2000), inventory, window);
@@ -238,11 +225,9 @@ public sealed class WakeUtteranceStitcherCarryLifetimeTests
     [Fact]
     public void AttachOrStart_ExpiredCarryWithIneligibleCurrentCycle_StillSurfacesExpired()
     {
-        var stitcher = new WakeUtteranceStitcher();
         var inventory = Inventory("okay hilfe");
         var window = Window(maxPauseMs: 850);
-
-        stitcher.AttachOrStart(new SpeechTranscript("Okay", 80), Anchor, inventory, window);
+        var stitcher = CreateSeededStitcher(inventory, window);
 
         var expired = stitcher.AttachOrStart(new SpeechTranscript("Wetter", 70), Anchor.AddMilliseconds(2000), inventory, window);
 
@@ -254,6 +239,16 @@ public sealed class WakeUtteranceStitcherCarryLifetimeTests
 internal static class WakeUtteranceStitcherTestData
 {
     internal static readonly DateTimeOffset Anchor = new(2026, 4, 19, 10, 0, 0, TimeSpan.Zero);
+
+    internal static WakeUtteranceStitcher CreateSeededStitcher(
+        WakeWordInventory inventory,
+        WakeUtteranceWindow window,
+        string prefix = "Okay")
+    {
+        var stitcher = new WakeUtteranceStitcher();
+        stitcher.AttachOrStart(new SpeechTranscript(prefix, 80), Anchor, inventory, window);
+        return stitcher;
+    }
 
     internal static WakeWordInventory Inventory(params string[] forms)
         => new(forms, [], notRecognizedEarconId: null);

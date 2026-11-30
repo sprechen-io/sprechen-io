@@ -4,6 +4,16 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class LexicalWakeListenerTestCoordinator
 {
+    internal static async Task RunLexicalAsync(
+        LexicalWakeListenerCoordinator loop,
+        SpeechAssistantContext context,
+        IWakeRuntimeOutcomeSink outcomeSink,
+        LexicalWakeListenerRunParameters parameters)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, parameters, cts.Token);
+    }
+
     internal static LexicalWakeListenerCoordinator CreateLoop(
         IWakeArbitrator? arbitrator = null,
         IBackoffPolicy? captureFailureBackoff = null,

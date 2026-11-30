@@ -1,3 +1,4 @@
+using Bunit;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -14,10 +15,17 @@ internal static class VoiceDialogSettingsTabFixture
         services.AddSingleton<IFormsCatalogDataClient>(new FixedFormsCatalogDataClient(CreateCatalog()));
     }
 
-    public static void AddCatalogAndDebugConsole(IServiceCollection services, IUserLanguageState languageState)
+    public static void AddCatalogAndDebugConsole(IServiceCollection services, IUserLanguageState? languageState = null)
     {
-        AddPopulatedCatalog(services, languageState);
-        services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
+        AddPopulatedCatalog(services, languageState ?? new UserLanguageState());
+        AddInMemoryDebugConsole(services);
+    }
+
+    public static InMemoryBrowserDebugConsole AddInMemoryDebugConsole(IServiceCollection services)
+    {
+        var browserDebugConsole = new InMemoryBrowserDebugConsole();
+        services.AddSingleton<IBrowserDebugConsole>(browserDebugConsole);
+        return browserDebugConsole;
     }
 
     public static InMemoryVoiceDialogSettingsOverrideStore AddInMemoryOverrideStore(IServiceCollection services)
@@ -36,6 +44,25 @@ internal static class VoiceDialogSettingsTabFixture
         overrideStore.Setup(store => store.GetApplicationAllowBargeInOverridesAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.FromResult(applicationOverrides));
         return overrideStore;
+    }
+
+    public static IRenderedComponent<VoiceDialogSettingsTab> RenderLoaded(BunitContext context)
+    {
+        var cut = context.Render<VoiceDialogSettingsTab>();
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Loading.", cut.Markup, StringComparison.Ordinal);
+        });
+        return cut;
+    }
+
+    public static (IRenderedComponent<VoiceDialogSettingsTab> Component, InMemoryVoiceDialogSettingsOverrideStore Store)
+        RenderWithInMemoryOverrides(BunitContext context)
+    {
+        AddCatalogAndDebugConsole(context.Services);
+        var overrideStore = AddInMemoryOverrideStore(context.Services);
+        var cut = RenderLoaded(context);
+        return (cut, overrideStore);
     }
 
     private static FormsCatalog CreateCatalog()

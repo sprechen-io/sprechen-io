@@ -1,6 +1,5 @@
 using Bunit;
 using Moq;
-using Sprechen.Web.SpeechComponents;
 using Sprechen.Voice.App.Tests.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.Components;
@@ -11,15 +10,7 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public void ApplicationOverride_WhenChanged_PersistsOverride()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
-        var overrideStore = VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
-
-        var cut = Render<VoiceDialogSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading.", cut.Markup, StringComparison.Ordinal);
-        });
+        var (cut, overrideStore) = VoiceDialogSettingsTabFixture.RenderWithInMemoryOverrides(this);
 
         cut.Find("select[data-application-id='demo.false']").Change("true");
 
@@ -32,7 +23,7 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public async Task ApplicationOverride_WhenCleared_RemovesStoredOverride()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
         var overrideStore = new InMemoryVoiceDialogSettingsOverrideStore();
         await overrideStore.SetApplicationAllowBargeInOverrideAsync("demo.true", false, CancellationToken.None);
         Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(overrideStore);
@@ -55,7 +46,7 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public void ApplicationOverride_WhenPersistFails_RevertsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
         RegisterFailingApplicationOverrideStore(
             "demo.false",
             new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
@@ -82,7 +73,7 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public void ApplicationOverride_WhenPersistFailsWithoutPreviousOverride_ClearsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
         RegisterFailingApplicationOverrideStore(
             "demo.true",
             new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));

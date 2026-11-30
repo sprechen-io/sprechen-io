@@ -16,9 +16,7 @@ public sealed class FormVoiceCommandFieldErrorFeedbackTests
         var context = FieldErrorHandlingFixture.CreateContext();
 
         telemetry.Setup(t => t.TrackRepairAttempt(failure.Session, failure.Field.FieldId, FormVoiceCommandFieldErrorCodes.ManualCorrection));
-        telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Interpreting));
+        ExpectInterpretationStates(telemetry, failure.Session);
         telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Prompting));
         speechService
             .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), context.IsoCode, It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
@@ -50,9 +48,7 @@ public sealed class FormVoiceCommandFieldErrorFeedbackTests
         const string violationPrompt = "Das Format ist ungültig.";
 
         telemetry.Setup(t => t.TrackRepairAttempt(failure.Session, failure.Field.FieldId, "form.invalid"));
-        telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Interpreting));
+        ExpectInterpretationStates(telemetry, failure.Session);
         telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.Validating));
         telemetry.Setup(t => t.TrackStateEntry(failure.Session, DialogStates.ErrorPrompt));
         speechService
@@ -77,14 +73,9 @@ public sealed class FormVoiceCommandFieldErrorFeedbackTests
     [Fact]
     public async Task HandleCaptureFailureAsync_Manner_ReVoicesTheCurrentFieldAnnouncementOnceWithTheLeadInMarker()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>();
-        var speechService = new RecordingSpeechService();
-        var failure = new FieldErrorHandlingFixture("session-replay", telemetry.Object, speechService);
-        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
-        failure.BeginListening();
+        var (failure, speechService, autoHelp) = BeginListeningFieldTurn("session-replay");
 
         // Der Test hinterlegt eine wiederholbare Ansage für diesen Felddurchgang.
-        failure.ReplayBuffer.BeginFieldTurn(failure.Field.FieldId);
         failure.ReplayBuffer.Record("Das Datum muss in der Vergangenheit liegen.");
 
         await failure.HandleVoiceCaptureFailureAsync(
@@ -100,12 +91,7 @@ public sealed class FormVoiceCommandFieldErrorFeedbackTests
     [Fact]
     public async Task HandleCaptureFailureAsync_Quantity_DoesNotStackASecondReVoiceOnTheNextSilence()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>();
-        var speechService = new RecordingSpeechService();
-        var failure = new FieldErrorHandlingFixture("session-cap", telemetry.Object, speechService);
-        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
-        failure.BeginListening();
-        failure.ReplayBuffer.BeginFieldTurn(failure.Field.FieldId);
+        var (failure, speechService, autoHelp) = BeginListeningFieldTurn("session-cap");
         failure.ReplayBuffer.Record("Bitte geben Sie eine gueltige E-Mail an.");
 
         await failure.HandleVoiceCaptureFailureAsync(
@@ -119,12 +105,7 @@ public sealed class FormVoiceCommandFieldErrorFeedbackTests
     [Fact]
     public async Task HandleCaptureFailureAsync_DeadInputTerminal_DoesNotReVoice()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>();
-        var speechService = new RecordingSpeechService();
-        var failure = new FieldErrorHandlingFixture("session-deadmic", telemetry.Object, speechService);
-        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
-        failure.BeginListening();
-        failure.ReplayBuffer.BeginFieldTurn(failure.Field.FieldId);
+        var (failure, speechService, autoHelp) = BeginListeningFieldTurn("session-deadmic");
         failure.ReplayBuffer.Record("Das Datum muss in der Vergangenheit liegen.");
 
         // Bei NoInput ohne Freigabe zur automatischen Wiederholung bleibt die Ansage aus.
@@ -137,18 +118,33 @@ public sealed class FormVoiceCommandFieldErrorFeedbackTests
     [Fact]
     public async Task HandleCaptureFailureAsync_WhenNoFreshAnnouncement_DoesNothingBeyondTheExistingPath()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>();
-        var speechService = new RecordingSpeechService();
-        var failure = new FieldErrorHandlingFixture("session-none", telemetry.Object, speechService);
-        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
-        failure.BeginListening();
+        var (failure, speechService, autoHelp) = BeginListeningFieldTurn("session-none");
 
         // Für diesen Felddurchgang ist keine wiederholbare Ansage gespeichert.
-        failure.ReplayBuffer.BeginFieldTurn(failure.Field.FieldId);
-
         await failure.HandleVoiceCaptureFailureAsync(
             FormVoiceCommandFieldErrorCodes.NoSpeechDetected, autoHelp, autoReplayEligible: true);
 
         Assert.Empty(speechService.ReplayCalls);
+    }
+
+    private static void ExpectInterpretationStates(Mock<IEvaluationTelemetry> telemetry, EvaluationSession session)
+    {
+        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
+        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
+        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
+    }
+
+    private static (
+        FieldErrorHandlingFixture Failure,
+        RecordingSpeechService SpeechService,
+        FormVoiceCommandAutoHelpTracker AutoHelp) BeginListeningFieldTurn(string sessionId)
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>();
+        var speechService = new RecordingSpeechService();
+        var failure = new FieldErrorHandlingFixture(sessionId, telemetry.Object, speechService);
+        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
+        failure.BeginListening();
+        failure.ReplayBuffer.BeginFieldTurn(failure.Field.FieldId);
+        return (failure, speechService, autoHelp);
     }
 }

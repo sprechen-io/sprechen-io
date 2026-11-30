@@ -1195,6 +1195,22 @@ worsened findings and zero parse errors. All 139 existing affected case
 declarations and 7,251 discovered names match, with one added case. All
 202 Deepgram, 2,166 Speech Runtime and 4,912 Dialogs tests pass.
 
+### Sixty-seventh follow-up batch
+
+The comparison base is `10cb9370259b759a2595c6357552b6604bf3ec9c`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-LEXICAL-WAKE-LISTENER-AND-STITCHING-ARRANGEMENTS` | Wake tests share recording sinks, the existing run guard, first-cycle inputs and setup workflow mocks. All 37 targeted cases retain their event, input, telemetry and outcome checks. |
+| T012 | `DUP-FORM-OWNER-SUBMISSION-TERMINAL-AND-CANCEL-ARRANGEMENTS` | Form tests reuse matching validation, submission, cancel, signal and feedback arrangements. All 25 edited case inputs and assertion sequences match. |
+| T012 | `DUP-VOICE-APP-CAPTURE-AND-AUDIO-SETTINGS-ARRANGEMENTS` | The capture and settings suites share existing mocks, renders, slider bounds and override fixtures. The 43 checked scenario definitions preserve inputs, waits, events and assertions. |
+
+Duplicated lines fall from 26,207 of 224,124 (11.693%) to 25,540 of 223,969
+(11.403%). Clone groups fall from 2,004 to 1,934. The scan reports zero new or
+worsened findings and zero parse errors. The 107 affected declarations and
+7,397 discovered names match. All 2,166 Speech Runtime, 4,912 Dialogs and
+347 Voice App tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1219,6 +1235,13 @@ declarations and 7,251 discovered names match, with one added case. All
   in only two of fifteen sampled hosted runs from PRs #80 through #94. The
   source blob is identical throughout. The assigned follow-up verifies the
   behavior under controlled event ordering and checks the exact line hit.
+- T012 tracks `TEST-RECOGNITION-WORKER-SHUTDOWN-COVERAGE` under Alexander
+  Bleissem in the sixty-eighth follow-up batch. PR #96 attempt 1 did not hit
+  lines 112 and 115 in the unchanged recognition worker shutdown catch.
+  Sixteen earlier hosted artifacts hit both lines, with counts varying by
+  run. The successive source in run 46507623776 also hits both. The assigned
+  follow-up controls in-flight work during shutdown and asserts active and
+  queued outcomes while verifying the exact branch.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

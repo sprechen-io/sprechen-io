@@ -12,16 +12,10 @@ public sealed class VoiceDialogSettingsTabBrowserDebugTests : TestContext
     public void BrowserDebug_WhenChanged_PersistsToggle()
     {
         VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        Services.AddSingleton<IBrowserDebugConsole>(browserDebugConsole);
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(new InMemoryVoiceDialogSettingsOverrideStore());
+        var browserDebugConsole = VoiceDialogSettingsTabFixture.AddInMemoryDebugConsole(Services);
+        VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
-        var cut = Render<VoiceDialogSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading.", cut.Markup, StringComparison.Ordinal);
-        });
+        var cut = VoiceDialogSettingsTabFixture.RenderLoaded(this);
 
         cut.Find("#browser-debug-enabled").Change(true);
 
@@ -41,7 +35,7 @@ public sealed class VoiceDialogSettingsTabBrowserDebugTests : TestContext
         browserDebugConsole.Setup(console => console.SetEnabledAsync(true, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("browser debug failed"));
         Services.AddSingleton(browserDebugConsole.Object);
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(new InMemoryVoiceDialogSettingsOverrideStore());
+        VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
