@@ -36,10 +36,7 @@ public sealed class EvaluationTelemetryFieldInteractionTests
         telemetry.TrackFieldFocus(session, "field-1");
         telemetry.TrackFieldFocus(session, "field-2");
 
-        Assert.Equal(3, logger.Entries.Count);
-        Assert.Equal("task_start", logger.Entries[0].Values["event"]);
-        Assert.Equal("focus_change", logger.Entries[1].Values["event"]);
-        Assert.Equal("focus_change", logger.Entries[2].Values["event"]);
+        AssertEventSequence(logger.Entries, startIndex: 0, "task_start", "focus_change", "focus_change");
         // Der Wechsel zu field-2 erhöht die Version einmal; die wiederholte Meldung für field-1 nicht.
         Assert.Equal(2, logger.Entries[2].Values["state_version"]);
     }
@@ -98,8 +95,7 @@ public sealed class EvaluationTelemetryFieldInteractionTests
         Assert.Contains("\"type\":\"help\"", data, StringComparison.Ordinal);
 
         using var pacingDocument = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
-        AssertJsonObjectPropertyNames(pacingDocument.RootElement, "signal_type", "field_id", "repair_mode");
-        Assert.Equal("repair_attempt", pacingDocument.RootElement.GetProperty("signal_type").GetString());
+        AssertPacingSignal(pacingDocument.RootElement, "repair_attempt", "field_id", "repair_mode");
         Assert.Equal("charEdit", pacingDocument.RootElement.GetProperty("repair_mode").GetString());
     }
 
@@ -125,13 +121,6 @@ public sealed class EvaluationTelemetryFieldInteractionTests
 
     private static void AssertFieldAttemptPacingSignal(JsonElement payload)
     {
-        AssertJsonObjectPropertyNames(
-            payload,
-            "signal_type",
-            "field_id",
-            "input_mode",
-            "success",
-            "stt_confidence");
-        Assert.Equal("field_attempt", payload.GetProperty("signal_type").GetString());
+        AssertPacingSignal(payload, "field_attempt", "field_id", "input_mode", "success", "stt_confidence");
     }
 }

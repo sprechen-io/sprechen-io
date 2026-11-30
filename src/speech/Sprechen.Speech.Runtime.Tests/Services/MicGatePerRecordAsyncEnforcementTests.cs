@@ -1,5 +1,5 @@
-using Microsoft.Extensions.Options;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Services.ActiveCaptureCoordinatorTestSetup;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -12,33 +12,11 @@ public sealed class MicGatePerRecordAsyncEnforcementTests
     [Fact]
     public async Task CaptureAsync_WhileTheAssistantSpeaks_WaitsInsteadOfEndingTheTurn()
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        var optionsFactory = new SpeechCaptureSegmenterOptionsFactory(
-            Options.Create(new SpeechCaptureClientOptions()),
-            Options.Create(new PcmSpeechCaptureSegmenterOptions
-            {
-                SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
-                TailSilence = TimeSpan.FromMilliseconds(80),
-                MaxInitialSilence = TimeSpan.FromSeconds(10),
-            }));
-        var segmenterFactory = new SpeechCaptureSegmenterFactory(optionsFactory);
         var hardOffGate = new StubMicGateState(isHardOff: true);
-        var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
-            new NoOpUserSpeechBargeInHandler(),
-            new NoOpBrowserDebugConsole(),
-            segmenterFactory,
-            ring,
-            hardOffGate);
-        var behavior = SpeechCaptureModeBehavior.For(SpeechCaptureMode.Listening);
+        var coordinator = CreateCoordinatorForCancellation(hardOffGate, out _);
         using var cts = new CancellationTokenSource();
 
-        var capture = coordinator.CaptureAsync(
-            mimeType: SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 1_000,
-            captureStartContext: SpeechCaptureStartContext.CleanListening,
-            behavior: behavior,
-            initialSilenceTimeout: null,
-            cancellationToken: cts.Token);
+        var capture = StartListeningCapture(coordinator, cts.Token, silenceDebounceMs: 1_000);
 
         await Task.Delay(50);
         Assert.False(capture.IsCompleted, "a speaking assistant must not end the turn");
@@ -52,32 +30,10 @@ public sealed class MicGatePerRecordAsyncEnforcementTests
     [Fact]
     public async Task CaptureAsync_WhenTheTurnIsCancelledWhileSpeaking_DoesNotHang()
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        var optionsFactory = new SpeechCaptureSegmenterOptionsFactory(
-            Options.Create(new SpeechCaptureClientOptions()),
-            Options.Create(new PcmSpeechCaptureSegmenterOptions
-            {
-                SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
-                TailSilence = TimeSpan.FromMilliseconds(80),
-                MaxInitialSilence = TimeSpan.FromSeconds(10),
-            }));
-        var segmenterFactory = new SpeechCaptureSegmenterFactory(optionsFactory);
-        var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
-            new NoOpUserSpeechBargeInHandler(),
-            new NoOpBrowserDebugConsole(),
-            segmenterFactory,
-            ring,
-            new StubMicGateState(isHardOff: true));
-        var behavior = SpeechCaptureModeBehavior.For(SpeechCaptureMode.Listening);
+        var coordinator = CreateCoordinatorForCancellation(new StubMicGateState(isHardOff: true), out _);
         using var cts = new CancellationTokenSource();
 
-        var capture = coordinator.CaptureAsync(
-            mimeType: SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 1_000,
-            captureStartContext: SpeechCaptureStartContext.CleanListening,
-            behavior: behavior,
-            initialSilenceTimeout: null,
-            cancellationToken: cts.Token);
+        var capture = StartListeningCapture(coordinator, cts.Token, silenceDebounceMs: 1_000);
 
         await cts.CancelAsync();
 
@@ -87,32 +43,9 @@ public sealed class MicGatePerRecordAsyncEnforcementTests
     [Fact]
     public async Task CaptureAsync_WhenMicGateIsNotHardOff_ProceedsNormally()
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        var optionsFactory = new SpeechCaptureSegmenterOptionsFactory(
-            Options.Create(new SpeechCaptureClientOptions()),
-            Options.Create(new PcmSpeechCaptureSegmenterOptions
-            {
-                SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
-                TailSilence = TimeSpan.FromMilliseconds(80),
-                MaxInitialSilence = TimeSpan.FromSeconds(10),
-            }));
-        var segmenterFactory = new SpeechCaptureSegmenterFactory(optionsFactory);
-        var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
-            new NoOpUserSpeechBargeInHandler(),
-            new NoOpBrowserDebugConsole(),
-            segmenterFactory,
-            ring,
-            new StubMicGateState(isHardOff: false));
-        var behavior = SpeechCaptureModeBehavior.For(SpeechCaptureMode.Listening);
-
+        var coordinator = CreateCoordinatorForCancellation(new StubMicGateState(isHardOff: false), out _);
         using var cts = new CancellationTokenSource();
-        var captureTask = coordinator.CaptureAsync(
-            mimeType: SpeechAudioMimeType.Pcm,
-            silenceDebounceMs: 1_000,
-            captureStartContext: SpeechCaptureStartContext.CleanListening,
-            behavior: behavior,
-            initialSilenceTimeout: null,
-            cancellationToken: cts.Token);
+        var captureTask = StartListeningCapture(coordinator, cts.Token, silenceDebounceMs: 1_000);
 
         // Dem Coordinator kurz Zeit geben und den sonst weiterlaufenden Capture anschließend abbrechen.
         await Task.Delay(50);

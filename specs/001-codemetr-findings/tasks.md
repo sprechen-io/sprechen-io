@@ -1231,6 +1231,22 @@ worsened findings and zero parse errors. The 118 existing affected declarations
 and 7,821 discovered case names match, with one added case. All 7,888 cases
 in Speech State, MDA Contracts, Web HostSupport, Dialogs and Speech Runtime pass.
 
+### Sixty-ninth follow-up batch
+
+The comparison base is `fa908afd6d10c247f380b26307102be5b24a17f4`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-MICROPHONE-CAPTURE-DRAIN-CALLBACK-AND-DEBOUNCE-ARRANGEMENTS` | Active capture and local microphone tests share matching fixtures, retaining PCM inputs, token and callback order, and teardown. All 23 edited cases and 26 existing fixture callers match. |
+| T012 | `DUP-EVALUATION-TELEMETRY-CAPTURE-NAVIGATION-AND-TASK-SETUP` | Event tests reuse session and recording setup while preserving field, payload, event order and privacy checks. All 53 cases in the scoped suites match. |
+| T012 | `DUP-DEEPGRAM-REGISTRATION-AND-PROVIDER-POLICY-TEST-SETUP` | Registration and policy tests share configuration data with the original DI descriptors, option errors, adapter resolution and lifetime. All 16 instrumented records match. |
+
+Duplicated lines fall from 24,937 of 223,780 (11.144%) to 24,352 of 223,532
+(10.894%). Clone groups fall from 1,890 to 1,838. The scan reports zero new or
+worsened findings and zero parse errors. All 76 affected declarations and
+7,253 discovered names match. All 202 Deepgram, 2,167 Speech Runtime and
+4,912 Dialogs cases pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

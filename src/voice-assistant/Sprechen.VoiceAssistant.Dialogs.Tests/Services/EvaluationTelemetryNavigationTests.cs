@@ -30,9 +30,7 @@ public sealed class EvaluationTelemetryNavigationTests
 
         telemetry.TrackStatusSnapshot(session, snapshot.ToEvaluationStatusSnapshot());
 
-        Assert.Equal(3, logger.Entries.Count);
-        Assert.Equal("navigation_changed", logger.Entries[1].Values["event"]);
-        Assert.Equal("status_snapshot", logger.Entries[2].Values["event"]);
+        AssertEventSequence(logger.Entries, startIndex: 1, "navigation_changed", "status_snapshot");
     }
 
     [Fact]
@@ -44,10 +42,7 @@ public sealed class EvaluationTelemetryNavigationTests
         telemetry.TrackStatusSnapshot(session, snapshot.ToEvaluationStatusSnapshot());
         telemetry.TrackStatusSnapshot(session, snapshot.ToEvaluationStatusSnapshot());
 
-        Assert.Equal(4, logger.Entries.Count);
-        Assert.Equal("navigation_changed", logger.Entries[1].Values["event"]);
-        Assert.Equal("status_snapshot", logger.Entries[2].Values["event"]);
-        Assert.Equal("status_snapshot", logger.Entries[3].Values["event"]);
+        AssertEventSequence(logger.Entries, startIndex: 1, "navigation_changed", "status_snapshot", "status_snapshot");
         // Eine wiederholte Meldung desselben Zustands erhöht dessen Version nicht.
         Assert.Equal(1, logger.Entries[3].Values["state_version"]);
     }
@@ -92,9 +87,7 @@ public sealed class EvaluationTelemetryNavigationTests
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-a", "group-a"));
         await EndSubmittedSessionAsync(telemetry, session);
 
-        var stateChanges = logger.Entries
-            .Where(entry => entry.Values["event"] is TelemetryEventNames.FocusChange or TelemetryEventNames.NavigationChanged)
-            .ToArray();
+        var stateChanges = FocusAndNavigationEntries(logger.Entries);
         Assert.Equal(2, stateChanges.Length);
         Assert.All(stateChanges, entry => Assert.Equal(1, entry.Values["state_version"]));
         using var navigationData = JsonDocument.Parse(Assert.IsType<string>(stateChanges[1].Values["data"]));
@@ -120,9 +113,7 @@ public sealed class EvaluationTelemetryNavigationTests
         telemetry.TrackStatusSnapshot(session, CreateStatusSnapshot("field-b", "group-a"));
         await EndSubmittedSessionAsync(telemetry, session);
 
-        var stateChanges = logger.Entries
-            .Where(entry => entry.Values["event"] is TelemetryEventNames.FocusChange or TelemetryEventNames.NavigationChanged)
-            .ToArray();
+        var stateChanges = FocusAndNavigationEntries(logger.Entries);
         Assert.Equal(4, stateChanges.Length);
         Assert.Equal([1, 1, 2, 2], stateChanges.Select(entry => Assert.IsType<int>(entry.Values["state_version"])).ToArray());
         Assert.Equal(TelemetryEventNames.NavigationChanged, stateChanges[3].Values["event"]);
@@ -131,6 +122,11 @@ public sealed class EvaluationTelemetryNavigationTests
         Assert.Empty(navigationData.RootElement.GetProperty("canonical_transitions").EnumerateArray());
         Assert.Equal(3, DeduplicatedStepCount(logger.Entries));
     }
+
+    private static CapturingLogEntry[] FocusAndNavigationEntries(IReadOnlyList<CapturingLogEntry> entries)
+        => entries
+            .Where(entry => entry.Values["event"] is TelemetryEventNames.FocusChange or TelemetryEventNames.NavigationChanged)
+            .ToArray();
 
     private static Task EndSubmittedSessionAsync(IEvaluationTelemetry telemetry, EvaluationSession session)
         => telemetry.EndSessionAsync(

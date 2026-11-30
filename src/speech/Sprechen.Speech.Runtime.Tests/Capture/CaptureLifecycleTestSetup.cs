@@ -10,6 +10,14 @@ internal static class CaptureLifecycleTestSetup
     internal static SpeechCaptureLocalSessionLifecycle CreateLifecycle(
         IMicrophoneRecorder recorder,
         TimeSpan idleTimeout)
+        => CreateLifecycleWithCoordinators(recorder, idleTimeout).Lifecycle;
+
+    internal static (
+        SpeechCaptureLocalSessionLifecycle Lifecycle,
+        SpeechCaptureSessionCoordinator SessionCoordinator,
+        SpeechCaptureActiveCaptureCoordinator ActiveCaptureCoordinator) CreateLifecycleWithCoordinators(
+        IMicrophoneRecorder recorder,
+        TimeSpan idleTimeout)
     {
         var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
         var captureOptions = new SpeechCaptureClientOptions
@@ -31,10 +39,11 @@ internal static class CaptureLifecycleTestSetup
             new SpeechAudioMimeTypeResolver(),
             NullLogger<SpeechCaptureSessionCoordinator>.Instance);
 
-        return new SpeechCaptureLocalSessionLifecycle(
+        var lifecycle = new SpeechCaptureLocalSessionLifecycle(
             sessionCoordinator,
             dispatcher,
             Options.Create(captureOptions));
+        return (lifecycle, sessionCoordinator, activeCaptureCoordinator);
     }
 
     internal static SpeechCaptureSegmenterFactory CreateSegmenterFactory(SpeechCaptureClientOptions captureOptions)

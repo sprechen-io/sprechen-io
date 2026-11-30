@@ -1,6 +1,5 @@
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
-using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
@@ -11,16 +10,12 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
     [Fact]
     public async Task TrackConstraintViolation_RecognitionFault_LogsSttErrorWithTheStudyDiagnosis()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackConstraintViolation(session, "field-1", "recognized_as_empty", "warning", TelemetryErrorTriggers.SystemRecognition);
 
         Assert.Equal(2, logger.Entries.Count);
-        var entry = logger.Entries[1];
-        Assert.Equal("stt_error", entry.Values["event"]);
-        var data = Assert.IsType<string>(entry.Values["data"]);
+        var data = AssertEventData(logger.Entries[1], "stt_error");
         Assert.Contains("\"error_code\":\"D-STT\"", data, StringComparison.Ordinal);
         Assert.Contains("\"severity\":\"warning\"", data, StringComparison.Ordinal);
         Assert.Contains("\"scope\":\"field\"", data, StringComparison.Ordinal);
@@ -30,9 +25,7 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
     public async Task TrackConstraintViolation_Silence_LogsTheNoSpeechEventAndNoErrorLine()
     {
         // Fehlende Sprache wird als eigenes Ereignis gemeldet.
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackConstraintViolation(session, "field-1", "no_speech_detected", "warning", TelemetryErrorTriggers.SystemRecognition);
 
@@ -46,9 +39,7 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
     [Fact]
     public async Task TrackConstraintViolation_JudgementRestingOnTheTranscript_WritesNoStudyErrorLine()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackConstraintViolation(session, "field-1", "unrecognized_input", "warning", TelemetryErrorTriggers.SystemRecognition);
 
@@ -58,9 +49,7 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
     [Fact]
     public async Task TrackConstraintViolation_LowSttConfidence_LogsSttErrorWithoutClearedPairing()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         // Niedrige Erkennungskonfidenz wird als stt_error gemeldet. Sie eröffnet keinen
         // Validierungsfehler, den die spätere erfolgreiche Eingabe wieder schließen könnte.
@@ -82,9 +71,7 @@ public sealed class EvaluationTelemetryRecognitionDiagnosticsTests
     public async Task TrackConstraintViolation_RoutedToSttError_CarriesNoTrigger()
     {
         // Das stt_error-Ereignis trägt kein trigger-Feld.
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackConstraintViolation(
             session,

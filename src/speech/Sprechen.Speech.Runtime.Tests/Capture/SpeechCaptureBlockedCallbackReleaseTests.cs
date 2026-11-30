@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Moq;
 using Sprechen.Speech.Runtime.Tests.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
@@ -13,41 +11,16 @@ public sealed class SpeechCaptureBlockedCallbackReleaseTests
     public async Task StopAsync_WhenChunkCallbackNeverReturns_ReleasesMicrophoneWhileShutdownFenceIsRetained()
     {
         var recorder = new ControlledMicrophoneRecorder();
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        var captureOptions = new SpeechCaptureClientOptions
-        {
-            LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
-        };
-        using var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
-            new NoOpUserSpeechBargeInHandler(),
-            new NoOpBrowserDebugConsole(),
-            CreateSegmenterFactory(captureOptions),
-            ring,
-            new StubMicGateState(isHardOff: false));
-        var dispatcher = new SpeechCaptureChunkDispatcher(activeCaptureCoordinator);
-        using var sessionCoordinator = new SpeechCaptureSessionCoordinator(
-            recorder,
-            ring,
-            new SpeechAudioMimeTypeResolver(),
-            NullLogger<SpeechCaptureSessionCoordinator>.Instance);
-        var lifecycle = new SpeechCaptureLocalSessionLifecycle(
-            sessionCoordinator,
-            dispatcher,
-            Options.Create(captureOptions));
+        var setup = CreateLifecycleWithCoordinators(recorder, TimeSpan.FromSeconds(30));
+        using var activeCaptureCoordinator = setup.ActiveCaptureCoordinator;
+        using var sessionCoordinator = setup.SessionCoordinator;
+        var lifecycle = setup.Lifecycle;
         var callbackEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCallback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         try
         {
-            await sessionCoordinator.RequestMicrophoneAccessAsync(CancellationToken.None);
-            await sessionCoordinator.EnsureSessionStartedAsync(
-                async (_, _) =>
-                {
-                    callbackEntered.TrySetResult();
-                    await releaseCallback.Task.ConfigureAwait(false);
-                },
-                static _ => { },
-                CancellationToken.None);
+            await StartSessionWithBlockedCallbackAsync(sessionCoordinator, callbackEntered, releaseCallback);
             recorder.PushChunk([1, 2]);
             await callbackEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
@@ -80,52 +53,22 @@ public sealed class SpeechCaptureBlockedCallbackReleaseTests
         });
         recording.SetMimeType("audio/pcm");
         var releaseCallCount = 0;
-        var recorder = new Mock<IMicrophoneRecorder>(MockBehavior.Strict);
-        recorder
-            .Setup(candidate => candidate.RequestAccessAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        recorder
-            .Setup(candidate => candidate.StartAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(recording);
+        var recorder = SpeechCaptureClientTestSetup.CreateRecorder(recording);
         recorder
             .Setup(candidate => candidate.ReleaseAsync(It.IsAny<CancellationToken>()))
             .Returns(() => Interlocked.Increment(ref releaseCallCount) == 1
                 ? Task.FromException(new InvalidOperationException("release failed"))
                 : Task.CompletedTask);
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        var captureOptions = new SpeechCaptureClientOptions
-        {
-            LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
-        };
-        using var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
-            new NoOpUserSpeechBargeInHandler(),
-            new NoOpBrowserDebugConsole(),
-            CreateSegmenterFactory(captureOptions),
-            ring,
-            new StubMicGateState(isHardOff: false));
-        using var sessionCoordinator = new SpeechCaptureSessionCoordinator(
-            recorder.Object,
-            ring,
-            new SpeechAudioMimeTypeResolver(),
-            NullLogger<SpeechCaptureSessionCoordinator>.Instance);
-        var lifecycle = new SpeechCaptureLocalSessionLifecycle(
-            sessionCoordinator,
-            new SpeechCaptureChunkDispatcher(activeCaptureCoordinator),
-            Options.Create(captureOptions));
+        var setup = CreateLifecycleWithCoordinators(recorder.Object, TimeSpan.FromSeconds(30));
+        using var activeCaptureCoordinator = setup.ActiveCaptureCoordinator;
+        using var sessionCoordinator = setup.SessionCoordinator;
+        var lifecycle = setup.Lifecycle;
         Task? firstStop = null;
         Task? retry = null;
 
         try
         {
-            await sessionCoordinator.RequestMicrophoneAccessAsync(CancellationToken.None);
-            await sessionCoordinator.EnsureSessionStartedAsync(
-                async (_, _) =>
-                {
-                    callbackEntered.TrySetResult();
-                    await releaseCallback.Task.ConfigureAwait(false);
-                },
-                static _ => { },
-                CancellationToken.None);
+            await StartSessionWithBlockedCallbackAsync(sessionCoordinator, callbackEntered, releaseCallback);
             recording.OnChunk([1, 2]);
             await callbackEntered.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
@@ -162,5 +105,21 @@ public sealed class SpeechCaptureBlockedCallbackReleaseTests
 
             await lifecycle.DisposeAsync();
         }
+    }
+
+    private static async Task StartSessionWithBlockedCallbackAsync(
+        SpeechCaptureSessionCoordinator sessionCoordinator,
+        TaskCompletionSource callbackEntered,
+        TaskCompletionSource releaseCallback)
+    {
+        await sessionCoordinator.RequestMicrophoneAccessAsync(CancellationToken.None);
+        await sessionCoordinator.EnsureSessionStartedAsync(
+            async (_, _) =>
+            {
+                callbackEntered.TrySetResult();
+                await releaseCallback.Task.ConfigureAwait(false);
+            },
+            static _ => { },
+            CancellationToken.None);
     }
 }

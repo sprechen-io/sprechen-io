@@ -102,6 +102,24 @@ internal static class EvaluationTelemetryTestFixture
         }
     }
 
+    internal static void AssertEventSequence(
+        IReadOnlyList<CapturingLogEntry> entries,
+        int startIndex,
+        params string[] expectedEventNames)
+    {
+        Assert.Equal(startIndex + expectedEventNames.Length, entries.Count);
+        for (var index = 0; index < expectedEventNames.Length; index++)
+        {
+            Assert.Equal(expectedEventNames[index], entries[startIndex + index].Values["event"]);
+        }
+    }
+
+    internal static void AssertPacingSignal(JsonElement payload, string expectedSignalType, params string[] otherProperties)
+    {
+        AssertJsonObjectPropertyNames(payload, ["signal_type", .. otherProperties]);
+        Assert.Equal(expectedSignalType, payload.GetProperty("signal_type").GetString());
+    }
+
     // Die Schrittzahl wird aus unterschiedlichen Übergangsschlüsseln abgeleitet.
     // Der Schlüssel enthält Kennungen des Ereignisses, Zustandsversion und Übergangsmerkmale.
     internal static int DeduplicatedStepCount(IReadOnlyList<CapturingLogEntry> entries)
