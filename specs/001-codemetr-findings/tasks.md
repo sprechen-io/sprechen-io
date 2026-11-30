@@ -93,17 +93,29 @@ The count falls from 545 to 539, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 57,932 to 57,928 out of 237,401 eligible
 lines (24.40%). Clone groups remain at 4,593.
 
+### Fifth follow-up batch
+
+The comparison base is `0a8451e8049127a9dbdb5bf9ed51647c576c203b`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-5bf8cea5c1065f3a`, `CM-8d026bb8d1dd4214`, `CM-73bed31028db2f05`, `CM-f318fa90413bf80d`, `CM-15b0715e8e2758b6` | Form selection tests group selection, confirmation, evidence and input validation. Reusable fixtures own dialog wiring and catalog data. The 15 existing cases retain their assertions, inputs and serial execution. All 2,161 Speech Runtime tests passed. |
+| T011 | `CM-5506979008e119ba`, `CM-bafd5e2075021fda`, `CM-b83aef0300730288`, `CM-bb27a3ad2e76bed6` | The Deepgram adapter tests group prerecorded successes and failures, live transcripts and stream cleanup. Shared test setup retains REST and WebSocket mock verification. All 20 adapter cases, including five theory rows, and all 202 Deepgram tests passed. |
+
+The count falls from 539 to 530, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 57,928 of 237,401 (24.40%) to 57,380
+of 237,120 (24.20%). Clone groups fall from 4,593 to 4,544.
+
 ### Open batches
 
-- T010 has 452 original findings open. The next slice is
-  `FormSelectionDialogTests` (`CM-5bf8cea5c1065f3a`, `CM-8d026bb8d1dd4214`,
-  `CM-73bed31028db2f05`, `CM-f318fa90413bf80d`, `CM-15b0715e8e2758b6`). Separate
-  scenario ownership and common setup, retain all selection, pagination and
-  cancellation assertions, and run the full Speech Runtime suite. Remaining
-  playback-test fixture findings stay in the T010 inventory.
-- T011 has 87 original findings open. The next slice is
-  `DeepgramSpeechToTextAdapterTests` (`CM-5506979008e119ba`, `CM-bafd5e2075021fda`,
-  `CM-b83aef0300730288`, `CM-bb27a3ad2e76bed6`). Separate the adapter scenarios,
-  retain mock-based request, error and cancellation assertions, and run the
-  Deepgram suite. The separate `TranscribeAsync` parameter finding and Forms
-  logger findings remain in the T011 inventory.
+- T010 has 447 original findings open. The next slice is
+  `FormsCatalogDialogTests` (`CM-c713664227adae40`, `CM-b372dabf174538d5`,
+  `CM-0a0016fca41fa65a`, `CM-f62579f35db3f58b`, `CM-46166745b0889072`). Group
+  the catalog dialogue scenarios around shared setup, retain the existing
+  assertions, and run the full Speech Runtime suite. Remaining playback test
+  fixture findings stay in the T010 inventory.
+- T011 has 83 original findings open. The next slice is
+  `DeepgramTextToSpeechAdapterTests` (`CM-2b0d733f5f5c0f96`, `CM-49c6fbd00c787213`,
+  `CM-79750994b5da66e3`, `CM-3816bbc12084881e`). Group mock-based request, audio,
+  and error scenarios, retain their assertions, and run the Deepgram suite.
+  The separate `TranscribeAsync` and Forms logger findings stay in the inventory.
