@@ -7,19 +7,16 @@ internal sealed class TestFormState : IReadableFormStatus
     public TestFormState(
         string? currentFieldId,
         string? currentFieldGroupId,
-        int totalFields,
-        int totalFieldGroups,
-        int openRequiredCount,
-        int validationErrorCount,
+        FormStatusCounts counts,
         int currentFieldIndex = 0,
         int currentFieldGroupIndex = 0)
     {
         CurrentFieldId = currentFieldId;
         CurrentFieldGroupId = currentFieldGroupId;
-        TotalFields = totalFields;
-        TotalFieldGroups = totalFieldGroups;
-        OpenRequiredCount = openRequiredCount;
-        ValidationErrorCount = validationErrorCount;
+        TotalFields = counts.TotalFields;
+        TotalFieldGroups = counts.TotalFieldGroups;
+        OpenRequiredCount = counts.OpenRequiredCount;
+        ValidationErrorCount = counts.ValidationErrorCount;
         CurrentFieldIndex = currentFieldIndex;
         CurrentFieldGroupIndex = currentFieldGroupIndex;
     }
@@ -41,4 +38,9 @@ internal sealed class TestFormState : IReadableFormStatus
     public int CurrentFieldGroupIndex { get; }
 }
 
+internal readonly record struct FormStatusCounts(
+    int TotalFields,
+    int TotalFieldGroups,
+    int OpenRequiredCount,
+    int ValidationErrorCount);
 

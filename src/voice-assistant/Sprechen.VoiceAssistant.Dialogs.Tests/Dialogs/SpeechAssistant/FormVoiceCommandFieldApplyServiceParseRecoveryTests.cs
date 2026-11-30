@@ -99,8 +99,7 @@ internal sealed class FormVoiceCommandFieldParseRecoveryFixture
             _field,
             _session,
             _stateTracker,
-            _autoHelp,
-            _escalation,
+            new FormVoiceCommandFieldFeedback(_autoHelp, _escalation),
             interpreter as IFormDialogPrivacyReadbackPolicy ?? Mock.Of<IFormDialogPrivacyReadbackPolicy>());
 
         await _service.ApplyAsync(

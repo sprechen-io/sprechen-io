@@ -122,7 +122,7 @@ internal sealed class FormVoiceCommandConfirmationReaskFixture
         _stateTracker.BeginListening();
         _stateTracker.BeginInterpretation();
         _stateTracker.BeginValidation();
-        var turnContext = new FormVoiceCommandFieldTurnContext(
+        var turnContext = FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             context,
             _interpreter.Object,
             Field("name", "main"),
@@ -134,8 +134,7 @@ internal sealed class FormVoiceCommandConfirmationReaskFixture
                 new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
                 _interpreter.Object,
                 "de"),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            privacy.Object);
+            () => privacy.Object);
 
         return await handler.HandleAsync(
             turnContext,

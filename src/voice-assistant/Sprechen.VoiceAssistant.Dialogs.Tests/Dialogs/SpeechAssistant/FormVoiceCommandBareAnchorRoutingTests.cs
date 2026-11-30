@@ -109,15 +109,14 @@ public sealed class FormVoiceCommandBareAnchorRoutingTests
             interpreter.Object,
             isoCode: "de");
 
-        return new FormVoiceCommandFieldTurnContext(
+        return FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             context,
             interpreter.Object,
             field,
             session,
             stateTracker,
             autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            Mock.Of<IFormDialogPrivacyReadbackPolicy>());
+            () => Mock.Of<IFormDialogPrivacyReadbackPolicy>());
     }
 
     private static FormFieldSnapshot CreateFieldSnapshot()

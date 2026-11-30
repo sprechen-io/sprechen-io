@@ -52,8 +52,7 @@ internal static class FieldCaptureScenarioFixture
             field,
             session,
             stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             Mock.Of<IFormDialogPrivacyReadbackPolicy>());
     }
 }

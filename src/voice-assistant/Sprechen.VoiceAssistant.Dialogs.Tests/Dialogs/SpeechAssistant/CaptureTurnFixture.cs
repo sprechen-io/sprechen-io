@@ -49,8 +49,7 @@ internal static class CaptureTurnFixture
             field,
             session,
             stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             Mock.Of<IFormDialogPrivacyReadbackPolicy>());
 
         return (capture, recordingSpeech, buffer, field, turnContext);

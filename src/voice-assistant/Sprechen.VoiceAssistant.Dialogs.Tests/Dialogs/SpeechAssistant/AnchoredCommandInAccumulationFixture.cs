@@ -163,15 +163,14 @@ internal sealed class AnchoredCommandInAccumulationFixture
         var (session, stateTracker, autoHelp) = CreateTurnParts();
         _focusedField = CreateField(InputMode.Spelling);
         return await service.CaptureSpellingTranscriptAsync(
-            new FormVoiceCommandFieldTurnContext(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
                 SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
                 _interpreter.Object,
                 _focusedField,
                 session,
                 stateTracker,
                 autoHelp,
-                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-                privacy.Object),
+                () => privacy.Object),
             initialTranscript,
             90,
             CancellationToken.None);
@@ -186,15 +185,14 @@ internal sealed class AnchoredCommandInAccumulationFixture
         var (session, stateTracker, autoHelp) = CreateTurnParts();
         _focusedField = CreateField(InputMode.Digits);
         return await service.CaptureDigitsTranscriptAsync(
-            new FormVoiceCommandFieldTurnContext(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
                 SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
                 _interpreter.Object,
                 _focusedField,
                 session,
                 stateTracker,
                 autoHelp,
-                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
+                () => Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript,
             90,
             CancellationToken.None);
@@ -209,15 +207,14 @@ internal sealed class AnchoredCommandInAccumulationFixture
         var (session, stateTracker, autoHelp) = CreateTurnParts();
         _focusedField = CreateField(InputMode.Voice);
         return await service.CaptureSetTranscriptAsync(
-            new FormVoiceCommandFieldTurnContext(
+            FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
                 SpellingWorkflowTestFactory.CreateContext("de", WakeWords),
                 _interpreter.Object,
                 _focusedField,
                 session,
                 stateTracker,
                 autoHelp,
-                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
+                () => Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript,
             90,
             CancellationToken.None);

@@ -27,7 +27,6 @@ internal sealed class SpellingWorkflowInputRejectionFlow
             session,
             stateTracker,
             escalation,
-            rejectedTranscript,
-            SpellingWorkflowRepairEventCodes.UnrecognizedCharacters,
+            new WorkflowRejectedInput(rejectedTranscript, SpellingWorkflowRepairEventCodes.UnrecognizedCharacters),
             cancellationToken);
 }

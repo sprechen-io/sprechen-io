@@ -26,8 +26,7 @@ internal sealed class WorkflowUnrecognizedInputAnnouncer
         EvaluationSession session,
         FormVoiceCommandStateTracker stateTracker,
         FormVoiceCommandUnrecognizedInputEscalationPolicy escalation,
-        string rejectedTranscript,
-        string repairEventCode,
+        WorkflowRejectedInput rejection,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(escalation);
@@ -38,13 +37,13 @@ internal sealed class WorkflowUnrecognizedInputAnnouncer
             FormVoiceCommandFieldErrorCodes.UnrecognizedInput,
             SeverityLevels.Warning,
             TelemetryErrorTriggers.SystemRecognition);
-        _evaluationTelemetry.TrackRepairAttempt(session, field.FieldId, repairEventCode);
+        _evaluationTelemetry.TrackRepairAttempt(session, field.FieldId, rejection.RepairEventCode);
         stateTracker.BeginErrorPrompt();
         await _speechService.SpeakSafeAsync(
                 // Keinen Wechsel in den bereits aktiven Eingabemodus anbieten.
                 // Die Eingabe weiterhin als Feldwerteingabe behandeln, damit bei
                 // geschlossenen Optionen die passenden Optionshinweise gewählt werden.
-                escalation.SelectUnrecognizedInputPrompt(context, field, rejectedTranscript, FormRepairReason.UnknownSpellingToken, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false),
+                escalation.SelectUnrecognizedInputPrompt(context, field, rejection.Transcript, FormRepairReason.UnknownSpellingToken, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false),
                 context.IsoCode,
                 context.VoiceSettings,
                 cancellationToken)

@@ -13,35 +13,51 @@ internal static class NameFieldFormTestFixture
     internal static FormContract CreateMinimalContract(
         VoiceHintsDefinition? voiceHints = null,
         FormVoiceProfile? formVoiceProfile = null,
-        string formDisplayName = "Teil 1")
+        string formDisplayName = "Teil 1",
+        PrivacyClass? privacyClass = null,
+        SensitiveDataPolicy? sensitiveDataPolicy = null)
     {
+        var contract = CreateContract("current", "name", privacyClass, sensitiveDataPolicy);
+        contract.DisplayName = new LocalizedText { ["de"] = formDisplayName };
+        contract.DefaultLanguage = "de";
+        contract.Projections = voiceHints is null && formVoiceProfile is null
+            ? null
+            : new ContractProjections
+            {
+                Voice = new VoiceProjection
+                {
+                    Hints = voiceHints,
+                    FormVoiceProfile = formVoiceProfile
+                }
+            };
+        return contract;
+    }
+
+    internal static FormContract CreateContract(
+        string formId,
+        string fieldId,
+        PrivacyClass? privacyClass = null,
+        SensitiveDataPolicy? sensitiveDataPolicy = null)
+    {
+        var nameFieldId = FieldId.From(fieldId);
+
         return new FormContract
         {
             SchemaVersion = "1",
             ContractVersion = "1",
             ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = formDisplayName },
+            FormId = FormId.From(formId),
             SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
             StrictLocalization = true,
             EntryFieldGroupId = FieldGroupId.From("main"),
-            Projections = voiceHints is null && formVoiceProfile is null
-                ? null
-                : new ContractProjections
-                {
-                    Voice = new VoiceProjection
-                    {
-                        Hints = voiceHints,
-                        FormVoiceProfile = formVoiceProfile
-                    }
-                },
             Variables =
             [
                 new VariableDefinition
                 {
                     VariableId = VariableId.From("name"),
                     Name = "name",
+                    PrivacyClass = privacyClass,
+                    SensitiveDataPolicy = sensitiveDataPolicy,
                     ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
                 }
             ],
@@ -49,7 +65,7 @@ internal static class NameFieldFormTestFixture
             [
                 new FieldDefinition
                 {
-                    FieldId = FieldId.From("name"),
+                    FieldId = nameFieldId,
                     VariableId = VariableId.From("name"),
                     Label = new LocalizedText { ["de"] = "Name" },
                     Editability = FieldEditability.UserEditable
@@ -63,7 +79,7 @@ internal static class NameFieldFormTestFixture
                     Title = new LocalizedText { ["de"] = "Main" },
                     Members =
                     [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("name") }
+                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = nameFieldId }
                     ]
                 }
             ]
@@ -75,11 +91,12 @@ internal static class NameFieldFormTestFixture
         VoiceDialogSettings voiceSettings,
         ImmutableArray<(string VariableId, string? SourceFormId)> sharedAdoptions,
         string formDisplayName = "Teil 1",
-        bool includeCatalogDescriptions = true)
+        bool includeCatalogDescriptions = true,
+        string formId = "current")
     {
         var form = new FormDescriptor
         {
-            FormId = FormId.From("current"),
+            FormId = FormId.From(formId),
             DisplayName = new LocalizedText { ["de"] = formDisplayName },
             Description = includeCatalogDescriptions ? new LocalizedText { ["de"] = formDisplayName } : null,
             LatestContractVersion = "1",
@@ -100,7 +117,7 @@ internal static class NameFieldFormTestFixture
             SessionIdentity: new FormVoiceCommandSessionIdentity(
                 IsoCode: "de",
                 ApplicationId: "app",
-                FormId: "current",
+                FormId: formId,
                 WakeWordActivationForms: []),
             Selection: new FormVoiceCommandSelectionContext(
                 VoiceSettings: voiceSettings,

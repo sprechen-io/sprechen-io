@@ -95,8 +95,7 @@ internal sealed class FormVoiceCommandFieldCoordinator
                         field,
                         session,
                         stateTracker,
-                        autoHelp,
-                        escalation,
+                        new FormVoiceCommandFieldFeedback(autoHelp, escalation),
                         (IFormDialogPrivacyReadbackPolicy)runtime),
                     cancellationToken)
                 .ConfigureAwait(false);

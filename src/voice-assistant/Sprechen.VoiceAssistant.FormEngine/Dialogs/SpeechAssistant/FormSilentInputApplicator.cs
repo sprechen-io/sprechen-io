@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.FormSurfaces;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
@@ -42,7 +41,8 @@ internal sealed class FormSilentInputApplicator : IFormDialogSilentInput
         if (!MatchesRequestedContext(request) || !MatchesFocusedEligibility(request, out var variableId))
         {
             return FormSilentInputResult.StateChanged(
-                await ObserveAsync(request).ConfigureAwait(false),
+                await FormSilentInputSurfaceObservation.ObserveAsync(_definitionState, _surfaceState, request)
+                    .ConfigureAwait(false),
                 ProjectFocusedEligibility());
         }
 
@@ -77,7 +77,8 @@ internal sealed class FormSilentInputApplicator : IFormDialogSilentInput
         return FormSilentInputResult.Applied(
             session,
             canonicalSame,
-            await ObserveAsync(request).ConfigureAwait(false),
+            await FormSilentInputSurfaceObservation.ObserveAsync(_definitionState, _surfaceState, request)
+                .ConfigureAwait(false),
             ProjectFocusedEligibility());
     }
 
@@ -166,48 +167,5 @@ internal sealed class FormSilentInputApplicator : IFormDialogSilentInput
                 => FormSilentInputRepairKind.TelephoneFormat,
             _ => FormSilentInputRepairKind.Format
         };
-    }
-
-    private async Task<FormSurfaceSnapshot> ObserveAsync(FormSilentInputRequest request)
-    {
-        var fieldValuesById = await _surfaceState.GetSurfaceFieldValuesAsync().ConfigureAwait(false);
-        var focusedFieldId = await _surfaceState.GetFocusedFieldIdAsync().ConfigureAwait(false);
-        var detailedStatus = await _surfaceState.GetDetailedStatusSnapshotAsync().ConfigureAwait(false);
-        var formDisplayName = _definitionState.LocalizationResolver.ResolveText(
-            _definitionState.Contract.DisplayName,
-            _definitionState.Contract.FormId.Value);
-
-        var fieldStatusesById = detailedStatus.Fields.ToImmutableDictionary(
-            field => field.FieldId,
-            field => new FormSurfaceFieldStatus(
-                field.FieldId,
-                field.FieldGroupId,
-                field.Relevant,
-                field.Required,
-                field.Completed,
-                field.BlockingErrorCodes),
-            StringComparer.Ordinal);
-
-        var fieldGroupStatusesById = detailedStatus.FieldGroups.ToImmutableDictionary(
-            fieldGroup => fieldGroup.FieldGroupId,
-            fieldGroup => new FormSurfaceFieldGroupStatus(
-                fieldGroup.FieldGroupId,
-                fieldGroup.Relevant,
-                fieldGroup.Completed,
-                fieldGroup.OpenGroupErrorCodes),
-            StringComparer.Ordinal);
-
-        return new FormSurfaceSnapshot(
-            FormSurfaceStage.Active,
-            request.LanguageCode,
-            request.ApplicationId,
-            applicationDisplayName: string.Empty,
-            request.FormId,
-            formDisplayName,
-            new FormSurfaceDefinition(),
-            fieldValuesById,
-            focusedFieldId,
-            fieldStatusesById,
-            fieldGroupStatusesById);
     }
 }

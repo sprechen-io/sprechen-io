@@ -68,8 +68,9 @@ internal sealed class RejectedSpellingCaptureFixture
             Field,
             _session,
             StateTracker,
-            autoHelp ?? CreateAutoHelpTracker(Interpreter.Object),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(
+                autoHelp ?? CreateAutoHelpTracker(Interpreter.Object),
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             Interpreter.As<IFormDialogPrivacyReadbackPolicy>().Object);
 
         return service.ApplyAsync(
