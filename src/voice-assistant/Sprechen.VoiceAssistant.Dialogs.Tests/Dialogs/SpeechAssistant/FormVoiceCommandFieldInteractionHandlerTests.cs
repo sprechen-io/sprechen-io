@@ -2845,48 +2845,41 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
                 new FormVoiceCommandAmbiguityResolver(),
                 errorHandlingService,
                 ambiguityTelemetry));
+        var presenter = new FormVoiceCommandConfirmationValuePresenter(
+            speechService,
+            new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
+        var confirmationDecisionService = new FormVoiceCommandConfirmationDecisionService(
+            new FormVoiceCommandConfirmationTranscriptCapture(speechService),
+            new FormVoiceCommandConfirmationTranscriptInterpreter(
+                new FormVoiceCommandConfirmationCommandDecisionMapper(),
+                parser),
+            new FormVoiceCommandConfirmationMissingDecisionPolicy());
+        var repairActionFlow = new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService);
+        var spellingEscalationFlow = new FormVoiceCommandSpellingEscalationFlow(
+            new SpellingConfidenceEscalationPolicy(),
+            presenter,
+            confirmationDecisionService,
+            repairActionFlow,
+            Mock.Of<IEarconPlayer>());
+
         var fieldApplyService = new FormVoiceCommandFieldApplyService(
             telemetry,
             telemetry,
-            errorHandlingService,
             new FormVoiceCommandConfirmationHandler(
-                new FormVoiceCommandConfirmationValuePresenter(
-                    speechService,
-                    new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance)),
-                new FormVoiceCommandConfirmationDecisionService(
-                    new FormVoiceCommandConfirmationTranscriptCapture(speechService),
-                    new FormVoiceCommandConfirmationTranscriptInterpreter(
-                        new FormVoiceCommandConfirmationCommandDecisionMapper(),
-                        parser),
-                    new FormVoiceCommandConfirmationMissingDecisionPolicy()),
-                new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService),
+                presenter,
+                confirmationDecisionService,
+                repairActionFlow,
                 new FormVoiceCommandConfirmedFieldCompletionFlow(
                     speechService,
                     Mock.Of<IEarconPlayer>(),
                     new FormClosingReviewTurnFlow(speechService, commandExecutionService)),
                 errorHandlingService),
-            new FormVoiceCommandConfirmationValuePresenter(
-                speechService,
-                new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance)),
             new FormVoiceCommandAdditionalFieldProposalHandler(
                 telemetry,
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
                 new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
                 speechService),
-            new FormVoiceCommandSpellingEscalationFlow(
-                new SpellingConfidenceEscalationPolicy(),
-                new FormVoiceCommandConfirmationValuePresenter(
-                    speechService,
-                    new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance)),
-                new FormVoiceCommandConfirmationDecisionService(
-                    new FormVoiceCommandConfirmationTranscriptCapture(speechService),
-                    new FormVoiceCommandConfirmationTranscriptInterpreter(
-                        new FormVoiceCommandConfirmationCommandDecisionMapper(),
-                        parser),
-                    new FormVoiceCommandConfirmationMissingDecisionPolicy()),
-                new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService),
-                Mock.Of<IEarconPlayer>()),
-            new FormRepairReasonResolver());
+            failureFlow: new(telemetry, errorHandlingService, presenter, spellingEscalationFlow, new FormRepairReasonResolver()));
 
         return new FormVoiceCommandFieldInteractionHandler(
             telemetry,

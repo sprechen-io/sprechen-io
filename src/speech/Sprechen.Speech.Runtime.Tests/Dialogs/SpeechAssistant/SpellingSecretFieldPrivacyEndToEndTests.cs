@@ -843,42 +843,39 @@ public sealed class SpellingSecretFieldPrivacyEndToEndTests
                 errorHandlingService,
                 ambiguityTelemetry));
 
+        var presenter = new FormVoiceCommandConfirmationValuePresenter(speechService, renderer);
+        var confirmationDecisionService = new FormVoiceCommandConfirmationDecisionService(
+            new FormVoiceCommandConfirmationTranscriptCapture(speechService),
+            new FormVoiceCommandConfirmationTranscriptInterpreter(
+                new FormVoiceCommandConfirmationCommandDecisionMapper(),
+                parser),
+            new FormVoiceCommandConfirmationMissingDecisionPolicy());
+        var repairActionFlow = new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService);
+        var spellingEscalationFlow = new FormVoiceCommandSpellingEscalationFlow(
+            new SpellingConfidenceEscalationPolicy(),
+            presenter,
+            confirmationDecisionService,
+            repairActionFlow,
+            earconPlayer);
+
         var fieldApplyService = new FormVoiceCommandFieldApplyService(
             telemetry,
             telemetry,
-            errorHandlingService,
             new FormVoiceCommandConfirmationHandler(
-                new FormVoiceCommandConfirmationValuePresenter(speechService, renderer),
-                new FormVoiceCommandConfirmationDecisionService(
-                    new FormVoiceCommandConfirmationTranscriptCapture(speechService),
-                    new FormVoiceCommandConfirmationTranscriptInterpreter(
-                        new FormVoiceCommandConfirmationCommandDecisionMapper(),
-                        parser),
-                    new FormVoiceCommandConfirmationMissingDecisionPolicy()),
-                new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService),
+                presenter,
+                confirmationDecisionService,
+                repairActionFlow,
                 new FormVoiceCommandConfirmedFieldCompletionFlow(
                     speechService,
                     earconPlayer,
                     new FormClosingReviewTurnFlow(speechService, commandExecutionService)),
                 errorHandlingService),
-            new FormVoiceCommandConfirmationValuePresenter(speechService, renderer),
             new FormVoiceCommandAdditionalFieldProposalHandler(
                 telemetry,
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
                 new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
                 speechService),
-            new FormVoiceCommandSpellingEscalationFlow(
-                new SpellingConfidenceEscalationPolicy(),
-                new FormVoiceCommandConfirmationValuePresenter(speechService, renderer),
-                new FormVoiceCommandConfirmationDecisionService(
-                    new FormVoiceCommandConfirmationTranscriptCapture(speechService),
-                    new FormVoiceCommandConfirmationTranscriptInterpreter(
-                        new FormVoiceCommandConfirmationCommandDecisionMapper(),
-                        parser),
-                    new FormVoiceCommandConfirmationMissingDecisionPolicy()),
-                new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService),
-                earconPlayer),
-            new FormRepairReasonResolver());
+            failureFlow: new(telemetry, errorHandlingService, presenter, spellingEscalationFlow, new FormRepairReasonResolver()));
 
         return new FormVoiceCommandFieldInteractionHandler(
             telemetry,
