@@ -200,6 +200,10 @@ public static class TelemetryCheckpointSchemaGenerator
                 break;
             case "const":
                 break;
+            default:
+                throw new InvalidOperationException(
+                    $"Telemetry schema '{sourceName}' has no literal validator for keyword " +
+                    $"'{keyword.Name}' at '{pointer}'.");
         }
     }
 
