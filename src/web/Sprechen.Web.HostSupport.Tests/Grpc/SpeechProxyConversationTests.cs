@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Sprechen.Proto.Transport;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using Xunit;
@@ -21,7 +22,7 @@ public sealed class SpeechProxyConversationTests
             speechToTextStream: null,
             speechToConversationStream: _ => new AsyncDuplexStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechConversationEventMessage>(
                 requestWriter,
-                new SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>(new[]
+                SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>.IgnoringCancellation(new[]
                 {
                     new SprechenProto.SpeechConversationEventMessage
                     {
@@ -86,7 +87,7 @@ public sealed class SpeechProxyConversationTests
             speechToTextStream: null,
             speechToConversationStream: _ => new AsyncDuplexStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechConversationEventMessage>(
                 requestWriter,
-                new SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>(
+                SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>.IgnoringCancellation(
                     Array.Empty<SprechenProto.SpeechConversationEventMessage>(),
                     exceptionAfterItems: cancelled),
                 Task.FromResult(new Metadata()),

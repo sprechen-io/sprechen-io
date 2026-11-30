@@ -1,5 +1,6 @@
 using Google.Protobuf;
 using Grpc.Core;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Grpc.Proxy;
 using SprechenProto = Sprechen.Proto;
@@ -19,7 +20,7 @@ public sealed class SpeechProxyAudioStreamForwarderTests
             Data = ByteString.CopyFrom([0x1, 0x2, 0x3])
         };
         using var call = new AsyncServerStreamingCall<SprechenProto.AudioResponse>(
-            new SequenceAsyncStreamReader<SprechenProto.AudioResponse>(
+            SequenceAsyncStreamReader<SprechenProto.AudioResponse>.IgnoringCancellation(
             [
                 new SprechenProto.AudioResponse(),
                 audioChunk

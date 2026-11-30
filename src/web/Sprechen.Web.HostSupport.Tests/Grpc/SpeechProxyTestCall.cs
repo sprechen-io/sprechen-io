@@ -2,6 +2,7 @@ using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Core.Testing;
 using Sprechen.Proto.Transport;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using SprechenProto = Sprechen.Proto;
@@ -34,7 +35,7 @@ internal static class SpeechProxyTestCall
         );
 
     internal static SequenceAsyncStreamReader<SprechenProto.AudioChunk> CreateAudioRequestStream() =>
-        new(new[]
+        SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation(new[]
         {
             new SprechenProto.AudioChunk
             {
@@ -95,7 +96,7 @@ internal static class SpeechProxyTestCall
         IReadOnlyList<SprechenProto.AudioResponse> chunks,
         RpcException? exceptionAfterItems) =>
         new(
-            new SequenceAsyncStreamReader<SprechenProto.AudioResponse>(chunks, exceptionAfterItems),
+            SequenceAsyncStreamReader<SprechenProto.AudioResponse>.IgnoringCancellation(chunks, exceptionAfterItems),
             Task.FromResult(new Metadata()),
             static () => new Status(StatusCode.OK, string.Empty),
             static () => new Metadata(),

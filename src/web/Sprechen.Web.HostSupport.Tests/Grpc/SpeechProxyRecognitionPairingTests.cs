@@ -3,6 +3,7 @@ using Grpc.Core;
 using Grpc.Core.Testing;
 using Microsoft.Extensions.Logging;
 using Sprechen.Proto.Transport;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using Xunit;
@@ -67,7 +68,7 @@ public sealed class SpeechProxyRecognitionPairingTests
         SprechenGrpcSessionMetadata.AddOrReplaceSessionId(requestHeaders, sessionId);
 
         await proxy.SpeechToText(
-            new SequenceAsyncStreamReader<SprechenProto.AudioChunk>(
+            SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation(
             [
                 new SprechenProto.AudioChunk
                 {

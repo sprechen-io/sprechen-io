@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Sprechen.Proto;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Xunit;
 
@@ -16,7 +17,7 @@ public sealed class SpeechProxyTextToSpeechForwardingAttemptTests
 
         var summary = await attempt.TryForwardAsync(
             _ => new AsyncServerStreamingCall<AudioResponse>(
-                new SequenceAsyncStreamReader<AudioResponse>(
+                SequenceAsyncStreamReader<AudioResponse>.IgnoringCancellation(
                     [],
                     new RpcException(new Status(StatusCode.Cancelled, "cancelled"))),
                 Task.FromResult(new Metadata()),

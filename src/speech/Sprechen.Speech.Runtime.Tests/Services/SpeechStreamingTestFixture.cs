@@ -4,6 +4,7 @@ using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.Tests.TestDoubles;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -43,7 +44,7 @@ internal static class SpeechStreamingTestFixture
         IClientStreamWriter<AudioChunk> requestWriter,
         params GrpcSpeechConversationEvent[] responses)
     {
-        return CreateSpeechCall(requestWriter, new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(responses));
+        return CreateSpeechCall(requestWriter, SequenceAsyncStreamReader<GrpcSpeechConversationEvent>.RespectingCancellation(responses));
     }
 
     internal static AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent> CreateSpeechCall(

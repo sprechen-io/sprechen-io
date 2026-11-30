@@ -3,6 +3,7 @@ using Grpc.Core;
 using Moq;
 using Sprechen.Service.Grpc;
 using Sprechen.Service.Tests.Grpc.Endpoints;
+using Sprechen.Tests.TestDoubles;
 using Xunit;
 using SprechenProto = Sprechen.Proto;
 
@@ -18,7 +19,7 @@ public sealed class SpeechGrpcServiceRecognitionValidationTests
     [Fact]
     public async Task SpeechToText_MissingAudioMimeType_ReturnsCodedInvalidArgument()
     {
-        var requestStream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>(new[]
+        var requestStream = SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation(new[]
         {
             new SprechenProto.AudioChunk { Data = ByteString.CopyFrom(new byte[] { 0x1 }), LanguageCode = "de" }
         });
@@ -33,7 +34,7 @@ public sealed class SpeechGrpcServiceRecognitionValidationTests
     [Fact]
     public async Task SpeechToText_UnsupportedAudioMimeType_ReturnsCodedInvalidArgument()
     {
-        var requestStream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>(new[]
+        var requestStream = SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation(new[]
         {
             new SprechenProto.AudioChunk
             {
@@ -53,7 +54,7 @@ public sealed class SpeechGrpcServiceRecognitionValidationTests
     [Fact]
     public async Task SpeechToText_EmptyAudioStream_ReturnsCodedInvalidArgument()
     {
-        var requestStream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>(Array.Empty<SprechenProto.AudioChunk>());
+        var requestStream = SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation(Array.Empty<SprechenProto.AudioChunk>());
 
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             _service.SpeechToText(requestStream, GrpcEndpointTestFactory.CreateContext("SpeechToText")));

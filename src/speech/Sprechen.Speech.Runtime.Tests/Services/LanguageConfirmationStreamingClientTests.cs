@@ -9,6 +9,7 @@ using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessag
 using AppSupportedLanguage = Sprechen.Speech.LanguageContracts.SupportedLanguage;
 using AppSupportedLanguages = Sprechen.Speech.LanguageContracts.SupportedLanguages;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechStreamingTestFixture;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -26,7 +27,7 @@ public sealed class LanguageConfirmationStreamingClientTests : TestContext
             .Returns(ValueTask.CompletedTask);
 
         var speechRequestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var speechResponseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
+        var speechResponseReader = SequenceAsyncStreamReader<GrpcSpeechConversationEvent>.RespectingCancellation(new[]
         {
             CreateTranscriptFinalized("ok")
         });

@@ -4,6 +4,7 @@ using Sprechen.Mda.Contracts.V1.Fields;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Variables;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Forms.Tests.Services;
 
@@ -13,7 +14,7 @@ internal static class MdaFormContractDataClientTestDocuments
     {
         var document = CreateSingleFieldContractDocument(
             applicationId, formId, "email", new LocalizedText { ["de"] = "Kontakt" });
-        document.Constraints = [ReferenceFormFieldBuilderTestData.CreateRequiredEmailConstraint()];
+        document.Constraints = [ContactProfileTestData.CreateRequiredEmailConstraint()];
         return document;
     }
 

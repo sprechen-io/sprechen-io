@@ -77,12 +77,7 @@ public sealed class SelectionDialogSpeechTurnRunnerTests
         });
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
 
-        var result = await runner.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromText("prompt"),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, true, 85, 65),
-            noInputTimeoutMs: 500,
-            CancellationToken.None);
+        var result = await SpeakAndListenWithBargeInAsync(runner, noInputTimeoutMs: 500, CancellationToken.None);
 
         Assert.Null(result.Transcript);
         Assert.Null(result.SttConfidencePercent);

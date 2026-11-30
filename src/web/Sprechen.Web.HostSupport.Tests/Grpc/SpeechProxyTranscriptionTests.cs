@@ -1,4 +1,5 @@
 using Grpc.Core;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using Xunit;
@@ -45,7 +46,7 @@ public sealed class SpeechProxyTranscriptionTests
             speechToText: null,
             speechToTextStream: _ => new AsyncDuplexStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechTranscript>(
                 requestWriter,
-                new SequenceAsyncStreamReader<SprechenProto.SpeechTranscript>(new[]
+                SequenceAsyncStreamReader<SprechenProto.SpeechTranscript>.IgnoringCancellation(new[]
                 {
                     new SprechenProto.SpeechTranscript()
                 }),

@@ -1143,6 +1143,22 @@ declarations and 7,404 discovered names match, with three added cases. All
 with one existing Behavior skip. The two scoped changed-line checks pass with
 100% coverage for the three Deepgram files and 96.2% for the three prompt files.
 
+### Sixty-fourth follow-up batch
+
+The comparison base is `00eba271058b0945886e90756fa5bcc4439e4b33`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-LINKED-STREAM-READER-AND-CONTACT-TEST-DATA` | Runtime, Service and Web tests share a linked gRPC reader with explicit cancellation behavior. The 44 existing constructions preserve input order, cancellation, exception identity and current values. Voice App removes its unused copy. Contracts and Forms share contact-profile data while retaining each application ID, ordered fields and constraint. |
+| T012 | `DUP-DIALOG-WORKFLOW-AND-FIELD-NAVIGATION-TEST-SETUP` | Accumulation, date entry, variable resolution and navigation suites reuse setup for matching cases. Original input, model, assertion and execution evidence matches across 59 affected case results. |
+| T012 | `DUP-SELECTION-CAPTURE-CONFIRMATION-AND-LAUNCH-SETUP` | Selection tests reuse capture and recognition defaults, confirmation state and PCM fixtures. The 39 recorded setup rewrites replay exactly. Original traces, confidence, playback gates and assertions match across 75 cases. |
+
+Duplicated lines fall from 28,316 of 224,903 (12.59%) to 27,553 of 224,605
+(12.27%). Clone groups fall from 2,160 to 2,110. The scan reports zero new or
+worsened findings and zero parse errors. All 171 affected declarations and
+8,111 discovered names match. All 8,139 cases across Contracts, Forms, Service,
+Web HostSupport, Voice App, Speech Runtime and Dialogs pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

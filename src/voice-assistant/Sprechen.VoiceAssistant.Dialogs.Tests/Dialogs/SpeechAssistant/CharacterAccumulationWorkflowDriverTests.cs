@@ -25,8 +25,7 @@ public sealed class CharacterAccumulationWorkflowDriverTests
             FinalizedValue = "markus"
         };
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "letzten Block löschen", CancellationToken.None);
+        var result = await RunAsync(strategy, "letzten Block löschen");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal("markus", result.CapturedTranscript);
@@ -39,20 +38,18 @@ public sealed class CharacterAccumulationWorkflowDriverTests
     {
         // Ein weiterer Text nach der Nachfrage setzt die Folge ohne Sprache zurück.
         // Spätere Meldungen ohne Sprache lösen deshalb erneut eine Nachfrage aus.
-        var strategy = new ScriptedStrategy(
-            outcomes:
+        var strategy = CreateTwoTranscriptContinuation(
+            captures:
             [
-                CharacterAccumulationTurnOutcome.AwaitNextTurn(),
-                CharacterAccumulationTurnOutcome.AwaitNextTurn()
+                CharacterAccumulationTurnCapture.Silence,
+                CharacterAccumulationTurnCapture.Transcribed("second"),
+                CharacterAccumulationTurnCapture.Silence,
+                CharacterAccumulationTurnCapture.Silence
             ],
-            captures: [CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Transcribed("second"), CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Silence],
-            hasContent: _ => true)
-        {
-            FinalizedValue = "ab"
-        };
+            hasContent: _ => true,
+            finalizedValue: "ab");
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "first", CancellationToken.None);
+        var result = await RunAsync(strategy, "first");
 
         Assert.True(result.HasCapturedTranscript);
         // Nach der ersten Meldung ohne Sprache wird der zweite Text noch verarbeitet.
@@ -78,8 +75,7 @@ public sealed class CharacterAccumulationWorkflowDriverTests
             FinalizedValue = "ab"
         };
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "first", CancellationToken.None);
+        var result = await RunAsync(strategy, "first");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal("ab", result.CapturedTranscript);
@@ -99,8 +95,7 @@ public sealed class CharacterAccumulationWorkflowDriverTests
             FinalizedValue = "abc"
         };
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "fertig", CancellationToken.None);
+        var result = await RunAsync(strategy, "fertig");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal("abc", result.CapturedTranscript);
@@ -112,20 +107,17 @@ public sealed class CharacterAccumulationWorkflowDriverTests
     {
         // Nach AwaitNextTurn muss erneut erfasst werden. Erst nach zwei aufeinanderfolgenden
         // Meldungen ohne Sprache bei vorhandenem Inhalt darf die Eingabe enden.
-        var strategy = new ScriptedStrategy(
-            outcomes:
+        var strategy = CreateTwoTranscriptContinuation(
+            captures:
             [
-                CharacterAccumulationTurnOutcome.AwaitNextTurn(),
-                CharacterAccumulationTurnOutcome.AwaitNextTurn()
+                CharacterAccumulationTurnCapture.Transcribed("second"),
+                CharacterAccumulationTurnCapture.Silence,
+                CharacterAccumulationTurnCapture.Silence
             ],
-            captures: [CharacterAccumulationTurnCapture.Transcribed("second"), CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Silence],
-            hasContent: captureCount => captureCount >= 2)
-        {
-            FinalizedValue = "ab"
-        };
+            hasContent: captureCount => captureCount >= 2,
+            finalizedValue: "ab");
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "first", CancellationToken.None);
+        var result = await RunAsync(strategy, "first");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal(3, strategy.CaptureCount);
@@ -138,20 +130,19 @@ public sealed class CharacterAccumulationWorkflowDriverTests
     {
         // Bei leerem Puffer führen Meldungen ohne Sprache zu weiteren Erfassungen.
         // Erst bei vorhandenem Inhalt greifen Nachfrage und anschließender Abschluss.
-        var strategy = new ScriptedStrategy(
-            outcomes:
+        var strategy = CreateTwoTranscriptContinuation(
+            captures:
             [
-                CharacterAccumulationTurnOutcome.AwaitNextTurn(),
-                CharacterAccumulationTurnOutcome.AwaitNextTurn()
+                CharacterAccumulationTurnCapture.Silence,
+                CharacterAccumulationTurnCapture.Silence,
+                CharacterAccumulationTurnCapture.Transcribed("go"),
+                CharacterAccumulationTurnCapture.Silence,
+                CharacterAccumulationTurnCapture.Silence
             ],
-            captures: [CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Transcribed("go"), CharacterAccumulationTurnCapture.Silence, CharacterAccumulationTurnCapture.Silence],
-            hasContent: captureCount => captureCount >= 4)
-        {
-            FinalizedValue = "x"
-        };
+            hasContent: captureCount => captureCount >= 4,
+            finalizedValue: "x");
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "start", CancellationToken.None);
+        var result = await RunAsync(strategy, "start");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal(5, strategy.CaptureCount);
@@ -172,11 +163,26 @@ public sealed class CharacterAccumulationWorkflowDriverTests
             AggregatedConfidencePercent = 42
         };
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "fertig", CancellationToken.None);
+        var result = await RunAsync(strategy, "fertig");
 
         Assert.Equal(42, result.AggregatedConfidencePercent);
     }
+
+    private static ScriptedStrategy CreateTwoTranscriptContinuation(
+        IEnumerable<CharacterAccumulationTurnCapture> captures,
+        Func<int, bool> hasContent,
+        string finalizedValue)
+        => new(
+            outcomes:
+            [
+                CharacterAccumulationTurnOutcome.AwaitNextTurn(),
+                CharacterAccumulationTurnOutcome.AwaitNextTurn()
+            ],
+            captures,
+            hasContent)
+        {
+            FinalizedValue = finalizedValue
+        };
 }
 
 /// <summary>
@@ -208,8 +214,7 @@ public sealed class CharacterAccumulationRecognizerRecoveryTests
             FinalizedValue = "de893704"
         };
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "de89", CancellationToken.None);
+        var result = await RunAsync(strategy, "de89");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal("de893704", result.CapturedTranscript);
@@ -226,21 +231,14 @@ public sealed class CharacterAccumulationRecognizerRecoveryTests
     {
         // Der simulierte Erkennerfehler darf nicht als erste Meldung ohne Sprache zählen.
         // Bleibt die Spracheingabe danach aus, muss weiterhin nachgefragt werden.
-        var strategy = new ScriptedStrategy(
-            outcomes: [CharacterAccumulationTurnOutcome.AwaitNextTurn()],
-            captures:
+        var strategy = CreatePartialValueStrategy(
             [
                 CharacterAccumulationTurnCapture.RecognizerUnavailable,
                 CharacterAccumulationTurnCapture.Silence,
                 CharacterAccumulationTurnCapture.Silence
-            ],
-            hasContent: _ => true)
-        {
-            FinalizedValue = "de89"
-        };
+            ]);
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "de89", CancellationToken.None);
+        var result = await RunAsync(strategy, "de89");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal(3, strategy.CaptureCount);
@@ -253,22 +251,15 @@ public sealed class CharacterAccumulationRecognizerRecoveryTests
         // Ein Erkennerfehler zwischen zwei Meldungen ohne Sprache unterbricht deren Folge.
         // Die nächste Meldung ohne Sprache beginnt erneut mit einer Nachfrage,
         // statt einen möglicherweise unvollständigen Wert abzuschließen.
-        var strategy = new ScriptedStrategy(
-            outcomes: [CharacterAccumulationTurnOutcome.AwaitNextTurn()],
-            captures:
+        var strategy = CreatePartialValueStrategy(
             [
                 CharacterAccumulationTurnCapture.Silence,
                 CharacterAccumulationTurnCapture.RecognizerUnavailable,
                 CharacterAccumulationTurnCapture.Silence,
                 CharacterAccumulationTurnCapture.Silence
-            ],
-            hasContent: _ => true)
-        {
-            FinalizedValue = "de89"
-        };
+            ]);
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "de89", CancellationToken.None);
+        var result = await RunAsync(strategy, "de89");
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal(4, strategy.CaptureCount);
@@ -281,16 +272,9 @@ public sealed class CharacterAccumulationRecognizerRecoveryTests
     {
         // Bei dauerhaftem Erkennerfehler muss der Ablauf enden, ohne einen Teilwert zu übernehmen.
         // Sprachbefehle können den Fehler nicht zuverlässig beenden, daher ist die Wiederholung begrenzt.
-        var strategy = new ScriptedStrategy(
-            outcomes: [CharacterAccumulationTurnOutcome.AwaitNextTurn()],
-            captures: Enumerable.Repeat(CharacterAccumulationTurnCapture.RecognizerUnavailable, 50),
-            hasContent: _ => true)
-        {
-            FinalizedValue = "de89"
-        };
+        var strategy = CreatePartialValueStrategy(Enumerable.Repeat(CharacterAccumulationTurnCapture.RecognizerUnavailable, 50));
 
-        var result = await new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "de89", CancellationToken.None);
+        var result = await RunAsync(strategy, "de89");
 
         Assert.False(result.HasCapturedTranscript);
         Assert.Equal(string.Empty, result.CapturedTranscript);
@@ -308,23 +292,28 @@ public sealed class CharacterAccumulationRecognizerRecoveryTests
         // Auch die Ausgabe des Fehlerhinweises kann scheitern. Dieser zweite Fehler darf
         // nicht aus dem Ablauf entweichen: Er muss weiterhin ohne erfassten Wert zurückkehren.
         // Der Test simuliert den Ausgabefehler; er prüft nicht den gesamten Formularzustand.
-        var strategy = new ScriptedStrategy(
-            outcomes: [CharacterAccumulationTurnOutcome.AwaitNextTurn()],
-            captures: Enumerable.Repeat(CharacterAccumulationTurnCapture.RecognizerUnavailable, 50),
-            hasContent: _ => true)
-        {
-            FinalizedValue = "de89",
-            ThrowOnRecognizerUnavailableAnnouncement = true
-        };
+        var strategy = CreatePartialValueStrategy(
+            Enumerable.Repeat(CharacterAccumulationTurnCapture.RecognizerUnavailable, 50),
+            throwOnAnnouncement: true);
 
-        var result = await new CharacterAccumulationWorkflowDriver(
-                NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
-            .RunAsync(strategy, CreateContext(), "de89", CancellationToken.None);
+        var result = await RunAsync(strategy, "de89");
 
         Assert.False(result.HasCapturedTranscript);
         Assert.Equal(1, strategy.RecognizerUnavailableAnnouncementCount);
         Assert.Equal(4, strategy.CaptureCount);
     }
+
+    private static ScriptedStrategy CreatePartialValueStrategy(
+        IEnumerable<CharacterAccumulationTurnCapture> captures,
+        bool throwOnAnnouncement = false)
+        => new(
+            outcomes: [CharacterAccumulationTurnOutcome.AwaitNextTurn()],
+            captures: captures,
+            hasContent: _ => true)
+        {
+            FinalizedValue = "de89",
+            ThrowOnRecognizerUnavailableAnnouncement = throwOnAnnouncement
+        };
 }
 
 [CollectionDefinition(Name)]
@@ -335,7 +324,11 @@ public sealed class CharacterAccumulationWorkflowDriverTestCollection
 
 internal static class CharacterAccumulationWorkflowDriverTestFixture
 {
-    internal static CharacterAccumulationContext CreateContext()
+    internal static Task<CharacterAccumulationResult> RunAsync(ScriptedStrategy strategy, string initialTranscript)
+        => new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance)
+            .RunAsync(strategy, CreateContext(), initialTranscript, CancellationToken.None);
+
+    private static CharacterAccumulationContext CreateContext()
     {
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;

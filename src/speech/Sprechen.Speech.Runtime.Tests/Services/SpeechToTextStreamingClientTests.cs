@@ -7,6 +7,7 @@ using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechStreamingTestFixture;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -25,7 +26,7 @@ public sealed class SpeechToTextStreamingClientTests : TestContext
             .Returns(ValueTask.CompletedTask);
 
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
+        var responseReader = SequenceAsyncStreamReader<GrpcSpeechConversationEvent>.RespectingCancellation(new[]
         {
             CreateTranscriptFinalized("ok")
         });

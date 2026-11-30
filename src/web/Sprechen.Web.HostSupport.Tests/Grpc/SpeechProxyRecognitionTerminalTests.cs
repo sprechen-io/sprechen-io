@@ -2,6 +2,7 @@ using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Core.Testing;
 using Microsoft.Extensions.Logging;
+using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using Xunit;
@@ -163,7 +164,7 @@ public sealed class SpeechProxyRecognitionTerminalTests
             speechToConversationStream: null);
 
     private static SequenceAsyncStreamReader<SprechenProto.AudioChunk> Chunks(int count, int bytesEach)
-        => new([.. Enumerable.Range(0, count).Select(_ => new SprechenProto.AudioChunk
+        => SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation([.. Enumerable.Range(0, count).Select(_ => new SprechenProto.AudioChunk
         {
             Data = ByteString.CopyFrom(new byte[bytesEach]),
             MimeType = SprechenProto.AudioMimeType.AudioPcm,
@@ -171,7 +172,7 @@ public sealed class SpeechProxyRecognitionTerminalTests
         })]);
 
     private static SequenceAsyncStreamReader<SprechenProto.AudioChunk> OneChunk()
-        => new(
+        => SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation(
         [
             new SprechenProto.AudioChunk
             {

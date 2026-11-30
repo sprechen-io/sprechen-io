@@ -23,9 +23,7 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", confirmationConfidence));
 
-        var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(textToSpeechPlayer),
-            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
+        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -44,9 +42,7 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("ja", 65));
 
-        var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(textToSpeechPlayer),
-            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
+        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -70,10 +66,10 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("eins", 65));
 
-        var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(textToSpeechPlayer),
-            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()),
-            trace: CreateTrace(trace, "selection-repair"));
+        var result = await ExecuteConfirmAndLaunchAsync(
+            capture,
+            textToSpeechPlayer,
+            CreateTrace(trace, "selection-repair"));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -114,9 +110,7 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
             new SpeechTranscript("ja", ConfidencePercent: null),
             new SpeechTranscript("ja", 98));
 
-        var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(textToSpeechPlayer),
-            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
+        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(

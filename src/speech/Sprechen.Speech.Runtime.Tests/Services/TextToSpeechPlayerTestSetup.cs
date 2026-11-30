@@ -7,6 +7,7 @@ using Moq.Language.Flow;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Proto;
 using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -71,7 +72,7 @@ internal sealed class TextToSpeechPlayerTestSetup
         }).ToArray();
 
         return new AsyncServerStreamingCall<AudioResponse>(
-            new SequenceAsyncStreamReader<AudioResponse>(responses),
+            SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(responses),
             Task.FromResult(new Metadata()),
             () => Status.DefaultSuccess,
             () => new Metadata(),

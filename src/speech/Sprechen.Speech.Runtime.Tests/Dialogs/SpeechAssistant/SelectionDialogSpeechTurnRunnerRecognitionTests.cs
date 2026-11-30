@@ -17,13 +17,7 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
 
-        for (var i = 0; i < 3; i++)
-        {
-            await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(new CapturedSpeechAudio(
-                SpeechAudioMimeType.Pcm,
-                [Array.Empty<byte>()])));
-            speechClient.Script.EnqueueTranscript(string.Empty);
-        }
+        await EnqueueThreeEmptySpeechAttemptsAsync(speechClient.Script);
 
         var result = await runner.SpeakAndListenAsync(
             SelectionDialogPrompt.FromText("prompt"),
@@ -53,7 +47,7 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
         var firstTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
         await slowClient.WaitForFirstCallAsync(TimeSpan.FromSeconds(2));
         var secondTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await EnqueueEmptyPcmRecordingAsync(speechClient.Script);
 
         var result = await runner.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
 
@@ -71,7 +65,7 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
     public async Task ListenAsync_WhenSpeechRecognitionBackoffExhausted_ReturnsRecoverableFailureCode()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await EnqueueEmptyPcmRecordingAsync(speechClient.Script);
         await using var worker = new SpeechRecognitionWorker(
             new AlwaysFailingSpeechRecognitionClient(),
             backoff: new RecordingBackoffPolicy(maxRetries: 1),
@@ -102,12 +96,7 @@ public sealed class SelectionDialogSpeechTurnRunnerRecognitionTests
             maxQueueDepth: 1);
         var runner = CreateSpeechTurnRunner(speechClient, speechClient, worker, textToSpeechPlayer);
 
-        var result = await runner.SpeakAndListenAsync(
-            SelectionDialogPrompt.FromText("prompt"),
-            "de",
-            new SelectionDialogInteractionSettings(1.0d, 0, true, 85, 65),
-            noInputTimeoutMs: 500,
-            CancellationToken.None);
+        var result = await SpeakAndListenWithBargeInAsync(runner, noInputTimeoutMs: 500, CancellationToken.None);
 
         Assert.Null(result.Transcript);
         Assert.Null(result.SttConfidencePercent);

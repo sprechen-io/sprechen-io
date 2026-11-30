@@ -1,5 +1,6 @@
 using Moq;
 using Sprechen.Proto.Transport;
+using Sprechen.Tests.TestDoubles;
 using Xunit;
 using static Sprechen.Service.Tests.Grpc.Endpoints.GrpcRecognitionEndpointTestFactory;
 using static Sprechen.Service.Tests.Grpc.Endpoints.GrpcRecognitionStreamTestData;
