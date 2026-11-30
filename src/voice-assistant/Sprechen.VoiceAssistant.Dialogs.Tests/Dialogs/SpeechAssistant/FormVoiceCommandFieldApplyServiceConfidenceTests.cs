@@ -4,7 +4,6 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldApplyFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.NameFieldFormTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -23,28 +22,17 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
             .Callback<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) => spokenPrompts.Add(text))
             .Returns(Task.CompletedTask);
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario("session-4", telemetry.Object, speechService.Object);
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         // Das Codefeld bleibt unterhalb der Bestätigungsschwelle gesperrt; die Ausnahme für Freitext gilt hier nicht.
         var field = CreateFieldSnapshot(codeStyle: true);
-        var session = new EvaluationSession("session-4", EvaluationChannel.Voice, "app", "app/current");
 
-        ExpectFailedRecognition(telemetry, session, field.FieldId, 64, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
+        ExpectFailedRecognition(telemetry, apply.Session, field.FieldId, 64, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
 
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "max",
-            sttConfidencePercent: 64,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "max", sttConfidencePercent: 64);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
@@ -55,8 +43,8 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
         interpreter.VerifyNoOtherCalls();
         telemetry.VerifyAll();
         speechService.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -72,25 +60,15 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
             .Returns(Task.CompletedTask);
 
         var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Loose);
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object, earconPlayer.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario(
+            "session-nonspelling", telemetry.Object, speechService.Object, earconPlayer.Object);
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         // Das Codefeld verhindert, dass die Freitextausnahme die Ablehnung wegen niedriger Konfidenz umgeht.
         var field = CreateFieldSnapshot(codeStyle: true);
-        var session = new EvaluationSession("session-nonspelling", EvaluationChannel.Voice, "app", "app/current");
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: mode,
-            transcriptForApply: "h a u s",
-            sttConfidencePercent: 40,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "h a u s", sttConfidencePercent: 40, expectedInputMode: mode);
 
         Assert.True(result.ShouldContinue);
         earconPlayer.Verify(e => e.PlayAsync(It.IsAny<EarconId>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -101,35 +79,21 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
     public async Task ApplyAsync_WhenSttConfidenceEqualsConfirmThreshold_AppliesTranscriptAndTracksConfidencePercent()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var speechService = FormVoiceCommandFieldApplyScenario.CreateSpeechWithGermanPromptPlayback();
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario("session-5", telemetry.Object, speechService.Object);
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot();
-        var session = new EvaluationSession("session-5", EvaluationChannel.Voice, "app", "app/current");
 
-        ExpectFailedRecognition(telemetry, session, field.FieldId, 65, FormVoiceCommandFieldErrorCodes.UnrecognizedInput);
+        ExpectFailedRecognition(telemetry, apply.Session, field.FieldId, 65, FormVoiceCommandFieldErrorCodes.UnrecognizedInput);
 
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
         interpreter
             .Setup(i => i.TryApplyTranscriptAsync("max"))
             .ReturnsAsync(new FormInputResult(ValueCaptured: false, Violations: []));
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "max",
-            sttConfidencePercent: 65,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "max", sttConfidencePercent: 65);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
@@ -137,22 +101,17 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
         interpreter.VerifyAll();
         telemetry.VerifyAll();
         speechService.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ApplyAsync_WhenContractOverridesSttThresholds_UsesContractThresholds()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var speechService = FormVoiceCommandFieldApplyScenario.CreateSpeechWithGermanPromptPlayback();
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario("session-5b", telemetry.Object, speechService.Object);
 
         var contract = CreateMinimalContract(formVoiceProfile: new FormVoiceProfile
         {
@@ -162,21 +121,12 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
         var context = CreateContext(contract, new VoiceDialogSettings { MaxRetries = 0 }, []);
         // Am Codefeld gilt die im Vertrag gesetzte Bestätigungsschwelle ohne Freitextausnahme.
         var field = CreateFieldSnapshot(codeStyle: true);
-        var session = new EvaluationSession("session-5b", EvaluationChannel.Voice, "app", "app/current");
 
-        ExpectFailedRecognition(telemetry, session, field.FieldId, 74, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
+        ExpectFailedRecognition(telemetry, apply.Session, field.FieldId, 74, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
 
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "max",
-            sttConfidencePercent: 74,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "max", sttConfidencePercent: 74);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
@@ -184,8 +134,8 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
         interpreter.VerifyNoOtherCalls();
         telemetry.VerifyAll();
         speechService.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 
     [Theory]
@@ -207,33 +157,22 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
             .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario("session-strict", telemetry.Object, speechService.Object);
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot(
             codeStyle: codeStyle,
             valueTypeKind: valueTypeKind,
             speakValueInConfirmation: speakValueInConfirmation);
-        var session = new EvaluationSession("session-strict", EvaluationChannel.Voice, "app", "app/current");
 
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "hallo",
-            sttConfidencePercent: 50,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "hallo", sttConfidencePercent: 50);
 
         Assert.True(result.ShouldContinue, scenario);
         interpreter.VerifyNoOtherCalls();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 
     private static void ExpectFailedRecognition(

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
@@ -25,35 +24,17 @@ public sealed class ConstraintScopeEnumAlignmentTests
     [MemberData(nameof(KnownScopes))]
     public void EnumValue_SerializesAsItsWireToken_AndRoundTrips(ConstraintScope scope)
     {
-        var wire = scope.ToWireToken();
-
-        // Verwendet den am Enum registrierten JsonConverter ohne zusätzliche Testoptionen.
-        Assert.Equal($"\"{wire}\"", JsonSerializer.Serialize(scope));
-        Assert.Equal(scope, JsonSerializer.Deserialize<ConstraintScope>($"\"{wire}\""));
-
-        // Der übertragene Wert muss aus ConstraintScopes stammen; frei erfundene Werte sind unzulässig.
-        Assert.Contains(wire, ConstraintScopesConstants());
+        EnumWireAssertions.AssertRoundTrip(scope, scope.ToWireToken(), typeof(ConstraintScopes));
     }
 
     [Fact]
     public void EnumWireValues_AreBidirectionallyAligned_WithConstraintScopesConstants()
     {
-        var enumWireValues = Enum.GetValues<ConstraintScope>()
-            .Where(s => s != ConstraintScope.Unknown)
-            .Select(s => s.ToWireToken())
-            .ToHashSet(StringComparer.Ordinal);
-        var constants = ConstraintScopesConstants();
-
-        Assert.True(enumWireValues.SetEquals(constants),
-            $"ConstraintScope wire values [{string.Join(", ", enumWireValues.OrderBy(v => v))}] " +
-            $"must equal ConstraintScopes constants [{string.Join(", ", constants.OrderBy(v => v))}].");
-
-        foreach (var constant in constants)
-        {
-            Assert.True(ConstraintScopeExtensions.TryFromWireToken(constant, out var scope),
-                $"ConstraintScopes constant '{constant}' must map back to a ConstraintScope.");
-            Assert.Equal(constant, scope.ToWireToken());
-        }
+        EnumWireAssertions.AssertBidirectionalAlignment(
+            Enum.GetValues<ConstraintScope>().Where(value => value != ConstraintScope.Unknown),
+            typeof(ConstraintScopes),
+            value => value.ToWireToken(),
+            ConstraintScopeExtensions.TryFromWireToken);
     }
 
     [Theory]
@@ -84,11 +65,4 @@ public sealed class ConstraintScopeEnumAlignmentTests
         Assert.False(ConstraintScopeExtensions.TryFromWireToken(wire, out var scope));
         Assert.Equal(ConstraintScope.Unknown, scope);
     }
-
-    private static HashSet<string> ConstraintScopesConstants()
-        => typeof(ConstraintScopes)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))
-            .Select(f => (string)f.GetRawConstantValue()!)
-            .ToHashSet(StringComparer.Ordinal);
 }

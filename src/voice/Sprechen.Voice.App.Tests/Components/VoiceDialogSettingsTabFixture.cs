@@ -1,3 +1,4 @@
+using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Web.SpeechComponents;
@@ -11,6 +12,30 @@ internal static class VoiceDialogSettingsTabFixture
     {
         services.AddSingleton<IUserLanguageState>(languageState);
         services.AddSingleton<IFormsCatalogDataClient>(new FixedFormsCatalogDataClient(CreateCatalog()));
+    }
+
+    public static void AddCatalogAndDebugConsole(IServiceCollection services, IUserLanguageState languageState)
+    {
+        AddPopulatedCatalog(services, languageState);
+        services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
+    }
+
+    public static InMemoryVoiceDialogSettingsOverrideStore AddInMemoryOverrideStore(IServiceCollection services)
+    {
+        var overrideStore = new InMemoryVoiceDialogSettingsOverrideStore();
+        services.AddSingleton<IVoiceDialogSettingsOverrideStore>(overrideStore);
+        return overrideStore;
+    }
+
+    public static Mock<IVoiceDialogSettingsOverrideStore> CreateOverrideStoreMock(
+        IReadOnlyDictionary<string, bool> applicationOverrides)
+    {
+        var overrideStore = new Mock<IVoiceDialogSettingsOverrideStore>();
+        overrideStore.Setup(store => store.GetDeviceAllowBargeInOverrideAsync(It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.FromResult<bool?>(null));
+        overrideStore.Setup(store => store.GetApplicationAllowBargeInOverridesAsync(It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.FromResult(applicationOverrides));
+        return overrideStore;
     }
 
     private static FormsCatalog CreateCatalog()

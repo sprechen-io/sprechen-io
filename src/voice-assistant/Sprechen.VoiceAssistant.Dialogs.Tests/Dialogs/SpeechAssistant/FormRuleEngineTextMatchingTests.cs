@@ -12,17 +12,16 @@ public sealed class FormRuleEngineTextMatchingTests
         {
             ["text"] = FormValue.FromString("Max Mustermann")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "contains",
                 "text": { "kind": "var", "variableId": "text" },
                 "substring": { "kind": "const", "value": "must" }
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
@@ -32,17 +31,16 @@ public sealed class FormRuleEngineTextMatchingTests
         {
             ["text"] = FormValue.FromString("Max Mustermann")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "contains",
                 "text": { "kind": "var", "variableId": "text" },
                 "substring": { "kind": "const", "value": "anna" }
             }
-            """);
+            """, values);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
@@ -52,17 +50,16 @@ public sealed class FormRuleEngineTextMatchingTests
         {
             ["text"] = FormValue.FromString("Max Mustermann")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "contains",
                 "text": { "kind": "var", "variableId": "text" },
                 "substring": { "kind": "const", "value": "" }
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
@@ -72,17 +69,16 @@ public sealed class FormRuleEngineTextMatchingTests
         {
             ["text"] = FormValue.FromString("Max Mustermann")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "startsWith",
                 "text": { "kind": "var", "variableId": "text" },
                 "prefix": { "kind": "const", "value": "max" }
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
@@ -92,16 +88,15 @@ public sealed class FormRuleEngineTextMatchingTests
         {
             ["text"] = FormValue.FromString("Max Mustermann")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "startsWith",
                 "text": { "kind": "var", "variableId": "text" },
                 "prefix": { "kind": "const", "value": "anna" }
             }
-            """);
+            """, values);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 }

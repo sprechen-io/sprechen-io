@@ -19,18 +19,13 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
         var capture = new SelectionDialogRuntimeTestCapture();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", confirmationConfidence));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch())));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -44,19 +39,14 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
         var capture = new SelectionDialogRuntimeTestCapture();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("ja", 65));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch())));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -75,20 +65,15 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var trace = new RecordingSpeechAssistantTrace();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("eins", 65));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()),
-                trace: CreateTrace(trace, "selection-repair")));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()),
+            trace: CreateTrace(trace, "selection-repair"));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -124,19 +109,14 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
         var capture = new SelectionDialogRuntimeTestCapture();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", ConfidencePercent: null),
             new SpeechTranscript("ja", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch())));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(ConfirmRecognizedCandidateAsync, CreateLaunch()));
 
         Assert.Equal("selected:eins", result);
         Assert.Equal(
@@ -154,21 +134,16 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
         var capture = new SelectionDialogRuntimeTestCapture();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", ConfidencePercent: null),
             new SpeechTranscript("ja", ConfidencePercent: null));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: ConfirmRecognizedCandidateAsync,
-                    createCancelledResult: ProjectCancellationReason)));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: ConfirmRecognizedCandidateAsync,
+                createCancelledResult: ProjectCancellationReason));
 
         Assert.Equal("cancelled:ConfirmationVerificationFailed", result);
         Assert.Equal(
@@ -195,8 +170,7 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
         var capture = new SelectionDialogRuntimeTestCapture();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("falsch", 98),
@@ -204,15 +178,11 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("falsch", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: ConfirmRecognizedCandidateAsync,
-                    createCancelledResult: ProjectCancellationReason)));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: ConfirmRecognizedCandidateAsync,
+                createCancelledResult: ProjectCancellationReason));
 
         Assert.Equal("cancelled:ConfirmationRepairExhausted", result);
         Assert.Equal(
@@ -234,20 +204,15 @@ public sealed class SelectionDialogRuntimeConfirmationDecisionTests
         var capture = new SelectionDialogRuntimeTestCapture();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
-        capture.SetupRecording();
-        capture.SetupTranscripts(
+        capture.SetupRecordedTranscripts(
             new SpeechTranscript("eins", 98),
             new SpeechTranscript("abbrechen", 98));
 
-        var runtime = new SelectionDialogRuntime<string, string>(
-            CreateDefinition(
-                capture.CreateTurnRunner(textToSpeechPlayer),
-                ["eins", "zwei"],
-                outcomes: CreateOutcomes(
-                    onListeningInputAsync: ConfirmRecognizedCandidateAsync,
-                    createCancelledResult: ProjectCancellationReason)));
-
-        var result = await runtime.ExecuteAsync(CancellationToken.None);
+        var result = await ExecuteTwoCandidateDialogAsync(
+            capture.CreateTurnRunner(textToSpeechPlayer),
+            outcomes: CreateOutcomes(
+                onListeningInputAsync: ConfirmRecognizedCandidateAsync,
+                createCancelledResult: ProjectCancellationReason));
 
         Assert.Equal("cancelled:UserCancelled", result);
         Assert.Equal(

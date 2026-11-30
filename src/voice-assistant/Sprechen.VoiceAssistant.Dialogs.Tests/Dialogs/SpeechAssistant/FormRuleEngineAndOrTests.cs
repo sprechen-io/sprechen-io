@@ -13,9 +13,8 @@ public sealed class FormRuleEngineAndOrTests
             ["a"] = FormValue.FromBoolean(true),
             ["b"] = FormValue.FromBoolean(true)
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "and",
                 "expressions": [
@@ -23,9 +22,9 @@ public sealed class FormRuleEngineAndOrTests
                     { "kind": "isSet", "variableId": "b" }
                 ]
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
@@ -35,9 +34,8 @@ public sealed class FormRuleEngineAndOrTests
         {
             ["a"] = FormValue.FromBoolean(true)
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "and",
                 "expressions": [
@@ -45,27 +43,25 @@ public sealed class FormRuleEngineAndOrTests
                     { "kind": "isSet", "variableId": "b" }
                 ]
             }
-            """);
+            """, values);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
     public void EvaluateExpression_And_EmptyArray_ReturnsTrue()
     {
-        var engine = CreateEngine();
-        var expression = ParseJson("""{ "kind": "and", "expressions": [] }""");
+        var result = EvaluateExpression("""{ "kind": "and", "expressions": [] }""");
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
     public void EvaluateExpression_And_MissingExpressions_ReturnsFalse()
     {
-        var engine = CreateEngine();
-        var expression = ParseJson("""{ "kind": "and" }""");
+        var result = EvaluateExpression("""{ "kind": "and" }""");
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
@@ -75,9 +71,8 @@ public sealed class FormRuleEngineAndOrTests
         {
             ["a"] = FormValue.FromBoolean(true)
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "or",
                 "expressions": [
@@ -85,17 +80,15 @@ public sealed class FormRuleEngineAndOrTests
                     { "kind": "isSet", "variableId": "b" }
                 ]
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
     public void EvaluateExpression_Or_AllFalse_ReturnsFalse()
     {
-        var engine = CreateEngine();
-
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "or",
                 "expressions": [
@@ -105,16 +98,15 @@ public sealed class FormRuleEngineAndOrTests
             }
             """);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
     public void EvaluateExpression_Or_EmptyArray_ReturnsFalse()
     {
-        var engine = CreateEngine();
-        var expression = ParseJson("""{ "kind": "or", "expressions": [] }""");
+        var result = EvaluateExpression("""{ "kind": "or", "expressions": [] }""");
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
@@ -125,10 +117,9 @@ public sealed class FormRuleEngineAndOrTests
             ["a"] = FormValue.FromBoolean(true),
             ["c"] = FormValue.FromBoolean(true)
         };
-        var engine = CreateEngine(values);
 
         // (isSet(a) UND isSet(b)) ODER isSet(c) ergibt wahr, weil c gesetzt ist.
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "or",
                 "expressions": [
@@ -142,8 +133,8 @@ public sealed class FormRuleEngineAndOrTests
                     { "kind": "isSet", "variableId": "c" }
                 ]
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 }

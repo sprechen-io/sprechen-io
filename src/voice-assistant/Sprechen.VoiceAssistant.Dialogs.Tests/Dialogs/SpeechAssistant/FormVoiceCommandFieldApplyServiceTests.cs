@@ -4,7 +4,6 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldApplyFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.NameFieldFormTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -16,60 +15,40 @@ public sealed class FormVoiceCommandFieldApplyServiceTests
     public async Task ApplyAsync_WhenInputIsNotCaptured_ReturnsContinueAndSpeaksRecoveryPrompt()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var speechService = FormVoiceCommandFieldApplyScenario.CreateSpeechWithGermanPromptPlayback();
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario("session-1", telemetry.Object, speechService.Object);
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot();
-        var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/current");
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
         interpreter
             .Setup(i => i.TryApplyTranscriptAsync("ungueltig"))
             .ReturnsAsync(new FormInputResult(ValueCaptured: false, Violations: []));
 
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "ungueltig",
-            sttConfidencePercent: null,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "ungueltig", sttConfidencePercent: null);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
         Assert.Null(result.DialogResult);
-        telemetry.Verify(t => t.TrackFieldAttempt(session, field.FieldId, InputModes.Voice, false, null), Times.Once);
+        telemetry.Verify(t => t.TrackFieldAttempt(apply.Session, field.FieldId, InputModes.Voice, false, null), Times.Once);
         speechService.VerifyAll();
         interpreter.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task ApplyAsync_WhenConstraintViolationOccurs_ReturnsContinueAndSpeaksViolationPrompt()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var speechService = FormVoiceCommandFieldApplyScenario.CreateSpeechWithGermanPromptPlayback();
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
+        var apply = new FormVoiceCommandFieldApplyScenario("session-2", telemetry.Object, speechService.Object);
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot();
-        var session = new EvaluationSession("session-2", EvaluationChannel.Voice, "app", "app/current");
         var violation = new FormConstraintViolation(
             FieldId: field.FieldId,
             ConstraintId: "name.required",
@@ -91,23 +70,15 @@ public sealed class FormVoiceCommandFieldApplyServiceTests
             .Setup(i => i.IsSpellOutAllowedInConfirmationAsync("name"))
             .ReturnsAsync(true);
 
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "max",
-            sttConfidencePercent: null,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, "max", sttConfidencePercent: null);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
         Assert.Null(result.DialogResult);
-        telemetry.Verify(t => t.TrackFieldAttempt(session, field.FieldId, InputModes.Voice, true, null), Times.Once);
+        telemetry.Verify(t => t.TrackFieldAttempt(apply.Session, field.FieldId, InputModes.Voice, true, null), Times.Once);
         telemetry.Verify(t => t.TrackConstraintViolation(
-            session,
+            apply.Session,
             field.FieldId,
             violation.Code,
             violation.Severity,
@@ -116,7 +87,7 @@ public sealed class FormVoiceCommandFieldApplyServiceTests
             TelemetryErrorTriggers.UserInput), Times.Once);
         speechService.VerifyAll();
         interpreter.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 }

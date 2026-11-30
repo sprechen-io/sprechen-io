@@ -5,12 +5,49 @@ using Sprechen.Service.Application;
 using Sprechen.Service.Application.Cqrs.SpeechConversation;
 using Sprechen.Service.Application.Cqrs.SpeechTranscription;
 using Sprechen.Service.Grpc;
-using SprechenProto = Sprechen.Proto;
+using Sprechen.Service.Options;
 
 namespace Sprechen.Service.Tests.Grpc.Endpoints;
 
 internal static class GrpcRecognitionEndpointTestFactory
 {
+    public static SpeechToTextEndpoint CreateTextEndpoint(ISpeechToTextService speechToText)
+    {
+        var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
+        return new SpeechToTextEndpoint(
+            CreateTranscribeSpeechDispatcher(speechToText),
+            GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
+            CreateDiagnosticsEmitter(),
+            GrpcEndpointTestFactory.CreateExceptionMapper(),
+            NullLogger<SpeechGrpcService>.Instance);
+    }
+
+    public static SpeechToTextStreamEndpoint CreateTranscriptStreamEndpoint(IConversationalSpeechToTextService language)
+    {
+        var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
+        return new SpeechToTextStreamEndpoint(
+            CreateStreamSpeechTranscriptDispatcher(language),
+            GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
+            CreateDiagnosticsEmitter(),
+            new SpeechToTextTranscriptStreamWriter(
+                CreateDiagnosticsEmitter(),
+                NullLogger<SpeechGrpcService>.Instance),
+            GrpcEndpointTestFactory.CreateExceptionMapper(),
+            NullLogger<SpeechGrpcService>.Instance);
+    }
+
+    public static SpeechToConversationStreamEndpoint CreateConversationStreamEndpoint(IConversationalSpeechToTextService language)
+    {
+        var supportedLanguages = GrpcEndpointTestFactory.CreateSupportedLanguages();
+        return new SpeechToConversationStreamEndpoint(
+            CreateStreamSpeechConversationDispatcher(language),
+            GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
+            new SpeechConversationEventStreamWriter(CreateDiagnosticsEmitter()),
+            GrpcEndpointTestFactory.CreateExceptionMapper(),
+            Microsoft.Extensions.Options.Options.Create(new ConversationStreamingOptions()),
+            NullLogger<SpeechGrpcService>.Instance);
+    }
+
     public static SpeechRecognitionDiagnosticsEmitter CreateDiagnosticsEmitter()
         => CreateDiagnosticsEmitter(NullLogger<SpeechGrpcService>.Instance);
 
@@ -39,19 +76,5 @@ internal static class GrpcRecognitionEndpointTestFactory
         dispatcher.Register<StreamSpeechConversationCommand, IAsyncEnumerable<SpeechConversationEvent>>(
             new StreamSpeechConversationCommandHandler(conversational));
         return dispatcher;
-    }
-
-    public static SequenceAsyncStreamReader<SprechenProto.AudioChunk> CreatePcmRequestStream()
-    {
-        return new SequenceAsyncStreamReader<SprechenProto.AudioChunk>(
-            new[]
-            {
-                new SprechenProto.AudioChunk
-                {
-                    Data = Google.Protobuf.ByteString.CopyFrom(new byte[] { 0x1, 0x2 }),
-                    MimeType = SprechenProto.AudioMimeType.AudioPcm,
-                    LanguageCode = "de",
-                }
-            });
     }
 }

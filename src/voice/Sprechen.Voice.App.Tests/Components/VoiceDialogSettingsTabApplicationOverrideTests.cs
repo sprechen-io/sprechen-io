@@ -11,10 +11,8 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public void ApplicationOverride_WhenChanged_PersistsOverride()
     {
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        var overrideStore = new InMemoryVoiceDialogSettingsOverrideStore();
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(overrideStore);
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        var overrideStore = VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -34,8 +32,7 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public async Task ApplicationOverride_WhenCleared_RemovesStoredOverride()
     {
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
         var overrideStore = new InMemoryVoiceDialogSettingsOverrideStore();
         await overrideStore.SetApplicationAllowBargeInOverrideAsync("demo.true", false, CancellationToken.None);
         Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(overrideStore);
@@ -58,23 +55,13 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public void ApplicationOverride_WhenPersistFails_RevertsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        var overrideStore = new Mock<IVoiceDialogSettingsOverrideStore>();
-        overrideStore.Setup(store => store.GetDeviceAllowBargeInOverrideAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<bool?>(null));
-        overrideStore.Setup(store => store.GetApplicationAllowBargeInOverridesAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<IReadOnlyDictionary<string, bool>>(
-                new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["demo.false"] = false
-                }));
-        overrideStore.Setup(store => store.SetApplicationAllowBargeInOverrideAsync(
-                "demo.false",
-                true,
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("application override failed"));
-        Services.AddSingleton(overrideStore.Object);
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        RegisterFailingApplicationOverrideStore(
+            "demo.false",
+            new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["demo.false"] = false
+            });
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -95,20 +82,10 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public void ApplicationOverride_WhenPersistFailsWithoutPreviousOverride_ClearsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        var overrideStore = new Mock<IVoiceDialogSettingsOverrideStore>();
-        overrideStore.Setup(store => store.GetDeviceAllowBargeInOverrideAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<bool?>(null));
-        overrideStore.Setup(store => store.GetApplicationAllowBargeInOverridesAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<IReadOnlyDictionary<string, bool>>(
-                new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)));
-        overrideStore.Setup(store => store.SetApplicationAllowBargeInOverrideAsync(
-                "demo.true",
-                true,
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("application override failed"));
-        Services.AddSingleton(overrideStore.Object);
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        RegisterFailingApplicationOverrideStore(
+            "demo.true",
+            new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -124,5 +101,18 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
             Assert.Equal(string.Empty, cut.Find("select[data-application-id='demo.true']").GetAttribute("value"));
             Assert.Contains("application override failed", cut.Find(".alert").TextContent, StringComparison.Ordinal);
         });
+    }
+
+    private void RegisterFailingApplicationOverrideStore(
+        string applicationId,
+        IReadOnlyDictionary<string, bool> applicationOverrides)
+    {
+        var overrideStore = VoiceDialogSettingsTabFixture.CreateOverrideStoreMock(applicationOverrides);
+        overrideStore.Setup(store => store.SetApplicationAllowBargeInOverrideAsync(
+                applicationId,
+                true,
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("application override failed"));
+        Services.AddSingleton(overrideStore.Object);
     }
 }

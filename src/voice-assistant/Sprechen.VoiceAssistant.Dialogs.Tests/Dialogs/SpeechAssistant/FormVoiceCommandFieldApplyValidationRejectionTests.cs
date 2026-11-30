@@ -39,29 +39,17 @@ public sealed class FormVoiceCommandFieldApplyValidationRejectionTests
                 return Task.CompletedTask;
             });
 
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = FormVoiceCommandFieldApplyFixture.CreateService(
-            telemetry.Object, speechService.Object, router.Object, submissionService.Object,
+        var apply = new FormVoiceCommandFieldApplyScenario("validation-reject-session", telemetry.Object, speechService.Object,
             spellingEarconPlayer: Mock.Of<IEarconPlayer>());
 
         var contract = OneOfColorFieldFixture.CreateOneOfContract();
         var context = NameFieldFormTestFixture.CreateContext(
             contract, new VoiceDialogSettings { MaxRetries = 0 }, sharedAdoptions: []);
         var field = OneOfColorFieldFixture.CreateColorFieldSnapshot();
-        var session = new EvaluationSession("validation-reject-session", EvaluationChannel.Voice, "app", "app/current");
 
         var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        FormVoiceCommandFieldApplyFixture.PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "Gelb",
-            sttConfidencePercent: null,
-            CancellationToken.None);
+        var turn = apply.PrepareTurn(context, interpreter, field);
+        var result = await apply.ApplyAsync(turn, "Gelb", sttConfidencePercent: null);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
@@ -69,7 +57,7 @@ public sealed class FormVoiceCommandFieldApplyValidationRejectionTests
 
         telemetry.Verify(
             t => t.TrackConstraintViolation(
-                session,
+                apply.Session,
                 "colorField",
                 "form.oneOf.invalid",
                 SeverityLevels.Error,
@@ -81,7 +69,7 @@ public sealed class FormVoiceCommandFieldApplyValidationRejectionTests
         var violationPrompt = Assert.Single(spokenPrompts);
         Assert.Contains("Farbe", violationPrompt, StringComparison.Ordinal);
 
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
+        apply.Router.VerifyNoOtherCalls();
+        apply.SubmissionService.VerifyNoOtherCalls();
     }
 }

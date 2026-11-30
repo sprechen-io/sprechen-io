@@ -8,13 +8,9 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     [Fact]
     public async Task WriteAsync_WhenCalled_WritesStructuredMessageToBrowserAndLogger()
     {
-        var browserDebugConsole = new Mock<IBrowserDebugConsole>(MockBehavior.Strict);
-        browserDebugConsole
-            .Setup(console => console.WriteAsync(
-                "speech-assistant",
-                "cid=cid-123 level=info scope=FormsCatalogEffect application catalog started",
-                It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var browserDebugConsole = BrowserTraceConsoleMock.ExpectWrite(
+            "speech-assistant",
+            "cid=cid-123 level=info scope=FormsCatalogEffect application catalog started");
 
         var logger = new CapturingLogger<BrowserDebugConsoleSpeechAssistantTrace>();
 
@@ -38,13 +34,7 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     [Fact]
     public async Task WriteAsync_WhenBrowserConsoleThrows_DoesNotPropagate()
     {
-        var browserDebugConsole = new Mock<IBrowserDebugConsole>(MockBehavior.Strict);
-        browserDebugConsole
-            .Setup(console => console.WriteAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .Throws(new InvalidOperationException("boom"));
+        var browserDebugConsole = BrowserTraceConsoleMock.ThrowOnWrite();
 
         var trace = new BrowserDebugConsoleSpeechAssistantTrace(
             browserDebugConsole.Object,
@@ -65,13 +55,7 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     {
         using var sinkCancellation = new CancellationTokenSource();
         sinkCancellation.Cancel();
-        var browserDebugConsole = new Mock<IBrowserDebugConsole>(MockBehavior.Strict);
-        browserDebugConsole
-            .Setup(console => console.WriteAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask(Task.FromCanceled(sinkCancellation.Token)));
+        var browserDebugConsole = BrowserTraceConsoleMock.CancelWrite(sinkCancellation.Token);
 
         var trace = new BrowserDebugConsoleSpeechAssistantTrace(
             browserDebugConsole.Object,
@@ -91,17 +75,7 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     public async Task WriteAsync_WhenBrowserConsoleCancelsCallerButCompletesSuccessfully_PropagatesCancellation()
     {
         using var cancellation = new CancellationTokenSource();
-        var browserDebugConsole = new Mock<IBrowserDebugConsole>(MockBehavior.Strict);
-        browserDebugConsole
-            .Setup(console => console.WriteAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                cancellation.Token))
-            .Returns((string _, string _, CancellationToken cancellationToken) =>
-            {
-                cancellation.Cancel();
-                return ValueTask.CompletedTask;
-            });
+        var browserDebugConsole = BrowserTraceConsoleMock.CancelCallerOnWrite(cancellation);
 
         var trace = new BrowserDebugConsoleSpeechAssistantTrace(
             browserDebugConsole.Object,
@@ -122,13 +96,9 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     [Fact]
     public async Task WriteAsync_WhenLoggerThrows_StillWritesToBrowserAndDoesNotPropagate()
     {
-        var browserDebugConsole = new Mock<IBrowserDebugConsole>(MockBehavior.Strict);
-        browserDebugConsole
-            .Setup(console => console.WriteAsync(
-                "speech-assistant",
-                "cid=cid-123 level=error scope=SelectionDialogRuntime selection failed",
-                It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var browserDebugConsole = BrowserTraceConsoleMock.ExpectWrite(
+            "speech-assistant",
+            "cid=cid-123 level=error scope=SelectionDialogRuntime selection failed");
 
         var trace = new BrowserDebugConsoleSpeechAssistantTrace(
             browserDebugConsole.Object,

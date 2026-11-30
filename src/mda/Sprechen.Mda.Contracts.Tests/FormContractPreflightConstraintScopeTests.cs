@@ -3,6 +3,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -58,58 +59,19 @@ public sealed class FormContractPreflightConstraintScopeTests
 
     private static FormContract CreateMinimalContract()
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test-app",
-            FormId = FormId.From("test-form"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "Name",
-                    ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nameField") }]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "requiredName",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("nameField") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.required",
-                    Message = new LocalizedText { ["de"] = "Name ist erforderlich." },
-                    Kind = ConstraintKind.Required
-                }
-            ]
-        };
+        var contract = CreateStrictNameContract();
+        contract.Constraints =
+        [
+            new ConstraintDefinition
+            {
+                ConstraintId = "requiredName",
+                Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("nameField") },
+                Severity = ConstraintSeverity.Error,
+                Code = "form.required",
+                Message = new LocalizedText { ["de"] = "Name ist erforderlich." },
+                Kind = ConstraintKind.Required
+            }
+        ];
+        return contract;
     }
 }
-
-

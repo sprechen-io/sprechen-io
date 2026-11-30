@@ -13,9 +13,7 @@ public sealed class AudioSettingsTabTests : TestContext
     public void WhenVolumeChanges_UpdatesAudioPlayers()
     {
         var audioSettings = new RecordingAudioOutputSettings { Volume = 0.4f };
-        Services.AddSingleton<IAudioOutputSettings>(audioSettings);
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(CreateSupportedLanguagesClient("de"));
+        RegisterVolumeSliderServices(audioSettings);
 
         var cut = Render<AudioSettingsTab>();
 
@@ -46,12 +44,10 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenGetVolumeThrows_DefaultsTo100Percent()
     {
-        Services.AddSingleton<IAudioOutputSettings>(new RecordingAudioOutputSettings
+        RegisterVolumeSliderServices(new RecordingAudioOutputSettings
         {
             GetVolumeException = new InvalidOperationException("boom"),
         });
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(CreateSupportedLanguagesClient("de"));
 
         var cut = Render<AudioSettingsTab>();
 
@@ -68,9 +64,7 @@ public sealed class AudioSettingsTabTests : TestContext
     public void WhenVolumeInputIsInvalid_DoesNotInvokeSetVolume()
     {
         var audioSettings = new RecordingAudioOutputSettings { Volume = 0.4f };
-        Services.AddSingleton<IAudioOutputSettings>(audioSettings);
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(CreateSupportedLanguagesClient("de"));
+        RegisterVolumeSliderServices(audioSettings);
 
         var cut = Render<AudioSettingsTab>();
 
@@ -93,13 +87,11 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenSetVolumeThrows_ShowsError()
     {
-        Services.AddSingleton<IAudioOutputSettings>(new RecordingAudioOutputSettings
+        RegisterVolumeSliderServices(new RecordingAudioOutputSettings
         {
             Volume = 0.4f,
             SetVolumeException = new InvalidOperationException("boom"),
         });
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(CreateSupportedLanguagesClient("de"));
 
         var cut = Render<AudioSettingsTab>();
 
@@ -155,9 +147,7 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenVolumeTestSupportedLanguagesMissing_ShowsErrorAndStopsTest()
     {
-        Services.AddSingleton<IAudioOutputSettings>(new RecordingAudioOutputSettings { Volume = 0.5f });
-        Services.AddSingleton(CreateSupportedLanguagesClient());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
+        RegisterVolumeTestFailureServices(() => CreateSupportedLanguagesClient());
 
         var cut = Render<AudioSettingsTab>();
 
@@ -218,15 +208,7 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenSupportedLanguagesClientThrows_ShowsErrorAndStopsTest()
     {
-        Services.AddSingleton<IAudioOutputSettings>(new RecordingAudioOutputSettings { Volume = 0.5f });
-
-        var supportedLanguagesClient = new Mock<ISupportedLanguagesClient>();
-        supportedLanguagesClient
-            .Setup(client => client.GetAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("boom"));
-        Services.AddSingleton(supportedLanguagesClient.Object);
-
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
+        RegisterVolumeTestFailureServices(CreateFailingSupportedLanguagesClient);
 
         var cut = Render<AudioSettingsTab>();
 
@@ -239,6 +221,29 @@ public sealed class AudioSettingsTabTests : TestContext
             var button = cut.Find("#audio-volume-test");
             Assert.Contains("Start volume test", button.TextContent, StringComparison.Ordinal);
         });
+    }
+
+    private void RegisterVolumeSliderServices(IAudioOutputSettings audioSettings)
+    {
+        Services.AddSingleton(audioSettings);
+        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
+        Services.AddSingleton(CreateSupportedLanguagesClient("de"));
+    }
+
+    private void RegisterVolumeTestFailureServices(Func<ISupportedLanguagesClient> createSupportedLanguagesClient)
+    {
+        Services.AddSingleton<IAudioOutputSettings>(new RecordingAudioOutputSettings { Volume = 0.5f });
+        Services.AddSingleton(createSupportedLanguagesClient());
+        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
+    }
+
+    private static ISupportedLanguagesClient CreateFailingSupportedLanguagesClient()
+    {
+        var client = new Mock<ISupportedLanguagesClient>();
+        client
+            .Setup(service => service.GetAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("boom"));
+        return client.Object;
     }
 
     private static ISupportedLanguagesClient CreateSupportedLanguagesClient(params string[] isoCodes)

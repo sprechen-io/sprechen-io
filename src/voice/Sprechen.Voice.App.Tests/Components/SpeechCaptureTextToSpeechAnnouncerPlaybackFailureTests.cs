@@ -15,21 +15,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
         var messageBus = CreateGermanMessageBus(Services);
         var logger = RegisterLogger(Services);
 
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        ttsPlayer
-            .Setup(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("boom"));
-        Services.AddSingleton(ttsPlayer.Object);
+        RegisterFailingPlayer(new InvalidOperationException("boom"));
 
-        var failureTcs = new TaskCompletionSource<SpeechCaptureFailed>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = messageBus.Subscribe<SpeechCaptureFailed>(message =>
-        {
-            failureTcs.TrySetResult(message);
-            return ValueTask.CompletedTask;
-        });
+        using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
         Render<SpeechCaptureTextToSpeechAnnouncer>();
 
@@ -50,21 +38,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
         var messageBus = CreateGermanMessageBus(Services);
         var logger = RegisterLogger(Services);
 
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        ttsPlayer
-            .Setup(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new OperationCanceledException("cancelled"));
-        Services.AddSingleton(ttsPlayer.Object);
+        var ttsPlayer = RegisterFailingPlayer(new OperationCanceledException("cancelled"));
 
-        var failureTcs = new TaskCompletionSource<SpeechCaptureFailed>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = messageBus.Subscribe<SpeechCaptureFailed>(message =>
-        {
-            failureTcs.TrySetResult(message);
-            return ValueTask.CompletedTask;
-        });
+        using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
         var cut = Render<SpeechCaptureTextToSpeechAnnouncer>();
 
@@ -91,21 +67,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
         var messageBus = CreateGermanMessageBus(Services);
         var logger = RegisterLogger(Services);
 
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        ttsPlayer
-            .Setup(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new SpeechErrorException(SpeechErrorCode.ProviderFailure, "down"));
-        Services.AddSingleton(ttsPlayer.Object);
+        RegisterFailingPlayer(new SpeechErrorException(SpeechErrorCode.ProviderFailure, "down"));
 
-        var failureTcs = new TaskCompletionSource<SpeechCaptureFailed>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = messageBus.Subscribe<SpeechCaptureFailed>(message =>
-        {
-            failureTcs.TrySetResult(message);
-            return ValueTask.CompletedTask;
-        });
+        using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
         Render<SpeechCaptureTextToSpeechAnnouncer>();
 
@@ -126,21 +90,9 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
         var messageBus = CreateGermanMessageBus(Services);
         var logger = RegisterLogger(Services);
 
-        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
-        ttsPlayer
-            .Setup(player => player.SpeakAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new OperationCanceledException("cancel"));
-        Services.AddSingleton(ttsPlayer.Object);
+        RegisterFailingPlayer(new OperationCanceledException("cancel"));
 
-        var failureTcs = new TaskCompletionSource<SpeechCaptureFailed>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var subscription = messageBus.Subscribe<SpeechCaptureFailed>(message =>
-        {
-            failureTcs.TrySetResult(message);
-            return ValueTask.CompletedTask;
-        });
+        using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
         Render<SpeechCaptureTextToSpeechAnnouncer>();
 
@@ -149,5 +101,31 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
         var completed = await Task.WhenAny(failureTcs.Task, Task.Delay(200));
         Assert.NotSame(failureTcs.Task, completed);
         Assert.Empty(logger.Entries);
+    }
+
+    private Mock<ITextToSpeechPlayer> RegisterFailingPlayer(Exception exception)
+    {
+        var ttsPlayer = new Mock<ITextToSpeechPlayer>();
+        ttsPlayer
+            .Setup(player => player.SpeakAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(exception);
+        Services.AddSingleton(ttsPlayer.Object);
+        return ttsPlayer;
+    }
+
+    private static IDisposable SubscribeToCaptureFailure(
+        ClientMessageBus messageBus,
+        out TaskCompletionSource<SpeechCaptureFailed> failureTcs)
+    {
+        var completion = new TaskCompletionSource<SpeechCaptureFailed>(TaskCreationOptions.RunContinuationsAsynchronously);
+        failureTcs = completion;
+        return messageBus.Subscribe<SpeechCaptureFailed>(message =>
+        {
+            completion.TrySetResult(message);
+            return ValueTask.CompletedTask;
+        });
     }
 }

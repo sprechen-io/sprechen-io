@@ -1,7 +1,6 @@
 using Bunit;
 using Moq;
 using Sprechen.Web.SpeechComponents;
-using Sprechen.Voice.App.Tests.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
@@ -11,10 +10,8 @@ public sealed class VoiceDialogSettingsTabDeviceOverrideTests : TestContext
     [Fact]
     public void DeviceOverride_WhenChanged_PersistsOverride()
     {
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        var overrideStore = new InMemoryVoiceDialogSettingsOverrideStore();
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(overrideStore);
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        var overrideStore = VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -34,10 +31,8 @@ public sealed class VoiceDialogSettingsTabDeviceOverrideTests : TestContext
     [Fact]
     public void AutoAdvanceDeviceOverride_WhenChanged_PersistsOverride()
     {
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        var overrideStore = new InMemoryVoiceDialogSettingsOverrideStore();
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(overrideStore);
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        var overrideStore = VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -58,14 +53,9 @@ public sealed class VoiceDialogSettingsTabDeviceOverrideTests : TestContext
     [Fact]
     public void DeviceOverride_WhenPersistFails_RevertsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, new UserLanguageState());
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        var overrideStore = new Mock<IVoiceDialogSettingsOverrideStore>();
-        overrideStore.Setup(store => store.GetDeviceAllowBargeInOverrideAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<bool?>(null));
-        overrideStore.Setup(store => store.GetApplicationAllowBargeInOverridesAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<IReadOnlyDictionary<string, bool>>(
-                new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)));
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        var overrideStore = VoiceDialogSettingsTabFixture.CreateOverrideStoreMock(
+            new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));
         overrideStore.Setup(store => store.SetDeviceAllowBargeInOverrideAsync(true, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("device override failed"));
         Services.AddSingleton(overrideStore.Object);

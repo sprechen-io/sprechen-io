@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
@@ -25,35 +24,17 @@ public sealed class ConstraintSeverityEnumAlignmentTests
     [MemberData(nameof(KnownSeverities))]
     public void EnumValue_SerializesAsItsWireToken_AndRoundTrips(ConstraintSeverity severity)
     {
-        var wire = severity.ToWireToken();
-
-        // Verwendet den am Enum registrierten JsonConverter ohne zusätzliche Testoptionen.
-        Assert.Equal($"\"{wire}\"", JsonSerializer.Serialize(severity));
-        Assert.Equal(severity, JsonSerializer.Deserialize<ConstraintSeverity>($"\"{wire}\""));
-
-        // Der übertragene Wert muss aus SeverityLevels stammen; frei erfundene Werte sind unzulässig.
-        Assert.Contains(wire, SeverityLevelsConstants());
+        EnumWireAssertions.AssertRoundTrip(severity, severity.ToWireToken(), typeof(SeverityLevels));
     }
 
     [Fact]
     public void EnumWireValues_AreBidirectionallyAligned_WithSeverityLevelsConstants()
     {
-        var enumWireValues = Enum.GetValues<ConstraintSeverity>()
-            .Where(s => s != ConstraintSeverity.Unknown)
-            .Select(s => s.ToWireToken())
-            .ToHashSet(StringComparer.Ordinal);
-        var constants = SeverityLevelsConstants();
-
-        Assert.True(enumWireValues.SetEquals(constants),
-            $"ConstraintSeverity wire values [{string.Join(", ", enumWireValues.OrderBy(v => v))}] " +
-            $"must equal SeverityLevels constants [{string.Join(", ", constants.OrderBy(v => v))}].");
-
-        foreach (var constant in constants)
-        {
-            Assert.True(ConstraintSeverityExtensions.TryFromWireToken(constant, out var severity),
-                $"SeverityLevels constant '{constant}' must map back to a ConstraintSeverity.");
-            Assert.Equal(constant, severity.ToWireToken());
-        }
+        EnumWireAssertions.AssertBidirectionalAlignment(
+            Enum.GetValues<ConstraintSeverity>().Where(value => value != ConstraintSeverity.Unknown),
+            typeof(SeverityLevels),
+            value => value.ToWireToken(),
+            ConstraintSeverityExtensions.TryFromWireToken);
     }
 
     [Theory]
@@ -84,11 +65,4 @@ public sealed class ConstraintSeverityEnumAlignmentTests
         Assert.False(ConstraintSeverityExtensions.TryFromWireToken(wire, out var severity));
         Assert.Equal(ConstraintSeverity.Unknown, severity);
     }
-
-    private static HashSet<string> SeverityLevelsConstants()
-        => typeof(SeverityLevels)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))
-            .Select(f => (string)f.GetRawConstantValue()!)
-            .ToHashSet(StringComparer.Ordinal);
 }

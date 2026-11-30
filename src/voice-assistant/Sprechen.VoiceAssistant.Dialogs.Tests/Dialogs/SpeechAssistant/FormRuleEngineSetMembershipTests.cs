@@ -12,9 +12,8 @@ public sealed class FormRuleEngineSetMembershipTests
         {
             ["country"] = FormValue.FromString("DE")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "in",
                 "value": { "kind": "var", "variableId": "country" },
@@ -24,9 +23,9 @@ public sealed class FormRuleEngineSetMembershipTests
                     { "kind": "const", "value": "CH" }
                 ]
             }
-            """);
+            """, values);
 
-        Assert.True(engine.EvaluateExpression(expression));
+        Assert.True(result);
     }
 
     [Fact]
@@ -36,9 +35,8 @@ public sealed class FormRuleEngineSetMembershipTests
         {
             ["country"] = FormValue.FromString("FR")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "in",
                 "value": { "kind": "var", "variableId": "country" },
@@ -48,9 +46,9 @@ public sealed class FormRuleEngineSetMembershipTests
                     { "kind": "const", "value": "CH" }
                 ]
             }
-            """);
+            """, values);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 
     [Fact]
@@ -60,16 +58,15 @@ public sealed class FormRuleEngineSetMembershipTests
         {
             ["country"] = FormValue.FromString("DE")
         };
-        var engine = CreateEngine(values);
 
-        var expression = ParseJson("""
+        var result = EvaluateExpression("""
             {
                 "kind": "in",
                 "value": { "kind": "var", "variableId": "country" },
                 "set": []
             }
-            """);
+            """, values);
 
-        Assert.False(engine.EvaluateExpression(expression));
+        Assert.False(result);
     }
 }

@@ -43,7 +43,7 @@ public sealed class VoiceDialogSettingsTabTests : TestContext
             CatalogVersion = "1"
         }));
         Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(new InMemoryVoiceDialogSettingsOverrideStore());
+        VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -62,7 +62,7 @@ public sealed class VoiceDialogSettingsTabTests : TestContext
             .Returns(Task.FromException<FormsCatalog>(new InvalidOperationException("catalog unavailable")));
         Services.AddSingleton(catalogClient.Object);
         Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(new InMemoryVoiceDialogSettingsOverrideStore());
+        VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -77,9 +77,8 @@ public sealed class VoiceDialogSettingsTabTests : TestContext
     {
         var userLanguageState = new UserLanguageState();
         userLanguageState.SetSelectedIsoCode("de");
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, userLanguageState);
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(new InMemoryVoiceDialogSettingsOverrideStore());
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, userLanguageState);
+        VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
@@ -95,9 +94,8 @@ public sealed class VoiceDialogSettingsTabTests : TestContext
     {
         var userLanguageState = new UserLanguageState();
         userLanguageState.SetSelectedIsoCode("de");
-        VoiceDialogSettingsTabFixture.AddPopulatedCatalog(Services, userLanguageState);
-        Services.AddSingleton<IBrowserDebugConsole>(new InMemoryBrowserDebugConsole());
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(new InMemoryVoiceDialogSettingsOverrideStore());
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, userLanguageState);
+        VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
 
         var cut = Render<VoiceDialogSettingsTab>();
 

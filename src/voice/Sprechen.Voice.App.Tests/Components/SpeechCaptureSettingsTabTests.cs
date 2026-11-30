@@ -10,16 +10,11 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void RendersCurrentValueAndPersistsChanges()
     {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
-        settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(3000));
+        var settings = CreateSilenceDebounceSettings(3000);
         settings.Setup(s => s.SetSilenceDebounceMsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
-        Services.AddSingleton(settings.Object);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
-
-        var cut = Render<SpeechCaptureSettingsTab>();
+        var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
         cut.WaitForAssertion(() =>
         {
@@ -34,14 +29,9 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void OnSilenceDebounceChangedAsync_WhenValueIsInvalid_ShowsError()
     {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
-        settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(3000));
+        var settings = CreateSilenceDebounceSettings(3000);
 
-        Services.AddSingleton(settings.Object);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
-
-        var cut = Render<SpeechCaptureSettingsTab>();
+        var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
         cut.WaitForAssertion(() =>
         {
@@ -63,10 +53,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
         settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("load failed"));
 
-        Services.AddSingleton(settings.Object);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
-
-        var cut = Render<SpeechCaptureSettingsTab>();
+        var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
         cut.WaitForAssertion(() =>
         {
@@ -77,16 +64,11 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void OnSilenceDebounceChangedAsync_WhenPersistFails_ShowsError()
     {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
-        settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(3000));
+        var settings = CreateSilenceDebounceSettings(3000);
         settings.Setup(s => s.SetSilenceDebounceMsAsync(3500, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("persist failed"));
 
-        Services.AddSingleton(settings.Object);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
-
-        var cut = Render<SpeechCaptureSettingsTab>();
+        var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
         cut.WaitForAssertion(() =>
         {
@@ -111,10 +93,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
         settings.Setup(s => s.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
-        Services.AddSingleton(settings.Object);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
-
-        var cut = Render<SpeechCaptureSettingsTab>();
+        var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
         cut.WaitForAssertion(() =>
         {
@@ -132,16 +111,11 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void ResetAsync_WhenResetFails_ShowsError()
     {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
-        settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(3500));
+        var settings = CreateSilenceDebounceSettings(3500);
         settings.Setup(s => s.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("reset failed"));
 
-        Services.AddSingleton(settings.Object);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
-
-        var cut = Render<SpeechCaptureSettingsTab>();
+        var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
         cut.WaitForAssertion(() =>
         {
@@ -169,15 +143,28 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
         settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
             .Returns(new ValueTask<int>(0));
 
-        Services.AddSingleton(settings.Object);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
-
-        var cut = Render<SpeechCaptureSettingsTab>();
+        var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
         cut.WaitForAssertion(() =>
         {
             // Der Mindestwert steht auch in der Skalenbeschriftung; deshalb direkt den Eingabewert prüfen.
             Assert.Equal("500", cut.Find("input.form-range").GetAttribute("value"));
         });
+    }
+
+    private static Mock<ISpeechCaptureSilenceDebounceSettings> CreateSilenceDebounceSettings(int milliseconds)
+    {
+        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
+        settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
+            .Returns(new ValueTask<int>(milliseconds));
+        return settings;
+    }
+
+    private IRenderedComponent<SpeechCaptureSettingsTab> RenderWithSilenceDebounceSettings(
+        ISpeechCaptureSilenceDebounceSettings settings)
+    {
+        Services.AddSingleton(settings);
+        Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
+        return Render<SpeechCaptureSettingsTab>();
     }
 }
