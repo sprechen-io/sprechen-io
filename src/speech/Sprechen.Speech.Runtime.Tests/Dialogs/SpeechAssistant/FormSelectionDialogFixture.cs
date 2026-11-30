@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -11,18 +10,8 @@ internal sealed class FormSelectionDialogFixture
 
     internal UserLanguageState LanguageState { get; } = new();
 
-    internal async Task EnqueueUtterancesAsync(params (string Text, int? ConfidencePercent)[] utterances)
-    {
-        foreach (var _ in utterances)
-        {
-            await SpeechClient.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } }));
-        }
-
-        foreach (var (text, confidencePercent) in utterances)
-        {
-            SpeechClient.EnqueueTranscript(text, confidencePercent);
-        }
-    }
+    internal Task EnqueueUtterancesAsync(params (string Text, int? ConfidencePercent)[] utterances)
+        => SelectionDialogTestSpeech.EnqueueUtterancesAsync(SpeechClient, utterances);
 
     internal FormSelectionDialog CreateDialog(FormsCatalog? catalog = null, ISpeechAssistantTrace? trace = null)
         => CreateDialog(
@@ -52,11 +41,5 @@ internal sealed class FormSelectionDialogFixture
         IModeAwareSpeechCaptureClient modeAwareCaptureClient,
         ISpeechRecognitionClient recognitionClient,
         RecordingTextToSpeechPlayer tts)
-        => new(
-            new NoOpClientMessageBus(),
-            captureClient,
-            modeAwareCaptureClient,
-            new SpeechRecognitionWorker(recognitionClient),
-            tts,
-            NullLogger<SelectionDialogSpeechTurnRunner>.Instance);
+        => SelectionDialogTestSpeech.CreateTurnRunner(captureClient, modeAwareCaptureClient, recognitionClient, tts);
 }
