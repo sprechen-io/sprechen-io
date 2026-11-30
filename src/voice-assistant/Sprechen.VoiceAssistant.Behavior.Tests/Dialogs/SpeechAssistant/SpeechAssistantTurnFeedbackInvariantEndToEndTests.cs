@@ -1,6 +1,4 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
@@ -12,7 +10,7 @@ namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 [Collection(SpeechAssistantEndToEndTestCollection.Name)]
 public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 {
-    private const string AppName = "Beispiel";
+    private const string AppName = SpeechAssistantPostWakeTestCatalog.AppName;
     private const string UnrecognizedPromptText = "Das habe ich nicht verstanden. Bitte noch einmal.";
     private const string AppCancelledText = "Anwendungsauswahl abgebrochen.";
     private const string FormCancelledText = "Formularauswahl abgebrochen.";
@@ -31,13 +29,14 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task SelectionDialog_UnhandledIntent_SpeaksReListenPromptBeforeNextRound()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
+        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(6);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");   // Aktivierung ohne angehängten Befehl.
-        harness.SpeechInputClient.Queue.EnqueueTranscript("ja");     // Ja ohne ausstehende Bestätigung.
-        harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("fertig"); // Der gestartete Testdialog gibt diese Eingabe zurück.
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
+            6,
+            ("Okay", null), // Aktivierung ohne angehängten Befehl.
+            ("ja", null), // Ja ohne ausstehende Bestätigung.
+            (AppName, 95),
+            ("fertig", null)); // Der gestartete Testdialog gibt diese Eingabe zurück.
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -60,14 +59,15 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task LanguageChange_Declined_KeepsLanguageAudiblyAndContinues()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
+        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(7);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.Queue.EnqueueTranscript("sprache wechseln englisch");
-        harness.SpeechInputClient.Queue.EnqueueTranscript("nein");
-        harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("fertig");
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
+            7,
+            ("Okay", null),
+            ("sprache wechseln englisch", null),
+            ("nein", null),
+            (AppName, 95),
+            ("fertig", null));
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -87,12 +87,13 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task LanguageChange_Cancel_ExitsSelectionDialogAudibly()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
+        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(6);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.Queue.EnqueueTranscript("sprache wechseln englisch");
-        harness.SpeechInputClient.Queue.EnqueueTranscript("abbrechen"); // Während der Sprachwechselbestätigung abbrechen.
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
+            6,
+            ("Okay", null),
+            ("sprache wechseln englisch", null),
+            ("abbrechen", null)); // Während der Sprachwechselbestätigung abbrechen.
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -116,10 +117,11 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         var recorders = fixture.CreateFeedbackRecorders();
         var tts = recorders.TextToSpeechPlayer;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(6);
-        speechInputClient.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog oeffnen");
-        speechInputClient.Queue.EnqueueTranscript("eins");      // Erstes Formular auswählen.
-        speechInputClient.Queue.EnqueueTranscript("abbrechen"); // Während der Formularbestätigung abbrechen.
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
+            6,
+            ("Okay bitte Anwendungskatalog oeffnen", null),
+            ("eins", null), // Erstes Formular auswählen.
+            ("abbrechen", null)); // Während der Formularbestätigung abbrechen.
 
         var catalog = fixture.CreateMultiFormCatalog(
             "test-app",
@@ -161,7 +163,7 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task RecoverableCaptureFailure_SpeaksDistinctCueAndStillCompletes()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
+        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
 
         await harness.EnqueueSessionEntryAndUtterancesAsync(6);
         harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
@@ -191,14 +193,15 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task ConfirmedLanguageChange_RestartStage_SuccessorAnnouncesInNewLanguage()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
+        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(7);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.Queue.EnqueueTranscript("sprache wechseln englisch");
-        harness.SpeechInputClient.Queue.EnqueueTranscript("ja");
-        harness.SpeechInputClient.Queue.EnqueueTranscript("one", confidencePercent: 95); // Im neu gestarteten englischen Dialog auswählen.
-        harness.SpeechInputClient.Queue.EnqueueTranscript("done");
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
+            7,
+            ("Okay", null),
+            ("sprache wechseln englisch", null),
+            ("ja", null),
+            ("one", 95), // Im neu gestarteten englischen Dialog auswählen.
+            ("done", null));
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -219,12 +222,13 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task SelectionLaunchStage_SuccessorVoiceCommandSpeaks()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture, ConfirmationPolicy.Never);
+        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(5);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
-        harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95);
-        harness.SpeechInputClient.Queue.EnqueueTranscript("fertig");
+        await harness.EnqueueSessionEntryAndUtterancesAsync(
+            5,
+            ("Okay", null),
+            (AppName, 95),
+            ("fertig", null));
 
         await using var assistant = new SpeechAssistantService(context);
 
@@ -239,7 +243,7 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         Assert.Contains(tts.Calls, call => call.Text == "fertig");
     }
 
-    private async Task WaitForSpokenAsync(SpeechAssistantEndToEndFixture fixture, RecordingTextToSpeechPlayer tts, string fragment)
+    private static async Task WaitForSpokenAsync(SpeechAssistantEndToEndFixture fixture, RecordingTextToSpeechPlayer tts, string fragment)
     {
         try
         {
@@ -255,73 +259,13 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     }
 
     private static (SpeechAssistantSelectionEndToEndHarness Harness, RecordingTextToSpeechPlayer Tts, Func<IReadOnlyList<string>> ReadFeedback, SpeechAssistantContext Context) CreateCatalogHarness(
-        SpeechAssistantEndToEndFixture fixture,
-        ConfirmationPolicy confirmationPolicy)
+        SpeechAssistantEndToEndFixture fixture)
     {
         var harness = new SpeechAssistantSelectionEndToEndHarness(fixture);
         var recorders = fixture.CreateFeedbackRecorders();
-        var catalog = CreateCatalog(new VoiceDialogSettings { ConfirmationPolicy = confirmationPolicy });
+        var catalog = SpeechAssistantPostWakeTestCatalog.CreateTurnFeedbackCatalog(AppCancelledText, UnrecognizedPromptText);
         var context = harness.CreateCatalogContext(catalog, recorders.TextToSpeechPlayer, recorders.EarconPlayer);
 
         return (harness, recorders.TextToSpeechPlayer, recorders.ReadFeedback, context);
-    }
-
-    private static FormsCatalog CreateCatalog(VoiceDialogSettings settings)
-    {
-        return new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            VoiceDialogSettings = settings,
-            SelectionDialog = CreateSelectionDialog(),
-            Applications = [CreateApplication("beispiel.app", AppName)]
-        };
-    }
-
-    private static ApplicationDescriptor CreateApplication(string id, string displayName)
-    {
-        return new ApplicationDescriptor
-        {
-            ApplicationId = id,
-            DisplayName = new LocalizedText { ["de"] = displayName, ["en"] = displayName },
-            Description = new LocalizedText { ["de"] = $"{displayName} Beschreibung", ["en"] = $"{displayName} description" },
-            SupportedLanguages = ["de", "en"],
-            DefaultLanguage = "de",
-            Forms =
-            [
-                new FormDescriptor
-                {
-                    FormId = FormId.From("main-form"),
-                    DisplayName = new LocalizedText { ["de"] = "Hauptformular", ["en"] = "Main form" },
-                    Description = new LocalizedText { ["de"] = "Hauptformular", ["en"] = "Main form" },
-                    LatestContractVersion = "1",
-                    AvailableContractVersions = ["1"]
-                }
-            ]
-        };
-    }
-
-    private static ApplicationSelectionDialog CreateSelectionDialog()
-    {
-        return SpeechAssistantSelectionEndToEndHarness.CreateSelectionDialog(
-            new Dictionary<string, string>
-            {
-                [CatalogDialogPromptIds.AppAnnouncingSingle] = "Es gibt eine Anwendung: {{name}}. Sagen Sie den Namen oder Hilfe.",
-                [CatalogDialogPromptIds.AppListIntro] = "Verfuegbare Anwendungen: {{count}}.",
-                [CatalogDialogPromptIds.AppSearchResultsIntro] = "Gefunden: {{count}} Anwendungen fuer {{query}}.",
-                [CatalogDialogPromptIds.AppHelp] = "Sagen Sie alle Anwendungen, Suche nach, Name, Nummer, wiederholen oder abbrechen.",
-                [CatalogDialogPromptIds.AppCancelled] = AppCancelledText,
-                [CatalogDialogPromptIds.AppChangeLanguage] = "Sagen Sie Sprache wechseln plus eine unterstuetzte Sprache.",
-                [CatalogDialogPromptIds.AppNoApplications] = "Keine Anwendungen verfuegbar.",
-                [CatalogDialogPromptIds.AppNoSearchResults] = "Keine Anwendungen fuer {{query}} gefunden.",
-                [CatalogDialogPromptIds.AppInvalidNumber] = "Bitte waehlen Sie eine Zahl zwischen 1 und {{max}}.",
-                [CatalogDialogPromptIds.AppNoDescription] = "Keine Beschreibung verfuegbar.",
-            },
-            "There is one application: {{name}}. Say the name or help.",
-            "Say all applications, search for, name, number, repeat or cancel.",
-            SpeechAssistantSelectionEndToEndHarness.CreatePrompt(
-                CatalogDialogPromptIds.AppUnrecognized,
-                UnrecognizedPromptText,
-                "I did not understand. Please repeat."));
     }
 }

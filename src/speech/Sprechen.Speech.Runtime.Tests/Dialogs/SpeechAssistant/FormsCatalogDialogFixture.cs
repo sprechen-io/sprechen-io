@@ -25,6 +25,11 @@ internal sealed class FormsCatalogDialogFixture()
             utterances,
             trace);
 
+    internal Task<FormsCatalogDialog> CreateAlphaBetaConfirmationDialogAsync(
+        ConfirmationPolicy confirmationPolicy,
+        (string Text, int? ConfidencePercent) selection)
+        => CreateAlphaBetaListeningDialogAsync(confirmationPolicy, [selection, ("ja", 95)]);
+
     internal Task<FormsCatalogDialog> CreateLanguageChangeDialogAsync(
         (string Text, int? ConfidencePercent) decision,
         (string Text, int? ConfidencePercent) nextSelection,

@@ -12,10 +12,16 @@ namespace Sprechen.Service.Grpc;
 internal sealed class GrpcConversationAudioInputStream
 {
     private readonly TimeSpan _clientInactivityTimeout;
+    private readonly TimeProvider _timeProvider;
     private int _enumerationStarted;
     private int _completionReason;
 
     public GrpcConversationAudioInputStream(TimeSpan clientInactivityTimeout)
+        : this(clientInactivityTimeout, TimeProvider.System)
+    {
+    }
+
+    internal GrpcConversationAudioInputStream(TimeSpan clientInactivityTimeout, TimeProvider timeProvider)
     {
         if (clientInactivityTimeout <= TimeSpan.Zero)
         {
@@ -26,6 +32,7 @@ internal sealed class GrpcConversationAudioInputStream
         }
 
         _clientInactivityTimeout = clientInactivityTimeout;
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
     public bool CompletedByInactivityTimeout => CompletionReason == GrpcConversationAudioInputCompletionReason.InactivityTimeout;
@@ -56,7 +63,7 @@ internal sealed class GrpcConversationAudioInputStream
             yield return chunk;
         }
 
-        var inactivityDeadlineUtc = DateTime.UtcNow + _clientInactivityTimeout;
+        var inactivityDeadlineUtc = _timeProvider.GetUtcNow().UtcDateTime + _clientInactivityTimeout;
         while (await MoveNextBeforeInactivityTimeoutAsync(requestStream, inactivityDeadlineUtc, ct).ConfigureAwait(false))
         {
             var chunk = requestStream.Current;
@@ -65,7 +72,7 @@ internal sealed class GrpcConversationAudioInputStream
                 continue;
             }
 
-            inactivityDeadlineUtc = DateTime.UtcNow + _clientInactivityTimeout;
+            inactivityDeadlineUtc = _timeProvider.GetUtcNow().UtcDateTime + _clientInactivityTimeout;
             yield return chunk.Data.ToByteArray();
         }
 
@@ -77,7 +84,7 @@ internal sealed class GrpcConversationAudioInputStream
         DateTime inactivityDeadlineUtc,
         CancellationToken ct)
     {
-        var remaining = inactivityDeadlineUtc - DateTime.UtcNow;
+        var remaining = inactivityDeadlineUtc - _timeProvider.GetUtcNow().UtcDateTime;
         if (remaining <= TimeSpan.Zero)
         {
             MarkInactivityTimeoutCompletion();

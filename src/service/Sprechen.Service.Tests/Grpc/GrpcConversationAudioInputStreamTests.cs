@@ -1,4 +1,6 @@
 using Google.Protobuf;
+using Grpc.Core;
+using Moq;
 using Sprechen.Service.Grpc;
 using Xunit;
 using SprechenProto = Sprechen.Proto;
@@ -7,6 +9,45 @@ namespace Sprechen.Service.Tests.Grpc;
 
 public sealed class GrpcConversationAudioInputStreamTests
 {
+    [Fact]
+    public void Constructor_WhenClockIsMissing_RejectsTheTimeProviderArgument()
+    {
+        var error = Assert.Throws<ArgumentNullException>(() =>
+            new GrpcConversationAudioInputStream(TimeSpan.FromSeconds(30), timeProvider: null!));
+
+        Assert.Equal("timeProvider", error.ParamName);
+    }
+
+    [Fact]
+    public async Task ReadAllChunksAsync_WhenDeadlineHasExpired_CompletesWithoutStartingAnotherRead()
+    {
+        var timeout = TimeSpan.FromSeconds(30);
+        var now = DateTimeOffset.UnixEpoch;
+        var clock = new Mock<TimeProvider>(MockBehavior.Strict);
+        clock.Setup(provider => provider.GetUtcNow()).Returns(() => now);
+        var inputStream = new GrpcConversationAudioInputStream(timeout, clock.Object);
+
+        byte[] audio = [0x1, 0x2];
+        var requestStream = new Mock<IAsyncStreamReader<SprechenProto.AudioChunk>>(MockBehavior.Strict);
+        requestStream.Setup(reader => reader.MoveNext(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        requestStream.SetupGet(reader => reader.Current).Returns(new SprechenProto.AudioChunk
+        {
+            Data = ByteString.CopyFrom(audio)
+        });
+
+        await using var chunks = inputStream.ReadAllChunksAsync([], requestStream.Object, CancellationToken.None)
+            .GetAsyncEnumerator();
+        Assert.True(await chunks.MoveNextAsync());
+        Assert.Equal(audio, chunks.Current);
+        Assert.Equal(GrpcConversationAudioInputCompletionReason.None, inputStream.CompletionReason);
+
+        now += timeout;
+
+        Assert.False(await chunks.MoveNextAsync());
+        Assert.Equal(GrpcConversationAudioInputCompletionReason.InactivityTimeout, inputStream.CompletionReason);
+        requestStream.Verify(reader => reader.MoveNext(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task ReadAllChunksAsync_WhenClientStopsSendingChunks_CompletesByInactivityTimeout()
     {

@@ -5,7 +5,6 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.TestDoubles;
 using Sprechen.VoiceAssistant.Prompting.Dialogs.SpeechAssistant;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionClosingFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionFeedbackFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionTurnFixture;
 
@@ -28,15 +27,10 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
 
             var currentField = CreateFieldSnapshot();
             var nextSameGroupField = CreateFieldSnapshot();
-            var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-            interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(true);
-            interpreter.Setup(i => i.GetFocusedFieldAsync()).ReturnsAsync(nextSameGroupField);
+            var interpreter = CreateAdvancingInterpreter(nextSameGroupField);
 
-            var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService.Object,
-                earconPlayer.Object,
-                CreateNoopClosingFlow());
-            var turnContext = CreateTurnContext(new VoiceDialogSettings(), interpreter.Object, currentField, out _);
+            var (flow, turnContext, _) = CreateCompletionTurn(
+                speechService, earconPlayer, interpreter, currentField);
 
             await flow.CompleteAsync(turnContext, CancellationToken.None);
 
@@ -52,15 +46,10 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
 
             var currentField = CreateFieldSnapshot();
             var nextOtherGroupField = CreateFieldSnapshot(fieldGroupId: "contact");
-            var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-            interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(true);
-            interpreter.Setup(i => i.GetFocusedFieldAsync()).ReturnsAsync(nextOtherGroupField);
+            var interpreter = CreateAdvancingInterpreter(nextOtherGroupField);
 
-            var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService.Object,
-                earconPlayer.Object,
-                CreateNoopClosingFlow());
-            var turnContext = CreateTurnContext(new VoiceDialogSettings(), interpreter.Object, currentField, out _);
+            var (flow, turnContext, _) = CreateCompletionTurn(
+                speechService, earconPlayer, interpreter, currentField);
 
             await flow.CompleteAsync(turnContext, CancellationToken.None);
 
@@ -80,15 +69,12 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
         var field = CreateFieldSnapshot();
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
 
-        var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService.Object,
-                earconPlayer.Object,
-                CreateNoopClosingFlow());
-        var turnContext = CreateTurnContext(
-            new VoiceDialogSettings { AutoAdvanceAfterCommit = false },
-            interpreter.Object,
+        var (flow, turnContext, _) = CreateCompletionTurn(
+            speechService,
+            earconPlayer,
+            interpreter,
             field,
-            out _);
+            voiceSettings: new VoiceDialogSettings { AutoAdvanceAfterCommit = false });
 
         var result = await flow.CompleteAsync(turnContext, CancellationToken.None);
 
@@ -140,11 +126,8 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
 
         var field = CreateFieldSnapshot();
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService.Object,
-                earconPlayer.Object,
-                CreateNoopClosingFlow());
-        var turnContext = CreateTurnContext(snapshot.BaseVoiceSettings, interpreter.Object, field, out _);
+        var (flow, turnContext, _) = CreateCompletionTurn(
+            speechService, earconPlayer, interpreter, field, voiceSettings: snapshot.BaseVoiceSettings);
 
         var result = await flow.CompleteAsync(turnContext, CancellationToken.None);
 

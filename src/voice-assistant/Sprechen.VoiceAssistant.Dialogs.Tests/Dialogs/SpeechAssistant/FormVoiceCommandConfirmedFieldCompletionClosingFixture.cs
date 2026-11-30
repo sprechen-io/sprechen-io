@@ -1,5 +1,7 @@
+using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.Identifiers;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionFeedbackFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -14,6 +16,26 @@ internal static class FormVoiceCommandConfirmedFieldCompletionClosingFixture
                 Mock.Of<IFormVoiceCommandGlobalCommandRouter>()));
 
     internal static (
+        FormClosingReviewTurnFlow Flow,
+        Mock<IFormVoiceCommandSpeechService> Speech,
+        Mock<IFormVoiceCommandGlobalCommandRouter> Router,
+        Mock<IEarconPlayer> Earcon) CreateExplicitSubmitClosingFlow()
+    {
+        var closing = CreateClosingFlow("absenden");
+        closing.Router
+            .Setup(r => r.TryHandleAsync(
+                It.Is<CommandId>(c => c.Value == "submit"),
+                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
+                "app",
+                "current",
+                ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));
+
+        return closing;
+    }
+
+    private static (
         FormClosingReviewTurnFlow Flow,
         Mock<IFormVoiceCommandSpeechService> Speech,
         Mock<IFormVoiceCommandGlobalCommandRouter> Router,
