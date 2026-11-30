@@ -16,14 +16,6 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
         services.AddScoped<FormVoiceCommandCatalogSnapshotLoader>();
         services.AddScoped<FormVoiceCommandContractLoader>();
         services.AddFormVoiceCommandSessionServices();
-        services.AddScoped<DigitsWorkflowLocalCommandMapper>();
-        services.AddScoped<DigitsWorkflowGlobalCommandMapper>();
-        services.AddScoped<DigitsWorkflowCommandResolver>();
-        services.AddScoped<SpellingWorkflowLocalCommandMapper>();
-        services.AddScoped<SpellingWorkflowGlobalCommandMapper>();
-        services.AddScoped<SpellingWorkflowCommandResolver>();
-        services.AddScoped<SetWorkflowGlobalCommandMapper>();
-        services.AddScoped<SetWorkflowCommandResolver>();
         services.AddScoped<SharedVariableTargetVariableSet>();
         services.AddScoped<SharedVariableSourceFormOrder>();
         services.AddScoped<SharedVariableContractUsageResolver>();
@@ -56,18 +48,7 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
         services.AddScoped<FormVoiceCommandSwitchFormConfirmationFlow>();
         services.AddScoped<FormVoiceCommandGlobalCommandExecutionService>();
         services.AddScoped<FormVoiceCommandFieldErrorHandlingService>();
-        services.AddScoped<CharacterAccumulationWorkflowDriver>();
-        services.AddScoped<WorkflowUnrecognizedInputAnnouncer>();
-        services.AddScoped<DigitsWorkflowTranscriptCapture>();
-        services.AddScoped<DigitsWorkflowNoValuePrompt>();
-        services.AddScoped<DigitsWorkflowCommandActionFlow>();
-        services.AddScoped<DigitsWorkflowInputRejectionFlow>();
-        services.AddScoped<FormVoiceCommandDigitsWorkflowService>();
-        FormVoiceCommandSpellingWorkflowRegistration.AddScopedServices(services);
-        services.AddScoped<CharacterAccumulationAnchoredCommandFlow>();
-        services.AddScoped<SetWorkflowCommandActionFlow>();
-        services.AddScoped<SetWorkflowInputRejectionFlow>();
-        services.AddScoped<FormVoiceCommandSetWorkflowService>();
+        FormVoiceCommandAccumulationWorkflowRegistration.AddScopedServices(services);
         services.AddScoped<DateComponentEntryWorkflowDriver>();
         services.AddScoped<FormVoiceCommandAmbiguitySignalEligibility>();
         services.AddScoped<FormVoiceCommandAmbiguityLabelResolver>();
@@ -90,6 +71,7 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
         services.AddScoped<FormVoiceCommandParsedCommandResolver>();
         services.AddScoped<FormVoiceCommandInterpretationModeResolver>();
         services.AddScoped<FormVoiceCommandTranscriptInterpretationService>();
+        services.AddScoped<FormVoiceCommandFieldValueTranscriptRouter>();
         services.AddScoped<FormVoiceCommandFieldTranscriptOrchestrator>();
         services.AddScoped<FormVoiceCommandFieldEntryDependencies>();
         services.AddScoped<FormVoiceCommandReadOnlyFieldSpeaker>();
@@ -124,15 +106,39 @@ public static class WebSprechenSpeechAssistantVoiceInteractionServiceCollectionE
     }
 }
 
-internal static class FormVoiceCommandSpellingWorkflowRegistration
+internal static class FormVoiceCommandAccumulationWorkflowRegistration
 {
     internal static void AddScopedServices(IServiceCollection services)
     {
+        services.AddScoped<CharacterAccumulationWorkflowDriver>();
+        services.AddScoped<CharacterAccumulationAnchoredCommandFlow>();
+        services.AddScoped<WorkflowUnrecognizedInputAnnouncer>();
+
+        services.AddScoped<DigitsWorkflowLocalCommandMapper>();
+        services.AddScoped<DigitsWorkflowGlobalCommandMapper>();
+        services.AddScoped<DigitsWorkflowCommandResolver>();
+        services.AddScoped<DigitsWorkflowTranscriptCapture>();
+        services.AddScoped<DigitsWorkflowNoValuePrompt>();
+        services.AddScoped<DigitsWorkflowCommandActionFlow>();
+        services.AddScoped<DigitsWorkflowInputRejectionFlow>();
+        services.AddScoped<DigitsAccumulationStrategyFactory>();
+        services.AddScoped<FormVoiceCommandDigitsWorkflowService>();
+
+        services.AddScoped<SpellingWorkflowLocalCommandMapper>();
+        services.AddScoped<SpellingWorkflowGlobalCommandMapper>();
+        services.AddScoped<SpellingWorkflowCommandResolver>();
         services.AddScoped<SpellingWorkflowNoValuePrompt>();
         services.AddScoped<SpellingWorkflowCommandActionFlow>();
         services.AddScoped<SpellingWorkflowInputRejectionFlow>();
         services.AddScoped<SpellingAccumulationStrategyFactory>();
         services.AddScoped<FormVoiceCommandSpellingWorkflowService>();
+
+        services.AddScoped<SetWorkflowGlobalCommandMapper>();
+        services.AddScoped<SetWorkflowCommandResolver>();
+        services.AddScoped<SetWorkflowCommandActionFlow>();
+        services.AddScoped<SetWorkflowInputRejectionFlow>();
+        services.AddScoped<SetAccumulationStrategyFactory>();
+        services.AddScoped<FormVoiceCommandSetWorkflowService>();
     }
 }
 

@@ -160,7 +160,7 @@ internal static class FormVoiceCommandFieldTurnContextTestExtensions
             cancellationToken);
     }
 
-    private static FormVoiceCommandFieldTurnContext CreateTurnContext(
+    internal static FormVoiceCommandFieldTurnContext CreateTurnContext(
         FormVoiceCommandContext context,
         IFormDialogRuntime interpreter,
         FormFieldSnapshot field,

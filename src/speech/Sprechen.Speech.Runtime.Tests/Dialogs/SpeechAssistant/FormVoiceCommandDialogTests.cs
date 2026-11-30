@@ -785,7 +785,7 @@ public sealed class FormVoiceCommandDialogTests
             speechService,
             replayBuffer,
             new CaptureReplayPolicy());
-        var digitsWorkflowService = CreateDigitsWorkflowService(telemetry, speechService, parser);
+        var digitsWorkflowService = FormFieldAccumulationTestFactory.CreateDigitsWorkflow(telemetry, speechService, parser);
         var ambiguityTelemetry = CreateInputVsCommandTelemetry(telemetry);
         var transcriptOrchestrator = new FormVoiceCommandFieldTranscriptOrchestrator(
             new FormVoiceCommandFieldTranscriptCapture(speechService, errorHandlingService),
@@ -805,23 +805,16 @@ public sealed class FormVoiceCommandDialogTests
                 new FormVoiceCommandInputAvailabilityGuard(errorHandlingService),
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
                 new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer)),
-            new FormVoiceCommandDateComponentTranscriptBranch(
-                new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
-            new FormVoiceCommandDigitsTranscriptBranch(digitsWorkflowService),
-            new FormVoiceCommandSpellingTranscriptBranch(CreateSpellingWorkflowService(telemetry, speechService, parser)),
-            new FormVoiceCommandSetTranscriptBranch(
-                new FormVoiceCommandSetWorkflowService(
-                    new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-                    AnchoredCommandFlowTestFactory.Create(commandExecutionService),
-                    new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-                    new SetWorkflowCommandActionFlow(telemetry),
-                    new SetWorkflowInputRejectionFlow(new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-                    parser,
-                    speechService)),
-            new FormVoiceCommandAmbiguityTranscriptBranch(
-                new FormVoiceCommandAmbiguityResolver(),
-                errorHandlingService,
-                ambiguityTelemetry));
+            new FormVoiceCommandFieldValueTranscriptRouter(
+                new FormVoiceCommandDateComponentTranscriptBranch(
+                    new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
+                new FormVoiceCommandDigitsTranscriptBranch(digitsWorkflowService),
+                new FormVoiceCommandSpellingTranscriptBranch(CreateSpellingWorkflowService(telemetry, speechService, parser)),
+                FormFieldAccumulationTestFactory.CreateSetBranch(telemetry, speechService, parser, commandExecutionService),
+                new FormVoiceCommandAmbiguityTranscriptBranch(
+                    new FormVoiceCommandAmbiguityResolver(),
+                    errorHandlingService,
+                    ambiguityTelemetry)));
         var presenter = new FormVoiceCommandConfirmationValuePresenter(
             speechService,
             new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
@@ -874,31 +867,6 @@ public sealed class FormVoiceCommandDialogTests
     private static FormVoiceCommandInputVsCommandTelemetry CreateInputVsCommandTelemetry(
         IEvaluationTelemetry telemetry)
         => new(telemetry, new InputVsCommandResolutionStrategyMapper());
-
-    private static FormVoiceCommandDigitsWorkflowService CreateDigitsWorkflowService(
-        IEvaluationTelemetry telemetry,
-        IFormVoiceCommandSpeechService speechService,
-        IFormTranscriptParser parser)
-    {
-        var transcriptCapture = new DigitsWorkflowTranscriptCapture(speechService);
-        return new FormVoiceCommandDigitsWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            parser,
-            CreateDigitsWorkflowCommandResolver(),
-            new DigitsWorkflowCommandActionFlow(
-                telemetry,
-                speechService,
-                new DigitsWorkflowNoValuePrompt(speechService)),
-            new DigitsWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-            transcriptCapture);
-    }
-
-    private static DigitsWorkflowCommandResolver CreateDigitsWorkflowCommandResolver()
-        => new(
-            new DigitsWorkflowLocalCommandMapper(),
-            new DigitsWorkflowGlobalCommandMapper());
 
     private static FormVoiceCommandSpellingWorkflowService CreateSpellingWorkflowService(
         IEvaluationTelemetry telemetry,

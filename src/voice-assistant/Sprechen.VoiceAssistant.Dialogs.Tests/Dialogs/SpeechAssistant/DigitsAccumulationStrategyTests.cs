@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -312,20 +311,7 @@ public sealed class DigitsAccumulationStrategyTests
                 });
         speech.ForwardSingleAttemptCaptureToValueCapture();
 
-        var service = new FormVoiceCommandDigitsWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            parser.Object,
-            new DigitsWorkflowCommandResolver(
-                new DigitsWorkflowLocalCommandMapper(),
-                new DigitsWorkflowGlobalCommandMapper()),
-            new DigitsWorkflowCommandActionFlow(
-                formTelemetry.Object,
-                speech.Object,
-                new DigitsWorkflowNoValuePrompt(speech.Object)),
-            new DigitsWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(formTelemetry.Object, speech.Object)),
-            new DigitsWorkflowTranscriptCapture(speech.Object));
+        var service = AccumulationWorkflowServiceTestFactory.CreateDigits(formTelemetry.Object, speech.Object, parser.Object);
 
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
@@ -337,13 +323,15 @@ public sealed class DigitsAccumulationStrategyTests
             "de");
 
         var result = await service.CaptureDigitsTranscriptAsync(
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            SpellingWorkflowTestFactory.CreateField(),
-            session,
-            ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldTurnContext(
+                SpellingWorkflowTestFactory.CreateContext("de"),
+                new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
+                SpellingWorkflowTestFactory.CreateField(),
+                session,
+                ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
+                autoHelp,
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript,
             initialConfidence,
             CancellationToken.None);

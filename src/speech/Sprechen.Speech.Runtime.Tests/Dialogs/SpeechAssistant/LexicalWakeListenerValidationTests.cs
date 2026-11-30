@@ -20,10 +20,7 @@ public sealed class LexicalWakeListenerValidationTests
             new WakeWordLexicalActivationDispatcher(),
             new WakeWordMissOutcomeHandler(CreateGuidanceGate()),
             CreateGuidanceGate(),
-            new ExponentialBackoffPolicy(),
-            new ImmediateWakeCaptureRetryPacer(),
-            CreateMicGate(),
-            new WakeCaptureUnavailableHandler(CreateMicGate())));
+            CreateValidationRetryFlow()));
     }
 
     [Fact]
@@ -35,10 +32,7 @@ public sealed class LexicalWakeListenerValidationTests
             new WakeWordLexicalActivationDispatcher(),
             new WakeWordMissOutcomeHandler(CreateGuidanceGate()),
             CreateGuidanceGate(),
-            new ExponentialBackoffPolicy(),
-            new ImmediateWakeCaptureRetryPacer(),
-            CreateMicGate(),
-            new WakeCaptureUnavailableHandler(CreateMicGate())));
+            CreateValidationRetryFlow()));
     }
 
     [Fact]
@@ -50,10 +44,7 @@ public sealed class LexicalWakeListenerValidationTests
             new WakeWordLexicalActivationDispatcher(),
             new WakeWordMissOutcomeHandler(CreateGuidanceGate()),
             guidanceGate: null!,
-            new ExponentialBackoffPolicy(),
-            new ImmediateWakeCaptureRetryPacer(),
-            CreateMicGate(),
-            new WakeCaptureUnavailableHandler(CreateMicGate())));
+            CreateValidationRetryFlow()));
     }
 
     [Fact]
@@ -115,4 +106,14 @@ public sealed class LexicalWakeListenerValidationTests
             new AcousticWakeWordDetectorConfigurationResolver(new FirstProfileSelector()),
             new WakeListeningFallbackStatePublisher(),
             new WakeCaptureUnavailableHandler(CreateMicGate()));
+
+    private static WakeListenerRetryFlow CreateValidationRetryFlow()
+    {
+        var micGate = CreateMicGate();
+        return new WakeListenerRetryFlow(
+            new ExponentialBackoffPolicy(),
+            new ImmediateWakeCaptureRetryPacer(),
+            micGate,
+            new WakeCaptureUnavailableHandler(micGate));
+    }
 }

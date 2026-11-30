@@ -325,18 +325,39 @@ parse errors. Duplicated lines fall from 53,044 of 235,145 (22.56%) to 52,714
 of 235,062 (22.43%). Clone groups fall from 4,091 to 4,070. The declaration
 comparison confirms 102 existing test declarations, parameters and attributes.
 
+### Twentieth follow-up batch
+
+The comparison base is `4c663c10a79ea1dd7a2c289fa4c8537b2252d362`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-7bbc52c916844a8f`, `CM-b543c5b07aac55e8`, `CM-a1e2ffd38d0be0a4` | The scoped field-value router keeps date, digits, spelling, set entry, and ambiguity handling in their original precedence after command preemption. Orchestrator arguments and fields drop from 9 to 5. Transcript tests reuse their strict capture and focused-turn setup. |
+| T010 | `CM-87a94d9eb9e545f4`, `CM-cddd13c538ee40c7`, `CM-7387a8258e16a4bc`, `CM-f06dad67b05d69c2` | Digits and set capture take the existing field-turn context and create a fresh strategy and buffer each time. All three accumulation workflows share field-turn projection. Constructor arguments drop from 7 to 3 and capture arguments from 10 to 4 for digits and set entry. |
+| T010 | `CM-020b499c0186279d`, `CM-883bef6496361b54`, `CM-395966c0d217512d` | Scoped wake retry logic owns pacing and availability guidance. Each listening run retains separate capture and transcription counters, with the original delay and cancellation ordering. Coordinator arguments and fields drop from 9 to 6. |
+| T010 | `CM-295c77d3dfbf0dc9`, `CM-6e0573f1b7e487a3`, `CM-3f370ecd795cf633`, `CM-dc572444add49c54` | Reducer fixtures group wake, return and language, application selection, voice pause, silent editing, submission, and unsupported transitions. All 40 test method declarations and the theory data provider were preserved. One xUnit collection keeps the cases serial. |
+
+The count falls from 412 to 398, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 52,714 of 235,062 (22.43%) to 52,420
+of 234,878 (22.32%). Clone groups fall from 4,070 to 4,051. The declaration
+comparison confirms 193 existing test declarations, parameters and attributes.
+All 2,162 Speech Runtime and 4,908 Dialogs tests passed. Behavior passed 155
+cases with one existing skip.
+
+The full-tree measurement uses the released analyzer's platform-reference
+mode, so its coupling analysis includes unresolved external types. The source
+comparison keeps the same scope and limits. The .NET projects are compiled
+and tested separately with their actual dependencies.
+
 ### Open batches
 
-- T010 has 373 original findings open. Verify the field transcript router
-  (`CM-7bbc52c916844a8f`, `CM-b543c5b07aac55e8`, `CM-a1e2ffd38d0be0a4`),
-  the digits and set workflow context
-  (`CM-87a94d9eb9e545f4`, `CM-cddd13c538ee40c7`, `CM-7387a8258e16a4bc`, `CM-f06dad67b05d69c2`),
-  and wake retry ownership (`CM-020b499c0186279d`, `CM-883bef6496361b54`, `CM-395966c0d217512d`).
-  Evaluate the largest remaining field interaction and transcript test clones
-  using the same captured messages, command precedence, and test declarations.
-  Group assistant reducer and telemetry outbox tests by behavior.
-- T011 has 39 original findings open. Review the form topology projector's
-  traversal context and staging of result fields
-  (`CM-151260335e67a465`, `CM-364c2aae20b3fd3c`).
-  Keep public signature findings open pending compatible resolution or
-  explicit maintainer disposition.
+- T010 has 359 original findings open. Continue the field interaction prompt
+  fixtures and remaining field transcript test findings. Verify dialog
+  constraint fixtures, telemetry outbox fixtures
+  (`CM-a5fabee477053999`, `CM-b459e3046c103aae`, `CM-70de283467b9dbb5`, `CM-251b0a1b544a8554`),
+  shared command catalog and parser logic, and capture-slot completion.
+- T011 has 39 original findings open. Verify Voice App settings fixtures
+  (`CM-1a183a72671652cf`, `CM-e1fa9001eed286d8`, `CM-93efc8be178e8389`, `CM-940009d429e23ede`)
+  and Schema Engine fixtures (`CM-3febd5a2b19c938d`, `CM-ac22e550c852bb7a`, `CM-7a751bf8393213a2`).
+  The form-surface traversal IDs were already resolved in the first batch.
+  The exact base scan reports no projector findings. Keep public signature
+  findings open pending compatible resolution or explicit maintainer disposition.

@@ -7,62 +7,23 @@ namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 /// Schleife für Aufnahme, Fortsetzung und Abschluss. Weitere Optionen
 /// werden der bisherigen Auswahl hinzugefügt.
 /// </summary>
-internal sealed class FormVoiceCommandSetWorkflowService
+internal sealed class FormVoiceCommandSetWorkflowService(
+    CharacterAccumulationWorkflowDriver driver,
+    CharacterAccumulationAnchoredCommandFlow anchoredCommandFlow,
+    SetAccumulationStrategyFactory strategyFactory)
 {
-    private readonly CharacterAccumulationWorkflowDriver _driver;
-    private readonly CharacterAccumulationAnchoredCommandFlow _anchoredCommandFlow;
-    private readonly SetWorkflowCommandResolver _commandResolver;
-    private readonly SetWorkflowCommandActionFlow _commandActionFlow;
-    private readonly SetWorkflowInputRejectionFlow _inputRejectionFlow;
-    private readonly IFormTranscriptParser _transcriptParser;
-    private readonly SetWorkflowSpeech _speech;
-
-    public FormVoiceCommandSetWorkflowService(
-        CharacterAccumulationWorkflowDriver driver,
-        CharacterAccumulationAnchoredCommandFlow anchoredCommandFlow,
-        SetWorkflowCommandResolver commandResolver,
-        SetWorkflowCommandActionFlow commandActionFlow,
-        SetWorkflowInputRejectionFlow inputRejectionFlow,
-        IFormTranscriptParser transcriptParser,
-        IFormVoiceCommandSpeechService speechService)
-    {
-        _driver = driver ?? throw new ArgumentNullException(nameof(driver));
-        _anchoredCommandFlow = anchoredCommandFlow ?? throw new ArgumentNullException(nameof(anchoredCommandFlow));
-        _commandResolver = commandResolver ?? throw new ArgumentNullException(nameof(commandResolver));
-        _commandActionFlow = commandActionFlow ?? throw new ArgumentNullException(nameof(commandActionFlow));
-        _inputRejectionFlow = inputRejectionFlow ?? throw new ArgumentNullException(nameof(inputRejectionFlow));
-        _transcriptParser = transcriptParser ?? throw new ArgumentNullException(nameof(transcriptParser));
-        _speech = new SetWorkflowSpeech(speechService);
-    }
+    private readonly CharacterAccumulationWorkflowDriver _driver = driver ?? throw new ArgumentNullException(nameof(driver));
+    private readonly CharacterAccumulationAnchoredCommandFlow _anchoredCommandFlow = anchoredCommandFlow ?? throw new ArgumentNullException(nameof(anchoredCommandFlow));
+    private readonly SetAccumulationStrategyFactory _strategyFactory = strategyFactory ?? throw new ArgumentNullException(nameof(strategyFactory));
 
     public Task<CharacterAccumulationResult> CaptureSetTranscriptAsync(
-        FormVoiceCommandContext context,
-        IFormDialogRuntime interpreter,
-        FormFieldSnapshot field,
-        EvaluationSession session,
-        FormVoiceCommandStateTracker stateTracker,
-        FormVoiceCommandAutoHelpTracker autoHelp,
-        FormVoiceCommandUnrecognizedInputEscalationPolicy escalation,
+        FormVoiceCommandFieldTurnContext turnContext,
         string initialTranscript,
         int? initialConfidencePercent,
         CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(field);
-        ArgumentNullException.ThrowIfNull(escalation);
-
-        var strategy = new SetAccumulationStrategy(
-            _commandResolver,
-            _commandActionFlow,
-            _inputRejectionFlow,
-            _transcriptParser,
-            _speech,
-            initialConfidencePercent);
-
-        return _driver.RunAsync(
-            strategy,
-            new CharacterAccumulationContext(context, interpreter, field, session, stateTracker, autoHelp, escalation, _anchoredCommandFlow),
+        => _driver.RunAsync(
+            _strategyFactory.Create(initialConfidencePercent),
+            new CharacterAccumulationContext(turnContext, _anchoredCommandFlow),
             initialTranscript,
             cancellationToken);
-    }
 }

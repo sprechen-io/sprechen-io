@@ -1,5 +1,4 @@
 using Sprechen.Speech.ModelRuntime.PromptTemplates;
-using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
@@ -437,15 +436,7 @@ public sealed class SetAccumulationStrategyTests
                 });
         speech.ForwardSingleAttemptCaptureToValueCapture();
 
-        var service = new FormVoiceCommandSetWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-            new SetWorkflowCommandActionFlow(formTelemetry.Object),
-            new SetWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(formTelemetry.Object, speech.Object)),
-            parser.Object,
-            speech.Object);
+        var service = AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, parser.Object);
 
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
@@ -457,13 +448,15 @@ public sealed class SetAccumulationStrategyTests
             "de");
 
         await service.CaptureSetTranscriptAsync(
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            CreateSetField(minSelected: 1, ContactOptions),
-            session,
-            ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldTurnContext(
+                SpellingWorkflowTestFactory.CreateContext("de"),
+                new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
+                CreateSetField(minSelected: 1, ContactOptions),
+                session,
+                ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
+                autoHelp,
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript: "email",
             initialConfidencePercent: null,
             CancellationToken.None);
@@ -641,15 +634,7 @@ public sealed class SetAccumulationStrategyTests
         speech.ForwardSingleAttemptCaptureToValueCapture();
         // Die einzelne Aufnahme wird an die oben eingerichtete Folge vorgegebener Ergebnisse weitergeleitet.
 
-        var service = new FormVoiceCommandSetWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-            new SetWorkflowCommandActionFlow(formTelemetry.Object),
-            new SetWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(formTelemetry.Object, speech.Object)),
-            effectiveParser,
-            speech.Object);
+        var service = AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, effectiveParser);
 
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
@@ -662,13 +647,15 @@ public sealed class SetAccumulationStrategyTests
             isoCode);
 
         var result = await service.CaptureSetTranscriptAsync(
-            SpellingWorkflowTestFactory.CreateContext(isoCode),
-            new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            CreateSetField(minSelected, effectiveOptions),
-            session,
-            ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldTurnContext(
+                SpellingWorkflowTestFactory.CreateContext(isoCode),
+                new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
+                CreateSetField(minSelected, effectiveOptions),
+                session,
+                ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
+                autoHelp,
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+                Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
             initialTranscript,
             initialConfidence,
             CancellationToken.None);

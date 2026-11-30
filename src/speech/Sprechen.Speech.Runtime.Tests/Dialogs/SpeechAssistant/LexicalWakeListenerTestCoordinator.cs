@@ -25,10 +25,11 @@ internal static class LexicalWakeListenerTestCoordinator
             new WakeWordLexicalActivationDispatcher(),
             new WakeWordMissOutcomeHandler(guidanceGate),
             guidanceGate,
-            captureFailureBackoff ?? new ExponentialBackoffPolicy(),
-            captureRetryPacer ?? new ImmediateWakeCaptureRetryPacer(),
-            micGate,
-            captureUnavailableHandler);
+            new WakeListenerRetryFlow(
+                captureFailureBackoff ?? new ExponentialBackoffPolicy(),
+                captureRetryPacer ?? new ImmediateWakeCaptureRetryPacer(),
+                micGate,
+                captureUnavailableHandler));
     }
 
     internal static WakeRecoveryGuidanceGate CreateGuidanceGate()

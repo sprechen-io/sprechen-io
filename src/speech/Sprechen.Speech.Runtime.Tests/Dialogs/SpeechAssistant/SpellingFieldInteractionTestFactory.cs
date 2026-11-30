@@ -38,15 +38,16 @@ internal static class SpellingFieldInteractionTestFactory
                 new FormVoiceCommandInputAvailabilityGuard(errorHandlingService),
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
                 new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer)),
-            new FormVoiceCommandDateComponentTranscriptBranch(
-                new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
-            FormFieldAccumulationTestFactory.CreateDigitsBranch(telemetry, speechService, parser, commandExecutionService),
-            new FormVoiceCommandSpellingTranscriptBranch(spellingWorkflowService),
-            FormFieldAccumulationTestFactory.CreateSetBranch(telemetry, speechService, parser, commandExecutionService),
-            new FormVoiceCommandAmbiguityTranscriptBranch(
-                new FormVoiceCommandAmbiguityResolver(),
-                errorHandlingService,
-                ambiguityTelemetry));
+            new FormVoiceCommandFieldValueTranscriptRouter(
+                new FormVoiceCommandDateComponentTranscriptBranch(
+                    new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
+                FormFieldAccumulationTestFactory.CreateDigitsBranch(telemetry, speechService, parser, commandExecutionService),
+                new FormVoiceCommandSpellingTranscriptBranch(spellingWorkflowService),
+                FormFieldAccumulationTestFactory.CreateSetBranch(telemetry, speechService, parser, commandExecutionService),
+                new FormVoiceCommandAmbiguityTranscriptBranch(
+                    new FormVoiceCommandAmbiguityResolver(),
+                    errorHandlingService,
+                    ambiguityTelemetry)));
 
         var fieldApplyService = SpellingFieldConfirmationTestFactory.CreateApplyService(
             telemetry, speechService, earconPlayer, renderer, parser, commandExecutionService, errorHandlingService);

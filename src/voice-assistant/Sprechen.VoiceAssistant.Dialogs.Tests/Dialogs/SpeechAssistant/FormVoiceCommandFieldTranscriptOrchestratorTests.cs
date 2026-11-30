@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using System.Collections.Immutable;
 using System.Text.Json;
@@ -244,47 +243,14 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
     public async Task OrchestrateAsync_WhenFormerInputPrefixWordIsSpoken_ReturnsTranscriptForApplyVerbatim()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("eingabe max mustermann", null));
-            });
+        var speechService = CreateSpeechServiceWithFieldTranscript("eingabe max mustermann");
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
 
-        var contract = CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var context = CreateContext(contract);
-        var field = await interpreter.GetFocusedFieldAsync();
-        var session = new EvaluationSession("session-3", EvaluationChannel.Voice, "app", "app/current");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-3");
 
-        var result = await orchestrator.OrchestrateAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
-            expectedInputMode: InputMode.Voice,
-            CancellationToken.None);
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
 
         Assert.False(result.HasFinalResult);
         Assert.Equal("eingabe max mustermann", result.RequiredTranscriptForApply);
@@ -298,22 +264,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
     public async Task OrchestrateAsync_WhenEditValueCommandIsCaptured_UsesTheCorrectionPath()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("korrigieren", null));
-            });
+        var speechService = CreateSpeechServiceWithFieldTranscript("korrigieren");
         speechService
             .Setup(s => s.SpeakSafeAsync(
                 FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt("de"),
@@ -325,38 +276,19 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
 
-        var contract = CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var context = CreateContext(contract);
-        var field = await interpreter.GetFocusedFieldAsync();
-        var session = new EvaluationSession("session-edit", EvaluationChannel.Voice, "app", "app/current");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        var autoHelp = CreateAutoHelpTracker(interpreter);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-edit");
 
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
-        telemetry.Setup(t => t.TrackRepairAttempt(session, field.FieldId, FormVoiceCommandFieldErrorCodes.ManualCorrection));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Prompting));
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Listening));
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Interpreting));
+        telemetry.Setup(t => t.TrackRepairAttempt(turn.Session, turn.Field.FieldId, FormVoiceCommandFieldErrorCodes.ManualCorrection));
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Prompting));
 
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-
-        var result = await orchestrator.OrchestrateAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
-            expectedInputMode: InputMode.Voice,
-            CancellationToken.None);
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
 
         Assert.True(result.HasFinalResult);
         Assert.True(result.FinalResult!.ShouldContinue);
-        Assert.Equal(DialogMicroStateIds.Prompting, stateTracker.CurrentMicroState);
+        Assert.Equal(DialogMicroStateIds.Prompting, turn.StateTracker.CurrentMicroState);
         telemetry.VerifyAll();
         router.VerifyNoOtherCalls();
         speechService.VerifyAll();
@@ -366,47 +298,14 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
     public async Task OrchestrateAsync_WhenRepeatIsEmbeddedInFlowingText_ClassifiesAsNoCommand()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("meine adresse ist wiederholen strasse 1", null));
-            });
+        var speechService = CreateSpeechServiceWithFieldTranscript("meine adresse ist wiederholen strasse 1");
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
 
-        var contract = CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var context = CreateContext(contract);
-        var field = await interpreter.GetFocusedFieldAsync();
-        var session = new EvaluationSession("session-4", EvaluationChannel.Voice, "app", "app/current");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-4");
 
-        var result = await orchestrator.OrchestrateAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
-            expectedInputMode: InputMode.Voice,
-            CancellationToken.None);
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
 
         Assert.False(result.HasFinalResult);
         Assert.Equal("meine adresse ist wiederholen strasse 1", result.RequiredTranscriptForApply);
@@ -423,47 +322,14 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
     public async Task OrchestrateAsync_WhenLiteralModeAndParsedNonOffCommand_ReturnsTranscriptForApplyWithoutExecuting()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("weiter", null));
-            });
+        var speechService = CreateSpeechServiceWithFieldTranscript("weiter");
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
 
-        var contract = CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var context = CreateContext(contract);
-        var field = await interpreter.GetFocusedFieldAsync();
-        var session = new EvaluationSession("session-literal-capture", EvaluationChannel.Voice, "app", "app/current");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-literal-capture");
 
-        var result = await orchestrator.OrchestrateAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
-            expectedInputMode: InputMode.Literal,
-            CancellationToken.None);
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Literal);
 
         Assert.False(result.HasFinalResult);
         Assert.Equal("weiter", result.RequiredTranscriptForApply);
@@ -478,47 +344,14 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
     public async Task OrchestrateAsync_WhenLiteralModeAndHelpUtterance_CapturesAsValueWithoutSpeakingHelp()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("hilfe", null));
-            });
+        var speechService = CreateSpeechServiceWithFieldTranscript("hilfe");
 
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
 
-        var contract = CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var context = CreateContext(contract);
-        var field = await interpreter.GetFocusedFieldAsync();
-        var session = new EvaluationSession("session-literal-help", EvaluationChannel.Voice, "app", "app/current");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-literal-help");
 
-        var result = await orchestrator.OrchestrateAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
-            expectedInputMode: InputMode.Literal,
-            CancellationToken.None);
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Literal);
 
         Assert.False(result.HasFinalResult);
         Assert.Equal("hilfe", result.RequiredTranscriptForApply);
@@ -536,22 +369,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
         string literalOffUtterance)
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
-            {
-                onStartListening();
-                return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult(literalOffUtterance, null));
-            });
+        var speechService = CreateSpeechServiceWithFieldTranscript(literalOffUtterance);
 
         var expectedDialogResult = VoiceCommandDialogResult.BackToFormSelection(
             "app",
@@ -567,27 +385,9 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
 
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
 
-        var contract = CreateMinimalContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var context = CreateContext(contract);
-        var field = await interpreter.GetFocusedFieldAsync();
-        var session = new EvaluationSession("session-literal-off", EvaluationChannel.Voice, "app", "app/current");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-        var autoHelp = CreateAutoHelpTracker(interpreter);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-literal-off");
 
-        var result = await orchestrator.OrchestrateAsync(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            autoHelp,
-            expectedInputMode: InputMode.Literal,
-            CancellationToken.None);
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Literal);
 
         Assert.True(result.HasFinalResult);
         Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);
@@ -1156,6 +956,62 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
         return (result, telemetry, router, confirmationPrompts, stateTracker, helpPromptService);
     }
 
+    private static Mock<IFormVoiceCommandSpeechService> CreateSpeechServiceWithFieldTranscript(string transcript)
+    {
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
+        speechService
+            .Setup(s => s.CaptureTranscriptAsync(
+                It.IsAny<string>(),
+                "de",
+                It.IsAny<FormVoiceCommandCaptureSettings>(),
+                It.IsAny<Action>(),
+                It.IsAny<SpeechCaptureTelemetryContext?>(),
+                It.IsAny<RecognitionProfile>(),
+                It.IsAny<SpeechKeyterms?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>((_, _, _, onStartListening, _, _, _, _) =>
+            {
+                onStartListening();
+                return Task.FromResult(new SpeechCaptureResult(transcript, null));
+            });
+        return speechService;
+    }
+
+    private static async Task<FormVoiceCommandFieldTurnContext> CreateMinimalFieldTurnAsync(
+        IEvaluationTelemetry telemetry,
+        string sessionId)
+    {
+        var contract = CreateMinimalContract();
+        var interpreter = new FormInterpreterRuntimeOwner(
+            contract,
+            requestedIsoCode: "de",
+            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
+        var context = CreateContext(contract);
+        var field = await interpreter.GetFocusedFieldAsync();
+        var session = new EvaluationSession(sessionId, EvaluationChannel.Voice, "app", "app/current");
+        var stateTracker = new FormVoiceCommandStateTracker(telemetry, session);
+        return FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
+            context,
+            interpreter,
+            field,
+            session,
+            stateTracker,
+            CreateAutoHelpTracker(interpreter));
+    }
+
+    private static Task<FormVoiceCommandFieldOrchestrationResult> RunFieldTurnAsync(
+        FormVoiceCommandFieldTranscriptOrchestrator orchestrator,
+        FormVoiceCommandFieldTurnContext turn,
+        InputMode inputMode)
+    {
+        turn.StateTracker.BeginFieldPrompt(turn.Field.FieldGroupId);
+        return orchestrator.OrchestrateAsync(
+            turn,
+            inputMode,
+            announceReadOnlyFieldGroupContent: false,
+            CancellationToken.None);
+    }
+
     private static DateComponentEntryWorkflowDriver CreateDateComponentEntryWorkflowDriver(
         IFormVoiceCommandSpeechService speechService)
     {
@@ -1171,7 +1027,10 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
         var commandExecutionService = new FormVoiceCommandGlobalCommandExecutionService(telemetry, router);
         var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
         var errorHandlingService = new FormVoiceCommandFieldErrorHandlingService(telemetry, speechService, replayBuffer, new CaptureReplayPolicy());
-        var digitsWorkflowService = CreateDigitsWorkflowService(telemetry, speechService);
+        var digitsWorkflowService = AccumulationWorkflowServiceTestFactory.CreateDigits(
+            telemetry,
+            speechService,
+            new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()));
         var ambiguityTelemetry = new FormVoiceCommandInputVsCommandTelemetry(
             telemetry,
             new InputVsCommandResolutionStrategyMapper());
@@ -1193,23 +1052,20 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
                 new FormVoiceCommandInputAvailabilityGuard(errorHandlingService),
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
                 new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer)),
-            new FormVoiceCommandDateComponentTranscriptBranch(
-                CreateDateComponentEntryWorkflowDriver(speechService)),
-            new FormVoiceCommandDigitsTranscriptBranch(digitsWorkflowService),
-            new FormVoiceCommandSpellingTranscriptBranch(CreateSpellingWorkflowService(telemetry, speechService)),
-            new FormVoiceCommandSetTranscriptBranch(
-                new FormVoiceCommandSetWorkflowService(
-                    new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-                    AnchoredCommandFlowTestFactory.Create(),
-                    new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-                    new SetWorkflowCommandActionFlow(telemetry),
-                    new SetWorkflowInputRejectionFlow(new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-                    new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
-                    speechService)),
-            new FormVoiceCommandAmbiguityTranscriptBranch(
-                new FormVoiceCommandAmbiguityResolver(),
-                errorHandlingService,
-                ambiguityTelemetry));
+            new FormVoiceCommandFieldValueTranscriptRouter(
+                new FormVoiceCommandDateComponentTranscriptBranch(
+                    CreateDateComponentEntryWorkflowDriver(speechService)),
+                new FormVoiceCommandDigitsTranscriptBranch(digitsWorkflowService),
+                new FormVoiceCommandSpellingTranscriptBranch(CreateSpellingWorkflowService(telemetry, speechService)),
+                new FormVoiceCommandSetTranscriptBranch(
+                    AccumulationWorkflowServiceTestFactory.CreateSet(
+                        telemetry,
+                        speechService,
+                        new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()))),
+                new FormVoiceCommandAmbiguityTranscriptBranch(
+                    new FormVoiceCommandAmbiguityResolver(),
+                    errorHandlingService,
+                    ambiguityTelemetry)));
     }
 
     private static FormVoiceCommandSpellingWorkflowService CreateSpellingWorkflowService(
@@ -1220,30 +1076,6 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorTests
             speechService,
             new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
             new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance));
-
-    private static FormVoiceCommandDigitsWorkflowService CreateDigitsWorkflowService(
-        IEvaluationTelemetry telemetry,
-        IFormVoiceCommandSpeechService speechService)
-    {
-        var transcriptCapture = new DigitsWorkflowTranscriptCapture(speechService);
-        return new FormVoiceCommandDigitsWorkflowService(
-            new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-            AnchoredCommandFlowTestFactory.Create(),
-            new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
-            CreateDigitsWorkflowCommandResolver(),
-            new DigitsWorkflowCommandActionFlow(
-                telemetry,
-                speechService,
-                new DigitsWorkflowNoValuePrompt(speechService)),
-            new DigitsWorkflowInputRejectionFlow(
-                new WorkflowUnrecognizedInputAnnouncer(telemetry, speechService)),
-            transcriptCapture);
-    }
-
-    private static DigitsWorkflowCommandResolver CreateDigitsWorkflowCommandResolver()
-        => new(
-            new DigitsWorkflowLocalCommandMapper(),
-            new DigitsWorkflowGlobalCommandMapper());
 
     private static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker(IFormDialogRuntime interpreter)
     {

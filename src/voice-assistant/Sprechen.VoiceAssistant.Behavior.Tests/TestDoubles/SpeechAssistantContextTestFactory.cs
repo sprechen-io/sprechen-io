@@ -107,10 +107,7 @@ internal static class SpeechAssistantContextTestFactory
                     new WakeWordLexicalActivationDispatcher(),
                     new WakeWordMissOutcomeHandler(guidanceGate),
                     guidanceGate,
-                    new ExponentialBackoffPolicy(),
-                    new TaskWakeCaptureRetryPacer(),
-                    micGate,
-                    captureUnavailableHandler),
+                    WakeListenerRetryFlow.CreateDefault(micGate, captureUnavailableHandler)),
                 fallbackStatePublisher));
     }
 }
