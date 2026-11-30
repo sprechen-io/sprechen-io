@@ -71,7 +71,17 @@ internal sealed class SpeechRecognitionClient : ISpeechRecognitionClient
             using var call = _languageClient.SpeechToText(
                 headers: BuildHeaders(correlationId),
                 cancellationToken: cancellationToken);
-            await WriteChunksAsync(call.RequestStream, utterance.Chunks, utterance.MimeType, languageCode, recognitionProfile, keyterms, _diagnosticOperatingMode?.IsDiagnostic == true, cancellationToken).ConfigureAwait(false);
+            var requestStream = call.RequestStream;
+            var chunks = utterance.Chunks;
+            var options = new GrpcAudioChunkSendLoop.RequestOptions(
+                utterance.MimeType,
+                languageCode,
+                recognitionProfile,
+                keyterms,
+                IsDiagnostic: _diagnosticOperatingMode?.IsDiagnostic == true);
+            await new GrpcAudioChunkSendLoop()
+                .WriteAsync(chunks, requestStream, options, cancellationToken)
+                .ConfigureAwait(false);
             var response = await call.ResponseAsync.WaitAsync(cancellationToken).ConfigureAwait(false);
             var transcript = _responseMapper.MapSpeechTranscript(response);
             await _trace.SpeechToTextResultAsync(correlationId, transcript).ConfigureAwait(false);
@@ -88,20 +98,4 @@ internal sealed class SpeechRecognitionClient : ISpeechRecognitionClient
             throw mappedException;
         }
     }
-
-    private static async Task WriteChunksAsync(
-        IClientStreamWriter<AudioChunk> requestStream,
-        IReadOnlyList<byte[]> chunks,
-        SpeechAudioMimeType mimeType,
-        string? languageCode,
-        AppRecognitionProfile recognitionProfile,
-        SpeechKeyterms? keyterms,
-        bool isDiagnostic,
-        CancellationToken cancellationToken)
-    {
-        await new GrpcAudioChunkSendLoop()
-            .WriteAsync(chunks, requestStream, mimeType, cancellationToken, languageCode, recognitionProfile, keyterms, isDiagnostic)
-            .ConfigureAwait(false);
-    }
-
 }

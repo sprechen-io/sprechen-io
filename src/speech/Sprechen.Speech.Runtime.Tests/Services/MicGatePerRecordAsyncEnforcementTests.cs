@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 
@@ -24,9 +23,8 @@ public sealed class MicGatePerRecordAsyncEnforcementTests
             }));
         var segmenterFactory = new SpeechCaptureSegmenterFactory(optionsFactory);
         var hardOffGate = new StubMicGateState(isHardOff: true);
-        var coordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,
@@ -64,9 +62,8 @@ public sealed class MicGatePerRecordAsyncEnforcementTests
                 MaxInitialSilence = TimeSpan.FromSeconds(10),
             }));
         var segmenterFactory = new SpeechCaptureSegmenterFactory(optionsFactory);
-        var coordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,
@@ -100,9 +97,8 @@ public sealed class MicGatePerRecordAsyncEnforcementTests
                 MaxInitialSilence = TimeSpan.FromSeconds(10),
             }));
         var segmenterFactory = new SpeechCaptureSegmenterFactory(optionsFactory);
-        var coordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var coordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,

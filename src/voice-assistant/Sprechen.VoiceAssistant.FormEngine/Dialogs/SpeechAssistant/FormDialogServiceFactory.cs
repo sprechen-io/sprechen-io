@@ -76,13 +76,7 @@ internal static class FormDialogServiceFactory
             definitionState.LocalizationResolver,
             projectionScopeResolver);
         var statusProjectionService = new FormStatusProjectionBuilder(
-            definitionState.OrderedFieldIds,
-            definitionState.FieldsById,
-            definitionState.FieldToFieldGroupId,
-            definitionState.FieldToVariableId,
-            definitionState.VariablesById,
-            definitionState.Constraints,
-            definitionState.LocalizationResolver,
+            definitionState,
             projectionScopeResolver);
         var summaryProjectionService = new FormSummaryProjectionBuilder(
             definitionState.OrderedFieldIds

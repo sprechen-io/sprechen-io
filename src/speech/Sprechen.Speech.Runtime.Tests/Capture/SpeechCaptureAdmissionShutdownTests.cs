@@ -28,9 +28,8 @@ public sealed class SpeechCaptureAdmissionShutdownTests
             LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
         };
         var segmenterFactory = CreateSegmenterFactory(captureOptions);
-        using var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        using var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,

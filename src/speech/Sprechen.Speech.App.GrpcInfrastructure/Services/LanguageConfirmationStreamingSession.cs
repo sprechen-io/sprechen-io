@@ -55,9 +55,8 @@ internal sealed class LanguageConfirmationStreamingSession : ILanguageConfirmati
         _sendTask = new GrpcAudioChunkSendLoop().WriteAsync(
             _audioSource.Chunks,
             _speechCall.RequestStream,
-            _audioSource.MimeType,
-            _sessionCts.Token,
-            languageCode);
+            new GrpcAudioChunkSendLoop.RequestOptions(_audioSource.MimeType, languageCode),
+            _sessionCts.Token);
         _receiveTask = new LanguageConfirmationStreamingReceiveLoop(_conversationState, _sessionCts.Token)
             .RunAsync(_speechCall.ResponseStream, _sessionCts.Token);
     }

@@ -50,9 +50,8 @@ internal static class ContinuousSegmentStreamSourceTestSetup
 
         var segmenterFactory = CaptureLifecycleTestSetup.CreateSegmenterFactory(captureOptions);
 
-        var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             browserDebugConsole,
             segmenterFactory,
             ring,

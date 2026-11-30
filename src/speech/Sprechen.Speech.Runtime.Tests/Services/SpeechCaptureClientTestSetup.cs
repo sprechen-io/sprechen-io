@@ -133,18 +133,14 @@ internal static class SpeechCaptureClientTestSetup
         var silenceDebounceResolver = new SpeechCaptureSilenceDebounceResolver(
             speechCaptureSettings,
             NullLogger<SpeechCaptureSilenceDebounceResolver>.Instance);
-        var optionsFactory = new SpeechCaptureSegmenterOptionsFactory(
-            Options.Create(effectiveCaptureOptions),
-            Options.Create(effectiveSegmenterOptions));
-        var factory = new SpeechCaptureSegmenterFactory(optionsFactory);
+        var factory = ActiveCaptureCoordinatorTestFactory.CreateSegmenterFactory(effectiveCaptureOptions, effectiveSegmenterOptions);
         var sessionCoordinator = new SpeechCaptureSessionCoordinator(
             microphoneRecorder,
             ring,
             new SpeechAudioMimeTypeResolver(),
             NullLogger<SpeechCaptureSessionCoordinator>.Instance);
-        var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             bargeInHandler,
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             browserDebugConsole,
             factory,
             ring,

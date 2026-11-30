@@ -1,5 +1,4 @@
 using Sprechen.Speech.Runtime.Tests.Services;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Sprechen.Speech.Runtime.Tests.Capture;
 
@@ -145,9 +144,8 @@ public sealed class SpeechCaptureChunkDispatcherTests
             new SpeechCaptureSegmenterOptionsFactory(
                 Options.Create(new SpeechCaptureClientOptions()),
                 Options.Create(new PcmSpeechCaptureSegmenterOptions())));
-        var activeCaptureCoordinator = new SpeechCaptureActiveCaptureCoordinator(
+        var activeCaptureCoordinator = ActiveCaptureCoordinatorTestFactory.Create(
             new NoOpUserSpeechBargeInHandler(),
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new NoOpBrowserDebugConsole(),
             segmenterFactory,
             ring,

@@ -10,27 +10,28 @@ public sealed class RecognitionProfileOrchestratorThreadingTests
     [InlineData(RecognitionProfile.Spelling)]
     [InlineData(RecognitionProfile.Digits)]
     [InlineData(RecognitionProfile.Conversational)]
-    public async Task TranscribeStreamingAsync_ForwardsRecognitionProfileToProviderPort(RecognitionProfile profile)
+    public async Task TranscribeStreamingAsync_ForwardsOptionsAndEffectiveLanguageToProvider(RecognitionProfile profile)
     {
-        var captured = (RecognitionProfile?)null;
+        var chunks = EmptyChunks();
+        using var cancellation = new CancellationTokenSource();
+        var keyterms = new SpeechKeyterms(["Berlin"], KeytermComposition.WithoutServerBase);
         var sttProvider = new Mock<ISpeechToTextProvider>(MockBehavior.Strict);
         sttProvider
             .Setup(provider => provider.TranscribeStreamingAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
+                chunks,
                 AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
+                cancellation.Token,
                 "de",
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<string?>(),
-                It.IsAny<bool>()))
-            .Callback((IAsyncEnumerable<byte[]> _, AudioMimeType _, CancellationToken _, string? _, RecognitionProfile p, SpeechKeyterms? _, string? _, bool _) => captured = p)
+                profile,
+                keyterms,
+                "request-id",
+                true))
             .ReturnsAsync(new SpeechTranscript("hallo", 80));
         var service = CreateService(sttProvider: sttProvider.Object);
 
-        await service.TranscribeStreamingAsync(EmptyChunks(), AudioMimeType.Pcm, CancellationToken.None, "de", profile);
+        await service.TranscribeStreamingAsync(
+            chunks, AudioMimeType.Pcm, cancellation.Token, " DE-de ", profile, keyterms, "request-id", isDiagnostic: true);
 
-        Assert.Equal(profile, captured);
         sttProvider.VerifyAll();
     }
 

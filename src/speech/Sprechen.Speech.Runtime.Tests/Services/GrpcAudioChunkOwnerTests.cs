@@ -38,9 +38,8 @@ public sealed class GrpcAudioChunkOwnerTests : TestContext
         var writeTask = new GrpcAudioChunkSendLoop().WriteAsync(
             recording.Chunks,
             writer,
-            SpeechAudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: "de");
+            new GrpcAudioChunkSendLoop.RequestOptions(SpeechAudioMimeType.Pcm, "de"),
+            CancellationToken.None);
 
         recording.OnChunk(new byte[] { 1, 2, 3 });
         recording.OnChunk(new byte[] { 4, 5, 6 });

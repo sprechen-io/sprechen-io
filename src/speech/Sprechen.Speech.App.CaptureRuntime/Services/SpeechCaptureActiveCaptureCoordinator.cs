@@ -1,6 +1,3 @@
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
 namespace Sprechen.Speech.App.CaptureRuntime.Services;
 
 /// <summary>
@@ -9,43 +6,19 @@ namespace Sprechen.Speech.App.CaptureRuntime.Services;
 /// </summary>
 internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChunkConsumer, IDisposable
 {
-    private static readonly TimeSpan DefaultChunkLivenessTimeout =
-        new SpeechCaptureClientOptions().ChunkArrivalLivenessTimeout;
     private readonly ActiveCaptureRuntimeGraph _runtimeGraph;
-    private readonly SpeechSampleRing _sampleRing;
     private readonly SpeechCaptureSpeechAmplitudeThresholdResolver _speechAmplitudeThresholdResolver;
 
     public SpeechCaptureActiveCaptureCoordinator(
-        IUserSpeechBargeInHandler bargeInHandler,
-        ILogger<SpeechCaptureActiveCaptureCoordinator> logger,
-        IBrowserDebugConsole browserDebugConsole,
-        SpeechCaptureSegmenterFactory segmenterFactory,
-        SpeechSampleRing sampleRing,
-        IMicGateState micGateState,
-        ICaptureDiagnosticsReporter? captureDiagnostics = null,
-        SpeechCaptureSpeechAmplitudeThresholdResolver? speechAmplitudeThresholdResolver = null,
-        IOptions<SpeechCaptureClientOptions>? captureOptions = null)
+        ActiveCaptureRuntimeGraph runtimeGraph,
+        SpeechCaptureSpeechAmplitudeThresholdResolver? speechAmplitudeThresholdResolver = null)
     {
-        _sampleRing = sampleRing ?? throw new ArgumentNullException(nameof(sampleRing));
+        _runtimeGraph = runtimeGraph ?? throw new ArgumentNullException(nameof(runtimeGraph));
         _speechAmplitudeThresholdResolver = speechAmplitudeThresholdResolver
             ?? new SpeechCaptureSpeechAmplitudeThresholdResolver();
-        _runtimeGraph = ActiveCaptureRuntimeGraph.Create(
-            bargeInHandler,
-            browserDebugConsole,
-            segmenterFactory,
-            sampleRing,
-            micGateState,
-            ResolveLivenessTimeout(captureOptions),
-            new ActiveCaptureTrace(browserDebugConsole, logger, captureDiagnostics));
     }
 
-    private static TimeSpan ResolveLivenessTimeout(IOptions<SpeechCaptureClientOptions>? captureOptions)
-    {
-        var configured = captureOptions?.Value.ChunkArrivalLivenessTimeout ?? DefaultChunkLivenessTimeout;
-        return configured > TimeSpan.Zero ? configured : DefaultChunkLivenessTimeout;
-    }
-
-    public SampleCursor OpenLiveCaptureCursor() => _sampleRing.OpenCursor(SampleCursorOrigin.Latest);
+    public SampleCursor OpenLiveCaptureCursor() => _runtimeGraph.OpenLiveCaptureCursor();
 
     public Task<CapturedSpeechAudio> CaptureAsync(
         SpeechAudioMimeType mimeType,
@@ -73,7 +46,7 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
         CancellationToken cancellationToken)
     {
         var admission = AdmitCaptureAttempt();
-        return CaptureWithResolvedThresholdAsync(
+        return CaptureAdmittedAsync(
             admission,
             new CaptureAttemptSettings(mimeType, silenceDebounceMs, captureStartContext, behavior, initialSilenceTimeout, startCursor),
             cancellationToken);
@@ -81,24 +54,10 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
 
     internal CaptureAttemptAdmission AdmitCaptureAttempt() => _runtimeGraph.AttemptFlow.AdmitAttempt();
 
-    internal Task<CapturedSpeechAudio> CaptureAdmittedAsync(
-        CaptureAttemptAdmission admission,
-        SpeechAudioMimeType mimeType,
-        int silenceDebounceMs,
-        SpeechCaptureStartContext captureStartContext,
-        SpeechCaptureModeBehavior behavior,
-        TimeSpan? initialSilenceTimeout,
-        SampleCursor? startCursor,
-        CancellationToken cancellationToken)
-        => CaptureWithResolvedThresholdAsync(
-            admission,
-            new CaptureAttemptSettings(mimeType, silenceDebounceMs, captureStartContext, behavior, initialSilenceTimeout, startCursor),
-            cancellationToken);
-
     internal void ThrowIfCaptureAdmissionInvalid(CaptureAttemptAdmission admission) =>
         _runtimeGraph.AttemptFlow.ThrowIfAdmissionInvalid(admission);
 
-    private async Task<CapturedSpeechAudio> CaptureWithResolvedThresholdAsync(
+    internal async Task<CapturedSpeechAudio> CaptureAdmittedAsync(
         CaptureAttemptAdmission admission,
         CaptureAttemptSettings settings,
         CancellationToken cancellationToken)
@@ -129,6 +88,6 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
 
     public void Dispose()
     {
-        _runtimeGraph.Dispose();
+        _runtimeGraph.Shutdown();
     }
 }

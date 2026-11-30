@@ -229,14 +229,15 @@ public sealed class CaptureTerminalParityTests
         out InMemorySpeechSampleRing ring)
     {
         ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
-        return new SpeechCaptureActiveCaptureCoordinator(
+        return ActiveCaptureCoordinatorTestFactory.Create(
             new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict).Object,
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
-            browserDebugConsole,
+            new ActiveCaptureTrace(
+                browserDebugConsole,
+                NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
+                reporter),
             CreateSegmenterFactory(),
             ring,
             new StubMicGateState(isHardOff: false),
-            reporter,
             speechAmplitudeThresholdResolver: null,
             Options.Create(new SpeechCaptureClientOptions
             {
@@ -258,14 +259,14 @@ public sealed class CaptureTerminalParityTests
     }
 
     private static SpeechCaptureSegmenterFactory CreateSegmenterFactory()
-        => new(new SpeechCaptureSegmenterOptionsFactory(
-            Options.Create(new SpeechCaptureClientOptions()),
-            Options.Create(new PcmSpeechCaptureSegmenterOptions
+        => ActiveCaptureCoordinatorTestFactory.CreateSegmenterFactory(
+            new SpeechCaptureClientOptions(),
+            new PcmSpeechCaptureSegmenterOptions
             {
                 SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
                 TailSilence = TimeSpan.FromMilliseconds(20),
                 MaxInitialSilence = TimeSpan.FromSeconds(30),
-            })));
+            });
 
     private static byte[] CreatePcmChunk(int durationMs, short sampleValue)
     {

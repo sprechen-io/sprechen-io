@@ -12,7 +12,8 @@ internal static class NameFieldFormTestFixture
 {
     internal static FormContract CreateMinimalContract(
         VoiceHintsDefinition? voiceHints = null,
-        FormVoiceProfile? formVoiceProfile = null)
+        FormVoiceProfile? formVoiceProfile = null,
+        string formDisplayName = "Teil 1")
     {
         return new FormContract
         {
@@ -20,7 +21,7 @@ internal static class NameFieldFormTestFixture
             ContractVersion = "1",
             ApplicationId = "app",
             FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
+            DisplayName = new LocalizedText { ["de"] = formDisplayName },
             SupportedLanguages = ["de"],
             DefaultLanguage = "de",
             StrictLocalization = true,
@@ -72,13 +73,15 @@ internal static class NameFieldFormTestFixture
     internal static FormVoiceCommandContext CreateContext(
         FormContract contract,
         VoiceDialogSettings voiceSettings,
-        ImmutableArray<(string VariableId, string? SourceFormId)> sharedAdoptions)
+        ImmutableArray<(string VariableId, string? SourceFormId)> sharedAdoptions,
+        string formDisplayName = "Teil 1",
+        bool includeCatalogDescriptions = true)
     {
         var form = new FormDescriptor
         {
             FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            Description = new LocalizedText { ["de"] = "Teil 1" },
+            DisplayName = new LocalizedText { ["de"] = formDisplayName },
+            Description = includeCatalogDescriptions ? new LocalizedText { ["de"] = formDisplayName } : null,
             LatestContractVersion = "1",
             AvailableContractVersions = ["1"]
         };
@@ -87,7 +90,7 @@ internal static class NameFieldFormTestFixture
         {
             ApplicationId = "app",
             DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
+            Description = includeCatalogDescriptions ? new LocalizedText { ["de"] = "App" } : null,
             SupportedLanguages = ["de"],
             DefaultLanguage = "de",
             Forms = [form]
