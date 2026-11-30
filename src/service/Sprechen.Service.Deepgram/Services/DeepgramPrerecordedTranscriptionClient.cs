@@ -82,7 +82,13 @@ internal sealed class DeepgramPrerecordedTranscriptionClient
         var prepareMs = GetElapsedMilliseconds(prepareStart);
         var schemaComposition = _schemaFactory.Compose(languageCode, recognitionProfile, keyterms);
         var schema = schemaComposition.Schema;
-        var outgoingKeytermListJson = SerializeKeyterms(schema.Keyterm);
+        var requestDiagnostics = new DeepgramPrerecordedTranscriptionDiagnostics.Request(
+            new DeepgramPrerecordedTranscriptionDiagnostics.AudioInfo(mime, audio.Length, payload.Length, audioDurationMs),
+            languageCode,
+            recognitionProfile,
+            schemaComposition,
+            SerializeKeyterms(schema.Keyterm),
+            clientCorrelationId);
 
         using var requestCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         requestCts.CancelAfter(TimeSpan.FromMilliseconds(global::Deepgram.Abstractions.v1.Constants.DefaultRESTTimeout));
@@ -102,18 +108,11 @@ internal sealed class DeepgramPrerecordedTranscriptionClient
         catch (DeepgramException ex) when (DeepgramRateLimitSignal.Matches(ex.ErrCode, ex.ErrMsg, ex.Message))
         {
             _diagnostics.LogFailed(
-                mime,
-                languageCode,
-                audio.Length,
-                payload.Length,
-                recognitionProfile,
-                schemaComposition,
-                outgoingKeytermListJson,
+                requestDiagnostics,
                 GetElapsedMilliseconds(providerStart),
                 GetElapsedMilliseconds(totalStart),
                 "rate-limited",
-                ex.RequestId,
-                clientCorrelationId);
+                ex.RequestId);
             // Die Ratenbegrenzung wird anhand von Fehlercode, Fehlerbeschreibung und Ausnahmemeldung erkannt.
             // Fehlt darin ein erkennbarer Hinweis, greift die allgemeine Anbieterfehlerbehandlung.
             throw new SpeechProviderRateLimitedException("Deepgram", "SpeechToText", ex);
@@ -121,18 +120,11 @@ internal sealed class DeepgramPrerecordedTranscriptionClient
         catch (DeepgramException ex)
         {
             _diagnostics.LogFailed(
-                mime,
-                languageCode,
-                audio.Length,
-                payload.Length,
-                recognitionProfile,
-                schemaComposition,
-                outgoingKeytermListJson,
+                requestDiagnostics,
                 GetElapsedMilliseconds(providerStart),
                 GetElapsedMilliseconds(totalStart),
                 "provider-error",
-                ex.RequestId,
-                clientCorrelationId);
+                ex.RequestId);
             var requestId = string.IsNullOrWhiteSpace(ex.RequestId) ? "n/a" : ex.RequestId;
             var code = string.IsNullOrWhiteSpace(ex.ErrCode) ? "n/a" : ex.ErrCode;
             var msg = string.IsNullOrWhiteSpace(ex.ErrMsg) ? ex.Message : ex.ErrMsg;
@@ -143,52 +135,31 @@ internal sealed class DeepgramPrerecordedTranscriptionClient
         catch (HttpRequestException ex) when (ex.InnerException is HttpIOException { HttpRequestError: HttpRequestError.ResponseEnded })
         {
             _diagnostics.LogFailed(
-                mime,
-                languageCode,
-                audio.Length,
-                payload.Length,
-                recognitionProfile,
-                schemaComposition,
-                outgoingKeytermListJson,
+                requestDiagnostics,
                 GetElapsedMilliseconds(providerStart),
                 GetElapsedMilliseconds(totalStart),
                 "response-ended",
-                deepgramRequestId: null,
-                clientCorrelationId);
+                deepgramRequestId: null);
             throw new InvalidOperationException("Deepgram transcription failed: response ended prematurely.", ex);
         }
         catch (OperationCanceledException)
         {
             _diagnostics.LogFailed(
-                mime,
-                languageCode,
-                audio.Length,
-                payload.Length,
-                recognitionProfile,
-                schemaComposition,
-                outgoingKeytermListJson,
+                requestDiagnostics,
                 GetElapsedMilliseconds(providerStart),
                 GetElapsedMilliseconds(totalStart),
                 ct.IsCancellationRequested ? "cancelled" : "timeout",
-                deepgramRequestId: null,
-                clientCorrelationId);
+                deepgramRequestId: null);
             throw;
         }
         catch (Exception ex)
         {
             _diagnostics.LogFailed(
-                mime,
-                languageCode,
-                audio.Length,
-                payload.Length,
-                recognitionProfile,
-                schemaComposition,
-                outgoingKeytermListJson,
+                requestDiagnostics,
                 GetElapsedMilliseconds(providerStart),
                 GetElapsedMilliseconds(totalStart),
                 ex.GetType().Name,
-                deepgramRequestId: null,
-                clientCorrelationId);
+                deepgramRequestId: null);
             throw;
         }
 
@@ -202,21 +173,13 @@ internal sealed class DeepgramPrerecordedTranscriptionClient
             _recognizedAudioDebugWriter.TryWrite(payload, mime, clientCorrelationId);
         }
         _diagnostics.LogCompleted(
-            mime,
-            languageCode,
-            audio.Length,
-            payload.Length,
-            audioDurationMs,
+            requestDiagnostics,
             readMs,
             prepareMs,
             providerMs,
             GetElapsedMilliseconds(totalStart),
-            recognitionProfile,
-            schemaComposition,
-            outgoingKeytermListJson,
             response.Metadata?.RequestId,
-            transcript,
-            clientCorrelationId);
+            transcript);
         return transcript;
     }
 

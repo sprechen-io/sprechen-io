@@ -452,10 +452,10 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
     private TextToSpeechPlaybackRunner CreateRunner()
     {
         var preferences = new Mock<IUserLanguagePreferences>();
-        return new TextToSpeechPlaybackRunner(_grpc.Object, new(preferences.Object),
-            new(new PcmAudioPlaybackLifecycle(_pcm.Object, NullLogger<PcmAudioPlaybackLifecycle>.Instance), new TtsOutputLoudnessMakeup()),
+        return new TextToSpeechPlaybackRunner(new(_grpc.Object, preferences.Object),
+            TextToSpeechPlaybackTestFixture.CreatePcmStreamPlayer(_pcm.Object),
             new(_earcon.Object, NullLogger<TextToSpeechEarconFeedback>.Instance, EarconId.ValidationAsrFail),
-            _barge, _state.Object, _cancellation, TimeSpan.FromMilliseconds(50))
+            new(_barge, _state.Object, _cancellation), TimeSpan.FromMilliseconds(50))
         { TimeProvider = _clock.Object };
     }
 }
