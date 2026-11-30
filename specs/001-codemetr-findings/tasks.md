@@ -67,15 +67,29 @@ The count falls from 566 to 552, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall to 57,949 out of 237,395 (24.41%).
 Clone groups fall from 4,627 to 4,594.
 
+### Third follow-up batch
+
+The comparison base is `9175df47b34ce9629c45dde8e46c70e9036a27ae`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-c22255b7c3f162b0`, `CM-12a76910f039c8a8`, `CM-8b6134fdcc71d1b8`, `CM-7faeb2f31caf133b` | Continuous segment stream scenarios are organized around capture and tracing, session recovery and disposal. The 14 facts share an xUnit collection. All 2,161 Speech Runtime tests passed with MicroSharp 0.5.1. |
+| T011 | `CM-282b26b66c805a49`, `CM-de4cce6899d9b0f6`, `CM-674c2fe3da2278fe` | Form-surface tests follow the production projection responsibilities and reuse the existing contract fixture. All 129 Contracts tests passed. |
+
+The count falls from 552 to 545, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 57,949 to 57,932 out of 237,411 eligible
+lines (24.40%). Clone groups fall from 4,594 to 4,593.
+
 ### Open batches
 
-- T010 has 460 original findings open. The next slice is the continuous segment
-  source fixture, covering `CM-c22255b7c3f162b0`, `CM-12a76910f039c8a8`,
-  `CM-8b6134fdcc71d1b8` and `CM-7faeb2f31caf133b`. Retain the existing PCM stream
-  and lifecycle assertions and run the full Speech Runtime suite before accepting
-  the slice. More speech and voice-assistant items are listed in the inventory.
-- T011 has 92 original findings open. The next slice is the form-surface owner
-  fixture, covering `CM-282b26b66c805a49`, `CM-de4cce6899d9b0f6` and
-  `CM-674c2fe3da2278fe`. Retain each projection scenario and run the Contracts
-  suite. The Forms logger maintainability, length and public method findings
-  remain with T011, along with the other subsystem rows in the inventory.
+- T010 has 456 original findings open. The next runtime slice is
+  `TextToSpeechPlaybackRunner` (`CM-67f5d250b45f29c2`, `CM-dc4150be56001f03`,
+  `CM-67a2c17336b2a1d9`, `CM-2dedd3d918ee0186`). Inspect playback lifetime and
+  dependency ownership before changing the constructor. Preserve cancellation,
+  state transitions and the normal entry point, and run the Speech Runtime and
+  Chromium playback suites.
+- T011 has 89 original findings open. The next service slice is
+  `DeepgramPrerecordedTranscriptionDiagnostics` (`CM-ac154bf335bfd823`,
+  `CM-8f7bb174d80c650b`). Group the existing request and result diagnostics while
+  preserving logging event IDs and fields. Run the Deepgram test suite. The
+  remaining Forms logger findings and other subsystem items are in the inventory.
