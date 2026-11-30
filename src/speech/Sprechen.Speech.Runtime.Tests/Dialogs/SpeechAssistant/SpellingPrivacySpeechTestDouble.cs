@@ -5,8 +5,8 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class SpellingPrivacySpeechTestDouble
 {
-    // Dieselben NATO-Buchstabierwörter ergeben den Testwert in allen fünf Sprachfällen.
-    private const string SpelledSecretTranscript = "sierra echo charlie romeo echo tango";
+    // Dieselben synthetischen NATO-Buchstabierwörter ergeben den Testwert in allen fünf Sprachfällen.
+    private const string SpelledSampleTranscript = "sierra echo charlie romeo echo tango";
 
     // Annahme- und Absendewort je Sprache aus dem Standard-Kommandokatalog.
     private static readonly IReadOnlyDictionary<string, string> AcceptWords = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -29,7 +29,7 @@ internal static class SpellingPrivacySpeechTestDouble
         // Nach dem Zeichenblock beenden zwei stille Ergebnisse die Sammlung.
         // Annahme- und Absendewort beantworten danach Bestätigung und Abschluss; bei leerer Queue liefert der Mock null.
         var transcripts = new Queue<string?>(
-            [SpelledSecretTranscript, null, null, AcceptWords[isoCode], SubmitWords[isoCode]]);
+            [SpelledSampleTranscript, null, null, AcceptWords[isoCode], SubmitWords[isoCode]]);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
         speechService.ForwardConfirmationCaptureToValueCapture();
         speechService.ForwardSingleAttemptCaptureToValueCapture();
