@@ -40,6 +40,14 @@ internal sealed class SpeechAssistantEndToEndFixture
         return readFeedback().Count;
     }
 
+    internal void AssertNoPromptsWithPrefixes(RecordingTextToSpeechPlayer player, params string[] prefixes)
+    {
+        foreach (var prefix in prefixes)
+        {
+            Assert.DoesNotContain(player.Calls, call => call.Text.StartsWith(prefix, StringComparison.Ordinal));
+        }
+    }
+
     internal async Task AssertFeedbackProducedAfterAsync(
         Func<IReadOnlyList<string>> readFeedback,
         int cursor,

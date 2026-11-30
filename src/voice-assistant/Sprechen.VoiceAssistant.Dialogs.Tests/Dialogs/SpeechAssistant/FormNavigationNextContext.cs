@@ -9,6 +9,17 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 internal static class FormNavigationNextContext
 {
     public static FormVoiceCommandGlobalCommandContext Create(IFormDialogRuntime interpreter)
+        => Create(interpreter, GlobalCommandIds.Next, voiceSettings: null);
+
+    internal static FormVoiceCommandGlobalCommandContext CreateBack(
+        IFormDialogRuntime interpreter,
+        VoiceDialogSettings? voiceSettings)
+        => Create(interpreter, GlobalCommandIds.Back, voiceSettings);
+
+    private static FormVoiceCommandGlobalCommandContext Create(
+        IFormDialogRuntime interpreter,
+        string commandId,
+        VoiceDialogSettings? voiceSettings)
     {
         var form = new FormDescriptor
         {
@@ -61,11 +72,11 @@ internal static class FormNavigationNextContext
 
         return new FormVoiceCommandGlobalCommandContext(
             Request: new FormVoiceCommandGlobalCommandRequest(
-                CommandId: GlobalCommandIds.Next,
+                CommandId: commandId,
                 IsoCode: "de",
                 Argument: null),
             Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
+                VoiceSettings: voiceSettings ?? new VoiceDialogSettings(),
                 Application: application,
                 CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
                 Form: form,

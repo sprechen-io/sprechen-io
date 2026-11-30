@@ -100,17 +100,19 @@ public sealed class SpeechAssistantWakeWordChangeEndToEndTests
         Assert.Equal("de", userLanguageState.SelectedIsoCode);
         Assert.Equal(PolitenessLevel.Formal, userLanguageState.SelectedPolitenessLevel);
 
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ENTRY-COMMAND(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("HELP-USAGE(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("HELP-CATALOG(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("HELP-COMMANDS(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("HELP-LANGUAGE-CHANGE(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ASK-POLITENESS(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ASK-INTRO(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("WAKE-PROMPT(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("CHOOSE-LANGUAGE(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("CONFIRM(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("DONE(", StringComparison.Ordinal));
+        fixture.AssertNoPromptsWithPrefixes(
+            textToSpeechPlayer,
+            "ENTRY-COMMAND(",
+            "HELP-USAGE(",
+            "HELP-CATALOG(",
+            "HELP-COMMANDS(",
+            "HELP-LANGUAGE-CHANGE(",
+            "ASK-POLITENESS(",
+            "ASK-INTRO(",
+            "WAKE-PROMPT(",
+            "CHOOSE-LANGUAGE(",
+            "CONFIRM(",
+            "DONE(");
 
         var storedWakeWords = await voiceSettings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None);
         Assert.Equal(["Nova"], storedWakeWords);

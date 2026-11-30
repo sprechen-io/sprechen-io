@@ -34,7 +34,8 @@ internal static class DataMemberTelemetryScenario
         var context = preparedStudyRun
             ? new TestStudyTelemetryContext("P123")
             : new TestStudyTelemetryContext(null);
-        var outbox = EvaluationTelemetryTestOutboxFactory.Create(context, logger, store);
+        var outbox = EvaluationTelemetryTestOutboxFactory.Create(
+            context, logger, new EvaluationTelemetryTestOutboxConfiguration { Store = store });
         return EvaluationTelemetryTestFixture.CreateTelemetry(logger, context, outbox);
     }
 }

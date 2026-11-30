@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using System.Collections.Immutable;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
 
@@ -15,32 +14,7 @@ public sealed class SpeechAssistantTraceCorrelationIdFlowTests
         await SpeechAssistantWorkflowFixture.EnqueueUtteranceAsync(speechClient, "Okay Alpha");
 
         var trace = new RecordingSpeechAssistantTrace();
-        var voiceCommandDialogCalled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var catalogDialog = new Mock<IFormsCatalogDialog>(MockBehavior.Strict);
-        catalogDialog
-            .Setup(dialog => dialog.ExecuteAsync(
-                "de",
-                It.IsAny<string>(),
-                It.Is<SpeechTranscript>(transcript =>
-                    transcript.Text == "alpha" && transcript.ConfidencePercent == null),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(FormsCatalogDialogResult.Selected("test-app", "alpha", 1, "test-form"));
-
-        var voiceCommandDialog = new Mock<IVoiceCommandDialog>(MockBehavior.Strict);
-        voiceCommandDialog
-            .Setup(dialog => dialog.ExecuteAsync(
-                "de",
-                "test-app",
-                "test-form",
-                It.IsAny<SpeechAssistantApplicationSessionState>(),
-                It.IsAny<IReadOnlyDictionary<string, string>>(),
-                It.IsAny<CancellationToken>()))
-            .Callback(() => voiceCommandDialogCalled.TrySetResult(true))
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
-                "test-app",
-                "test-form",
-                ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));
+        var dialogs = new ActivatedTurnTraceDialogs();
 
         var context = SpeechAssistantContextTestFactory.Create(
             new NoOpClientMessageBus().Signals,
@@ -50,10 +24,7 @@ public sealed class SpeechAssistantTraceCorrelationIdFlowTests
             new(speechClient, speechClient, speechClient),
             new(new NoOpTextToSpeechPlayer(), new NoOpEarconPlayer()),
             SpeechAssistantContextTestFactory.CreateWakeDetection(new FixedWakeWordProvider(["Okay"])),
-            SpeechAssistantContextTestFactory.CreateDialogs(
-                catalogDialog.Object,
-                new NoOpFormSelectionDialog(),
-                voiceCommandDialog.Object),
+            dialogs.Dependencies,
             new(NullLogger<SpeechAssistantService>.Instance, trace));
 
         await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
@@ -62,7 +33,7 @@ public sealed class SpeechAssistantTraceCorrelationIdFlowTests
             CancellationToken.None);
 
         await host.DispatchToActiveAsync(new SpeechAssistantLanguageSelectedEvent("de"), DispatchMode.Interrupt, CancellationToken.None);
-        await voiceCommandDialogCalled.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await dialogs.VoiceCommandCalled.WaitAsync(TimeSpan.FromSeconds(2));
 
         Assert.NotEmpty(trace.Entries);
         Assert.Contains(trace.Entries, entry => entry.Scope == SpeechAssistantTraceScope.WakeWordEffect);

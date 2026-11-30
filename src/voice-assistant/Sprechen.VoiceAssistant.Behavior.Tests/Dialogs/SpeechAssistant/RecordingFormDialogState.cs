@@ -42,7 +42,7 @@ internal sealed class RecordingFormDialogState :
     /// <summary>
     /// Ersetzt die hier gespeicherten Formulardaten vollständig durch den Snapshot für die Wiederherstellung nach Regelabbrüchen.
     /// </summary>
-    public void RestoreSnapshot(FormDialogStateSnapshot snapshot)
+    void IFormRuleRollback.RestoreSnapshot(FormDialogStateSnapshot snapshot)
     {
         ReplaceContents(ValuesByVariableId, snapshot.ValuesByVariableId);
         ReplaceContents(FieldGroupVisibleById, snapshot.FieldGroupVisibleById);
@@ -93,10 +93,10 @@ internal sealed class RecordingFormDialogState :
         return true;
     }
 
-    public bool IsFieldEnabled(FieldId fieldId)
+    bool IFormActionFieldAccessState.IsFieldEnabled(FieldId fieldId)
         => !FieldEnabledById.TryGetValue(fieldId, out var enabled) || enabled;
 
-    public bool SetFieldEnabled(FieldId fieldId, bool enabled)
+    bool IFormActionFieldAccessState.SetFieldEnabled(FieldId fieldId, bool enabled)
     {
         if (FieldEnabledById.TryGetValue(fieldId, out var current) && current == enabled)
         {
@@ -107,10 +107,10 @@ internal sealed class RecordingFormDialogState :
         return true;
     }
 
-    public bool IsFieldReadOnly(FieldId fieldId)
+    bool IFormActionFieldAccessState.IsFieldReadOnly(FieldId fieldId)
         => FieldReadOnlyById.TryGetValue(fieldId, out var readOnly) && readOnly;
 
-    public bool SetFieldReadOnly(FieldId fieldId, bool readOnly)
+    bool IFormActionFieldAccessState.SetFieldReadOnly(FieldId fieldId, bool readOnly)
     {
         if (FieldReadOnlyById.TryGetValue(fieldId, out var current) && current == readOnly)
         {
@@ -139,7 +139,7 @@ internal sealed class RecordingFormDialogState :
     public bool ClearVariableValue(VariableId variableId)
         => ValuesByVariableId.Remove(variableId.Value);
 
-    public bool TryNavigateToFieldGroup(FieldGroupId fieldGroupId) => false;
+    bool IFormActionNavigationState.TryNavigateToFieldGroup(FieldGroupId fieldGroupId) => false;
 
-    public bool TrySetFocus(FieldId fieldId) => false;
+    bool IFormActionNavigationState.TrySetFocus(FieldId fieldId) => false;
 }

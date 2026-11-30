@@ -12,42 +12,46 @@ public sealed class EveryProducerRuleIsTheModelsTests
 {
     private const string CanonicalEventId = "0123456789abcdef0123456789abcdef";
 
+    public static TheoryData<ProducerRuleCase> RejectedEnvelopes
+    {
+        get
+        {
+            var identity = CanonicalIdentity();
+            return new TheoryData<ProducerRuleCase>
+            {
+                new ProducerRuleCase("participant_id", "pattern", identity with { ParticipantId = " P123 " }),
+                new ProducerRuleCase("task_id", "pattern", identity with { TaskId = " T01 " }),
+                new ProducerRuleCase("application_id", "pattern", identity with { ApplicationId = " test-app " }),
+                new ProducerRuleCase("record_provenance", "enum", identity with { RecordProvenance = " participant " }),
+                new ProducerRuleCase("event", "const", identity) { EventName = " task_start " },
+                new ProducerRuleCase("participant_id", "maxLength", identity with
+                {
+                    ParticipantId = "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+                }),
+                new ProducerRuleCase("task_id", "maxLength", identity with
+                {
+                    TaskId = "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+                }),
+                new ProducerRuleCase("application_id", "pattern", identity with { ApplicationId = "9app" }),
+                new ProducerRuleCase("condition", "enum", identity with { Condition = "b" }),
+                new ProducerRuleCase("condition", "enum", identity with { Condition = " B " }),
+                new ProducerRuleCase("condition", "enum", identity with { Condition = "C" }),
+                new ProducerRuleCase("state_version", "minimum", identity) { StateVersion = -1 },
+                new ProducerRuleCase("event_id", "pattern", identity) { EventId = "0123456789ABCDEF0123456789abcdef" },
+                new ProducerRuleCase("event_id", "minLength", identity) { EventId = "0123456789abcdef0123456789abcde" },
+                new ProducerRuleCase("event_id", "maxLength", identity) { EventId = CanonicalEventId + "a" },
+            };
+        }
+    }
+
     [Theory]
-    [InlineData("participant_id", "pattern", " P123 ", "B", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("task_id", "pattern", "P123", "B", "test-app", " T01 ", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("application_id", "pattern", "P123", "B", " test-app ", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("record_provenance", "enum", "P123", "B", "test-app", "T01", " participant ", TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("event", "const", "P123", "B", "test-app", "T01", TelemetryRecordProvenances.Participant, " task_start ", CanonicalEventId, 1)]
-    [InlineData("participant_id", "maxLength", "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP", "B", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("task_id", "maxLength", "P123", "B", "test-app", "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("application_id", "pattern", "P123", "B", "9app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("condition", "enum", "P123", "b", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("condition", "enum", "P123", " B ", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("condition", "enum", "P123", "C", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, 1)]
-    [InlineData("state_version", "minimum", "P123", "B", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId, -1)]
-    [InlineData("event_id", "pattern", "P123", "B", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, "0123456789ABCDEF0123456789abcdef", 1)]
-    [InlineData("event_id", "minLength", "P123", "B", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, "0123456789abcdef0123456789abcde", 1)]
-    [InlineData("event_id", "maxLength", "P123", "B", "test-app", "T01", TelemetryRecordProvenances.Participant, TelemetryEventNames.TaskStart, CanonicalEventId + "a", 1)]
-    public void AMemberTheModelRefuses_IsRefusedByTheWriterAtThatMemberAndKeyword(
-        string member,
-        string keyword,
-        string participantId,
-        string condition,
-        string applicationId,
-        string taskId,
-        string recordProvenance,
-        string eventName,
-        string eventId,
-        int stateVersion)
+    [MemberData(nameof(RejectedEnvelopes), DisableDiscoveryEnumeration = true)]
+    public void AMemberTheModelRefuses_IsRefusedByTheWriterAtThatMemberAndKeyword(ProducerRuleCase row)
     {
         var exception = Assert.Throws<JsonException>(() => Serialize(
-            eventId,
-            new EvaluationTelemetryEnvelopeIdentity(participantId, condition, applicationId, taskId, recordProvenance),
-            eventName,
-            stateVersion,
-            CanonicalData()));
+            row.EventId, row.Identity, row.EventName, row.StateVersion, CanonicalData()));
 
-        Assert.Contains("/" + member + " " + keyword, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("/" + row.Member + " " + row.Keyword, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -121,4 +125,24 @@ public sealed class EveryProducerRuleIsTheModelsTests
         {
             [TelemetryPayloadProperties.CanonicalTransitions] = Array.Empty<object>(),
         };
+
+    public sealed class ProducerRuleCase
+    {
+        internal ProducerRuleCase(string member, string keyword, EvaluationTelemetryEnvelopeIdentity identity)
+        {
+            Member = member;
+            Keyword = keyword;
+            Identity = identity;
+        }
+
+        internal string Member { get; }
+        internal string Keyword { get; }
+        internal EvaluationTelemetryEnvelopeIdentity Identity { get; }
+        internal string EventName { get; init; } = TelemetryEventNames.TaskStart;
+        internal string EventId { get; init; } = CanonicalEventId;
+        internal int StateVersion { get; init; } = 1;
+
+        public override string ToString()
+            => $"/{Member} {Keyword}, {Identity}, event={EventName}, event_id={EventId}, state_version={StateVersion}";
+    }
 }

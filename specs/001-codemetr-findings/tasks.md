@@ -863,10 +863,29 @@ test declarations, parameters and attributes match. All 76 State, 2,162 Speech
 Runtime, 4,912 Dialogs and 155 Behavior tests passed. One existing Behavior
 test remains skipped.
 
+### Forty-eighth follow-up batch
+
+The comparison base is `7679ef8a4daef3237801cf31894659319061377a`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-3e080f660cd91d6c`, `CM-1551f37a2d645f84`, `CM-b67d73ed606dd6e8`, `CM-620c5905fa96c5fc` | Speech Runtime uses focused trace-dialog and contract-response fixtures, settings cases and telemetry roles. All 13 request paths and response hashes, the original trace instance and the ordered telemetry stream match. All 86 focused cases pass on both versions. |
+| T010 | `CM-5c96eb5a1924f5ca`, `CM-db75c350f1d3de70`, `CM-68341893d7f11a97`, `CM-0d81b4c51cf863cf` | Typed command fixtures own back, language, cancellation and input-mode setup. All 23 declarations, 86 assertions and verifications and 37 mock arrangements match. All 31 focused cases pass on both versions. |
+| T010 | `CM-738a0d2bd69dad36`, `CM-6f2bd9be1a79c02f`, `CM-be39983f3ceeae0b`, `CM-acdfe34362392bb7`, `CM-8b49685db63e2df1` | Behavior scenarios use focused contract and pause/resume fixtures. Recorders implement their existing roles and preserve state identity, event order and lifecycle. All ten focused cases and three behavior probes match. |
+| T010 | `CM-c9b05fd215088248`, `CM-7c1027e2d9004f37`, `CM-8871ec8028c39336`, `TEST-OPERATIONAL-PROBE-FIXTURE-COUPLING` | The outbox factory uses typed configuration and a focused operational probe entry point. Checkpoint and producer scenarios preserve all 118 rule rows, order and assertions. All 181 focused cases pass. The producer theory has one discovery entry and executes all 15 original rows. |
+| T010 | `DUP-SESSION-PROMPT-EXPECTATIONS`, `DUP-CONFIRMATION-RETRY-SETUP`, `DUP-LANGUAGE-TESTER-STREAM-SETUP` | Assistant scenarios reuse the ordinal prompt assertion, confirmation retries use one capture and observer fixture, and language streaming tests reuse common session setup. The 218-, 213- and 210-token groups are gone. All 14 original cases and ordered expectations match. |
+
+The count falls from 52 to 36, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 42,643 of 231,559 (18.42%) to 42,066
+of 231,357 (18.18%). Clone groups fall from 3,414 to 3,340. The 80 test
+declarations include the one producer signature change. All 2,162 Speech
+Runtime, 4,912 Dialogs, 155 Behavior and 347 Voice App tests passed. One
+existing Behavior case remains skipped.
+
 ### Open batches
 
-- T010 has 47 original findings open. Continue trace, form handler, telemetry
-  and Behavior test responsibilities.
+- T010 has 31 original findings open. Continue navigation, status, form
+  command, catalog branches and the largest related test clones.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

@@ -85,43 +85,17 @@ public sealed class FormVoiceCommandSpeechServiceFailureTests
     [Fact]
     public async Task ConfirmYesNoAsync_WhenAnswerUnrecognized_RaisesAttemptObserverCarryingUnrecognizedAnswerFailure()
     {
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var utterance = CreateUtterance();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        speechClient.Script.EnqueueTranscript("blubberdiblub", 70);
-        speechClient.Script.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
-
-        var attempts = new List<FormVoiceCommandAttempt>();
-        var observer = new Mock<IFormVoiceCommandAttemptObserver>();
-        observer
-            .Setup(o => o.OnAttemptStartingAsync(It.IsAny<FormVoiceCommandAttempt>(), It.IsAny<CancellationToken>()))
-            .Callback<FormVoiceCommandAttempt, CancellationToken>((attempt, _) => attempts.Add(attempt))
-            .Returns(Task.CompletedTask);
-
-        var textToSpeechPlayer = CreateCompletedPromptPlayer();
-
-        var service = CreateScriptedService(messageBus, speechClient, textToSpeechPlayer.Object, observer.Object);
-
-        var result = await service.ConfirmYesNoAsync(
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false, MaxRetries = 2, NoInputTimeoutMs = 500 }),
-            "Bitte bestaetigen",
-            "de",
-            telemetryContext: null,
-            CancellationToken.None);
-
-        Assert.Equal<bool?>(true, result);
-        Assert.Equal(
-            [
-                new FormVoiceCommandAttempt(1, 3, FormVoiceCommandAttemptFailure.None),
-                new FormVoiceCommandAttempt(2, 3, FormVoiceCommandAttemptFailure.UnrecognizedAnswer),
-            ],
-            attempts);
+        await AssertConfirmationRetriesAfterUnrecognizedAnswerAsync("blubberdiblub", 70);
     }
 
     [Fact]
     public async Task ConfirmYesNoAsync_WhenCapturedTranscriptIsBlank_RaisesAttemptObserverWithUnrecognizedAnswerNotNoInput()
+    {
+        // Aufgenommenes Audio ohne Erkennungstext ist UnrecognizedAnswer, kein Ablauf der Anfangsstillefrist.
+        await AssertConfirmationRetriesAfterUnrecognizedAnswerAsync(string.Empty, 12);
+    }
+
+    private static async Task AssertConfirmationRetriesAfterUnrecognizedAnswerAsync(string firstTranscript, int firstConfidencePercent)
     {
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new ScriptedSpeechInputClient();
@@ -129,8 +103,7 @@ public sealed class FormVoiceCommandSpeechServiceFailureTests
         await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
         await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
 
-        // Aufgenommenes Audio ohne Erkennungstext ist UnrecognizedAnswer, kein Ablauf der Anfangsstillefrist.
-        speechClient.Script.EnqueueTranscript(string.Empty, 12);
+        speechClient.Script.EnqueueTranscript(firstTranscript, firstConfidencePercent);
         speechClient.Script.EnqueueTranscript(YesNo.GetYesWord("de"), 95);
 
         var attempts = new List<FormVoiceCommandAttempt>();

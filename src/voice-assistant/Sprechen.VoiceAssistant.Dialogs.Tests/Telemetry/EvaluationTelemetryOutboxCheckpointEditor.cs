@@ -30,10 +30,7 @@ internal static class EvaluationTelemetryOutboxCheckpointEditor
         var key = Assert.Single(store.Checkpoints.Keys);
         var checkpoint = JsonNode.Parse(store.Checkpoints[key])!.AsObject();
         var storedEvent = checkpoint[collectionName]!.AsArray()[index]!.AsObject();
-        var mutatedBody = mutation(storedEvent["body"]!.GetValue<string>());
-        storedEvent["body"] = mutatedBody;
-        storedEvent["body_sha256"] = Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(mutatedBody)));
+        RewriteStoredBody(storedEvent, mutation(storedEvent["body"]!.GetValue<string>()));
         store.Write(key, checkpoint.ToJsonString());
     }
 
@@ -49,10 +46,14 @@ internal static class EvaluationTelemetryOutboxCheckpointEditor
         storedEvent["state_version"] = stateVersion;
         var envelope = JsonNode.Parse(storedEvent["body"]!.GetValue<string>())!.AsObject();
         envelope[TelemetryEnvelopeFieldNames.StateVersion] = stateVersion;
-        var mutatedBody = envelope.ToJsonString();
-        storedEvent["body"] = mutatedBody;
-        storedEvent["body_sha256"] = Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(mutatedBody)));
+        RewriteStoredBody(storedEvent, envelope.ToJsonString());
         store.Write(key, checkpoint.ToJsonString());
+    }
+
+    internal static void RewriteStoredBody(JsonObject storedEvent, string body)
+    {
+        storedEvent["body"] = body;
+        storedEvent["body_sha256"] = Convert.ToHexStringLower(
+            SHA256.HashData(Encoding.UTF8.GetBytes(body)));
     }
 }

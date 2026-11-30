@@ -43,14 +43,16 @@ public sealed class SpeechAssistantFormSelectionLanguageSwitchEndToEndTests
 
         Assert.Equal("en", userLanguageState.SelectedIsoCode);
         Assert.Equal(PolitenessLevel.Formal, userLanguageState.SelectedPolitenessLevel);
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ENTRY-COMMAND(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("CHOOSE-LANGUAGE(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("LANGUAGE-CHANGED(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ASK-POLITENESS(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ASK-INTRO(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("WAKE-PROMPT(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("CONFIRM(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("DONE(", StringComparison.Ordinal));
+        fixture.AssertNoPromptsWithPrefixes(
+            textToSpeechPlayer,
+            "ENTRY-COMMAND(",
+            "CHOOSE-LANGUAGE(",
+            "LANGUAGE-CHANGED(",
+            "ASK-POLITENESS(",
+            "ASK-INTRO(",
+            "WAKE-PROMPT(",
+            "CONFIRM(",
+            "DONE(");
         Assert.Contains(textToSpeechPlayer.Calls, call => call.LanguageCode == "en" && call.Text.Contains("This application has", StringComparison.Ordinal));
         Assert.Contains(textToSpeechPlayer.Calls, call => call.LanguageCode == "en" && call.Text.Contains("Is that correct", StringComparison.Ordinal));
     }
