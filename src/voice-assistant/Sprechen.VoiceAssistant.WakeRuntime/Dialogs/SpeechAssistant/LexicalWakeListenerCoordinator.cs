@@ -185,8 +185,7 @@ internal sealed class LexicalWakeListenerCoordinator
                         telemetry,
                         correlationId,
                         wakeWordInventory,
-                        transcript,
-                        capturedAt,
+                        new WakeCapturedTranscript(transcript, capturedAt),
                         cancellationToken)
                     .ConfigureAwait(false);
                 if (continueListening)

@@ -91,41 +91,17 @@ public sealed class FormVoiceCommandAdditionalFieldProposalHandlerTests
     }
 
     [Fact]
-    public async Task ProposeAsync_WhenOkayAlexCancelIsHeard_DoesNotApplyAndStopsRemainingCandidates()
-    {
-        var contract = CreateContract();
-        var (interpreter, commandTelemetry, handler, speechService, spokenTexts) = CreateScenario(contract, "Okay Alex abbrechen");
-        var (turnContext, session) = CreateTurnContext(interpreter, contract);
-
-        await handler.ProposeAsync(turnContext, "Stadt: Berlin; Notiz: Park", CancellationToken.None);
-
-        var values = await interpreter.GetValuesSnapshotAsync();
-        Assert.False(values.ContainsKey("city"));
-        Assert.False(values.ContainsKey("note"));
-        Assert.Equal("nameField", (await interpreter.GetFocusedFieldAsync()).FieldId);
-        VerifyOutcome(commandTelemetry, session, TelemetryAmbiguityResults.Corrected);
-        Assert.Contains(
-            FormAdditionalFieldProposalPromptBuilder.GetSkippedPrompt(
-                contract, "de", "Stadt", "Berlin", PolitenessLevel.Formal),
-            spokenTexts);
-        speechService.Verify(
-            s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
+    public Task ProposeAsync_WhenOkayAlexCancelIsHeard_DoesNotApplyAndStopsRemainingCandidates()
+        => VerifyCancellationStopsRemainingCandidatesAsync("Okay Alex abbrechen");
 
     [Fact]
-    public async Task ProposeAsync_WhenOkayLeadInCancelIsHeard_DoesNotApplyAndStopsRemainingCandidates()
+    public Task ProposeAsync_WhenOkayLeadInCancelIsHeard_DoesNotApplyAndStopsRemainingCandidates()
+        => VerifyCancellationStopsRemainingCandidatesAsync("Okay abbrechen");
+
+    private static async Task VerifyCancellationStopsRemainingCandidatesAsync(string decisionTranscript)
     {
         var contract = CreateContract();
-        var (interpreter, commandTelemetry, handler, speechService, spokenTexts) = CreateScenario(contract, "Okay abbrechen");
+        var (interpreter, commandTelemetry, handler, speechService, spokenTexts) = CreateScenario(contract, decisionTranscript);
         var (turnContext, session) = CreateTurnContext(interpreter, contract);
 
         await handler.ProposeAsync(turnContext, "Stadt: Berlin; Notiz: Park", CancellationToken.None);

@@ -1,6 +1,5 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -49,60 +48,8 @@ internal static class FormVoiceCommandNavigationTestData
     }
 
     internal static FormContract CreateSharedVariablesTargetContract()
-    {
-        var valueType = CreateValueType("string");
-
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "sample.multi",
-            FormId = FormId.From("part2"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 2" },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("email"),
-                    Name = "email",
-                    ValueType = valueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("email"),
-                    Label = new LocalizedText { ["de"] = "E-Mail" }
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("email") }]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "email_required",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("email") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.required",
-                    Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
-                    Kind = ConstraintKind.Required
-                }
-            ]
-        };
-    }
+        => FormVoiceCommandSingleFieldContracts.CreateRequiredSingleStringFieldContract(
+            "sample.multi", "part2", "Teil 2", "email", "E-Mail");
 
     // Zwei aufeinanderfolgende Gruppen mit einem Pflichtfeld in der zweiten Gruppe machen den Erhalt über die Gruppengrenze prüfbar.
     internal static FormContract CreateDiscoveryDemoContract()

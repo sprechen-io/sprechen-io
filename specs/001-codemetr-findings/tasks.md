@@ -733,9 +733,28 @@ comparison confirms 70 original declarations, parameters and attributes.
 All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
 App tests passed. One existing Behavior test remains skipped.
 
+### Forty-first follow-up batch
+
+The comparison base is `450308b31ba9f0546fa1df81b95b5dd1bdc06dbf`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-9eefa985d0eabbac` | A lexical wake capture carries its transcript and timestamp together. The resolver takes seven arguments and retains ordering, stitch resets, correlation and cancellation. All 149 focused cases passed before and after. |
+| T010 | `CM-cd168121e3154ed3`, `CM-e1c0b1513ee1bf9c`, `CM-b7f6ea31d862f715`, `CM-946ebccdd13401a1`, `CM-f914d0edc489e7e0`, `CM-514b3d95bef53794` | Catalog parser, language confirmation and ambiguity scenarios use focused fixtures. All 45 test declarations and 109 theory rows retain their bodies, localized inputs, prompt and telemetry assertions and existing serial behavior. |
+| T010 | `DUP-NAVIGATION-LOCALIZED-FORM-MODELS`, `DUP-ADDITIONAL-PROPOSAL-CANCELLATION-SETUP` | Share typed navigation model construction and the proposal cancellation scenario. All 19 model pairs and five proposal cases match. The 244- and 236-token matches are gone. |
+| T010 | `CM-7cf3c877b2260ee1`, `CM-724d895f6578b9cb` | Confirmation reask tests give the dialog model, handler and turn setup separate owners. Coupling falls from 77 to 39 and from 67 to 36. The 74 related cases retain their assertions and mock verifications. |
+
+The count falls from 143 to 134, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 44,132 of 231,766 (19.04%) to 43,918
+of 231,760 (18.95%). Clone groups fall from 3,505 to 3,487. The declaration
+comparison confirms 51 original declarations, parameters and attributes.
+All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
+passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 138 original findings open. Continue lexical wake input, catalog
-  and confirmation fixtures, and repeated navigation and proposal setup.
+- T010 has 129 original findings open. Continue accumulation command and
+  form rules scenarios, field turn and mode fixtures, and speech assistant
+  context test inputs.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.
