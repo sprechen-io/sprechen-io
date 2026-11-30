@@ -1,18 +1,15 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using System.Collections.Immutable;
-using System.Text.Json;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CharacterAccumulationWorkflowDriverTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Prüft den gemeinsamen Ablauf für zusammengesetzte Eingaben mit einer vorgegebenen Strategie.
-/// Bei vorhandenem Inhalt fragt die erste Meldung ohne Sprache erneut nach; erst die zweite
-/// aufeinanderfolgende Meldung oder ein Abschlussbefehl beendet die Eingabe.
-/// Fehler des Erkenners werden getrennt behandelt und dürfen keinen Teilwert übernehmen.
+/// Prüft Wiederaufnahme nach Stille, Abschluss und Weitergabe der Erkennungssicherheit.
 /// </summary>
+[Collection(CharacterAccumulationWorkflowDriverTestCollection.Name)]
 public sealed class CharacterAccumulationWorkflowDriverTests
 {
     [Fact]
@@ -180,7 +177,14 @@ public sealed class CharacterAccumulationWorkflowDriverTests
 
         Assert.Equal(42, result.AggregatedConfidencePercent);
     }
+}
 
+/// <summary>
+/// Prüft Wiederholung bei Erkennungsfehlern und die Rückgabe ohne Teilwert.
+/// </summary>
+[Collection(CharacterAccumulationWorkflowDriverTestCollection.Name)]
+public sealed class CharacterAccumulationRecognizerRecoveryTests
+{
     [Fact]
     public async Task RecognizerUnavailableMidAccumulation_NeverFinalizes_ParticipantDictatesTheRestOfTheValue()
     {
@@ -321,8 +325,17 @@ public sealed class CharacterAccumulationWorkflowDriverTests
         Assert.Equal(1, strategy.RecognizerUnavailableAnnouncementCount);
         Assert.Equal(4, strategy.CaptureCount);
     }
+}
 
-    private static CharacterAccumulationContext CreateContext()
+[CollectionDefinition(Name)]
+public sealed class CharacterAccumulationWorkflowDriverTestCollection
+{
+    public const string Name = "Character accumulation workflow driver";
+}
+
+internal static class CharacterAccumulationWorkflowDriverTestFixture
+{
+    internal static CharacterAccumulationContext CreateContext()
     {
         var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;

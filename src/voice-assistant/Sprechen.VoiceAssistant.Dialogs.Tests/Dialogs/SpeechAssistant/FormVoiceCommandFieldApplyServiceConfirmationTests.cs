@@ -99,49 +99,17 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
     }
 
     [Fact]
-    public async Task ApplyAsync_WhenSttConfidenceIsUncertain_AndConfirmationIsUndecided_DoesNotAdvanceFocus()
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var speechService = CreateSpeechWithoutConfirmation();
-
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var service = CreateService(telemetry.Object, speechService.Object, router.Object, submissionService.Object);
-
-        var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
-        var field = CreateFieldSnapshot();
-        var session = new EvaluationSession("session-6", EvaluationChannel.Voice, "app", "app/current");
-
-        ExpectUnansweredConfirmation(telemetry, session, field.FieldId, 70);
-
-        var interpreter = CreateCapturedValueInterpreter("max mustermann", MockBehavior.Strict);
-
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        PrepareTrackerForApply(stateTracker, field.FieldGroupId);
-
-        var result = await service.ApplyCapturedTranscriptAsync(
-            FormVoiceCommandFieldTurnContextTestExtensions.CreateApplyTurnContext(
-                context, interpreter.Object, field, session, stateTracker),
-            expectedInputMode: InputMode.Voice,
-            transcriptForApply: "max mustermann",
-            sttConfidencePercent: 70,
-            CancellationToken.None);
-
-        Assert.True(result.ShouldContinue);
-        Assert.False(result.WasSubmitted);
-        Assert.Null(result.DialogResult);
-        interpreter.Verify(i => i.TryMoveFocusNextAsync(), Times.Never);
-        interpreter.VerifyAll();
-        telemetry.VerifyAll();
-        speechService.VerifyAll();
-        router.VerifyNoOtherCalls();
-        submissionService.VerifyNoOtherCalls();
-    }
+    public Task ApplyAsync_WhenSttConfidenceIsUncertain_AndConfirmationIsUndecided_DoesNotAdvanceFocus()
+        => AssertUndecidedConfirmationDoesNotAdvanceFocusAsync(70, "session-6");
 
     [Fact]
-    public async Task ApplyAsync_WhenSttConfidenceIsSufficient_AndConfirmationIsUndecided_DoesNotAdvanceFocus()
+    public Task ApplyAsync_WhenSttConfidenceIsSufficient_AndConfirmationIsUndecided_DoesNotAdvanceFocus()
+        => AssertUndecidedConfirmationDoesNotAdvanceFocusAsync(90, "session-7");
+
+    private static async Task AssertUndecidedConfirmationDoesNotAdvanceFocusAsync(
+        int confidencePercent,
+        string sessionId)
     {
-        // Auch bei hoher Konfidenz darf die ausbleibende Bestätigung den Fokus nicht weiterschalten.
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var speechService = CreateSpeechWithoutConfirmation();
 
@@ -151,9 +119,9 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
 
         var context = CreateContext(CreateMinimalContract(), new VoiceDialogSettings { MaxRetries = 0 }, []);
         var field = CreateFieldSnapshot();
-        var session = new EvaluationSession("session-7", EvaluationChannel.Voice, "app", "app/current");
+        var session = new EvaluationSession(sessionId, EvaluationChannel.Voice, "app", "app/current");
 
-        ExpectUnansweredConfirmation(telemetry, session, field.FieldId, 90);
+        ExpectUnansweredConfirmation(telemetry, session, field.FieldId, confidencePercent);
 
         var interpreter = CreateCapturedValueInterpreter("max mustermann", MockBehavior.Strict);
 
@@ -165,7 +133,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
                 context, interpreter.Object, field, session, stateTracker),
             expectedInputMode: InputMode.Voice,
             transcriptForApply: "max mustermann",
-            sttConfidencePercent: 90,
+            sttConfidencePercent: confidencePercent,
             CancellationToken.None);
 
         Assert.True(result.ShouldContinue);
