@@ -16,10 +16,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
 
         var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("3000 ms", cut.Markup, StringComparison.Ordinal);
-        });
+        WaitForSilenceValue(cut, "3000 ms");
 
         cut.Find("input[type=range]").Change("3500");
 
@@ -33,10 +30,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
 
         var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("3000 ms", cut.Markup, StringComparison.Ordinal);
-        });
+        WaitForSilenceValue(cut, "3000 ms");
 
         cut.Find("input[type=range]").Change("not-a-number");
 
@@ -70,10 +64,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
 
         var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("3000 ms", cut.Markup, StringComparison.Ordinal);
-        });
+        WaitForSilenceValue(cut, "3000 ms");
 
         cut.Find("input[type=range]").Change("3500");
 
@@ -95,17 +86,11 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
 
         var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("3500 ms", cut.Markup, StringComparison.Ordinal);
-        });
+        WaitForSilenceValue(cut, "3500 ms");
 
         cut.Find("button.btn.btn-outline-secondary").Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("3000 ms", cut.Markup, StringComparison.Ordinal);
-        });
+        WaitForSilenceValue(cut, "3000 ms");
     }
 
     [Fact]
@@ -117,10 +102,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
 
         var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("3500 ms", cut.Markup, StringComparison.Ordinal);
-        });
+        WaitForSilenceValue(cut, "3500 ms");
 
         cut.Find("button.btn.btn-outline-secondary").Click();
 
@@ -136,10 +118,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
         // Der Wert 0 steht für eine ungesetzte Einstellung und liegt außerhalb des wählbaren Bereichs.
         // Deshalb zeigt der Regler stattdessen seinen konfigurierten Mindestwert.
         var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
-        settings.SetupGet(s => s.SilenceDebounceMsMin).Returns(500);
-        settings.SetupGet(s => s.SilenceDebounceMsMax).Returns(6000);
-        settings.SetupGet(s => s.SilenceDebounceMsStep).Returns(100);
-        settings.SetupGet(s => s.SilenceDebounceMsMid).Returns(3000);
+        SpeechCaptureSettingsTabFixture.ConfigureSilenceSliderBounds(settings);
         settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
             .Returns(new ValueTask<int>(0));
 
@@ -166,5 +145,14 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
         Services.AddSingleton(settings);
         Services.AddSingleton(Mock.Of<ISpeechCaptureAmplitudeThresholdSettings>());
         return Render<SpeechCaptureSettingsTab>();
+    }
+
+
+    private static void WaitForSilenceValue(IRenderedComponent<SpeechCaptureSettingsTab> cut, string expectedText)
+    {
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(expectedText, cut.Markup, StringComparison.Ordinal);
+        });
     }
 }

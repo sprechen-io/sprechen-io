@@ -34,11 +34,8 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     {
         // Die feldübergreifende Datumsregel meldet ihren Fehlercode, wenn das Enddatum vor dem Beginn liegt.
         // Der Test setzt die Werte direkt im Interpreter und durchläuft keinen Browserdialog.
-        var contract = CreateDateOrderContract();
-        var initialValues = ImmutableDictionary<string, string>.Empty
-            .Add("startDate", "2026-04-10")
-            .Add("endDate", "2026-04-01");
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        var interpreter = CreateDateOrderInterpreter(
+            CreateDateOrderContract(), startDate: "2026-04-10", endDate: "2026-04-01");
 
         var violation = Assert.Single(await interpreter.ValidateAllAsync());
         Assert.Equal("endAfterStart", violation.ConstraintId);
@@ -49,11 +46,8 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     [Fact]
     public async Task ValidateAll_WhenEndDateAfterStartDate_ReturnsNoCrossFieldDateViolation()
     {
-        var contract = CreateDateOrderContract();
-        var initialValues = ImmutableDictionary<string, string>.Empty
-            .Add("startDate", "2026-04-01")
-            .Add("endDate", "2026-04-10");
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        var interpreter = CreateDateOrderInterpreter(
+            CreateDateOrderContract(), startDate: "2026-04-01", endDate: "2026-04-10");
 
         Assert.Empty(await interpreter.ValidateAllAsync());
     }
@@ -63,11 +57,8 @@ public sealed class FormDialogRuntimeOwnerValidationTests
     {
         // Eine Regel für das gesamte Formular darf nur einen Verstoß liefern,
         // damit sie nicht für jedes sichtbare Feld erneut gezählt wird.
-        var contract = CreateFormTargetedCrossFieldContract();
-        var initialValues = ImmutableDictionary<string, string>.Empty
-            .Add("startDate", "2026-04-10")
-            .Add("endDate", "2026-04-01");
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(contract, "de", initialValues);
+        var interpreter = CreateDateOrderInterpreter(
+            CreateFormTargetedCrossFieldContract(), startDate: "2026-04-10", endDate: "2026-04-01");
 
         var violation = Assert.Single(await interpreter.ValidateAllAsync());
         Assert.Equal("endAfterStart", violation.ConstraintId);
@@ -145,6 +136,14 @@ public sealed class FormDialogRuntimeOwnerValidationTests
 
         Assert.Equal(1, status.ValidationErrorCount);
         Assert.Equal(0, status.OpenRequiredFieldCount);
+    }
+
+    private static IFormDialogRuntime CreateDateOrderInterpreter(FormContract contract, string startDate, string endDate)
+    {
+        var initialValues = ImmutableDictionary<string, string>.Empty
+            .Add("startDate", startDate)
+            .Add("endDate", endDate);
+        return new FormInterpreterRuntimeOwner(contract, "de", initialValues);
     }
 
     private static FormContract CreateDateOrderContract()

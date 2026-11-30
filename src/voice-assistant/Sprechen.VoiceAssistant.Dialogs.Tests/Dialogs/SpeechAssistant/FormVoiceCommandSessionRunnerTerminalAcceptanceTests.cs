@@ -16,36 +16,26 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
     [Fact]
     public async Task RunAsync_WhenRuntimeCreationFailsTechnically_AnnouncesOnlyAfterAcceptanceAndCommitWithoutSurface()
     {
-        var terminalAcceptance = new TaskCompletionSource<EvaluationSessionAcceptance?>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var localCommit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var completionObserved = new TaskCompletionSource<EvaluationTaskCompletion>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var commitObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var terminalAcceptance = new PendingTerminalAcceptance();
+        var localCommit = new PendingLocalCommit();
         var scenario = CreateScenario(
             runtimeCreateException: new InvalidOperationException("runtime failed"),
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                endTask: terminalAcceptance.Task,
-                commitTask: localCommit.Task,
-                completionObserver: completion => completionObserved.TrySetResult(completion),
-                commitObserver: () => commitObserved.TrySetResult()));
+            evaluation: terminalAcceptance.CreateTelemetryFixture(localCommit));
 
         var runTask = scenario.Runner.RunAsync(scenario.Context, CancellationToken.None);
-        var completion = await completionObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var completion = await terminalAcceptance.WaitForCompletionAsync();
 
         Assert.Equal(ParticipantTaskTerminationClassification.TechnicalFailure, completion.TerminationClassification);
-        Assert.Empty(scenario.TerminalSpeech.Invocations);
-        Assert.Empty(scenario.Earcon.Invocations);
+        AssertNoTerminalAudio(scenario.TerminalSpeech, scenario.Earcon);
         scenario.SurfaceController.Verify(controller => controller.BeginSession(), Times.Never);
 
-        terminalAcceptance.SetResult(CreateAcceptance());
-        await commitObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        terminalAcceptance.Accept();
+        await localCommit.WaitUntilObservedAsync();
 
         Assert.False(runTask.IsCompleted);
-        Assert.Empty(scenario.TerminalSpeech.Invocations);
-        Assert.Empty(scenario.Earcon.Invocations);
+        AssertNoTerminalAudio(scenario.TerminalSpeech, scenario.Earcon);
 
-        localCommit.SetResult();
+        localCommit.Complete();
         var result = await runTask;
 
         Assert.True(result.WasAbandoned);
@@ -54,61 +44,40 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
             FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt("de"),
             speech.Arguments[0]);
         Assert.Empty(scenario.Earcon.Invocations);
-        scenario.SurfaceController.Verify(
-            controller => controller.TryPublishTerminal(
-                It.IsAny<FormSurfacePublicationSession>(),
-                It.IsAny<SpeechAssistantFormSurfaceView>()),
-            Times.Never);
+        VerifyTerminalPublication(scenario.SurfaceController, Times.Never());
     }
 
     [Fact]
     public async Task RunAsync_TerminalResultAndSurfaceWaitForTelemetryTerminalAcceptance()
     {
-        var terminalAcceptance = new TaskCompletionSource<EvaluationSessionAcceptance?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var completionObserved = new TaskCompletionSource<EvaluationTaskCompletion>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        var terminalAcceptance = new PendingTerminalAcceptance();
         var scenario = CreateScenario(
             new InvalidOperationException("boom"),
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                endTask: terminalAcceptance.Task,
-                completionObserver: completion => completionObserved.TrySetResult(completion)));
+            evaluation: terminalAcceptance.CreateTelemetryFixture());
 
         var runTask = scenario.Runner.RunAsync(scenario.Context, CancellationToken.None);
-        _ = await completionObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        _ = await terminalAcceptance.WaitForCompletionAsync();
 
         Assert.False(runTask.IsCompleted);
-        scenario.SurfaceController.Verify(
-            controller => controller.TryPublishTerminal(
-                It.IsAny<FormSurfacePublicationSession>(),
-                It.IsAny<SpeechAssistantFormSurfaceView>()),
-            Times.Never);
+        VerifyTerminalPublication(scenario.SurfaceController, Times.Never());
 
-        terminalAcceptance.SetResult(CreateAcceptance());
+        terminalAcceptance.Accept();
         var result = await runTask;
 
         Assert.True(result.WasAbandoned);
-        scenario.SurfaceController.Verify(
-            controller => controller.TryPublishTerminal(
-                It.IsAny<FormSurfacePublicationSession>(),
-                It.IsAny<SpeechAssistantFormSurfaceView>()),
-            Times.Once);
+        VerifyTerminalPublication(scenario.SurfaceController, Times.Once());
     }
 
     [Fact]
     public async Task RunAsync_SubmittedTimelineEmitsNoAuditoryOrVisualSuccessBeforeTaskEnd204()
     {
-        var terminalAcceptance = new TaskCompletionSource<EvaluationSessionAcceptance?>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var completionObserved = new TaskCompletionSource<EvaluationTaskCompletion>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        var terminalAcceptance = new PendingTerminalAcceptance();
         var scenario = CreateScenario(
             successfulSubmission: true,
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                endTask: terminalAcceptance.Task,
-                completionObserver: completion => completionObserved.TrySetResult(completion)));
+            evaluation: terminalAcceptance.CreateTelemetryFixture());
 
         var runTask = scenario.Runner.RunAsync(scenario.Context, CancellationToken.None);
-        var completion = await completionObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var completion = await terminalAcceptance.WaitForCompletionAsync();
 
         Assert.Equal(ParticipantTaskTerminationClassification.Completed, completion.TerminationClassification);
         Assert.False(runTask.IsCompleted);
@@ -122,13 +91,9 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
         scenario.Earcon.Verify(
             earcon => earcon.PlayAsync(EarconId.FlowDone, It.IsAny<CancellationToken>()),
             Times.Never);
-        scenario.SurfaceController.Verify(
-            controller => controller.TryPublishTerminal(
-                It.IsAny<FormSurfacePublicationSession>(),
-                It.IsAny<SpeechAssistantFormSurfaceView>()),
-            Times.Never);
+        VerifyTerminalPublication(scenario.SurfaceController, Times.Never());
 
-        terminalAcceptance.SetResult(CreateAcceptance());
+        terminalAcceptance.Accept();
         var result = await runTask;
 
         Assert.True(result.WasSubmitted);
@@ -142,46 +107,32 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
         scenario.Earcon.Verify(
             earcon => earcon.PlayAsync(EarconId.FlowDone, CancellationToken.None),
             Times.Once);
-        scenario.SurfaceController.Verify(
-            controller => controller.TryPublishTerminal(
-                It.IsAny<FormSurfacePublicationSession>(),
-                It.IsAny<SpeechAssistantFormSurfaceView>()),
-            Times.Once);
+        VerifyTerminalPublication(scenario.SurfaceController, Times.Once());
     }
 
     [Fact]
     public async Task RunAsync_ConfirmedCancellationSpeaksOnlyAfterAcceptanceAndLocalCommitWithoutCompletionCue()
     {
-        var terminalAcceptance = new TaskCompletionSource<EvaluationSessionAcceptance?>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var localCommit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var completionObserved = new TaskCompletionSource<EvaluationTaskCompletion>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var commitObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var terminalAcceptance = new PendingTerminalAcceptance();
+        var localCommit = new PendingLocalCommit();
         var scenario = CreateScenario(
             cancelled: true,
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                endTask: terminalAcceptance.Task,
-                commitTask: localCommit.Task,
-                completionObserver: completion => completionObserved.TrySetResult(completion),
-                commitObserver: () => commitObserved.TrySetResult()));
+            evaluation: terminalAcceptance.CreateTelemetryFixture(localCommit));
 
         var runTask = scenario.Runner.RunAsync(scenario.Context, CancellationToken.None);
-        var completion = await completionObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var completion = await terminalAcceptance.WaitForCompletionAsync();
 
         Assert.Equal(ParticipantTaskTerminationClassification.ParticipantCancelled, completion.TerminationClassification);
         Assert.False(runTask.IsCompleted);
-        Assert.Empty(scenario.TerminalSpeech.Invocations);
-        Assert.Empty(scenario.Earcon.Invocations);
+        AssertNoTerminalAudio(scenario.TerminalSpeech, scenario.Earcon);
 
-        terminalAcceptance.SetResult(CreateAcceptance());
-        await commitObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        terminalAcceptance.Accept();
+        await localCommit.WaitUntilObservedAsync();
 
         Assert.False(runTask.IsCompleted);
-        Assert.Empty(scenario.TerminalSpeech.Invocations);
-        Assert.Empty(scenario.Earcon.Invocations);
+        AssertNoTerminalAudio(scenario.TerminalSpeech, scenario.Earcon);
 
-        localCommit.SetResult();
+        localCommit.Complete();
         var result = await runTask;
 
         Assert.True(result.WasCancelled);
@@ -215,5 +166,54 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
             speech.Arguments[0]);
         Assert.DoesNotContain("gespeichert", Assert.IsType<string>(speech.Arguments[0]), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(scenario.Earcon.Invocations);
+    }
+
+    private static void AssertNoTerminalAudio(
+        Mock<IFormVoiceCommandSpeechService> speech,
+        Mock<IEarconPlayer> earcon)
+    {
+        Assert.Empty(speech.Invocations);
+        Assert.Empty(earcon.Invocations);
+    }
+
+    private static void VerifyTerminalPublication(Mock<ISpeechAssistantFormSurfaceController> surface, Times times)
+        => surface.Verify(
+            controller => controller.TryPublishTerminal(
+                It.IsAny<FormSurfacePublicationSession>(),
+                It.IsAny<SpeechAssistantFormSurfaceView>()),
+            times);
+
+    private sealed class PendingTerminalAcceptance
+    {
+        private readonly TaskCompletionSource<EvaluationSessionAcceptance?> acceptance =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource<EvaluationTaskCompletion> completionObserved =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal FormVoiceCommandSessionTelemetryFixture CreateTelemetryFixture(PendingLocalCommit? localCommit = null)
+            => new(
+                endTask: acceptance.Task,
+                commitTask: localCommit?.Task,
+                completionObserver: completion => completionObserved.TrySetResult(completion),
+                commitObserver: localCommit is null ? null : localCommit.Observe);
+
+        internal Task<EvaluationTaskCompletion> WaitForCompletionAsync()
+            => completionObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        internal void Accept() => acceptance.SetResult(CreateAcceptance());
+    }
+
+    private sealed class PendingLocalCommit
+    {
+        private readonly TaskCompletionSource commit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource commitObserved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal Task Task => commit.Task;
+
+        internal void Observe() => commitObserved.TrySetResult();
+
+        internal Task WaitUntilObservedAsync() => commitObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        internal void Complete() => commit.SetResult();
     }
 }

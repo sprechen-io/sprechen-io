@@ -7,6 +7,9 @@ internal static class LexicalWakeListenerTestParameters
     internal const string IsoCode = "de";
     internal const string CorrelationId = "corr-loop-1";
 
+    internal static LexicalWakeListenerRunParameters BuildOkayParameters(EarconId? activatedEarconId = null)
+        => BuildParameters(new WakeWordInventory(["Okay"], []) { ActivatedEarconId = activatedEarconId });
+
     internal static LexicalWakeListenerRunParameters BuildParameters(WakeWordInventory inventory)
     {
         var profile = CreateDetectorProfile("lexical.okay", WakeWordDetectorOperatingMode.LexicalFallbackOnly);

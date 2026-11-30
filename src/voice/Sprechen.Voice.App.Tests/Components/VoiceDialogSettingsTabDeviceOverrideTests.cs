@@ -1,6 +1,5 @@
 using Bunit;
 using Moq;
-using Sprechen.Web.SpeechComponents;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
@@ -10,15 +9,7 @@ public sealed class VoiceDialogSettingsTabDeviceOverrideTests : TestContext
     [Fact]
     public void DeviceOverride_WhenChanged_PersistsOverride()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
-        var overrideStore = VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
-
-        var cut = Render<VoiceDialogSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading.", cut.Markup, StringComparison.Ordinal);
-        });
+        var (cut, overrideStore) = VoiceDialogSettingsTabFixture.RenderWithInMemoryOverrides(this);
 
         cut.Find("#voice-dialog-device-override").Change("true");
 
@@ -31,15 +22,7 @@ public sealed class VoiceDialogSettingsTabDeviceOverrideTests : TestContext
     [Fact]
     public void AutoAdvanceDeviceOverride_WhenChanged_PersistsOverride()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
-        var overrideStore = VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
-
-        var cut = Render<VoiceDialogSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading.", cut.Markup, StringComparison.Ordinal);
-        });
+        var (cut, overrideStore) = VoiceDialogSettingsTabFixture.RenderWithInMemoryOverrides(this);
 
         cut.Find("#voice-dialog-auto-advance-device-override").Change("false");
 
@@ -53,19 +36,14 @@ public sealed class VoiceDialogSettingsTabDeviceOverrideTests : TestContext
     [Fact]
     public void DeviceOverride_WhenPersistFails_RevertsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services, new UserLanguageState());
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
         var overrideStore = VoiceDialogSettingsTabFixture.CreateOverrideStoreMock(
             new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));
         overrideStore.Setup(store => store.SetDeviceAllowBargeInOverrideAsync(true, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("device override failed"));
         Services.AddSingleton(overrideStore.Object);
 
-        var cut = Render<VoiceDialogSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading.", cut.Markup, StringComparison.Ordinal);
-        });
+        var cut = VoiceDialogSettingsTabFixture.RenderLoaded(this);
 
         cut.Find("#voice-dialog-device-override").Change("true");
 

@@ -11,21 +11,14 @@ public sealed class LexicalWakeListenerTranscriptionTests
     [Fact]
     public async Task RunAsync_WhenTranscriptionReturnsEmpty_RetriesUntilWakeWordDetected()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(2));
+        var speechClient = await QueueRecordingsAsync([1], [2]);
         speechClient.Queue.EnqueueTranscript(string.Empty);
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
 
-        var loop = CreateLoop();
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        await RunLexicalAsync(CreateLoop(), context, outcomeSink, BuildOkayParameters());
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay", detected.Transcript);
@@ -36,24 +29,17 @@ public sealed class LexicalWakeListenerTranscriptionTests
     [Fact]
     public async Task RunAsync_WhenTranscriptionIsCancelledByTheFarSide_KeepsListening()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(2));
+        var speechClient = await QueueRecordingsAsync([1], [2]);
 
         // Ein Erkennungsabbruch ohne Abbruch des Aufrufers darf die aktive Zuhörsitzung
         // nicht beenden; nachfolgende Aufnahmen müssen weiter verarbeitet werden.
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
 
-        var loop = CreateLoop();
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        await RunLexicalAsync(CreateLoop(), context, outcomeSink, BuildOkayParameters());
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay", detected.Transcript);
@@ -65,17 +51,13 @@ public sealed class LexicalWakeListenerTranscriptionTests
     {
         // Die Erkennung benötigt die konfigurierten Aktivierungsformen als Hinweise,
         // einschließlich des entscheidenden Namensteils und nicht nur vollständiger Phrasen.
-        var speechClient = new QueuedSpeechInputClient();
-        await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1, 2));
+        var speechClient = await QueueRecordingsAsync([1, 2]);
         speechClient.Queue.EnqueueTranscript("Okay Alex");
 
         var inventory = new WakeWordInventory(["Okay Alex", "Hey Alex"], ["Ok Alex"]);
         var (context, _) = CreateContext(speechClient);
         var outcomeSink = CreateRecordingOutcomeSink([]);
-        var loop = CreateLoop();
-
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        await RunLexicalAsync(CreateLoop(), context, outcomeSink, BuildParameters(inventory));
 
         var keyterms = Assert.Single(speechClient.ObservedKeyterms);
         Assert.NotNull(keyterms);
@@ -90,26 +72,19 @@ public sealed class LexicalWakeListenerTranscriptionTests
     {
         // Wiederholte Erkennungsfehler verlangen wachsende Pausen, auch wenn jede Aufnahme
         // erfolgreich war. Der Aufnahmeerfolg darf die eigene Erkennungsfehlerfolge nicht zurücksetzen.
-        var speechClient = new QueuedSpeechInputClient();
-        for (var i = 0; i < 3; i++)
-        {
-            await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
-        }
+        var speechClient = await QueueRecordingsAsync([1], [1], [1]);
 
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
         using var pacerCancellation = new CancellationTokenSource();
         var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: int.MaxValue, pacerCancellation);
         var loop = CreateLoop(captureRetryPacer: pacer);
 
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        await RunLexicalAsync(loop, context, outcomeSink, BuildOkayParameters());
 
         var detected = Assert.IsType<SpeechAssistantWakeWordDetectedEvent>(Assert.Single(dispatchedEvents));
         Assert.Equal("Okay", detected.Transcript);
@@ -123,11 +98,7 @@ public sealed class LexicalWakeListenerTranscriptionTests
     public async Task RunAsync_WhenTranscriptionFaultsAreInterleavedWithHealthyCaptures_KeepsEscalatingItsOwnStreak()
     {
         // Erfolgreiche Aufnahmen zwischen vier Erkennungsfehlern dürfen deren steigende Wartezeit nicht wieder auf den Anfangswert setzen.
-        var speechClient = new QueuedSpeechInputClient();
-        for (var i = 0; i < 5; i++)
-        {
-            await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
-        }
+        var speechClient = await QueueRecordingsAsync([1], [1], [1], [1], [1]);
 
         for (var i = 0; i < 4; i++)
         {
@@ -136,16 +107,13 @@ public sealed class LexicalWakeListenerTranscriptionTests
 
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
         using var pacerCancellation = new CancellationTokenSource();
         var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: int.MaxValue, pacerCancellation);
         var loop = CreateLoop(captureFailureBackoff: new ExponentialBackoffPolicy(), captureRetryPacer: pacer);
 
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        await RunLexicalAsync(loop, context, outcomeSink, BuildOkayParameters());
 
         Assert.Equal(
             new[]
@@ -165,11 +133,7 @@ public sealed class LexicalWakeListenerTranscriptionTests
     {
         // Erst ein erfolgreiches Transkript setzt die Erkennungsfehlerfolge zurück;
         // der nächste unabhängige Fehler beginnt dann wieder mit der ersten Wartezeit.
-        var speechClient = new QueuedSpeechInputClient();
-        for (var i = 0; i < 5; i++)
-        {
-            await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(1));
-        }
+        var speechClient = await QueueRecordingsAsync([1], [1], [1], [1], [1]);
 
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
@@ -177,16 +141,13 @@ public sealed class LexicalWakeListenerTranscriptionTests
         speechClient.Queue.EnqueueSpeechToTextException(new OperationCanceledException("backend cancelled"));
         speechClient.Queue.EnqueueTranscript("Okay");
 
-        var inventory = new WakeWordInventory(["Okay"], []);
         var (context, _) = CreateContext(speechClient);
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var outcomeSink = CreateRecordingOutcomeSink(dispatchedEvents);
+        var (outcomeSink, dispatchedEvents) = CreateRecordingOutcomeSink();
         using var pacerCancellation = new CancellationTokenSource();
         var pacer = new RecordingWakeCaptureRetryPacer(cancelAfterFailures: int.MaxValue, pacerCancellation);
         var loop = CreateLoop(captureFailureBackoff: new ExponentialBackoffPolicy(), captureRetryPacer: pacer);
 
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await loop.RunAsync(CreateWakeRuntimeContext(context), outcomeSink, BuildParameters(inventory), cts.Token);
+        await RunLexicalAsync(loop, context, outcomeSink, BuildOkayParameters());
 
         Assert.Equal(
             new[]
@@ -196,5 +157,16 @@ public sealed class LexicalWakeListenerTranscriptionTests
                 TimeSpan.FromMilliseconds(200),
             },
             pacer.RequestedDelays);
+    }
+
+    private static async Task<QueuedSpeechInputClient> QueueRecordingsAsync(params byte[][] pcmSamples)
+    {
+        var speechClient = new QueuedSpeechInputClient();
+        foreach (var samples in pcmSamples)
+        {
+            await speechClient.Queue.EnqueueRecordingAsync(CreatePcmAudio(samples));
+        }
+
+        return speechClient;
     }
 }

@@ -15,7 +15,7 @@ public sealed class FormVoiceCommandSubmissionServiceTests
     [Fact]
     public async Task TrySubmitAsync_NoViolations_ReturnsSubmitted()
     {
-        var interpreter = CreateInterpreter(violations: ImmutableArray<FormConstraintViolation>.Empty, focusableError: null);
+        var interpreter = CreateValidInterpreter();
         var sut = CreateService();
 
         var result = await Invoke(sut, interpreter);
@@ -26,9 +26,8 @@ public sealed class FormVoiceCommandSubmissionServiceTests
     [Fact]
     public async Task TrySubmitAsync_NoViolationsAndNoSubmitAttemptPrompts_DoesNotSpeakBeforeTerminalAcceptance()
     {
-        var interpreter = CreateInterpreter(violations: ImmutableArray<FormConstraintViolation>.Empty, focusableError: null);
-        var spokenTexts = new List<string>();
-        var sut = CreateService(spokenTexts);
+        var interpreter = CreateValidInterpreter();
+        var sut = CreateRecordingService(out var spokenTexts);
 
         var result = await Invoke(sut, interpreter);
 
@@ -39,12 +38,9 @@ public sealed class FormVoiceCommandSubmissionServiceTests
     [Fact]
     public async Task TrySubmitAsync_NoViolationsButContractSpeaksOnSubmit_DoesNotSpeakBeforeTerminalAcceptance()
     {
-        var interpreter = CreateInterpreter(
-            violations: ImmutableArray<FormConstraintViolation>.Empty,
-            focusableError: null,
+        var interpreter = CreateValidInterpreter(
             submitAttemptPromptIds: ImmutableArray.Create("contract.onSubmit.thanks"));
-        var spokenTexts = new List<string>();
-        var sut = CreateService(spokenTexts);
+        var sut = CreateRecordingService(out var spokenTexts);
 
         var result = await Invoke(sut, interpreter);
 
@@ -55,11 +51,8 @@ public sealed class FormVoiceCommandSubmissionServiceTests
     [Fact]
     public async Task TrySubmitAsync_BlockedSubmission_DoesNotSpeakCompletionAcknowledgment()
     {
-        var violation = CreateViolation();
-        var violations = ImmutableArray.Create(violation);
-        var interpreter = CreateInterpreter(violations, focusableError: violation);
-        var spokenTexts = new List<string>();
-        var sut = CreateService(spokenTexts);
+        var interpreter = CreateInterpreterWithFocusableError(CreateViolation());
+        var sut = CreateRecordingService(out var spokenTexts);
 
         var result = await Invoke(sut, interpreter);
 
@@ -113,11 +106,9 @@ public sealed class FormVoiceCommandBlockedSubmissionTests
     [Fact]
     public async Task TrySubmitAsync_WithSeveralOpenErrors_ReportsEveryOneNotOnlyTheSpokenOne()
     {
-        var first = CreateViolation(fieldId: "first", code: "REQUIRED");
-        var second = CreateViolation(fieldId: "second", code: "REQUIRED");
+        var (first, second) = CreateRequiredFieldErrors();
         var third = CreateViolation(fieldId: "third", code: "PATTERN");
-        var violations = ImmutableArray.Create(first, second, third);
-        var interpreter = CreateInterpreter(violations, focusableError: first);
+        var interpreter = CreateInterpreter(ImmutableArray.Create(first, second, third), focusableError: first);
         var telemetry = new Mock<IEvaluationFormTelemetry>();
         var sut = CreateService(telemetry: telemetry);
 
@@ -138,12 +129,9 @@ public sealed class FormVoiceCommandBlockedSubmissionTests
     [Fact]
     public async Task TrySubmitAsync_SpeaksOneErrorEvenWhenItReportsSeveral()
     {
-        var first = CreateViolation(fieldId: "first", code: "REQUIRED");
-        var second = CreateViolation(fieldId: "second", code: "REQUIRED");
-        var violations = ImmutableArray.Create(first, second);
-        var interpreter = CreateInterpreter(violations, focusableError: first);
-        var spokenTexts = new List<string>();
-        var sut = CreateService(spokenTexts);
+        var (first, second) = CreateRequiredFieldErrors();
+        var interpreter = CreateInterpreter(ImmutableArray.Create(first, second), focusableError: first);
+        var sut = CreateRecordingService(out var spokenTexts);
 
         await Invoke(sut, interpreter);
 
@@ -153,10 +141,8 @@ public sealed class FormVoiceCommandBlockedSubmissionTests
     [Fact]
     public async Task TrySubmitAsync_CountsTheRepairAttemptOnceForTheFieldItLeadsTo()
     {
-        var first = CreateViolation(fieldId: "first", code: "REQUIRED");
-        var second = CreateViolation(fieldId: "second", code: "REQUIRED");
-        var violations = ImmutableArray.Create(first, second);
-        var interpreter = CreateInterpreter(violations, focusableError: first);
+        var (first, second) = CreateRequiredFieldErrors();
+        var interpreter = CreateInterpreter(ImmutableArray.Create(first, second), focusableError: first);
         var telemetry = new Mock<IEvaluationFormTelemetry>();
         var sut = CreateService(telemetry: telemetry);
 
@@ -173,9 +159,7 @@ public sealed class FormVoiceCommandBlockedSubmissionTests
     [Fact]
     public async Task TrySubmitAsync_ViolationWithFocusableErrorField_ReturnsBlockedAwaitingCorrection()
     {
-        var violation = CreateViolation();
-        var violations = ImmutableArray.Create(violation);
-        var interpreter = CreateInterpreter(violations, focusableError: violation);
+        var interpreter = CreateInterpreterWithFocusableError(CreateViolation());
         var sut = CreateService();
 
         var result = await Invoke(sut, interpreter);
@@ -187,9 +171,8 @@ public sealed class FormVoiceCommandBlockedSubmissionTests
     public async Task TrySubmitAsync_CrossGroupErrorViolation_BlocksSubmission()
     {
         // Auch eine gruppenübergreifende Regelverletzung mit Schweregrad error blockiert das Absenden.
-        var violation = CreateViolation(scope: ConstraintScopes.CrossGroup, fieldGroupId: null);
-        var violations = ImmutableArray.Create(violation);
-        var interpreter = CreateInterpreter(violations, focusableError: violation);
+        var interpreter = CreateInterpreterWithFocusableError(
+            CreateViolation(scope: ConstraintScopes.CrossGroup, fieldGroupId: null));
         var sut = CreateService();
 
         var result = await Invoke(sut, interpreter);
@@ -197,10 +180,20 @@ public sealed class FormVoiceCommandBlockedSubmissionTests
         Assert.NotEqual(FormSubmissionResult.Submitted, result);
         Assert.Equal(FormSubmissionResult.BlockedAwaitingCorrection, result);
     }
+
+    private static (FormConstraintViolation First, FormConstraintViolation Second) CreateRequiredFieldErrors()
+        => (CreateViolation(fieldId: "first", code: "REQUIRED"),
+            CreateViolation(fieldId: "second", code: "REQUIRED"));
 }
 
 internal static class FormVoiceCommandSubmissionTestFixture
 {
+    internal static Mock<IFormDialogRuntime> CreateValidInterpreter(ImmutableArray<string>? submitAttemptPromptIds = null)
+        => CreateInterpreter(ImmutableArray<FormConstraintViolation>.Empty, focusableError: null, submitAttemptPromptIds);
+
+    internal static Mock<IFormDialogRuntime> CreateInterpreterWithFocusableError(FormConstraintViolation violation)
+        => CreateInterpreter(ImmutableArray.Create(violation), focusableError: violation);
+
     internal static Task<FormSubmissionResult> Invoke(
         IFormVoiceCommandSubmissionService sut,
         Mock<IFormDialogRuntime> interpreter)
@@ -275,6 +268,12 @@ internal static class FormVoiceCommandSubmissionTestFixture
         return new FormVoiceCommandSubmissionService(
             telemetry.Object,
             speechService.Object);
+    }
+
+    internal static IFormVoiceCommandSubmissionService CreateRecordingService(out List<string> spokenTexts)
+    {
+        spokenTexts = new List<string>();
+        return CreateService(spokenTexts);
     }
 
     internal static FormConstraintViolation CreateViolation(

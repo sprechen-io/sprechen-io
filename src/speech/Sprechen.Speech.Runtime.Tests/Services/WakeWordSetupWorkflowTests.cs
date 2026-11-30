@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Moq;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using AppSpeechTranscript = Sprechen.Speech.App.Contracts.Services.SpeechTranscript;
@@ -6,16 +7,18 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 
 public sealed class WakeWordSetupWorkflowTests
 {
+    private static readonly Expression<Func<ISpeechInputClient, Task<AppSpeechTranscript>>> Transcribe =
+        client => client.SpeechToTextAsync(
+            It.IsAny<CapturedSpeechAudio>(),
+            It.IsAny<string?>(),
+            It.IsAny<RecognitionProfile>(),
+            It.IsAny<CancellationToken>(),
+            It.IsAny<SpeechKeyterms?>());
+
     [Fact]
     public async Task WhenModeledWakeWordsAreAvailable_UsesModelFallbackAndDoesNotPersistOnDecline()
     {
-        var utteranceClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        utteranceClient
-            .Setup(client => client.RecordAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateUtterance());
-        utteranceClient
-            .Setup(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), It.IsAny<string?>(), It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
-            .ReturnsAsync(new AppSpeechTranscript("no", null));
+        var utteranceClient = CreateDecliningClient(MockBehavior.Strict);
 
         var (workflow, voiceSettings, tts) = CreateWorkflow(utteranceClient.Object, MockBehavior.Strict);
 
@@ -33,12 +36,9 @@ public sealed class WakeWordSetupWorkflowTests
     {
         // Scheitert die Erkennung, soll die Frage erneut kommen, ohne der Person Unverständlichkeit zuzuschreiben.
         var yesNoAnswered = false;
-        var utteranceClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
+        var utteranceClient = CreateRecordingClient(MockBehavior.Strict);
         utteranceClient
-            .Setup(client => client.RecordAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateUtterance());
-        utteranceClient
-            .Setup(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), It.IsAny<string?>(), It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
+            .Setup(Transcribe)
             .Returns(() =>
             {
                 // Nach der Zustimmung scheitern alle Erkennungsversuche an der vollen Warteschlange.
@@ -87,20 +87,7 @@ public sealed class WakeWordSetupWorkflowTests
     [Fact]
     public async Task WhenUserProvidesNoWakeWords_DoesNotPersistOverride()
     {
-        var utteranceClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        utteranceClient
-            .SetupSequence(client => client.RecordAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateUtterance())
-            .ReturnsAsync(CreateUtterance())
-            .ReturnsAsync(CreateUtterance())
-            .ReturnsAsync(CreateUtterance());
-
-        utteranceClient
-            .SetupSequence(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), It.IsAny<string?>(), It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
-            .ReturnsAsync(new AppSpeechTranscript("yes", null))
-            .ReturnsAsync(new AppSpeechTranscript(" ", null))
-            .ReturnsAsync(new AppSpeechTranscript(" ", null))
-            .ReturnsAsync(new AppSpeechTranscript(" ", null));
+        var utteranceClient = CreateScriptedClient(MockBehavior.Strict, "yes", " ", " ", " ");
 
         var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Strict);
 
@@ -114,13 +101,7 @@ public sealed class WakeWordSetupWorkflowTests
     [Fact]
     public async Task WhenUserDeclinesChange_DoesNotPersistOverride()
     {
-        var utteranceClient = new Mock<ISpeechInputClient>();
-        utteranceClient
-            .Setup(client => client.RecordAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateUtterance());
-        utteranceClient
-            .Setup(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), It.IsAny<string?>(), It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
-            .ReturnsAsync(new AppSpeechTranscript("no", null));
+        var utteranceClient = CreateDecliningClient(MockBehavior.Loose);
 
         var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Loose);
 
@@ -162,22 +143,41 @@ public sealed class WakeWordSetupWorkflowTests
     private static (WakeWordSetupWorkflow Workflow, Mock<IVoiceActivationSettings> VoiceSettings) CreateEnrollmentWorkflow(
         string wakeWordsTranscript)
     {
-        var utteranceClient = new Mock<ISpeechInputClient>();
-        utteranceClient
-            .SetupSequence(client => client.RecordAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(CreateUtterance())
-            .ReturnsAsync(CreateUtterance())
-            .ReturnsAsync(CreateUtterance());
-
-        utteranceClient
-            .SetupSequence(client => client.SpeechToTextAsync(It.IsAny<CapturedSpeechAudio>(), It.IsAny<string?>(), It.IsAny<RecognitionProfile>(), It.IsAny<CancellationToken>(), It.IsAny<SpeechKeyterms?>()))
-            .ReturnsAsync(new AppSpeechTranscript("yes", null))
-            .ReturnsAsync(new AppSpeechTranscript(wakeWordsTranscript, null))
-            .ReturnsAsync(new AppSpeechTranscript("yes", null));
+        var utteranceClient = CreateScriptedClient(MockBehavior.Loose, "yes", wakeWordsTranscript, "yes");
 
         var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Loose);
 
         return (workflow, voiceSettings);
+    }
+
+    private static Mock<ISpeechInputClient> CreateDecliningClient(MockBehavior behavior)
+    {
+        var utteranceClient = CreateRecordingClient(behavior);
+        utteranceClient.Setup(Transcribe).ReturnsAsync(new AppSpeechTranscript("no", null));
+        return utteranceClient;
+    }
+
+    private static Mock<ISpeechInputClient> CreateRecordingClient(MockBehavior behavior)
+    {
+        var utteranceClient = new Mock<ISpeechInputClient>(behavior);
+        utteranceClient
+            .Setup(client => client.RecordAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateUtterance());
+        return utteranceClient;
+    }
+
+    private static Mock<ISpeechInputClient> CreateScriptedClient(MockBehavior behavior, params string[] transcripts)
+    {
+        var utteranceClient = new Mock<ISpeechInputClient>(behavior);
+        var recordings = utteranceClient.SetupSequence(client => client.RecordAsync(It.IsAny<CancellationToken>()));
+        var recognition = utteranceClient.SetupSequence(Transcribe);
+        foreach (var transcript in transcripts)
+        {
+            recordings.ReturnsAsync(CreateUtterance());
+            recognition.ReturnsAsync(new AppSpeechTranscript(transcript, null));
+        }
+
+        return utteranceClient;
     }
 
     private static (WakeWordSetupWorkflow Workflow, Mock<IVoiceActivationSettings> VoiceSettings, Mock<ITextToSpeechPlayer> Tts)

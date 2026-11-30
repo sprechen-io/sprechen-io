@@ -39,12 +39,7 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
     {
         AddSettings(0, 0);
         var cut = Render<SpeechCaptureSettingsTab>();
-        cut.WaitForAssertion(() =>
-        {
-            var sliders = cut.FindAll("input.form-range");
-            Assert.Equal("500", sliders[0].GetAttribute("value"));
-            Assert.Equal("350", sliders[1].GetAttribute("value"));
-        });
+        cut.WaitForAssertion(() => AssertUnsetSliderValues(cut));
     }
 
     [Fact]
@@ -66,9 +61,7 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
             amplitude.Verify(owner => owner.ResetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), Times.Once);
             silence.Verify(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
             amplitude.Verify(owner => owner.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
-            var sliders = cut.FindAll("input.form-range");
-            Assert.Equal("500", sliders[0].GetAttribute("value"));
-            Assert.Equal("350", sliders[1].GetAttribute("value"));
+            AssertUnsetSliderValues(cut);
         });
     }
 
@@ -115,10 +108,7 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
         AddSettings(int silenceValue, int amplitudeValue)
     {
         var silence = new Mock<ISpeechCaptureSilenceDebounceSettings>();
-        silence.SetupGet(owner => owner.SilenceDebounceMsMin).Returns(500);
-        silence.SetupGet(owner => owner.SilenceDebounceMsMax).Returns(6000);
-        silence.SetupGet(owner => owner.SilenceDebounceMsStep).Returns(100);
-        silence.SetupGet(owner => owner.SilenceDebounceMsMid).Returns(3000);
+        SpeechCaptureSettingsTabFixture.ConfigureSilenceSliderBounds(silence);
         silence.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(silenceValue);
         silence.Setup(owner => owner.SetSilenceDebounceMsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
         silence.Setup(owner => owner.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
@@ -133,5 +123,13 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
         Services.AddSingleton(silence.Object);
         Services.AddSingleton(amplitude.Object);
         return (silence, amplitude);
+    }
+
+
+    private static void AssertUnsetSliderValues(IRenderedComponent<SpeechCaptureSettingsTab> cut)
+    {
+        var sliders = cut.FindAll("input.form-range");
+        Assert.Equal("500", sliders[0].GetAttribute("value"));
+        Assert.Equal("350", sliders[1].GetAttribute("value"));
     }
 }
