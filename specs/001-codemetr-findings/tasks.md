@@ -258,17 +258,30 @@ The count falls from 467 to 460, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 54,350 of 235,610 (23.07%) to 54,269
 of 235,530 (23.04%). Clone groups fall from 4,239 to 4,230.
 
+### Sixteenth follow-up batch
+
+The comparison base is `f014673dcd0dc8e68008f41ca5550a34fd06144a`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `DUP-FORM-DIALOG-MULTISELECT-FIXTURE` | Eight multiselect facts now have their own contracts and setup. The two test classes remain serial in one xUnit collection. The original fixture falls from 4,670 to 4,198 lines, from 264 to 238 for coupling, and from 64 to 56 public methods. Its four original findings stay open. All 2,162 Speech Runtime tests passed. |
+| T011 | `CM-073135e114f8d40a`, `CM-ef39162b3c3c2e00`, `CM-3f7ab49b632c40c7` | The gRPC tests group transcript, validation and synthesis error scenarios. The shared assertions cover the same status, provider and telemetry behavior. All 147 Service tests passed. |
+| T011 | `CM-1cc6491b7371f124`, `CM-5292666c65aa172f`, `CM-47cd3116aaf75231` | Catalog validation fixtures follow forms, catalog shape, selection options, and voice settings. Shared catalog builders and assertions retain the original invalid inputs and diagnostics. All 634 MDA Contracts tests passed. |
+
+The count falls from 460 to 454, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 54,269 of 235,530 (23.04%) to 53,939
+of 235,411 (22.91%). Clone groups fall from 4,230 to 4,199. A syntax comparison
+confirmed all 110 test declarations, arguments and attributes.
+
 ### Open batches
 
-- T010 has 399 original findings open. Start the bounded multiselect fixture
-  extraction from `FormVoiceCommandDialogTests`
-  (`CM-8de56e08ca083504`, `CM-29bdb6ed00a30dd8`, `CM-a9b143747f9eab92`,
-  `CM-3b34d806d6651ee9`). Keep all original cases and use the dependency
-  map for common dialog fixtures. Run Speech Runtime and compare the
-  declaration and theory data inventory.
-- T011 has 61 original findings open. Verify the gRPC error fixtures
-  (`CM-073135e114f8d40a`, `CM-ef39162b3c3c2e00`, `CM-3f7ab49b632c40c7`)
-  and the catalog preflight validation fixtures
-  (`CM-1cc6491b7371f124`, `CM-5292666c65aa172f`, `CM-47cd3116aaf75231`).
-  Run Service and MDA Contracts tests. Keep the public signature rows open
-  pending a measured compatible resolution or an explicit maintainer decision.
+- T010 has 399 original findings open. Continue the wake-effect test fixtures
+  (`CM-50cc4460282e34ce`, `CM-0dc1b88b29450292`, `CM-a3af7a5907ee5b61`,
+  `CM-4cd072190e4fe777`) and set accumulation
+  (`CM-e05dc97547e6ab33`, `CM-c9516ac70db707b2`, `CM-489e4b106a1f319f`).
+  The next large dialog scope is capture recovery. Keep the four dialog fixture
+  findings open and run Speech Runtime and Dialogs suites and declaration checks.
+- T011 has 55 original findings open. Continue the reference field builder
+  fixture (`CM-455658c0bf5da2ed`, `CM-146de5b71b656a2e`,
+  `CM-79a4d1a7a8c61800`) and verify all Forms cases. Keep public signature
+  findings open pending a measured compatible resolution or a maintainer decision.
