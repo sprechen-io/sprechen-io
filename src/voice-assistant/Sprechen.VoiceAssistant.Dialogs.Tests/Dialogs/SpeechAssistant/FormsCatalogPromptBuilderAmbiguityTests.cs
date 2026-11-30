@@ -1,5 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogListPromptFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogPromptBuilderCandidates;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -13,12 +14,8 @@ public sealed class FormsCatalogPromptBuilderAmbiguityTests
     public void GetAmbiguityPrompt_WithShortCandidateSet_EnumeratesEveryCandidateWithoutConfirmationCue(
         int candidateCount)
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(CatalogDialogPromptIds.AppAmbiguityShortIntro, ("en", "matches {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListItem, ("en", "item {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")),
-            CreatePrompt(CatalogDialogPromptIds.AppConfirmation, ("en", "CONFIRM-FIRST {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppLaunch, ("en", "LAUNCH-FIRST {{name}}")));
+        var promptContext = CreateAmbiguityPromptContext(
+            CreatePrompt(CatalogDialogPromptIds.AppAmbiguityShortIntro, ("en", "matches {{count}}")));
         var candidates = CreateCandidates(candidateCount);
 
         var result = FormsCatalogPromptBuilder.GetAmbiguityPrompt(
@@ -43,12 +40,8 @@ public sealed class FormsCatalogPromptBuilderAmbiguityTests
     [Fact]
     public void GetAmbiguityPrompt_WithSixCandidates_OnlyOffersModeledRefinementPath()
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(CatalogDialogPromptIds.AppAmbiguityRefineOrList, ("en", "refine {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListItem, ("en", "item {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")),
-            CreatePrompt(CatalogDialogPromptIds.AppConfirmation, ("en", "CONFIRM-FIRST {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppLaunch, ("en", "LAUNCH-FIRST {{name}}")));
+        var promptContext = CreateAmbiguityPromptContext(
+            CreatePrompt(CatalogDialogPromptIds.AppAmbiguityRefineOrList, ("en", "refine {{count}}")));
         var candidates = CreateCandidates(6);
 
         var result = FormsCatalogPromptBuilder.GetAmbiguityPrompt(
@@ -76,14 +69,10 @@ public sealed class FormsCatalogPromptBuilderAmbiguityTests
         int candidateCount,
         int expectedSpokenCandidateCount)
     {
-        var promptContext = CreatePromptContext(
+        var promptContext = CreateAmbiguityPromptContext(
             CreatePrompt(CatalogDialogPromptIds.AppAnnouncingMultiple, ("en", "announce {{count}}")),
             CreatePrompt(CatalogDialogPromptIds.AppAmbiguityShortIntro, ("en", "matches {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppAmbiguityRefineOrList, ("en", "refine {{count}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListItem, ("en", "item {{number}} {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppListSelectPrompt, ("en", "select")),
-            CreatePrompt(CatalogDialogPromptIds.AppConfirmation, ("en", "CONFIRM-FIRST {{name}}")),
-            CreatePrompt(CatalogDialogPromptIds.AppLaunch, ("en", "LAUNCH-FIRST {{name}}")));
+            CreatePrompt(CatalogDialogPromptIds.AppAmbiguityRefineOrList, ("en", "refine {{count}}")));
         var candidates = CreateCandidates(candidateCount);
 
         var result = FormsCatalogPromptBuilder.GetAnnouncingPrompt(
@@ -98,6 +87,16 @@ public sealed class FormsCatalogPromptBuilderAmbiguityTests
         Assert.DoesNotContain("CONFIRM-FIRST", result.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("LAUNCH-FIRST", result.Text, StringComparison.Ordinal);
     }
+
+    private static CatalogPromptContext CreateAmbiguityPromptContext(params CatalogVoicePrompt[] intros)
+        => CreatePromptContext(
+            [
+                .. intros,
+                CreateInventoryItemPrompt("en"),
+                CreateListSelectionPrompt(),
+                CreatePrompt(CatalogDialogPromptIds.AppConfirmation, ("en", "CONFIRM-FIRST {{name}}")),
+                CreatePrompt(CatalogDialogPromptIds.AppLaunch, ("en", "LAUNCH-FIRST {{name}}"))
+            ]);
 
     private static IReadOnlyList<SelectionCandidate<ApplicationInfo>> CreateCandidates(int count)
     {

@@ -1,6 +1,5 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Speech.TestDoubles;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionHandlerFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
@@ -14,41 +13,16 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
     [Fact]
     public async Task HandleAsync_WhenReadbackOptInRequired_RequestsConsentAndReadsValue()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = CreateTestSession();
-        telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
-
-        SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
-        SetupNoCommandResolutionTelemetry(telemetry, session);
-
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService.ForwardConfirmationCaptureToValueCapture();
-        var transcripts = new Queue<string?>([
-            "Geheimwert",
-            "übernehmen"
-        ]);
+        var speechService = CreateStrictSpeechWithConfirmationForwarding();
+        var transcripts = CreateSensitiveNameTranscripts();
         SetupQueuedValueCapture(speechService, transcripts);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt("de", null),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        speechService
-            .Setup(s => s.ConfirmYesNoAsync(
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                FormInputFeedbackPromptBuilder.GetReadbackOptInPrompt("de", "Name", PolitenessLevel.Formal),
-                "de",
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        AllowGermanFeedback(speechService, FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt("de", null));
+        SetupReadbackConsent(
+            speechService,
+            accepted: true,
+            prompt: FormInputFeedbackPromptBuilder.GetReadbackOptInPrompt("de", "Name", PolitenessLevel.Formal));
 
-        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
-
-        var contract = CreateMinimalContract(privacyClass: PrivacyClass.Sensitive);
-        var context = CreateContext(contract);
-        var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
+        var (turn, handler) = CreateSensitiveReadbackTurn(speechService.Object);
 
         var result = await turn.RunAsync(handler);
 
@@ -58,6 +32,26 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
     [Fact]
     public async Task HandleAsync_WhenSensitiveReadbackNotFullyAllowed_UsesMaskedPrompt()
     {
+        var speechService = CreateStrictSpeechWithConfirmationForwarding();
+        var transcripts = CreateSensitiveNameTranscripts();
+        SetupValueCapture(speechService, transcripts,
+            prompt => prompt.Contains("Endet auf", StringComparison.Ordinal) || prompt.Contains("Name", StringComparison.Ordinal) || prompt.Contains("Alle Felder", StringComparison.Ordinal));
+        AllowGermanFeedback(speechService);
+        SetupReadbackConsent(speechService, accepted: false);
+
+        var (turn, handler) = CreateSensitiveReadbackTurn(speechService.Object);
+
+        var result = await turn.RunAsync(handler);
+
+        await turn.AssertSubmittedNameAsync(result, "Geheimwert");
+    }
+
+    private static Queue<string?> CreateSensitiveNameTranscripts()
+        => new(["Geheimwert", "übernehmen"]);
+
+    private static (FormVoiceCommandFieldInteractionTurn Turn, FormVoiceCommandFieldInteractionHandler Handler)
+        CreateSensitiveReadbackTurn(IFormVoiceCommandSpeechService speechService)
+    {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
         telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
@@ -65,34 +59,11 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
         SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
         SetupNoCommandResolutionTelemetry(telemetry, session);
 
-        var transcripts = new Queue<string?>([
-            "Geheimwert",
-            "übernehmen"
-        ]);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService.ForwardConfirmationCaptureToValueCapture();
-        SetupValueCapture(speechService, transcripts,
-            prompt => prompt.Contains("Endet auf", StringComparison.Ordinal) || prompt.Contains("Name", StringComparison.Ordinal) || prompt.Contains("Alle Felder", StringComparison.Ordinal));
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        speechService
-            .Setup(s => s.ConfirmYesNoAsync(
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
+        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService, session);
 
         var contract = CreateMinimalContract(privacyClass: PrivacyClass.Sensitive);
         var context = CreateContext(contract);
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
-
-        var result = await turn.RunAsync(handler);
-
-        await turn.AssertSubmittedNameAsync(result, "Geheimwert");
+        return (turn, handler);
     }
 }

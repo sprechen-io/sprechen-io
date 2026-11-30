@@ -37,7 +37,7 @@ public sealed class DeepgramSpeakConnectionCleanupTests
         Assert.False(cleanupWasCancelled);
 
         wsClient.Verify(c => c.Stop(It.IsAny<CancellationTokenSource>(), It.IsAny<bool>()), Times.Once);
-        wsClient.As<IDisposable>().Verify(c => c.Dispose(), Times.Once);
+        VerifyDisposedOnce(wsClient);
         Assert.Equal(1, factory.CreateCalls);
 
         wsClient.VerifyAll();
@@ -63,7 +63,7 @@ public sealed class DeepgramSpeakConnectionCleanupTests
 
         wsClient.Verify(c => c.Stop(It.IsAny<CancellationTokenSource>(), It.IsAny<bool>()), Times.Once);
         wsClient.Verify(c => c.SendClose(It.IsAny<bool>(), It.IsAny<CancellationTokenSource>()), Times.Once);
-        wsClient.As<IDisposable>().Verify(c => c.Dispose(), Times.Once);
+        VerifyDisposedOnce(wsClient);
         Assert.Equal(1, factory.CreateCalls);
 
         wsClient.VerifyAll();
@@ -77,14 +77,14 @@ public sealed class DeepgramSpeakConnectionCleanupTests
         using var registration = source.Token.Register(() => pending.TrySetCanceled(source.Token));
         var client = new Mock<DeepgramSpeakWebSocketClient>();
         client.Setup(x => x.SendClose(false, source)).Returns(pending.Task);
-        client.As<IDisposable>().Setup(x => x.Dispose());
+        SetUpDisposal(client);
         try
         {
             await new DeepgramSpeakConnectionCleanup(NullLogger.Instance)
                 .CleanupAsync(client.Object, source, true, true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(4));
             Assert.True(source.IsCancellationRequested);
             Assert.True(pending.Task.IsCanceled);
-            client.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
+            VerifyDisposedOnce(client);
             client.Verify(x => x.Close(It.IsAny<bool>()), Times.Never);
         }
         finally
@@ -105,7 +105,7 @@ public sealed class DeepgramSpeakConnectionCleanupTests
         client.Setup(x => x.Stop(source, false)).ThrowsAsync(new TimeoutException("Synthetic stop timeout"));
         client.Setup(x => x.SendClose(false, source))
             .ThrowsAsync(callerCancelled ? new OperationCanceledException(caller.Token) : new IOException("Synthetic close failure"));
-        client.As<IDisposable>().Setup(x => x.Dispose()).Throws(new InvalidOperationException("Synthetic disposal failure"));
+        SetUpDisposal(client).Throws(new InvalidOperationException("Synthetic disposal failure"));
 
         await new DeepgramSpeakConnectionCleanup(NullLogger.Instance)
             .CleanupAsync(client.Object, source, true, false, caller.Token);
@@ -113,7 +113,7 @@ public sealed class DeepgramSpeakConnectionCleanupTests
         Assert.True(source.IsCancellationRequested);
         client.Verify(x => x.Stop(source, false), Times.Once);
         client.Verify(x => x.SendClose(false, source), Times.Once);
-        client.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
+        VerifyDisposedOnce(client);
         client.Verify(x => x.Close(It.IsAny<bool>()), Times.Never);
     }
 
@@ -123,12 +123,10 @@ public sealed class DeepgramSpeakConnectionCleanupTests
         var waitingForAudio = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         bool? cleanupWasCancelled = null;
         var client = new Mock<DeepgramSpeakWebSocketClient>();
-        client.As<IDisposable>().Setup(x => x.Dispose());
+        SetUpDisposal(client);
         client.Setup(ConnectRequest).ReturnsAsync(true);
         client.Setup(x => x.Flush()).Callback(() => waitingForAudio.TrySetResult());
-        client.Setup(x => x.Stop(It.IsAny<CancellationTokenSource>(), false))
-            .Callback<CancellationTokenSource, bool>((source, _) => cleanupWasCancelled = source.IsCancellationRequested)
-            .ReturnsAsync(true);
+        SetUpStopCancellationWitness(client, cancelled => cleanupWasCancelled = cancelled);
         var adapter = CreateAdapter(
             new DeepgramOptions { ApiKey = "synthetic" },
             new DelegatingDeepgramSpeakWebSocketClientFactory(() => client.Object));
@@ -142,7 +140,7 @@ public sealed class DeepgramSpeakConnectionCleanupTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => synthesis.WaitAsync(TimeSpan.FromSeconds(2)));
             Assert.False(cleanupWasCancelled);
             client.Verify(x => x.Stop(It.IsAny<CancellationTokenSource>(), false), Times.Once);
-            client.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
+            VerifyDisposedOnce(client);
         }
         finally
         {

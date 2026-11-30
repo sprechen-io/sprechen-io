@@ -60,7 +60,6 @@ public sealed class SpeechAssistantApplicationLoadRegressionEndToEndTests
             speechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            CatalogIntentParserFixtures.CreateParser(),
             userLanguageState);
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(

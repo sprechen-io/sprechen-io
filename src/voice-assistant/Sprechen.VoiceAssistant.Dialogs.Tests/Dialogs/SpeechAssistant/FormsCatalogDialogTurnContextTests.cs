@@ -1,4 +1,5 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionRuntimeOwnerClosureFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -97,15 +98,10 @@ public sealed class FormsCatalogDialogTurnContextTests
         var snapshot = new ApplicationMatcher().CandidateMatcher.CreateSnapshot(
             applications,
             SelectionRevision.Initial);
-        var candidates = new SelectionDialogTurnSnapshot<ApplicationInfo>(
-            snapshot,
-            snapshot,
-            activeAmbiguity: null,
-            selectedCandidate: null,
-            selectedResolutionKind: null);
+        var candidates = CreateTurnSnapshot(snapshot);
 
         return (
-            FormsCatalogIntentRoutingFixture.CreateIntentHandler(
+            CreateLaunchingIntentHandler(
                 new ApplicationMatcher().CandidateMatcher,
                 () => SelectionDialogPrompt.FromText("help")),
             catalog,

@@ -28,15 +28,21 @@ internal static class FormVoiceCommandConfirmationValuePresenterFixture
     internal static void AllowSpellOut(Mock<IFormDialogPrivacyReadbackPolicy> privacy)
         => privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(true);
 
-    internal static void SetupReadbackConsent(Mock<IFormVoiceCommandSpeechService> speechService, bool accepted)
-        => speechService
-            .Setup(service => service.ConfirmYesNoAsync(
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(accepted);
+    internal static Task<FormVoiceCommandConfirmationPrompt> BuildProtectedVoiceConfirmationAsync(
+        IFormVoiceCommandSpeechService speechService,
+        string capturedValue,
+        Action<Mock<IFormDialogPrivacyReadbackPolicy>> configurePrivacy)
+    {
+        var presenter = CreatePresenter(speechService);
+        var turnContext = CreateTurnContext(
+            CreateField(InputMode.Voice, speakValueInConfirmation: false),
+            capturedValue,
+            configurePrivacy);
+        return presenter.BuildAsync(
+            turnContext,
+            new FormVoiceCommandConfirmationRequest("fallback"),
+            CancellationToken.None);
+    }
 
     internal static FormVoiceCommandFieldTurnContext CreateTurnContext(
         FormFieldSnapshot field,

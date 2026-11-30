@@ -35,7 +35,6 @@ public sealed class SpeechAssistantCatalogAmbiguityWorkflowTests
             speechInputClient,
             textToSpeechPlayer,
             catalogClient,
-            CatalogIntentParserFixtures.CreateParser(),
             userLanguageState);
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,

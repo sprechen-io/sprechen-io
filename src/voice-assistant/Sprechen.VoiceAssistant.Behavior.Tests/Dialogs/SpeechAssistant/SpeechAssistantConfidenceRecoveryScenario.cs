@@ -108,7 +108,6 @@ internal sealed class SpeechAssistantConfidenceRecoveryScenario
             SpeechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            SpeechAssistantSelectionEndToEndHarness.CreateCatalogIntentParser(),
             userLanguageState);
     }
 

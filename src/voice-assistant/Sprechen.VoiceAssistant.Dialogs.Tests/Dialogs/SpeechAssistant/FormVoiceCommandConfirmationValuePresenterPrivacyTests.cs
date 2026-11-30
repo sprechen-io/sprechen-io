@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Moq;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmationValuePresenterData;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmationValuePresenterFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -12,20 +13,14 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPrivacyTests
     public async Task BuildAsync_WhenFullReadbackIsNotAllowed_UsesMaskedReadbackOwner()
     {
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
-            CreateField(InputMode.Voice, speakValueInConfirmation: false),
+        var result = await BuildProtectedVoiceConfirmationAsync(
+            speechService.Object,
             capturedValue: "secret",
             configurePrivacy: privacy =>
             {
                 privacy.Setup(p => p.RequiresReadbackOptInAsync("name")).ReturnsAsync(false);
                 privacy.Setup(p => p.BuildMaskedReadbackAsync("name", "secret", "de")).ReturnsAsync("maskiert");
             });
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
 
         Assert.Equal("maskiert", result.Value);
         Assert.True(result.IncludesValue);
@@ -40,9 +35,8 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPrivacyTests
         const string iban = "DE44500105175407324931";
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         SetupReadbackConsent(speechService, accepted: true);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
-            CreateField(InputMode.Voice, speakValueInConfirmation: false),
+        var result = await BuildProtectedVoiceConfirmationAsync(
+            speechService.Object,
             capturedValue: iban,
             configurePrivacy: privacy =>
             {
@@ -50,11 +44,6 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPrivacyTests
                 privacy.Setup(p => p.CanSpeakValueInConfirmationAsync("name", true)).ReturnsAsync(true);
                 privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync("name")).ReturnsAsync(false);
             });
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
 
         Assert.Equal("DE44 5001 0517 5407 3249 31", result.Value);
         Assert.True(result.IncludesValue);
@@ -66,20 +55,14 @@ public sealed class FormVoiceCommandConfirmationValuePresenterPrivacyTests
         const string iban = "DE44500105175407324931";
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         SetupReadbackConsent(speechService, accepted: false);
-        var presenter = CreatePresenter(speechService.Object);
-        var turnContext = CreateTurnContext(
-            CreateField(InputMode.Voice, speakValueInConfirmation: false),
+        var result = await BuildProtectedVoiceConfirmationAsync(
+            speechService.Object,
             capturedValue: iban,
             configurePrivacy: privacy =>
             {
                 privacy.Setup(p => p.RequiresReadbackOptInAsync("name")).ReturnsAsync(true);
                 privacy.Setup(p => p.BuildMaskedReadbackAsync("name", iban, "de")).ReturnsAsync("maskiert");
             });
-
-        var result = await presenter.BuildAsync(
-            turnContext,
-            new FormVoiceCommandConfirmationRequest("fallback"),
-            CancellationToken.None);
 
         Assert.Equal("maskiert", result.Value);
         Assert.True(result.IncludesValue);

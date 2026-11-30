@@ -107,17 +107,10 @@ internal static class SpeechAssistantApplicationCatalogBuilder
             CreatePrompt(CatalogDialogPromptIds.AppNoDescription, ("de", "Keine Beschreibung verfügbar."))
         ]);
 
-        return new ApplicationSelectionDialog
-        {
-            SchemaVersion = "1",
-            ModelVersion = "1",
-            SelectionDialogId = "default.selectionDialog",
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Prompts = prompts,
-            Intents = [.. SpeechAssistantCatalogIntentHints.CreateIntents()],
-            NumberWords = [.. SpeechAssistantCatalogIntentHints.CreateNumberWords()]
-        };
+        var selectionDialog = FormsCatalogIntentTestCatalog.CreateSelectionDialog(
+            ["de"],
+            FormsCatalogIntentTestCatalog.IntentVariant.SpeechAssistant);
+        selectionDialog.Prompts = prompts;
+        return selectionDialog;
     }
 }

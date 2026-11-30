@@ -1,4 +1,3 @@
-using global::Deepgram.Models.Speak.v2.WebSocket;
 using Moq;
 using System.Net.WebSockets;
 using Xunit;
@@ -34,7 +33,7 @@ public sealed class DeepgramTextToSpeechRateLimitTests
             foreach (var client in clients)
             {
                 client.Verify(ConnectRequest, Times.Once);
-                client.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
+                VerifyDisposedOnce(client);
                 client.Verify(x => x.SpeakWithText(It.IsAny<string>()), Times.Never);
             }
         }
@@ -52,21 +51,12 @@ public sealed class DeepgramTextToSpeechRateLimitTests
     {
         var failed = CreateRateLimitedClient();
         bool? cleanupWasCancelled = null;
-        EventHandler<AudioResponse>? audio = null;
-        EventHandler<FlushedResponse>? flushed = null;
-        var fresh = CreateSubscribedClient(
-            captureAudio: handler => audio = handler,
-            captureFlushed: handler => flushed = handler);
-        fresh.Setup(ConnectRequest).ReturnsAsync(true);
-        fresh.Setup(x => x.SpeakWithText(It.IsAny<string>()))
-            .Callback(() => audio!(null, new AudioResponse { Stream = new MemoryStream(new byte[] { 8, 4 }) }));
-        fresh.Setup(x => x.Flush()).Callback(() => flushed!(null, new FlushedResponse()));
+        var fresh = CreateConnectedAudioClient([8, 4], MockBehavior.Strict);
         fresh.Setup(x => x.SendClose(false, It.IsAny<CancellationTokenSource>()))
             .Callback<bool, CancellationTokenSource>((_, source) => cleanupWasCancelled = source.IsCancellationRequested)
             .Returns(Task.CompletedTask);
-        fresh.As<IDisposable>().Setup(x => x.Dispose());
-        var clients = new Queue<DeepgramSpeakWebSocketClient>(new[] { failed.Object, fresh.Object });
-        var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => clients.Dequeue());
+        SetUpDisposal(fresh);
+        var factory = DelegatingDeepgramSpeakWebSocketClientFactory.FromQueue(failed.Object, fresh.Object);
         var adapter = CreateAdapter(new DeepgramOptions
         {
             ApiKey = "synthetic",
@@ -80,7 +70,7 @@ public sealed class DeepgramTextToSpeechRateLimitTests
             Assert.Equal(new byte[] { 8, 4 }, Assert.Single(await synthesis.WaitAsync(TimeSpan.FromSeconds(2))).Data);
             Assert.Equal(2, factory.CreateCalls);
             Assert.False(cleanupWasCancelled);
-            failed.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
+            VerifyDisposedOnce(failed);
             failed.Verify(ConnectRequest, Times.Once);
             fresh.VerifyAll();
         }
@@ -97,7 +87,7 @@ public sealed class DeepgramTextToSpeechRateLimitTests
     {
         var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var failed = CreateRateLimitedClient();
-        failed.As<IDisposable>().Setup(x => x.Dispose()).Callback(() => disposed.TrySetResult());
+        SetUpDisposal(failed).Callback(() => disposed.TrySetResult());
         var factory = new DelegatingDeepgramSpeakWebSocketClientFactory(() => failed.Object);
         var adapter = CreateAdapter(new DeepgramOptions
         {
@@ -115,7 +105,7 @@ public sealed class DeepgramTextToSpeechRateLimitTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => synthesis.WaitAsync(TimeSpan.FromSeconds(2)));
             Assert.Equal(1, factory.CreateCalls);
             failed.Verify(ConnectRequest, Times.Once);
-            failed.As<IDisposable>().Verify(x => x.Dispose(), Times.Once);
+            VerifyDisposedOnce(failed);
         }
         finally
         {
@@ -135,7 +125,7 @@ public sealed class DeepgramTextToSpeechRateLimitTests
         client.Setup(x => x.Flush());
         client.Setup(x => x.Stop(It.IsAny<CancellationTokenSource>(), false)).ReturnsAsync(true);
         client.Setup(x => x.SendClose(false, It.IsAny<CancellationTokenSource>())).Returns(Task.CompletedTask);
-        client.As<IDisposable>().Setup(x => x.Dispose());
+        SetUpDisposal(client);
         return client;
     }
 }

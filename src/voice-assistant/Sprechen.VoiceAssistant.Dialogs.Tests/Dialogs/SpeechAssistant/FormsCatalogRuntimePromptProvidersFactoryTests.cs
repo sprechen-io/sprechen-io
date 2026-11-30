@@ -1,5 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogPromptBuilderCandidates;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionConfirmationProviderFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -67,18 +68,4 @@ public sealed class FormsCatalogRuntimePromptProvidersFactoryTests
             promptContext,
             CreatePromptRuntime(promptContext),
             ConfirmationPolicy.Always);
-
-    private static SelectionCandidate<ApplicationInfo> CreateCandidate(
-        string identifier,
-        string displayName,
-        int stableNumber)
-    {
-        var application = new ApplicationInfo(identifier, displayName, "desc", []);
-        return SelectionCandidate<ApplicationInfo>.Create(
-            application,
-            identifier,
-            displayName,
-            stableNumber,
-            SelectionRevision.Initial);
-    }
 }

@@ -1,6 +1,7 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantApplicationSelectionDialogFixture;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -65,15 +66,8 @@ internal static class SpeechAssistantCatalogAmbiguityTestCatalog
 
     private static ApplicationSelectionDialog CreateSelectionDialog()
     {
-        return new ApplicationSelectionDialog
-        {
-            SchemaVersion = "1",
-            ModelVersion = "5",
-            SelectionDialogId = "catalog-ambiguity.behavior-test",
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Prompts =
+        return CreateVersionFiveSelectionDialog(
+            "catalog-ambiguity.behavior-test",
             [
                 CreatePrompt(CatalogDialogPromptIds.AppAnnouncingSingle, "Es gibt eine Anwendung: {{name}}."),
                 CreatePrompt(CatalogDialogPromptIds.AppAnnouncingMultiple, "Es gibt {{count}} Anwendungen."),
@@ -125,18 +119,7 @@ internal static class SpeechAssistantCatalogAmbiguityTestCatalog
                 CreatePrompt(CatalogDialogPromptIds.FormNoForms, "Diese Anwendung hat keine Formulare."),
                 CreatePrompt(CatalogDialogPromptIds.FormNoMatch, "{{name}} wurde nicht gefunden."),
                 CreatePrompt(CatalogDialogPromptIds.FormInvalidNumber, "Bitte wählen Sie eine Zahl zwischen 1 und {{max}}.")
-            ],
-            Intents = [.. SpeechAssistantCatalogIntentHints.CreateIntents()],
-            NumberWords = [.. SpeechAssistantCatalogIntentHints.CreateNumberWords()]
-        };
+            ]);
     }
 
-    private static CatalogVoicePrompt CreatePrompt(string promptId, string text)
-    {
-        return new CatalogVoicePrompt
-        {
-            PromptId = promptId,
-            Text = new LocalizedText { ["de"] = text }
-        };
-    }
 }
