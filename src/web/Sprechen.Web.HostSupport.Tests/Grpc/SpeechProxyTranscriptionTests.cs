@@ -1,4 +1,3 @@
-using Grpc.Core;
 using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
@@ -17,15 +16,7 @@ public sealed class SpeechProxyTranscriptionTests
         var requestWriter = new CollectingClientStreamWriter<SprechenProto.AudioChunk>();
         var backend = new FakeLanguageClient(
             textToSpeechToStream: null,
-            speechToText: _ => new AsyncClientStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechTranscript>(
-                requestWriter,
-                Task.FromResult(new SprechenProto.SpeechTranscript()),
-                Task.FromResult(new Metadata()),
-                static () => new Status(StatusCode.OK, string.Empty),
-                static () => new Metadata(),
-                static () => { }),
-            speechToTextStream: null,
-            speechToConversationStream: null);
+            speechToText: _ => CreateRecognitionCall(requestWriter, Task.FromResult(new SprechenProto.SpeechTranscript())));
 
         var logger = new RecordingLogger<SpeechProxyService>();
         var proxy = new SpeechProxyService(backend, logger);
@@ -43,18 +34,10 @@ public sealed class SpeechProxyTranscriptionTests
         var requestWriter = new CollectingClientStreamWriter<SprechenProto.AudioChunk>();
         var backend = new FakeLanguageClient(
             textToSpeechToStream: null,
-            speechToText: null,
-            speechToTextStream: _ => new AsyncDuplexStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechTranscript>(
+            speechToTextStream: _ => CreateDuplexCall(
                 requestWriter,
-                SequenceAsyncStreamReader<SprechenProto.SpeechTranscript>.IgnoringCancellation(new[]
-                {
-                    new SprechenProto.SpeechTranscript()
-                }),
-                Task.FromResult(new Metadata()),
-                static () => new Status(StatusCode.OK, string.Empty),
-                static () => new Metadata(),
-                static () => { }),
-            speechToConversationStream: null);
+                SequenceAsyncStreamReader<SprechenProto.SpeechTranscript>.IgnoringCancellation(
+                    [new SprechenProto.SpeechTranscript()])));
 
         var logger = new RecordingLogger<SpeechProxyService>();
         var proxy = new SpeechProxyService(backend, logger);

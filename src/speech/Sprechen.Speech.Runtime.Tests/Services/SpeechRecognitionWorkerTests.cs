@@ -51,6 +51,41 @@ public sealed class SpeechRecognitionWorkerTests
     }
 
     [Fact]
+    public async Task DisposeAsync_WithActiveAndQueuedRequests_CancelsBothWithoutStartingQueuedRequest()
+    {
+        var timeout = TimeSpan.FromSeconds(5);
+        var client = new ShutdownControlledRecognitionClient();
+        var worker = new SpeechRecognitionWorker(client);
+        var active = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
+        Task<SpeechTranscript> pending;
+        Task? disposal = null;
+        try
+        {
+            await client.Started.WaitAsync(timeout);
+            pending = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
+
+            // Den laufenden Clientaufruf erst nach dem Abbruchsignal freigeben.
+            disposal = worker.DisposeAsync().AsTask();
+            await client.CancellationObserved.WaitAsync(timeout);
+            Assert.False(disposal.IsCompleted);
+            Assert.False(active.IsCompleted);
+            Assert.False(pending.IsCompleted);
+        }
+        finally
+        {
+            client.Release();
+            await (disposal ?? worker.DisposeAsync().AsTask()).WaitAsync(timeout);
+        }
+
+        Assert.True(active.IsCanceled);
+        Assert.True(pending.IsCanceled);
+        var activeCancellation = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => active);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.True(activeCancellation.CancellationToken.IsCancellationRequested);
+        Assert.Equal(1, client.CallCount);
+    }
+
+    [Fact]
     public async Task EnqueueAsync_WhenTheFarSideCancels_CompletesTheRequestAndKeepsServingTheNext()
     {
         // Der Erkenner bricht ab, obwohl weder Auftrag noch Worker beendet wurden.
@@ -78,4 +113,33 @@ public sealed class SpeechRecognitionWorkerTests
 
     private static CapturedSpeechAudio EmptyAudio() =>
         new(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
+
+    private sealed class ShutdownControlledRecognitionClient : ISpeechRecognitionClient
+    {
+        private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _cancellationObserved = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Started => _started.Task;
+        public Task CancellationObserved => _cancellationObserved.Task;
+        public int CallCount { get; private set; }
+
+        public async Task<SpeechTranscript> SpeechToTextAsync(
+            CapturedSpeechAudio audio,
+            string? languageCode,
+            RecognitionProfile recognitionProfile,
+            CancellationToken cancellationToken,
+            SpeechKeyterms? keyterms = null)
+        {
+            CallCount++;
+            using var registration = cancellationToken.Register(() => _cancellationObserved.TrySetResult());
+            _started.TrySetResult();
+
+            await _release.Task.ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            return new SpeechTranscript("ok", 100);
+        }
+
+        public void Release() => _release.TrySetResult();
+    }
 }

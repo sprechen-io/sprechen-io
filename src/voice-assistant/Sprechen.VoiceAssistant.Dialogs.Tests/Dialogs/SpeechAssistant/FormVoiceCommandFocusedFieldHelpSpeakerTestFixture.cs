@@ -5,8 +5,28 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
-internal static class FormVoiceCommandFocusedFieldHelpSpeakerTestFixture
+internal sealed class FormVoiceCommandFocusedFieldHelpSpeakerTestFixture
 {
+    private readonly RecordingSpeechService _speechService = new();
+    private readonly FormVoiceCommandFocusedFieldHelpSpeaker _speaker;
+
+    internal FormVoiceCommandFocusedFieldHelpSpeakerTestFixture()
+    {
+        _speaker = new FormVoiceCommandFocusedFieldHelpSpeaker(_speechService);
+    }
+
+    internal IReadOnlyList<(string Text, string IsoCode, double SpeechRate)> Calls => _speechService.Calls;
+
+    internal Task SpeakAsync(
+        Mock<IFormDialogRuntime> runtime,
+        TestFormVoiceCommandDialogStateTracker? stateTracker = null)
+        => _speaker.SpeakAsync(
+            runtime.Object,
+            stateTracker ?? new TestFormVoiceCommandDialogStateTracker(),
+            "de",
+            new VoiceDialogSettings(),
+            CancellationToken.None);
+
     internal static Mock<IFormDialogRuntime> CreateRuntime(Func<FormFieldSnapshot> createField, int index, int total)
     {
         var runtime = new Mock<IFormDialogRuntime>(MockBehavior.Strict);

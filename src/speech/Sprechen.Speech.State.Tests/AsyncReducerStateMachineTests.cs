@@ -1,4 +1,5 @@
 using Moq;
+using Moq.Language.Flow;
 using Sprechen.Speech.State;
 
 namespace Sprechen.Speech.State.Tests;
@@ -6,6 +7,7 @@ namespace Sprechen.Speech.State.Tests;
 public sealed class AsyncReducerStateMachineTests
 {
     private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(5);
+    private readonly Mock<IStateReducer<int, string, object>> _reducer = new(MockBehavior.Strict);
 
     [Fact]
     public void Constructor_WhenReducerIsNull_ThrowsImmediately()
@@ -17,12 +19,9 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task DispatchAsync_WhenEventDispatched_UpdatesState()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
-        reducer
-            .Setup(r => r.Reduce(0, "inc"))
-            .Returns(StateUpdate<int, string, object>.WithoutEffects(1));
+        ArrangeIncrement();
 
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
 
         await machine.DispatchAsync("inc");
 
@@ -33,10 +32,9 @@ public sealed class AsyncReducerStateMachineTests
     public async Task Faulted_WhenReducerThrows_RaisedOnceWithTheExceptionAndStateBecomesFaulted()
     {
         var failure = new InvalidOperationException("boom");
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
-        reducer.Setup(r => r.Reduce(0, "boom")).Throws(failure);
+        _reducer.Setup(r => r.Reduce(0, "boom")).Throws(failure);
 
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
 
         var faults = new List<Exception>();
         var faulted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -60,7 +58,6 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task DispatchAsync_WhenInterrupting_CancelsRunningEffects()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
         var effect = new Mock<IStateEffect<string, object>>(MockBehavior.Strict);
         var context = new object();
 
@@ -74,15 +71,10 @@ public sealed class AsyncReducerStateMachineTests
                 It.IsAny<CancellationToken>()))
             .Returns((object _, IEventDispatcher<string> _, CancellationToken token) => new ValueTask(RunEffectAsync(token)));
 
-        reducer
-            .Setup(r => r.Reduce(0, "start"))
-            .Returns(StateUpdate<int, string, object>.WithEffects(1, effect.Object));
+        ArrangeStartWithEffect(effect.Object);
+        ArrangeNext();
 
-        reducer
-            .Setup(r => r.Reduce(1, "next"))
-            .Returns(StateUpdate<int, string, object>.WithoutEffects(2));
-
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, context);
+        await using var machine = CreateMachine(context);
 
         await machine.DispatchAsync("start");
         await effectStarted.Task.WaitAsync(WaitTimeout);
@@ -111,26 +103,16 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task DispatchAsync_WhenEffectDispatchesInterruptEvent_DoesNotDropDispatchedEvent()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
         var effect = new Mock<IStateEffect<string, object>>(MockBehavior.Strict);
 
-        effect
-            .Setup(e => e.ExecuteAsync(
-                It.IsAny<object>(),
-                It.IsAny<IEventDispatcher<string>>(),
-                It.IsAny<CancellationToken>()))
+        ExpectEffectExecution(effect)
             .Returns((object _, IEventDispatcher<string> dispatcher, CancellationToken token)
                 => dispatcher.DispatchAsync("next", DispatchMode.Interrupt, token));
 
-        reducer
-            .Setup(r => r.Reduce(0, "start"))
-            .Returns(StateUpdate<int, string, object>.WithEffects(1, effect.Object));
+        ArrangeStartWithEffect(effect.Object);
+        ArrangeNext();
 
-        reducer
-            .Setup(r => r.Reduce(1, "next"))
-            .Returns(StateUpdate<int, string, object>.WithoutEffects(2));
-
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
 
         await machine.DispatchAsync("start");
 
@@ -140,12 +122,11 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task DispatchAsync_WhenReducerThrows_FaultsStateMachine()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
-        reducer
+        _reducer
             .Setup(r => r.Reduce(0, "boom"))
             .Throws(new InvalidOperationException("boom"));
 
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
 
         await machine.DispatchAsync("boom");
 
@@ -166,21 +147,14 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task DispatchAsync_WhenEffectThrows_FaultsStateMachine()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
         var effect = new Mock<IStateEffect<string, object>>(MockBehavior.Strict);
 
-        effect
-            .Setup(e => e.ExecuteAsync(
-                It.IsAny<object>(),
-                It.IsAny<IEventDispatcher<string>>(),
-                It.IsAny<CancellationToken>()))
+        ExpectEffectExecution(effect)
             .ThrowsAsync(new InvalidOperationException("boom"));
 
-        reducer
-            .Setup(r => r.Reduce(0, "start"))
-            .Returns(StateUpdate<int, string, object>.WithEffects(1, effect.Object));
+        ArrangeStartWithEffect(effect.Object);
 
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
 
         await machine.DispatchAsync("start");
 
@@ -201,13 +175,10 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task StateChanged_WhenStateChanges_RaisesEvent()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
-        reducer
-            .Setup(r => r.Reduce(0, "inc"))
-            .Returns(StateUpdate<int, string, object>.WithoutEffects(1));
+        ArrangeIncrement();
 
         var tcs = new TaskCompletionSource<StateChanged<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
         machine.StateChanged += change => tcs.TrySetResult(change);
 
         await machine.DispatchAsync("inc");
@@ -220,12 +191,9 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task StateChanged_WhenSubscriberThrows_FaultsStateMachine()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
-        reducer
-            .Setup(r => r.Reduce(0, "inc"))
-            .Returns(StateUpdate<int, string, object>.WithoutEffects(1));
+        ArrangeIncrement();
 
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
         machine.StateChanged += _ => throw new InvalidOperationException("observer failed");
 
         await machine.DispatchAsync("inc");
@@ -252,8 +220,7 @@ public sealed class AsyncReducerStateMachineTests
     [Fact]
     public async Task DisposeAsync_WhenCalled_PreventsFurtherDispatch()
     {
-        var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = CreateMachine();
 
         await machine.DisposeAsync();
 
@@ -261,6 +228,31 @@ public sealed class AsyncReducerStateMachineTests
 
         await machine.DisposeAsync();
     }
+
+    private AsyncReducerStateMachine<int, string, object> CreateMachine(object? context = null)
+        => new(0, _reducer.Object, context ?? new object());
+
+    private void ArrangeIncrement()
+        => _reducer
+            .Setup(r => r.Reduce(0, "inc"))
+            .Returns(StateUpdate<int, string, object>.WithoutEffects(1));
+
+    private void ArrangeStartWithEffect(IStateEffect<string, object> effect)
+        => _reducer
+            .Setup(r => r.Reduce(0, "start"))
+            .Returns(StateUpdate<int, string, object>.WithEffects(1, effect));
+
+    private void ArrangeNext()
+        => _reducer
+            .Setup(r => r.Reduce(1, "next"))
+            .Returns(StateUpdate<int, string, object>.WithoutEffects(2));
+
+    private static ISetup<IStateEffect<string, object>, ValueTask> ExpectEffectExecution(
+        Mock<IStateEffect<string, object>> effect)
+        => effect.Setup(e => e.ExecuteAsync(
+            It.IsAny<object>(),
+            It.IsAny<IEventDispatcher<string>>(),
+            It.IsAny<CancellationToken>()));
 
     private static async Task WaitUntilAsync(Func<bool> predicate)
     {

@@ -9,11 +9,7 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void Resolve_FallsBackToDefaultLanguage_WhenRequestedLanguageIsMissing()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["de"] = "Hallo",
-            ["en"] = "Hello"
-        };
+        var text = LocalizedTextTestData.GermanAndEnglishGreetings();
 
         var result = LocalizedTextResolver.Resolve(
             text,
@@ -29,10 +25,7 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void Resolve_FallsBackToFirstSupportedLanguage_WhenRequestedAndDefaultAreMissing()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["en"] = "Hello"
-        };
+        var text = EnglishGreeting();
 
         var result = LocalizedTextResolver.Resolve(
             text,
@@ -69,10 +62,7 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void TryResolve_StrictLocalization_DoesNotFallBackToDefaultOrSupportedLanguages()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["en"] = "Hello"
-        };
+        var text = EnglishGreeting();
 
         var ok = LocalizedTextResolver.TryResolve(
             text,
@@ -90,10 +80,7 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void TryResolve_StrictLocalization_WithPoliteness_DoesNotFallBackToDefaultLanguage()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["en@formal"] = "Hello"
-        };
+        var text = FormalEnglishGreeting();
 
         var ok = LocalizedTextResolver.TryResolve(
             text,
@@ -111,10 +98,7 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void PolicyTryResolve_StrictLocalization_DoesNotFallBackToDefaultLanguage()
     {
-        var text = new Dictionary<string, string>
-        {
-            ["en@formal"] = "Hello"
-        };
+        var text = FormalEnglishGreeting();
         var policy = new LocalizedTextResolutionPolicy();
 
         var ok = policy.TryResolve(
@@ -129,4 +113,10 @@ public sealed class LocalizedTextFallbackTests
         Assert.False(ok);
         Assert.Equal(string.Empty, resolved);
     }
+
+    private static Dictionary<string, string> EnglishGreeting()
+        => new() { ["en"] = "Hello" };
+
+    private static Dictionary<string, string> FormalEnglishGreeting()
+        => new() { ["en@formal"] = "Hello" };
 }

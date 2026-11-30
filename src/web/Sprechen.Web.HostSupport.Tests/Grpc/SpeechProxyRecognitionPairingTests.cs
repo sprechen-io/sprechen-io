@@ -1,12 +1,12 @@
 using Google.Protobuf;
 using Grpc.Core;
-using Grpc.Core.Testing;
 using Microsoft.Extensions.Logging;
 using Sprechen.Proto.Transport;
 using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Sprechen.Web.HostSupport.Tests.TestDoubles;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Grpc.SpeechProxyTestCall;
 using SprechenProto = Sprechen.Proto;
 
 namespace Sprechen.Web.HostSupport.Tests.Grpc;
@@ -51,18 +51,8 @@ public sealed class SpeechProxyRecognitionPairingTests
         Task<SprechenProto.SpeechTranscript> response,
         string sessionId)
     {
-        var backend = new FakeLanguageClient(
-            textToSpeechToStream: null,
-            speechToText: _ => new AsyncClientStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechTranscript>(
-                new CollectingClientStreamWriter<SprechenProto.AudioChunk>(),
-                response,
-                Task.FromResult(new Metadata()),
-                static () => new Status(StatusCode.OK, string.Empty),
-                static () => new Metadata(),
-                static () => { }));
-
         var logger = new RecordingLogger<SpeechProxyService>();
-        var proxy = new SpeechProxyService(backend, logger);
+        var proxy = new SpeechProxyService(CreateRecognitionBackend(response), logger);
 
         var requestHeaders = new Metadata();
         SprechenGrpcSessionMetadata.AddOrReplaceSessionId(requestHeaders, sessionId);
@@ -77,18 +67,7 @@ public sealed class SpeechProxyRecognitionPairingTests
                     LanguageCode = "de"
                 }
             ]),
-            TestServerCallContext.Create(
-                "SpeechToText",
-                null,
-                DateTime.UtcNow.AddMinutes(1),
-                requestHeaders,
-                CancellationToken.None,
-                "127.0.0.1",
-                null,
-                null,
-                _ => Task.CompletedTask,
-                () => new WriteOptions(),
-                _ => { }));
+            CreateContext("SpeechToText", CancellationToken.None, requestHeaders));
 
         return logger;
     }

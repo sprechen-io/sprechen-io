@@ -10,11 +10,7 @@ public sealed class DialogHostEventDispatchTests
     public async Task DispatchToActiveAsync_SendsOnlyToTopModule()
     {
         await using var host = new DialogHost<string>();
-        var root = new RecordingDialogFlow<string>();
-        await host.StartAsync(root);
-
-        var modal = new RecordingDialogFlow<string>();
-        await host.PushAsync(modal);
+        var (root, modal) = await host.StartWithRecordingModalAsync();
 
         await host.DispatchToActiveAsync("hello");
 
@@ -27,11 +23,7 @@ public sealed class DialogHostEventDispatchTests
     public async Task BroadcastAsync_SendsToAllModules()
     {
         await using var host = new DialogHost<string>();
-        var root = new RecordingDialogFlow<string>();
-        await host.StartAsync(root);
-
-        var modal = new RecordingDialogFlow<string>();
-        await host.PushAsync(modal);
+        var (root, modal) = await host.StartWithRecordingModalAsync();
 
         await host.BroadcastAsync("broadcast", DispatchMode.Interrupt);
 
@@ -78,9 +70,7 @@ public sealed class DialogHostEventDispatchTests
     public async Task BroadcastAsync_WhenDisposed_Throws()
     {
         await using var host = new DialogHost<string>();
-        await host.StartAsync(new RecordingDialogFlow<string>());
-
-        await host.DisposeAsync();
+        await host.StartAndDisposeAsync();
 
         await Assert.ThrowsAsync<ObjectDisposedException>(async () => await host.BroadcastAsync("evt"));
     }
@@ -89,9 +79,7 @@ public sealed class DialogHostEventDispatchTests
     public async Task DispatchToActiveAsync_WhenDisposed_Throws()
     {
         await using var host = new DialogHost<string>();
-        await host.StartAsync(new RecordingDialogFlow<string>());
-
-        await host.DisposeAsync();
+        await host.StartAndDisposeAsync();
 
         await Assert.ThrowsAsync<ObjectDisposedException>(async () => await host.DispatchToActiveAsync("evt"));
     }

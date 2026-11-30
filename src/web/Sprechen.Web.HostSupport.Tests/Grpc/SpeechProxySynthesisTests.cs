@@ -1,4 +1,5 @@
 using Grpc.Core;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Proto.Transport;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
@@ -19,12 +20,8 @@ public sealed class SpeechProxySynthesisTests
 
         var cancelled = new RpcException(new Status(StatusCode.Cancelled, "Call canceled by the client."));
 
-        var backend = CreateBackend(
-            new[] { chunk },
-            exceptionAfterItems: cancelled);
-
         var logger = new RecordingLogger<SpeechProxyService>();
-        var proxy = new SpeechProxyService(backend, logger);
+        var proxy = CreateProxy([chunk], exceptionAfterItems: cancelled, logger: logger);
         var responseWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
         var context = CreateContext("TextToSpeechToStream");
 
@@ -46,10 +43,8 @@ public sealed class SpeechProxySynthesisTests
 
         var chunk = CreateAudioChunk();
 
-        var backend = CreateBackend(new[] { chunk });
-
         var logger = new RecordingLogger<SpeechProxyService>();
-        var proxy = new SpeechProxyService(backend, logger);
+        var proxy = CreateProxy([chunk], logger: logger);
         var responseWriter = new ThrowingServerStreamWriter<SprechenProto.AudioResponse>();
         var context = CreateContext("TextToSpeechToStream", cancellationSource.Token);
 
@@ -63,9 +58,7 @@ public sealed class SpeechProxySynthesisTests
     {
         var chunk = CreateAudioChunk();
 
-        var backend = CreateBackend(new[] { chunk });
-
-        var proxy = new SpeechProxyService(backend, NullLogger<SpeechProxyService>.Instance);
+        var proxy = CreateProxy([chunk]);
         var responseWriter = new ThrowingServerStreamWriter<SprechenProto.AudioResponse>();
         var context = CreateContext("TextToSpeechToStream");
 
@@ -77,13 +70,7 @@ public sealed class SpeechProxySynthesisTests
     [Fact]
     public async Task TextToSpeechToStream_BackendCodedError_PropagatesErrorCode()
     {
-        var backendError = CreateTextRequiredError();
-
-        var backend = CreateBackend(
-            Array.Empty<SprechenProto.AudioResponse>(),
-            exceptionAfterItems: backendError);
-
-        var proxy = new SpeechProxyService(backend, NullLogger<SpeechProxyService>.Instance);
+        var proxy = CreateProxy([], exceptionAfterItems: CreateTextRequiredError());
         var responseWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
         var context = CreateContext("TextToSpeechToStream");
 
@@ -101,13 +88,7 @@ public sealed class SpeechProxySynthesisTests
     {
 
         // Der Test ruft den Proxy direkt auf; ein Transport bis zum Browser wird hier nicht ausgeführt.
-        var backendError = CreateTextRequiredError();
-
-        var backend = CreateBackend(
-            Array.Empty<SprechenProto.AudioResponse>(),
-            exceptionAfterItems: backendError);
-
-        var proxy = new SpeechProxyService(backend, NullLogger<SpeechProxyService>.Instance);
+        var proxy = CreateProxy([], exceptionAfterItems: CreateTextRequiredError());
         var responseWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
         var context = CreateContext("TextToSpeechToStream");
         var request = CreateTextRequest(" ");
@@ -123,9 +104,7 @@ public sealed class SpeechProxySynthesisTests
     [Fact]
     public async Task TextToSpeechToStream_BackendReturnsNoAudio_ThrowsCodedProviderFailure()
     {
-        var backend = CreateBackend(Array.Empty<SprechenProto.AudioResponse>());
-
-        var proxy = new SpeechProxyService(backend, NullLogger<SpeechProxyService>.Instance);
+        var proxy = CreateProxy([]);
         var responseWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
         var context = CreateContext("TextToSpeechToStream");
 
@@ -142,8 +121,11 @@ public sealed class SpeechProxySynthesisTests
         new Status(StatusCode.InvalidArgument, "Text is required."),
         SprechenGrpcErrorMetadata.CreateTrailers(SprechenProto.SprechenErrorCode.TextRequired));
 
-    private static FakeLanguageClient CreateBackend(
+    private static SpeechProxyService CreateProxy(
         IReadOnlyList<SprechenProto.AudioResponse> chunks,
-        RpcException? exceptionAfterItems = null) =>
-        new((_, _) => CreateTextToSpeechCall(chunks, exceptionAfterItems));
+        RpcException? exceptionAfterItems = null,
+        ILogger<SpeechProxyService>? logger = null) =>
+        new(
+            new FakeLanguageClient((_, _) => CreateTextToSpeechCall(chunks, exceptionAfterItems)),
+            logger ?? NullLogger<SpeechProxyService>.Instance);
 }

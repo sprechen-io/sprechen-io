@@ -1211,6 +1211,26 @@ worsened findings and zero parse errors. The 107 affected declarations and
 7,397 discovered names match. All 2,166 Speech Runtime, 4,912 Dialogs and
 347 Voice App tests pass.
 
+### Sixty-eighth follow-up batch
+
+The comparison base is `2e3b2f7009b138efc33062441c5b7544cb0cff3f`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-REDUCER-STATE-AND-DIALOG-HOST-TEST-ARRANGEMENTS` | Share reducer, effect and host arrangements, retaining original sequencing, gating and disposal assertions. The same 76 cases pass on the original and candidate. |
+| T012 | `DUP-MDA-LOCALIZATION-SETTINGS-AND-WAKE-PROFILE-TEST-ARRANGEMENTS` | Matching MDA fixtures retain locale fallback, override precedence and catalog validation data. All 22 edited cases and 59 assertions match. |
+| T012 | `DUP-WEB-SPEECH-PROXY-TERMINAL-AND-CORRELATION-ARRANGEMENTS` | Proxy tests share call contexts, audio and stream arrangements. Original terminal, correlation, status and cancellation checks and all 97 cases match. |
+| T012 | `DUP-FOCUSED-HELP-REPEAT-AVAILABILITY-AND-PROPOSAL-ARRANGEMENTS` | Dialog tests reuse compatible runtime, capture and telemetry fixtures with original language and outcome data. All 28 targeted cases match, and all 12 additional cases using the proposal fixture pass. |
+| T012 | `TEST-RECOGNITION-WORKER-SHUTDOWN-COVERAGE` | A controlled client holds active work until shutdown cancellation is observed. The active and queued requests both cancel, and only one call starts. The isolated test hits lines 112 and 115. Exact hosted verification is pending. |
+| T012 | `TEST-HOSTED-SELECTION-AND-IDLE-DEADLINE-COVERAGE` | Closed after the exact second attempt of [GitHub run 46507065568](https://github.com/sprechen-io/sprechen-io/actions/runs/46507065568/attempts/2) for PR #96 hit all four assigned lines. |
+| T012 | `TEST-LATE-ASSISTANT-FAULT-AFTER-DISPOSAL-COVERAGE` | Closed after [GitHub run 46507623776](https://github.com/sprechen-io/sprechen-io/actions/runs/46507623776) for PR #97 hit the late-fault return at line 157. |
+
+Duplicated lines fall from 25,540 of 223,969 (11.403%) to 24,937 of 223,780
+(11.144%). Clone groups fall from 1,934 to 1,890. The scan reports zero new or
+worsened findings and zero parse errors. The 118 existing affected declarations
+and 7,821 discovered case names match, with one added case. All 7,888 cases
+in Speech State, MDA Contracts, Web HostSupport, Dialogs and Speech Runtime pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1222,19 +1242,6 @@ worsened findings and zero parse errors. The 107 affected declarations and
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
-- T012 tracks `TEST-HOSTED-SELECTION-AND-IDLE-DEADLINE-COVERAGE` under Alexander
-  Bleissem in the sixty-fifth follow-up batch. Between PRs #91 and #92, the
-  externally canceled form selection and already-expired gRPC idle deadline
-  paths had four fewer covered lines. Both source files match across thirteen
-  sampled revisions, with prior variation for both paths. The assigned
-  follow-up verifies cancellation and the expired-deadline behavior without
-  timing assumptions and checks the four exact lines in CI.
-- T012 tracks `TEST-LATE-ASSISTANT-FAULT-AFTER-DISPOSAL-COVERAGE` under
-  Alexander Bleissem in the sixty-sixth follow-up batch. Line 157 in
-  `SpeechAssistantLifecycle` skipped a late state-machine fault after disposal
-  in only two of fifteen sampled hosted runs from PRs #80 through #94. The
-  source blob is identical throughout. The assigned follow-up verifies the
-  behavior under controlled event ordering and checks the exact line hit.
 - T012 tracks `TEST-RECOGNITION-WORKER-SHUTDOWN-COVERAGE` under Alexander
   Bleissem in the sixty-eighth follow-up batch. PR #96 attempt 1 did not hit
   lines 112 and 115 in the unchanged recognition worker shutdown catch.

@@ -16,33 +16,25 @@ public sealed class SpeechProxyConversationTests
     public async Task SpeechToConversationStream_ForwardsConversationEventsAndRequests()
     {
         var requestWriter = new CollectingClientStreamWriter<SprechenProto.AudioChunk>();
-        var backend = new FakeLanguageClient(
-            textToSpeechToStream: null,
-            speechToText: null,
-            speechToTextStream: null,
-            speechToConversationStream: _ => new AsyncDuplexStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechConversationEventMessage>(
-                requestWriter,
-                SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>.IgnoringCancellation(new[]
+        var backend = CreateBackend(
+            requestWriter,
+            () => SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>.IgnoringCancellation(
+            [
+                new SprechenProto.SpeechConversationEventMessage
                 {
-                    new SprechenProto.SpeechConversationEventMessage
+                    TranscriptFinalized = new SprechenProto.SpeechConversationTranscriptFinalized
                     {
-                        TranscriptFinalized = new SprechenProto.SpeechConversationTranscriptFinalized
-                        {
-                            Text = "ok"
-                        }
-                    },
-                    new SprechenProto.SpeechConversationEventMessage
-                    {
-                        LanguageLocked = new SprechenProto.SpeechConversationLanguageLocked
-                        {
-                            LanguageCode = "de"
-                        }
+                        Text = "ok"
                     }
-                }),
-                Task.FromResult(new Metadata()),
-                static () => new Status(StatusCode.OK, string.Empty),
-                static () => new Metadata(),
-                static () => { }));
+                },
+                new SprechenProto.SpeechConversationEventMessage
+                {
+                    LanguageLocked = new SprechenProto.SpeechConversationLanguageLocked
+                    {
+                        LanguageCode = "de"
+                    }
+                }
+            ]));
 
         var logger = new RecordingLogger<SpeechProxyService>();
         var proxy = new SpeechProxyService(backend, logger);
@@ -81,19 +73,11 @@ public sealed class SpeechProxyConversationTests
     {
         var requestWriter = new CollectingClientStreamWriter<SprechenProto.AudioChunk>();
         var cancelled = new RpcException(new Status(StatusCode.Cancelled, "cancelled"));
-        var backend = new FakeLanguageClient(
-            textToSpeechToStream: null,
-            speechToText: null,
-            speechToTextStream: null,
-            speechToConversationStream: _ => new AsyncDuplexStreamingCall<SprechenProto.AudioChunk, SprechenProto.SpeechConversationEventMessage>(
-                requestWriter,
-                SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>.IgnoringCancellation(
-                    Array.Empty<SprechenProto.SpeechConversationEventMessage>(),
-                    exceptionAfterItems: cancelled),
-                Task.FromResult(new Metadata()),
-                static () => new Status(StatusCode.OK, string.Empty),
-                static () => new Metadata(),
-                static () => { }));
+        var backend = CreateBackend(
+            requestWriter,
+            () => SequenceAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>.IgnoringCancellation(
+                Array.Empty<SprechenProto.SpeechConversationEventMessage>(),
+                exceptionAfterItems: cancelled));
 
         var logger = new RecordingLogger<SpeechProxyService>();
         var proxy = new SpeechProxyService(backend, logger);
@@ -107,4 +91,11 @@ public sealed class SpeechProxyConversationTests
             entry => entry.Message.Contains("canceled at stage proxy-response-stream", StringComparison.Ordinal)
                 && entry.Message.Contains("SpeechToConversationStream", StringComparison.Ordinal));
     }
+
+    private static FakeLanguageClient CreateBackend(
+        IClientStreamWriter<SprechenProto.AudioChunk> requestWriter,
+        Func<IAsyncStreamReader<SprechenProto.SpeechConversationEventMessage>> createResponseStream) =>
+        new(
+            textToSpeechToStream: null,
+            speechToConversationStream: _ => CreateDuplexCall(requestWriter, createResponseStream()));
 }

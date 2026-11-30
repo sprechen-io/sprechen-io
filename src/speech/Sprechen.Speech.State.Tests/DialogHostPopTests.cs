@@ -10,11 +10,7 @@ public sealed class DialogHostPopTests
     public async Task PopAsync_DisposesTop_ReactivatesPrevious_AndCanResumeWithEvent()
     {
         await using var host = new DialogHost<string>();
-        var root = new RecordingDialogFlow<string>();
-        await host.StartAsync(root);
-
-        var modal = new RecordingDialogFlow<string>();
-        await host.PushAsync(modal);
+        var (root, modal) = await host.StartWithRecordingModalAsync();
 
         await host.PopAsync(resumeEvent: "resume");
 
@@ -39,8 +35,7 @@ public sealed class DialogHostPopTests
     public async Task PopAsync_WhenOnlyRoot_RemovesRootAndDoesNotDispatchResumeEvent()
     {
         await using var host = new DialogHost<string>();
-        var root = new RecordingDialogFlow<string>();
-        await host.StartAsync(root);
+        var root = await host.StartRecordingRootAsync();
 
         await host.PopAsync(resumeEvent: "resume");
 
@@ -53,8 +48,7 @@ public sealed class DialogHostPopTests
     public async Task PopAsync_WhenRemovedFlowDisposeFails_ReactivatesPreviousFlowAndDoesNotThrow()
     {
         await using var host = new DialogHost<string>();
-        var root = new RecordingDialogFlow<string>();
-        await host.StartAsync(root);
+        var root = await host.StartRecordingRootAsync();
 
         var modal = new ControllableDialogFlow<string> { DisposeException = new InvalidOperationException("dispose") };
         await host.PushAsync(modal);
@@ -73,11 +67,7 @@ public sealed class DialogHostPopTests
     public async Task PopAsync_WhenNoResumeEvent_DoesNotDispatchResumeEvent()
     {
         await using var host = new DialogHost<string>();
-        var root = new RecordingDialogFlow<string>();
-        await host.StartAsync(root);
-
-        var modal = new RecordingDialogFlow<string>();
-        await host.PushAsync(modal);
+        var (root, _) = await host.StartWithRecordingModalAsync();
 
         await host.PopAsync();
 
@@ -89,11 +79,7 @@ public sealed class DialogHostPopTests
     public async Task PopAsync_WhenResumeModeIsInterrupt_ResumesWithInterruptMode()
     {
         await using var host = new DialogHost<string>();
-        var root = new RecordingDialogFlow<string>();
-        await host.StartAsync(root);
-
-        var modal = new RecordingDialogFlow<string>();
-        await host.PushAsync(modal);
+        var (root, _) = await host.StartWithRecordingModalAsync();
 
         await host.PopAsync(resumeEvent: "resume", resumeMode: DispatchMode.Interrupt);
 
