@@ -1,8 +1,6 @@
 using Bunit;
 using Moq;
-using Sprechen.Speech.App.ClientInfrastructure.Services;
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Services.SpeechCaptureClientTestSetup;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
@@ -12,32 +10,21 @@ public sealed class SpeechCapturePlaybackTests : TestContext
     [Fact]
     public async Task RecordAsync_WhenPromptInterruptionModeDetectsSpeech_TriggersBargeInHandlerOnce()
     {
-        ConfigureMicrophoneInterop(JSInterop);
-
-        await using var recording = CreateInjectedRecording();
-
-        var microphoneRecorder = CreateRecorder(recording);
-
-        var settings = CreateCaptureSettings();
+        await using var recording = CreateInjectedRecording(JSInterop);
 
         var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
         bargeInHandler
             .Setup(handler => handler.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
-        var earconPlaybackState = CreateIdleEarconPlaybackState();
-
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState(playing: true);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
         await using var client = CreateClient(
-            microphoneRecorder.Object,
+            CreateRecorder(recording).Object,
             bargeInHandler.Object,
-            earconPlaybackState.Object,
             textToSpeechPlaybackState.Object,
-            settings.Object,
             browserDebugConsole);
 
         var recordTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(
@@ -77,29 +64,18 @@ public sealed class SpeechCapturePlaybackTests : TestContext
     [Fact]
     public async Task RecordAsync_WhenPromptInterruptionModeOnlySeesLeakageSpike_DoesNotTriggerBargeInHandler()
     {
-        ConfigureMicrophoneInterop(JSInterop);
-
-        await using var recording = CreateInjectedRecording();
-
-        var microphoneRecorder = CreateRecorder(recording);
-
-        var settings = CreateCaptureSettings();
+        await using var recording = CreateInjectedRecording(JSInterop);
 
         var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
 
-        var earconPlaybackState = CreateIdleEarconPlaybackState();
-
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState(playing: true);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
         await using var client = CreateClient(
-            microphoneRecorder.Object,
+            CreateRecorder(recording).Object,
             bargeInHandler.Object,
-            earconPlaybackState.Object,
             textToSpeechPlaybackState.Object,
-            settings.Object,
             browserDebugConsole);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
@@ -138,29 +114,18 @@ public sealed class SpeechCapturePlaybackTests : TestContext
     [Fact]
     public async Task RecordAsync_WhenPromptInterruptionModeOnlySeesRisingPromptLeakage_DoesNotTriggerBargeInHandler()
     {
-        ConfigureMicrophoneInterop(JSInterop);
-
-        await using var recording = CreateInjectedRecording();
-
-        var microphoneRecorder = CreateRecorder(recording);
-
-        var settings = CreateCaptureSettings();
+        await using var recording = CreateInjectedRecording(JSInterop);
 
         var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
 
-        var earconPlaybackState = CreateIdleEarconPlaybackState();
-
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState(playing: true);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
         await using var client = CreateClient(
-            microphoneRecorder.Object,
+            CreateRecorder(recording).Object,
             bargeInHandler.Object,
-            earconPlaybackState.Object,
             textToSpeechPlaybackState.Object,
-            settings.Object,
             browserDebugConsole);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
@@ -198,29 +163,18 @@ public sealed class SpeechCapturePlaybackTests : TestContext
     [Fact]
     public async Task RecordAsync_WhenPromptInterruptionDetectionModeDetectsSpeech_DoesNotTriggerBargeInHandler()
     {
-        ConfigureMicrophoneInterop(JSInterop);
-
-        await using var recording = CreateInjectedRecording();
-
-        var microphoneRecorder = CreateRecorder(recording);
-
-        var settings = CreateCaptureSettings();
+        await using var recording = CreateInjectedRecording(JSInterop);
 
         var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
 
-        var earconPlaybackState = CreateIdleEarconPlaybackState();
-
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState(playing: true);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
         await using var client = CreateClient(
-            microphoneRecorder.Object,
+            CreateRecorder(recording).Object,
             bargeInHandler.Object,
-            earconPlaybackState.Object,
             textToSpeechPlaybackState.Object,
-            settings.Object,
             browserDebugConsole);
 
         var recordTask = ((IModeAwareSpeechCaptureClient)client).RecordAsync(

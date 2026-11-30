@@ -138,16 +138,7 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
                         new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("section2") }
                     ]
                 },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("section2"),
-                    Title = new LocalizedText { ["de"] = "Unterbereich" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("field2") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("field3") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("section2", "Unterbereich", "field2", "field3")
             ]
         };
     }

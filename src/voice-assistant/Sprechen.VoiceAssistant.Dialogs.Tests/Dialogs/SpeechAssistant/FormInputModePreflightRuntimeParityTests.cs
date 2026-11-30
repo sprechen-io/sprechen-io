@@ -186,12 +186,7 @@ public sealed class FormInputModePreflightRuntimeParityTests
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("field") }]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Main", "field")
             ]
         };
     }

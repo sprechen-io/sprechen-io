@@ -1,8 +1,6 @@
-using Microsoft.JSInterop;
-
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class ControlledMicrophoneLifecycleJsRuntime : IJSRuntime
+internal sealed class ControlledMicrophoneLifecycleJsRuntime : ForwardingJsRuntime
 {
     private readonly Acquisition _acquisition = new();
     private readonly BrowserRelease _browserRelease = new();
@@ -42,10 +40,7 @@ internal sealed class ControlledMicrophoneLifecycleJsRuntime : IJSRuntime
 
     public void SetSessionLive(bool isLive) => Volatile.Write(ref _sessionLive, isLive ? 1 : 0);
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(
+    public override ValueTask<TValue> InvokeAsync<TValue>(
         string identifier,
         CancellationToken cancellationToken,
         object?[]? args)

@@ -68,19 +68,8 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("publicName") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("personalMail") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("sensitiveIban") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("emptyPersonal") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("secretPin") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup(
+                    "main", "Main", "publicName", "personalMail", "sensitiveIban", "emptyPersonal", "secretPin")
             ]
         };
 
@@ -94,11 +83,5 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
         };
 
     private static FieldDefinition Field(string id)
-        => new()
-        {
-            FieldId = FieldId.From(id),
-            VariableId = VariableId.From(id),
-            Label = new LocalizedText { ["de"] = id },
-            Editability = FieldEditability.UserEditable
-        };
+        => GermanFormTestBuilder.CreateField(id, id, id, FieldEditability.UserEditable);
 }

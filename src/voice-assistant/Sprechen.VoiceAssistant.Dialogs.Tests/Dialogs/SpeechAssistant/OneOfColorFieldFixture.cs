@@ -24,12 +24,7 @@ internal static class OneOfColorFieldFixture
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("color"),
-                    Name = "color",
-                    ValueType = stringValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("color"), "color", stringValueType)
             ],
             Fields = [GermanFormTestBuilder.CreateField("colorField", "color", "Farbe", FieldEditability.UserEditable)],
             FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "colorField")],

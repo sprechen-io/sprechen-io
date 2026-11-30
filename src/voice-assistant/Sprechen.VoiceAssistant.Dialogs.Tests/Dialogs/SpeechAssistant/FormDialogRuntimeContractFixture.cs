@@ -39,12 +39,7 @@ internal static class FormDialogRuntimeContractFixture
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = stringValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType)
             ],
             Fields = [GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable)],
             FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "nameField")],
@@ -126,12 +121,8 @@ internal static class FormDialogRuntimeContractFixture
         });
 
     private static VariableDefinition CreateVariable(string variableId, string kind) =>
-        new()
-        {
-            VariableId = VariableId.From(variableId),
-            Name = variableId,
-            ValueType = JsonSerializer.SerializeToElement(new { kind })
-        };
+        GermanFormTestBuilder.CreateVariable(
+            VariableId.From(variableId), variableId, JsonSerializer.SerializeToElement(new { kind }));
 
     private static FieldDefinition CreateField(ConditionalField field) =>
         GermanFormTestBuilder.CreateField(field.Id, field.VariableId, field.Label, FieldEditability.UserEditable);

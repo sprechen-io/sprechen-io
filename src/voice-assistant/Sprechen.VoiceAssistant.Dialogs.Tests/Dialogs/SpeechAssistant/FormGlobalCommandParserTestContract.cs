@@ -22,12 +22,8 @@ internal static class FormGlobalCommandParserTestContract
             StrictLocalization = false,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "Name",
-                    ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-                }
+                GermanFormTestBuilder.CreateVariable(
+                    VariableId.From("name"), "Name", JsonDocument.Parse("""{"kind":"string"}""").RootElement)
             ],
             Fields =
             [

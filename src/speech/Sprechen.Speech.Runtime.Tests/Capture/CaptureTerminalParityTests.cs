@@ -38,7 +38,7 @@ public sealed class CaptureTerminalParityTests
     public async Task SegmentCapture_WhenTheStreamStalls_WritesAFailureTrace()
     {
         // Auch ein ausgebliebener Audiostrom muss eine Fehlermeldung in der Diagnosespur erzeugen.
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateSegmentCoordinator(
             browserDebugConsole,
             TimeSpan.FromMilliseconds(200),
@@ -57,7 +57,7 @@ public sealed class CaptureTerminalParityTests
 
     private static async Task<CaptureTerminalObservation> RunSingleAttemptAsync(CaptureTerminalProbe probe)
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateSingleAttemptCoordinator(browserDebugConsole, new CapturingReporter(), out _);
         using var cancellation = new CancellationTokenSource();
 
@@ -72,7 +72,7 @@ public sealed class CaptureTerminalParityTests
 
     private static async Task<CaptureTerminalObservation> RunSegmentAsync(CaptureTerminalProbe probe)
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateSegmentCoordinator(browserDebugConsole, PatientLivenessWindow, out _);
         coordinator.ResetToLiveEdge();
         using var cancellation = new CancellationTokenSource();

@@ -26,18 +26,8 @@ internal static class FormVoiceCommandSummaryContractFixture
             EntryFieldGroupId = FieldGroupId.From("main"),
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("birthDate"),
-                    Name = "birthDate",
-                    ValueType = dateValueType
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("newsletter"),
-                    Name = "newsletter",
-                    ValueType = booleanValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("birthDate"), "birthDate", dateValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("newsletter"), "newsletter", booleanValueType)
             ],
             Fields =
             [
@@ -100,12 +90,7 @@ internal static class FormVoiceCommandSummaryContractFixture
             EntryFieldGroupId = FieldGroupId.From("main"),
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = stringValueType
-                },
+                GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType),
                 new VariableDefinition
                 {
                     VariableId = VariableId.From("pin"),

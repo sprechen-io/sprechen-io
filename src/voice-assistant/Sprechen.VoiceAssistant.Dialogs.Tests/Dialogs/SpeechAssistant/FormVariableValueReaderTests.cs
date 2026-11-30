@@ -51,12 +51,8 @@ public sealed class FormVariableValueReaderTests
     private static ImmutableDictionary<VariableId, VariableDefinition> CreateVariablesById(params (string VariableId, string ValueTypeJson)[] items)
     {
         var definitions = items
-            .Select(item => new VariableDefinition
-            {
-                VariableId = VariableId.From(item.VariableId),
-                Name = item.VariableId,
-                ValueType = JsonDocument.Parse(item.ValueTypeJson).RootElement
-            })
+            .Select(item => GermanFormTestBuilder.CreateVariable(
+                VariableId.From(item.VariableId), item.VariableId, JsonDocument.Parse(item.ValueTypeJson).RootElement))
             .ToArray();
 
         return definitions.ToImmutableDictionary(item => VariableId.From(item.VariableId));

@@ -322,26 +322,19 @@ public sealed class SpeechCaptureClientTests : TestContext
             .ReturnsAsync(firstRecording)
             .ReturnsAsync(secondRecording);
 
-        var settings = CreateCaptureSettings();
-
         var bargeInHandler = new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict);
         bargeInHandler
             .Setup(handler => handler.OnSpeechCaptureStartingAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
-        var earconPlaybackState = CreateIdleEarconPlaybackState();
-
         var textToSpeechPlaybackState = CreateTextToSpeechPlaybackState();
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
         await using var client = CreateClient(
             microphoneRecorder.Object,
             bargeInHandler.Object,
-            earconPlaybackState.Object,
             textToSpeechPlaybackState.Object,
-            settings.Object,
             browserDebugConsole);
 
         var firstCaptureTask = client.RecordAsync(CancellationToken.None);

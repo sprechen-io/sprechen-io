@@ -106,12 +106,7 @@ internal static class FormReadOnlyFieldNavigationFixture
         string label,
         FieldEditability editability)
         => (
-            new VariableDefinition
-            {
-                VariableId = VariableId.From(variableId),
-                Name = variableId,
-                ValueType = StringValueType
-            },
+            GermanFormTestBuilder.CreateVariable(VariableId.From(variableId), variableId, StringValueType),
             GermanFormTestBuilder.CreateField(fieldId, variableId, label, editability));
 
     private static FieldGroupDefinition CreateGroup(string groupId, string title, params FieldDefinition[] fields)

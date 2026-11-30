@@ -55,12 +55,8 @@ public sealed class FormDetailedStatusSnapshotProjectionBuilderErrorCodeTests
             ImmutableDictionary<FieldIdKey, string>.Empty.Add(FieldIdKey.From(FieldId), "name"),
             ImmutableDictionary<VariableIdKey, VariableDefinition>.Empty.Add(
                 VariableIdKey.From("name"),
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement
-                }),
+                GermanFormTestBuilder.CreateVariable(
+                    VariableId.From("name"), "name", JsonDocument.Parse("{\"kind\":\"string\"}").RootElement)),
             ImmutableArray<ConstraintDefinition>.Empty);
         var fieldGroupCompletionService = new FormFieldGroupCompletionService(
             fieldToFieldGroupId,

@@ -7,7 +7,7 @@ namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 /// Zuruf scheitern. Die Sitzung wird als inaktiv gemeldet, damit ein Test sie
 /// vor dem verspäteten Fehler austauschen lassen kann.
 /// </summary>
-internal sealed class ReplacedSessionGateJsRuntime : IJSRuntime
+internal sealed class ReplacedSessionGateJsRuntime : ForwardingJsRuntime
 {
     private readonly TaskCompletionSource _firstGateEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -52,10 +52,7 @@ internal sealed class ReplacedSessionGateJsRuntime : IJSRuntime
 
     public void CompleteFirstGateWrite() => _completeFirstGate.TrySetResult();
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(
+    public override ValueTask<TValue> InvokeAsync<TValue>(
         string identifier,
         CancellationToken cancellationToken,
         object?[]? args)

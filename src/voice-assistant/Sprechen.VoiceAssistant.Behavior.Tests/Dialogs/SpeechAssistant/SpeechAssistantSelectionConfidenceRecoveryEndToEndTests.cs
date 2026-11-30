@@ -2,6 +2,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantApplicationConfidenceRecoveryCatalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantConfidenceRecoveryAssertions;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantConfidenceRecoveryScenario;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -22,42 +23,22 @@ public sealed class SpeechAssistantSelectionConfidenceRecoveryEndToEndTests
     private const string RepairExhaustedTerminal = "Einfaches Beispiel konnte nicht eindeutig bestätigt werden und wurde nicht geöffnet. Die Anwendungsauswahl ist beendet.";
     private const string Launch = "Starte Einfaches Beispiel.";
 
-    private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
-
     [Fact]
     public async Task CatalogDialog_MissingConfirmationConfidenceTwice_SpeaksBoundedVerificationFailureWithoutLaunching()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Always));
-
-        await scenario.EnqueueUtterancesAsync(
-            ("eins", 95),
-            ("ja", null),
-            ("ja", null));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "missing-confirmation-confidence", cts.Token);
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Always),
+            "missing-confirmation-confidence",
+            MissingConfirmationConfidenceTwice("eins", 95));
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.ConfirmationVerificationFailed, result.CancellationReason);
         Assert.Null(result.SelectedApplicationId);
-        Assert.Equal(3, scenario.SpeechInputClient.RecordCallCount);
-        Assert.Equal(
-            [
-                SpeechCaptureMode.Listening,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation
-            ],
-            scenario.SpeechInputClient.RecordModes);
+        AssertVerificationFailureCapture(scenario);
 
         var spoken = scenario.ReadSpokenPrompts();
-        var confirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var verificationIndex = FindIndex(spoken, VerificationUnavailable, confirmationIndex + 1);
-        var terminalIndex = FindIndex(spoken, VerificationFailedTerminal, verificationIndex + 1);
-
-        Assert.True(confirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(verificationIndex > confirmationIndex, DescribeCalls(spoken));
-        Assert.True(terminalIndex > verificationIndex, DescribeCalls(spoken));
+        AssertVerificationFailurePromptOrder(spoken, InitialConfirmation, VerificationUnavailable, VerificationFailedTerminal);
         Assert.Equal(1, spoken.Count(text => text == VerificationUnavailable));
         Assert.Equal(1, spoken.Count(text => text == VerificationFailedTerminal));
         Assert.DoesNotContain(spoken, text => text.StartsWith("Starte ", StringComparison.Ordinal));
@@ -71,35 +52,15 @@ public sealed class SpeechAssistantSelectionConfidenceRecoveryEndToEndTests
         int confirmationConfidence)
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Always));
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches beispiel", 88),
-            ("ja", confirmationConfidence));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "collaborative-yes-recovery", cts.Token);
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Always),
+            "collaborative-yes-recovery",
+            BoundYes("einfaches beispiel", confirmationConfidence));
 
         Assert.False(result.WasCancelled);
         Assert.Equal("alpha-target", result.SelectedApplicationId);
         Assert.Equal(SelectedApplicationName, result.SelectedApplicationName);
-        Assert.Equal(2, scenario.SpeechInputClient.RecordCallCount);
-        Assert.Equal(
-            [
-                SpeechCaptureMode.Listening,
-                SpeechCaptureMode.ShortConfirmation
-            ],
-            scenario.SpeechInputClient.RecordModes);
-
-        var spoken = scenario.ReadSpokenPrompts();
-        var confirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var launchIndex = FindIndex(spoken, Launch, confirmationIndex + 1);
-
-        Assert.True(confirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(launchIndex > confirmationIndex, DescribeCalls(spoken));
-        Assert.DoesNotContain(spoken, text => text == ExplicitAuthorization);
-        Assert.DoesNotContain(spoken, text => text == VerificationUnavailable);
-        Assert.DoesNotContain(spoken[..launchIndex], text => text.StartsWith("Starte ", StringComparison.Ordinal));
+        AssertBoundYesLaunch(scenario, InitialConfirmation, ExplicitAuthorization, VerificationUnavailable, Launch);
     }
 
     [Theory]
@@ -113,95 +74,42 @@ public sealed class SpeechAssistantSelectionConfidenceRecoveryEndToEndTests
         string conflictingUtterance)
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Always));
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches beispiel", 88),
-            ("ja", 64),
-            (conflictingUtterance, 100),
-            ("einfaches beispiel", 88),
-            ("ja", 68));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "conflicted-candidate-authorization", cts.Token);
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Always),
+            "conflicted-candidate-authorization",
+            ConflictingAuthorization("einfaches beispiel", conflictingUtterance));
 
         Assert.False(result.WasCancelled);
         Assert.Equal("alpha-target", result.SelectedApplicationId);
         Assert.Equal(SelectedApplicationName, result.SelectedApplicationName);
 
         var spoken = scenario.ReadSpokenPrompts();
-        var firstConfirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var authorizationIndex = FindIndex(spoken, ExplicitAuthorization, firstConfirmationIndex + 1);
-        var reselectIndex = FindIndex(spoken, NotOpenedReselect, authorizationIndex + 1);
-        var secondConfirmationIndex = FindIndex(spoken, InitialConfirmation, reselectIndex + 1);
-        var launchIndex = FindIndex(spoken, Launch, secondConfirmationIndex + 1);
-
-        Assert.True(firstConfirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(authorizationIndex > firstConfirmationIndex, DescribeCalls(spoken));
-        Assert.True(reselectIndex > authorizationIndex, DescribeCalls(spoken));
-        Assert.True(secondConfirmationIndex > reselectIndex, DescribeCalls(spoken));
-        Assert.True(launchIndex > secondConfirmationIndex, DescribeCalls(spoken));
-        Assert.DoesNotContain(spoken[..secondConfirmationIndex], text => text.StartsWith("Starte ", StringComparison.Ordinal));
-        Assert.DoesNotContain(spoken, text => text == $"Starte {OtherApplicationName}.");
+        AssertConflictingAuthorizationRecovery(
+            spoken, InitialConfirmation, ExplicitAuthorization, NotOpenedReselect, Launch, OtherApplicationName);
     }
 
     [Fact]
     public async Task CatalogDialog_CapturedButEmptyConfirmation_UsesShortReminderThenAcceptsBoundYes()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Always));
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches beispiel", 88),
-            (string.Empty, null),
-            (string.Empty, null),
-            (string.Empty, null),
-            ("ja", 68));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "captured-empty-confirmation-recovery", cts.Token);
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Always),
+            "captured-empty-confirmation-recovery",
+            CapturedEmptyConfirmation("einfaches beispiel"));
 
         Assert.False(result.WasCancelled);
         Assert.Equal("alpha-target", result.SelectedApplicationId);
-        Assert.Equal(5, scenario.SpeechInputClient.RecordCallCount);
-        Assert.Equal(
-            [
-                SpeechCaptureMode.Listening,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation,
-                SpeechCaptureMode.ShortConfirmation
-            ],
-            scenario.SpeechInputClient.RecordModes);
-
-        var spoken = scenario.ReadSpokenPrompts();
-        var confirmationIndex = FindIndex(spoken, InitialConfirmation);
-        var reminderIndex = FindIndex(spoken, ConfirmationRepeat, confirmationIndex + 1);
-        var launchIndex = FindIndex(spoken, Launch, reminderIndex + 1);
-
-        Assert.True(confirmationIndex >= 0, DescribeCalls(spoken));
-        Assert.True(reminderIndex > confirmationIndex, DescribeCalls(spoken));
-        Assert.True(launchIndex > reminderIndex, DescribeCalls(spoken));
-        Assert.Equal(1, spoken.Count(text => text == ConfirmationRepeat));
-        Assert.DoesNotContain(spoken, text => text == ExplicitAuthorization);
+        AssertCapturedEmptyConfirmationRecovery(scenario, InitialConfirmation, ConfirmationRepeat, ExplicitAuthorization, Launch);
     }
 
     [Fact]
     public async Task CatalogDialog_ExactCandidateAuthorization_RejectsBelowAndAcceptsAtConfirmThreshold()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Always));
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches beispiel", 88),
-            ("ja", 64),
-            ("öffnen sie einfaches beispiel", 64),
-            ("einfaches beispiel", 88),
-            ("ja", 64),
-            ("öffnen sie einfaches beispiel", 65));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "candidate-authorization-confidence-floor", cts.Token);
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Always),
+            "candidate-authorization-confidence-floor",
+            ExactAuthorizationAtThreshold("einfaches beispiel", "öffnen sie einfaches beispiel"));
 
         Assert.False(result.WasCancelled);
         Assert.Equal("alpha-target", result.SelectedApplicationId);
@@ -217,15 +125,12 @@ public sealed class SpeechAssistantSelectionConfidenceRecoveryEndToEndTests
     public async Task CatalogDialog_YesWithoutConfidence_AcknowledgesSystemLimitAndAcceptsStableNumber()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Always));
-
-        await scenario.EnqueueUtterancesAsync(
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Always),
+            "missing-confidence-stable-number-recovery",
             ("eins", 95),
             ("ja", null),
             ("eins", 65));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "missing-confidence-stable-number-recovery", cts.Token);
 
         Assert.False(result.WasCancelled);
         Assert.Equal("alpha-target", result.SelectedApplicationId);
@@ -247,18 +152,15 @@ public sealed class SpeechAssistantSelectionConfidenceRecoveryEndToEndTests
     public async Task CatalogDialog_LowConfidenceSelection_WrongNumberCannotAuthorizeCandidateButExactNumberCan()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Never));
-
-        await scenario.EnqueueUtterancesAsync(
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Never),
+            "candidate-bound-authorization",
             ("eins", 40),
             ("ja", 60),
             ("zwei", 65),
             ("eins", 40),
             ("ja", 60),
             ("eins", 65));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "candidate-bound-authorization", cts.Token);
 
         Assert.False(result.WasCancelled);
         Assert.Equal("alpha-target", result.SelectedApplicationId);
@@ -289,18 +191,10 @@ public sealed class SpeechAssistantSelectionConfidenceRecoveryEndToEndTests
     public async Task CatalogDialog_BareLowConfidenceYesAcrossFreshCandidates_ReselectsThenEndsWithNeutralRepairTerminal()
     {
         var scenario = new SpeechAssistantConfidenceRecoveryScenario();
-        var dialog = scenario.CreateApplicationDialog(Create(ConfirmationPolicy.Always));
-
-        await scenario.EnqueueUtterancesAsync(
-            ("einfaches beispiel", 88),
-            ("ja", 64),
-            ("ja", 64),
-            ("einfaches beispiel", 88),
-            ("ja", 64),
-            ("ja", 64));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "application-repair-budget", cts.Token);
+        var result = await scenario.RunApplicationSelectionAsync(
+            Create(ConfirmationPolicy.Always),
+            "application-repair-budget",
+            BareLowConfidenceYesAcrossFreshCandidates("einfaches beispiel"));
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.ConfirmationRepairExhausted, result.CancellationReason);

@@ -1,9 +1,8 @@
-using Microsoft.JSInterop;
 using System.Runtime.ExceptionServices;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class FakeJsRuntime : IJSRuntime
+internal sealed class FakeJsRuntime : ForwardingJsRuntime
 {
     private readonly Dictionary<string, object?> _results = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Exception> _exceptions = new(StringComparer.Ordinal);
@@ -42,10 +41,7 @@ internal sealed class FakeJsRuntime : IJSRuntime
         _results.Remove(identifier);
     }
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+    public override ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
     {
         if (string.IsNullOrWhiteSpace(identifier))
         {

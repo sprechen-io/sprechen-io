@@ -11,12 +11,7 @@ internal sealed class GermanStringFieldFactory
 
     internal (VariableDefinition Variable, FieldDefinition Field) Create(FieldId fieldId, VariableId variableId, string label)
         => (
-            new VariableDefinition
-            {
-                VariableId = variableId,
-                Name = variableId.Value,
-                ValueType = _stringValueType
-            },
+            GermanFormTestBuilder.CreateVariable(variableId, variableId.Value, _stringValueType),
             new FieldDefinition
             {
                 FieldId = fieldId,

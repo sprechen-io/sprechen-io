@@ -78,10 +78,6 @@ public sealed class SetFocusedFieldInputModeCommandHandlerTests
         => SingleFieldDefinitionStateTestFactory.Create(
             fieldId: "field1",
             fieldGroupId: "group1",
-            new VariableDefinition
-            {
-                VariableId = VariableId.From("variable1"),
-                Name = "variable1",
-                ValueType = JsonDocument.Parse(valueTypeJson).RootElement
-            });
+            GermanFormTestBuilder.CreateVariable(
+                VariableId.From("variable1"), "variable1", JsonDocument.Parse(valueTypeJson).RootElement));
 }

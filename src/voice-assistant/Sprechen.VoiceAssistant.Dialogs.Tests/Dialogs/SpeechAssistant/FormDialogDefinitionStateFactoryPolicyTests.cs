@@ -59,25 +59,11 @@ public sealed class FormDialogDefinitionStateFactoryPolicyTests
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("main", "Main", "name")
             ]
         };
 }

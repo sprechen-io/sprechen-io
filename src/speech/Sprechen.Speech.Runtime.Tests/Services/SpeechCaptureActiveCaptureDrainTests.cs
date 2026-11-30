@@ -10,7 +10,7 @@ public sealed class SpeechCaptureActiveCaptureDrainTests : TestContext
     [Fact]
     public async Task CancelActiveCapture_WhenDrainHasPartialAudio_CompletesWithPartialAudio()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
 
         var capture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
@@ -31,7 +31,7 @@ public sealed class SpeechCaptureActiveCaptureDrainTests : TestContext
     [Fact]
     public async Task CancelActiveCapture_WhenDrainHasNoPartialAudio_CancelsCapture()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out _);
         using var cancellation = new CancellationTokenSource();
 
@@ -47,7 +47,7 @@ public sealed class SpeechCaptureActiveCaptureDrainTests : TestContext
     [Fact]
     public async Task FailOrCancelActiveCapture_WhenNoCaptureIsArmed_IsExplicitNoOp()
     {
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
 
         coordinator.CancelActiveCapture(CaptureCancellationKind.Abort, CancellationToken.None);

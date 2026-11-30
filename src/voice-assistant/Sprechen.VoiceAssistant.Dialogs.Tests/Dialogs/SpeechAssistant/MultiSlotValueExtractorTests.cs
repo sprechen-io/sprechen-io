@@ -96,65 +96,25 @@ public sealed class MultiSlotValueExtractorTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition { VariableId = VariableId.From("name"), Name = "name", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("city"), Name = "city", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("postalCode"), Name = "postalCode", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("note"), Name = "note", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("birthday"), Name = "birthday", ValueType = dateValueType }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("city"), "city", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("postalCode"), "postalCode", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("note"), "note", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("birthday"), "birthday", dateValueType)
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("cityField"),
-                    VariableId = VariableId.From("city"),
-                    Label = new LocalizedText { ["de"] = "Stadt" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("postalCodeField"),
-                    VariableId = VariableId.From("postalCode"),
-                    Label = new LocalizedText { ["de"] = "PLZ" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("noteField"),
-                    VariableId = VariableId.From("note"),
-                    Label = new LocalizedText { ["de"] = "Notiz" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("birthdayField"),
-                    VariableId = VariableId.From("birthday"),
-                    Label = new LocalizedText { ["de"] = "Geburtstag" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("cityField", "city", "Stadt", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("postalCodeField", "postalCode", "PLZ", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("noteField", "note", "Notiz", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField(
+                    "birthdayField", "birthday", "Geburtstag", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("nameField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("cityField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("postalCodeField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("noteField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("birthdayField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup(
+                    "main", "Main", "nameField", "cityField", "postalCodeField", "noteField", "birthdayField")
             ]
         };
     }

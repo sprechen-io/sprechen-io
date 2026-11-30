@@ -88,7 +88,7 @@ internal static class AdditionalFieldProposalTestContract
         var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
         List<VariableDefinition> variables =
         [
-            new VariableDefinition { VariableId = VariableId.From("name"), Name = "name", ValueType = stringValueType },
+            GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType),
             new VariableDefinition
             {
                 VariableId = VariableId.From("city"),
@@ -97,17 +97,13 @@ internal static class AdditionalFieldProposalTestContract
                 PrivacyClass = protectCityReadback ? PrivacyClass.Sensitive : null,
                 SensitiveDataPolicy = CreateCitySensitiveDataPolicy(forbidCityVoiceInput, protectCityReadback)
             },
-            new VariableDefinition { VariableId = VariableId.From("note"), Name = "note", ValueType = stringValueType }
+            GermanFormTestBuilder.CreateVariable(VariableId.From("note"), "note", stringValueType)
         ];
 
         if (includeFlag)
         {
-            variables.Add(new VariableDefinition
-            {
-                VariableId = VariableId.From("flag"),
-                Name = "flag",
-                ValueType = JsonDocument.Parse("{\"kind\":\"boolean\"}").RootElement
-            });
+            variables.Add(GermanFormTestBuilder.CreateVariable(
+                VariableId.From("flag"), "flag", JsonDocument.Parse("{\"kind\":\"boolean\"}").RootElement));
         }
 
         return variables;

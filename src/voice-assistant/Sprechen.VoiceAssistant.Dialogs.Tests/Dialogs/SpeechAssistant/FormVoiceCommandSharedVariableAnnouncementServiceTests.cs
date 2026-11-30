@@ -161,12 +161,7 @@ public sealed class FormVoiceCommandSharedVariableAnnouncementServiceTests
             StrictLocalization = true,
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("email"),
-                    Label = new LocalizedText { ["de"] = "E-Mail" }
-                }
+                GermanFormTestBuilder.CreateField("email", "email", "E-Mail")
             ],
             Projections = prompts is { Count: > 0 }
                 ? new ContractProjections

@@ -58,34 +58,15 @@ public sealed class FormAdvisoryConstraintReportingTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("phone"),
-                    Name = "phone",
-                    ValueType = stringValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("phone"), "phone", stringValueType)
             ],
             Fields =
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("phoneField"),
-                    VariableId = VariableId.From("phone"),
-                    Label = new LocalizedText { ["de"] = "Telefonnummer" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("phoneField", "phone", "Telefonnummer", FieldEditability.UserEditable)
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("root"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("phoneField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("root", "Kontakt", "phoneField")
             ],
             Rules = [],
             Constraints =

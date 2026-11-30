@@ -14,35 +14,15 @@ internal static class ReadOnlyFieldReadbackForm
 
         var variables = new List<VariableDefinition>
         {
-            new()
-            {
-                VariableId = VariableId.From("ref"),
-                Name = "ref",
-                ValueType = stringValueType
-            },
-            new()
-            {
-                VariableId = VariableId.From("emptyInstruction"),
-                Name = "emptyInstruction",
-                ValueType = stringValueType
-            }
+            GermanFormTestBuilder.CreateVariable(VariableId.From("ref"), "ref", stringValueType),
+            GermanFormTestBuilder.CreateVariable(
+                VariableId.From("emptyInstruction"), "emptyInstruction", stringValueType)
         };
         var fields = new List<FieldDefinition>
         {
-            new()
-            {
-                FieldId = FieldId.From("refField"),
-                VariableId = VariableId.From("ref"),
-                Label = new LocalizedText { ["de"] = "Referenznummer" },
-                Editability = FieldEditability.UserEditable
-            },
-            new()
-            {
-                FieldId = FieldId.From("emptyInstructionField"),
-                VariableId = VariableId.From("emptyInstruction"),
-                Label = new LocalizedText { ["de"] = "Leerhinweis" },
-                Editability = FieldEditability.ReadOnly
-            }
+            GermanFormTestBuilder.CreateField("refField", "ref", "Referenznummer", FieldEditability.UserEditable),
+            GermanFormTestBuilder.CreateField(
+                "emptyInstructionField", "emptyInstruction", "Leerhinweis", FieldEditability.ReadOnly)
         };
         var members = new List<FieldGroupMember>
         {
@@ -59,13 +39,8 @@ internal static class ReadOnlyFieldReadbackForm
                 ValueType = stringValueType,
                 InitialValue = JsonDocument.Parse($"\"{InstructionText}\"").RootElement
             });
-            fields.Add(new FieldDefinition
-            {
-                FieldId = FieldId.From("instructionField"),
-                VariableId = VariableId.From("instruction"),
-                Label = new LocalizedText { ["de"] = "Hinweis" },
-                Editability = FieldEditability.ReadOnly
-            });
+            fields.Add(GermanFormTestBuilder.CreateField(
+                "instructionField", "instruction", "Hinweis", FieldEditability.ReadOnly));
             members.Add(new FieldGroupMember { Kind = "field", FieldId = FieldId.From("instructionField") });
         }
 
@@ -79,13 +54,8 @@ internal static class ReadOnlyFieldReadbackForm
                 PrivacyClass = PrivacyClass.Sensitive,
                 InitialValue = JsonDocument.Parse($"\"{SensitiveText}\"").RootElement
             });
-            fields.Add(new FieldDefinition
-            {
-                FieldId = FieldId.From("sensitiveField"),
-                VariableId = VariableId.From("sensitiveNote"),
-                Label = new LocalizedText { ["de"] = "Vertraulich" },
-                Editability = FieldEditability.ReadOnly
-            });
+            fields.Add(GermanFormTestBuilder.CreateField(
+                "sensitiveField", "sensitiveNote", "Vertraulich", FieldEditability.ReadOnly));
             members.Add(new FieldGroupMember { Kind = "field", FieldId = FieldId.From("sensitiveField") });
         }
 

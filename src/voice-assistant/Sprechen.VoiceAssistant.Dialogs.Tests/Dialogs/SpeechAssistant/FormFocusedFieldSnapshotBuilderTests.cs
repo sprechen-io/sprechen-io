@@ -98,12 +98,7 @@ public sealed class FormFocusedFieldSnapshotBuilderTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("country"),
-                    Name = "country",
-                    ValueType = enumValueType
-                }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("country"), "country", enumValueType)
             ],
             Fields =
             [
@@ -123,15 +118,7 @@ public sealed class FormFocusedFieldSnapshotBuilderTests
             ],
             FieldGroups =
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("identity"),
-                    Title = new LocalizedText { ["de"] = "Identit\u00e4t" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("countryField") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("identity", "Identit\u00e4t", "countryField")
             ]
         };
     }

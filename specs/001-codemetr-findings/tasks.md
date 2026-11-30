@@ -932,6 +932,23 @@ worsened findings and zero parse errors. Exact discovery matches for Speech
 Runtime and Dialogs. All 150 affected declarations match, and all 2,162
 Speech Runtime and 4,912 Dialogs tests pass.
 
+### Fifty-second follow-up batch
+
+The comparison base is `097d011c5a12a7a8ac317b4062b69cb212af9d70`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-TELEMETRY-REJECTED-PAYLOADS`, `DUP-FORM-DIALOG-CONTEXT-SETTINGS` | The existing Forms scenario owns fresh payload setup and the rejection and empty logger assertions for 24 facts. Context settings tests share the same German empty-state load and fixed clients. Original values, exceptional inputs and 33 context assertions match. |
+| T012 | `DUP-CAPTURE-JS-PROTOCOL-AND-ARRANGEMENT`, `TEST-CAPTURE-DIAGNOSTIC-FACTORY-OWNERSHIP` | Ten interop doubles share tokenless forwarding and retain their token-bearing dispatch. Recordings and capture clients keep case-owned lifetimes. One enabled diagnostics factory serves both the capture client and active-capture tests. There are no new coupling findings. |
+| T012 | `DUP-GERMAN-FORM-FIELD-GROUP-VARIABLE-FIXTURES` | Across 39 fixture sources, 82 field, group and variable constructions use the existing typed builder. The independent audit matched 298 serialized contract samples and their reference relationships across fresh builds. |
+| T012 | `DUP-BEHAVIOR-SELECTION-RECOVERY-SCRIPTS` | Application and form selection reuse verified utterance sequences and ordered prompt checks. All 28 focused executions and both full dialog pipelines preserve confidence boundaries, distinct data, exclusion checks and cancellation. |
+
+Duplicated lines fall from 39,592 of 229,816 (17.23%) to 38,329 of 229,151
+(16.73%). Clone groups fall from 3,082 to 2,955. The 28 inherited findings are
+unchanged and the scan has zero parse errors. All 188 affected declarations and
+7,545 discovered case names match. All 2,162 Speech Runtime, 4,912 Dialogs,
+343 Forms and 155 Behavior tests pass, with one existing Behavior skip.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

@@ -9,12 +9,9 @@ namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 /// Translates the package JavaScript contract onto existing micRecorder test doubles.
 /// Production code does not call micRecorder.
 /// </summary>
-internal sealed class LegacyMicrophoneJsAdapter(IJSRuntime inner) : IJSRuntime, IJSObjectReference
+internal sealed class LegacyMicrophoneJsAdapter(IJSRuntime inner) : ForwardingJsRuntime, IJSObjectReference
 {
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
-
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+    public override ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         => identifier switch
         {
             "import" => ValueTask.FromResult((TValue)(object)this),

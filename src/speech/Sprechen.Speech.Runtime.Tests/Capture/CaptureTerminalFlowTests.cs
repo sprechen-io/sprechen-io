@@ -54,7 +54,7 @@ public sealed class CaptureTerminalFlowTests
     {
         // Der Spitzenpegel bleibt im Bericht nur erhalten, wenn das Fenster vor der Entsorgung gelesen wird.
         var reporter = new CapturingReporter();
-        var browserDebugConsole = await CreateEnabledDebugConsoleAsync();
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateSingleAttemptCoordinator(browserDebugConsole, reporter, out var ring);
 
         var capture = StartSingleAttemptCapture(coordinator, CancellationToken.None);
