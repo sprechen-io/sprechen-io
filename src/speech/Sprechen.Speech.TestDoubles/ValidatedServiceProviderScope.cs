@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Sprechen.Voice.App.Tests.Testing;
+namespace Sprechen.Speech.TestDoubles;
 
 internal sealed class ValidatedServiceProviderScope : IDisposable, IAsyncDisposable
 {

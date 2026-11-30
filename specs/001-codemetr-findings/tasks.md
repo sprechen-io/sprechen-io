@@ -658,9 +658,27 @@ comparison confirms 42 original declarations, parameters and attributes.
 All 343 Forms, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
 App tests passed. One existing Behavior test remains skipped.
 
+### Thirty-seventh follow-up batch
+
+The comparison base is `344ac581e0b1594ebc9638204e8b1924a82d0d05`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-708656e190c09ad7` | The multi-slot parser owns preferred input modes and canonical parsing for one field. Candidate extraction and localization order are preserved. The extractor constructor takes six arguments. All 62 focused cases passed. |
+| T010 | `CM-403fefdbbb873108`, `CM-e6ae336332335f8c`, `DUP-SELECTION-CONFIDENCE-RECOVERY` | App and form tests share the recording scenario and ordered repair assertions. The independent catalogs, prompts and dialog entry points remain. All 63 transcript and confidence pairs and 14 declarations match. The former 257-token repair span has one implementation. All 28 focused cases passed on both source versions. |
+| T010 | `CM-99ad50d5fb9c8821`, `CM-f6685dd5c6a1a548` | Keyterms and capture timeouts have focused fixtures. They share strict speech setup and a typed field scenario. Five declarations, nine data rows and 14 assertion or verification expressions match. Coupling falls from 69 to 27 and maintainability rises from 12 to 38 in the keyterm tests. |
+| T010 | `DUP-UNUSED-VOICE-CALL-INVOKER`, `DUP-VALIDATED-TEST-SCOPE` | Remove the unreferenced Voice App invoker and give the identical validated DI scope one test-only owner. The 243- and 232-token matches are gone. The retained invoker is byte-identical and all 12 DI scope calls use the same validation and cleanup. |
+
+The count falls from 178 to 173, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 45,073 of 232,027 (19.43%) to 44,554
+of 231,794 (19.22%). Clone groups fall from 3,579 to 3,528. The declaration
+comparison confirms 20 original declarations, parameters and attributes.
+All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
+passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 173 original findings open. Continue multi-slot extraction,
-  selection confidence recovery, and field choice keyterm fixtures.
+- T010 has 168 original findings open. Continue form feedback, state, and
+  language repair fixtures and review the largest localized data matches.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.

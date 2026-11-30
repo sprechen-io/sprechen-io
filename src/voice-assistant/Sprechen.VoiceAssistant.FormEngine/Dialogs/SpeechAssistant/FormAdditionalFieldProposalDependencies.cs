@@ -21,8 +21,7 @@ internal sealed record FormAdditionalFieldProposalDependencies(
     {
         var extractor = new MultiSlotValueExtractor(
             services.JumpTargetResolver,
-            services.ValueParser,
-            services.InputModeAvailabilityPolicy,
+            new MultiSlotFieldValueParser(services.ValueParser, services.InputModeAvailabilityPolicy),
             definitionState.FieldsById,
             definitionState.FieldToVariableId,
             definitionState.VariablesById,
