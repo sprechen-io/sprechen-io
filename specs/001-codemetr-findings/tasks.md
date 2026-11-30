@@ -694,10 +694,27 @@ comparison confirms 136 original declarations, parameters and attributes.
 All 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
 passed. One existing Behavior test remains skipped.
 
+### Thirty-ninth follow-up batch
+
+The comparison base is `4b8d0ff4d9ec0e05671a027251578c27765e3bb1`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-68c7b2a2f7826d58`, `CM-01409b32b73e63f2`, `CM-a21c69431c9bea9b`, `CM-5814615deb676491`, `CM-00c51afd743eb630` | Capture ownership, session lifecycle and wake telemetry tests use behavior-specific fixtures. All 47 original declarations and test bodies and 11 inline rows match. Each original fixture retains its serial collection. |
+| T010 | `CM-2be9fdcc20215395`, `CM-f8f599be77b5373c` | Dialog host tests group lifecycle, push and replace, pop, and event dispatch behavior. The 31 original declarations remain. Maintainability rises from 11 to at least 29, and each fixture has at most ten public methods. |
+| T010 | `DUP-LANGUAGE-TESTER-STREAMING-SETUP` | Successful streaming cases share strict session setup. Each case retains its own events, start and stop assertions and displayed transcript. The largest within-file match falls from 248 to 210 tokens. |
+| T010 | `CM-0a76516736052470` | Voice interaction registration follows the existing composition helpers for context, global commands, transcript processing, field completion and dispatch. All 119 flattened registration statements match in order. The public extension signature, null guard and collection identity remain. Coupling falls from 99 to seven. |
+
+The count falls from 159 to 151, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 44,387 of 231,769 (19.15%) to 44,364
+of 231,844 (19.14%). Clone groups rise from 3,519 to 3,521. The declaration
+comparison confirms 86 original declarations, parameters and attributes.
+All 76 Speech State, 2,162 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347
+Voice App tests passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 154 original findings open. Continue capture lifecycle and
-  telemetry cases, dialog state and streaming tester fixtures, and voice
-  interaction registration.
+- T010 has 146 original findings open. Continue field-turn and input
+  rejection roles and reduce coupling in form composition and projection.
 - T011 has five original findings open. Keep the public contract entries
   open for a compatible change or a source-backed maintainer disposition.
