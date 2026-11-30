@@ -1456,6 +1456,27 @@ original discovered cases remain. Eight new service cases bring the normal
 affected suites to 5,720 passes. The matched production scope has 100%
 changed-line and changed-branch coverage.
 
+### Eighty-first follow-up batch
+
+The comparison base is `5217ef9ca070a6fe019b139a479c5ceee2e83d71`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-PARSED-BRANCH-AND-TRANSCRIPT-TEST-ARRANGEMENTS` | Share form contracts, transcript and command route setup. Preserve original utterances, route decisions, flags, feedback, and exact emitted-event checks. |
+| T012 | `DUP-CAPTURE-RECOVERY-AND-SELECTION-ROUTE-TEST-ARRANGEMENTS` | Reuse form recovery and privacy capture inputs and selection route setup while preserving the original state changes and retry decisions. |
+| T012 | `DUP-CHARACTER-AND-DATE-WORKFLOW-DRIVER-TEST-ARRANGEMENTS` | Share recorded listening turns and strategy fixtures while retaining every command, transcript, cancellation and workflow result. |
+| T012 | `DUP-WEB-DIAGNOSTIC-FIELDS-AND-CACHE-TEST-ARRANGEMENTS` | Reuse exact diagnostic field and cache boundary assertions while preserving route, headers and cache expiration behavior. |
+| T012 | `TEST-ACTIVE-CAPTURE-REGISTERED-CALLER-CANCELLATION-COVERAGE` | [PR #109](https://github.com/sprechen-io/sprechen-io/pull/109) missed three unchanged cancellation lines on the first attempt and recovered them on the second. The new normal-entry test waits for callback registration, verifies caller identity and slot release, and completes a subsequent capture. Its isolated coverage reaches all three lines. The test fails when the registered callback is disabled. |
+| T012 | `TEST-TELEMETRY-DURABLE-FOCUS-ACK-WALL-CLOCK` | Replace polling for a persisted focus acknowledgement with a post-write notification in the test fixture. Keep the five-second budget and every corruption assertion. The original isolated timeout did not recur on replay. The deliberately missing acknowledgement still triggers the deadline. |
+
+Duplicated lines fall from 19,560 of 221,758
+(8.820%) to 18,732 of 221,474
+(8.458%). Clone groups fall from 1,485 to 1,429.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 204 previous affected declarations and 7,158
+discovered case names match, with one new registered caller cancellation
+case. All 2,177 Speech Runtime, 4,913 Dialogs and 97 Web HostSupport tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
@@ -1467,19 +1488,6 @@ changed-line and changed-branch coverage.
   speech test setup, then re-rank remaining clone occurrences by duplicated
   lines. Keep all test code in scope. Complete with the SC-006 ratio and
   verified exact integration gates.
-- T012 tracks `TEST-TELEMETRY-DURABLE-FOCUS-ACK-WALL-CLOCK` in the
-  eighty-first follow-up batch under Alexander Bleissem. The local
-  seventy-ninth preview Dialogs run failed the `adoption` row of
-  `CorruptRestoredDurableAdoption_FailsClosedBeforeTransport` when its
-  precondition timed out in `CreatePersistedFocusCheckpointAsync`.
-  The fixture and production source match the comparison base. The focused
-  retry passed all 10 cases and the subsequent full candidate passed all
-  4,913 Dialogs tests. The assigned follow-up observes durable checkpoint
-  writes and waiter wakeup separately to locate the delay. Keep the existing
-  timeout and corruption assertions. If the evidence supports an event-driven
-  helper, verify that it still fails when a required acknowledgement is
-  missing and that all original cases pass.
-
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

@@ -12,8 +12,8 @@ public sealed class WakeDiagnosticsFieldCoverageTests
 {
     private static readonly string[] SentByTheClient =
     [
-        "event",
-        "ts",
+        EventField,
+        TimestampField,
         "transcriptLength",
         "normalizedTranscriptLength",
         "tokenCount",

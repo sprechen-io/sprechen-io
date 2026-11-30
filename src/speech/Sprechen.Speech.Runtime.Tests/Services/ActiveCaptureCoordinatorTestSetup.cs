@@ -6,14 +6,14 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 internal static class ActiveCaptureCoordinatorTestSetup
 {
     internal static SpeechCaptureActiveCaptureCoordinator CreateCoordinator(
-        InMemoryBrowserDebugConsole browserDebugConsole,
+        IBrowserDebugConsole browserDebugConsole,
         out InMemorySpeechSampleRing ring)
     {
         return CreateCoordinator(browserDebugConsole, out ring, CreateFastSegmenterOptions());
     }
 
     internal static SpeechCaptureActiveCaptureCoordinator CreateCoordinator(
-        InMemoryBrowserDebugConsole browserDebugConsole,
+        IBrowserDebugConsole browserDebugConsole,
         out InMemorySpeechSampleRing ring,
         PcmSpeechCaptureSegmenterOptions segmenterOptions,
         TimeSpan? chunkLivenessTimeout = null)

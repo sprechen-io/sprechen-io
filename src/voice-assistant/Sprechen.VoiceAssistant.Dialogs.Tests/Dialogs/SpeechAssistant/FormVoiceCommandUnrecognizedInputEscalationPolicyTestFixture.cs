@@ -13,6 +13,9 @@ internal static class FormVoiceCommandUnrecognizedInputEscalationPolicyTestFixtu
         new FormChoiceOption("green", "Grün"),
         new FormChoiceOption("blue", "Blau"));
 
+    internal static PromptTurn CreatePromptTurn(FormFieldSnapshot field, string isoCode = "de")
+        => new(CreateContext(isoCode), field);
+
     internal static FormFieldSnapshot CreateField(
         string valueTypeKind,
         bool codeStyle = false,
@@ -82,5 +85,20 @@ internal static class FormVoiceCommandUnrecognizedInputEscalationPolicyTestFixtu
             new FormVoiceCommandValueSnapshot(
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
                 []));
+    }
+
+    internal sealed class PromptTurn(FormVoiceCommandContext context, FormFieldSnapshot field)
+    {
+        internal FormVoiceCommandContext Context { get; } = context;
+        internal FormVoiceCommandUnrecognizedInputEscalationPolicy Policy { get; } = new();
+
+        internal string SelectPrompt(
+            string? recognizedTranscript,
+            FormRepairReason reason = FormRepairReason.UnparsedUtterance,
+            bool offerConstructiveFallback = false,
+            bool isPrimaryFieldValueEntry = true)
+            => Policy.SelectUnrecognizedInputPrompt(
+                Context, field, recognizedTranscript, reason, offerConstructiveFallback,
+                isPrimaryFieldValueEntry, isAutoHelpDue: false);
     }
 }

@@ -11,15 +11,14 @@ public sealed class SelectionDialogRuntimeCaptureTests
     [Fact]
     public async Task ExecuteAsync_WhenSpeechTurnReturnsRecoverableFailure_SpeaksFailureCueWithoutConsumingNoInputBudget()
     {
-        var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var trace = new RecordingSpeechAssistantTrace();
-        await using var worker = capture.CreateWorker();
+        await using var run = new SelectionDialogCaptureRun();
+        var textToSpeechPlayer = run.TextToSpeech;
 
-        SetupTwoRecordingsWithRecognitionRecovery(capture);
+        SetupTwoRecordingsWithRecognitionRecovery(run.Capture);
 
         var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            run.CreateTurnRunner(),
             outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()),
             trace: CreateTrace(trace, "selection-test"));
 
@@ -40,14 +39,13 @@ public sealed class SelectionDialogRuntimeCaptureTests
         // Verwendet die echte Katalogrückmeldung für einen behebbaren Erfassungsfehler.
         // Der erste Fehler soll eine erneute Nachfrage ermöglichen, statt die Auswahl zu beenden.
         var cooperativeCopy = RecoverableCapturePromptTextResolver.GetRecoverableFailurePrompt("de");
-        var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        await using var worker = capture.CreateWorker();
+        await using var run = new SelectionDialogCaptureRun();
+        var textToSpeechPlayer = run.TextToSpeech;
 
-        SetupTwoRecordingsWithRecognitionRecovery(capture);
+        SetupTwoRecordingsWithRecognitionRecovery(run.Capture);
 
         var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            run.CreateTurnRunner(),
             outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()),
             prompts: CreatePrompts(recoverableFailurePromptText: cooperativeCopy));
 
@@ -66,9 +64,9 @@ public sealed class SelectionDialogRuntimeCaptureTests
     {
         // Technische Fehler und Stille haben getrennte Regeln. Nach einem Fehler und
         // zwei stillen Versuchen muss eine gültige Antwort noch zur Auswahl führen.
-        var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        await using var worker = capture.CreateWorker();
+        await using var run = new SelectionDialogCaptureRun();
+        var capture = run.Capture;
+        var textToSpeechPlayer = run.TextToSpeech;
 
         capture.SetupRecordingSequence()
             .ReturnsAsync(capture.Utterance)
@@ -78,7 +76,7 @@ public sealed class SelectionDialogRuntimeCaptureTests
         SetupRecognitionFailureThenSelection(capture);
 
         var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            run.CreateTurnRunner(),
             outcomes: CreateOutcomes(LaunchRecognizedCandidateAsync, CreateLaunch()));
 
         Assert.Equal("selected:eins", result);
@@ -93,16 +91,15 @@ public sealed class SelectionDialogRuntimeCaptureTests
     {
         // Ein erkanntes Kommando ohne eigene Rückmeldung ist kein Fall fehlender Eingabe.
         // Die erneute Aufnahme benötigt deshalb den eigenen Wartehinweis statt der Stilleansage.
-        var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        await using var worker = capture.CreateWorker();
+        await using var run = new SelectionDialogCaptureRun();
+        var textToSpeechPlayer = run.TextToSpeech;
 
-        capture.SetupRecordedTranscripts(
+        run.Capture.SetupRecordedTranscripts(
             new SpeechTranscript("weiter", 98),
             new SpeechTranscript("eins", 98));
 
         var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            run.CreateTurnRunner(),
             outcomes: CreateOutcomes(
                 onListeningInputAsync: (transcript, snapshot, _, _) => Task.FromResult(
                     string.Equals(transcript, "weiter", StringComparison.OrdinalIgnoreCase)
@@ -124,20 +121,15 @@ public sealed class SelectionDialogRuntimeCaptureTests
     [Fact]
     public async Task ExecuteAsync_WhenListeningRecoverableFailuresPersist_TerminatesWithCaptureFaultReason()
     {
-        var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var trace = new RecordingSpeechAssistantTrace();
-        await using var worker = capture.CreateWorker();
+        await using var run = new SelectionDialogCaptureRun();
+        var textToSpeechPlayer = run.TextToSpeech;
         SelectionDialogTurnSnapshot<string>? terminalSnapshot = null;
 
-        capture.SetupRecording();
-        capture.SetupRecognitionSequence()
-            .ReturnsAsync(new SpeechTranscript("ambiguous", 98))
-            .ThrowsAsync(new InvalidOperationException("synthetic failure"))
-            .ThrowsAsync(new InvalidOperationException("synthetic failure"));
+        SetupRecognitionWithExhaustedRetryBudget(run.Capture, "ambiguous");
 
         var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            run.CreateTurnRunner(),
             outcomes: CreateOutcomes(
                 onListeningInputAsync: (_, snapshot, _, _) => Task.FromResult(
                     new SelectionDialogIntentStep<string>(
@@ -183,19 +175,14 @@ public sealed class SelectionDialogRuntimeCaptureTests
     [Fact]
     public async Task ExecuteAsync_WhenConfirmationRecoverableFailuresPersist_TerminatesWithCaptureFaultReason()
     {
-        var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        await using var worker = capture.CreateWorker();
+        await using var run = new SelectionDialogCaptureRun();
+        var textToSpeechPlayer = run.TextToSpeech;
         SelectionDialogTurnSnapshot<string>? terminalSnapshot = null;
 
-        capture.SetupRecording();
-        capture.SetupRecognitionSequence()
-            .ReturnsAsync(new SpeechTranscript("eins", 98))
-            .ThrowsAsync(new InvalidOperationException("synthetic failure"))
-            .ThrowsAsync(new InvalidOperationException("synthetic failure"));
+        SetupRecognitionWithExhaustedRetryBudget(run.Capture, "eins");
 
         var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            run.CreateTurnRunner(),
             outcomes: CreateOutcomes(
                 onListeningInputAsync: ConfirmRecognizedCandidateAsync,
                 createCancelledResult: (reason, snapshot) =>
@@ -217,9 +204,9 @@ public sealed class SelectionDialogRuntimeCaptureTests
     [Fact]
     public async Task ExecuteAsync_WhenRecoverableFailureCounterResetsAfterCapture_DoesNotPrematurelyTerminate()
     {
-        var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        await using var worker = capture.CreateWorker();
+        await using var run = new SelectionDialogCaptureRun();
+        var capture = run.Capture;
+        var textToSpeechPlayer = run.TextToSpeech;
 
         capture.SetupRecording();
         capture.SetupRecognitionSequence()
@@ -229,7 +216,7 @@ public sealed class SelectionDialogRuntimeCaptureTests
             .ReturnsAsync(new SpeechTranscript("eins", 98));
 
         var result = await ExecuteTwoCandidateDialogAsync(
-            capture.CreateTurnRunner(worker, textToSpeechPlayer),
+            run.CreateTurnRunner(),
             outcomes: CreateOutcomes(
                 onListeningInputAsync: (transcript, snapshot, _, _) => string.Equals(transcript, "ack", StringComparison.Ordinal)
                     ? Task.FromResult(new SelectionDialogIntentStep<string>(
@@ -276,6 +263,17 @@ public sealed class SelectionDialogRuntimeCaptureTests
             ["announce", "no-input", "no-input", "no-input"],
             textToSpeechPlayer.Calls.Select(static call => call.Text).ToArray());
         Assert.DoesNotContain("capture-failed", textToSpeechPlayer.Calls.Select(static call => call.Text));
+    }
+
+    private static void SetupRecognitionWithExhaustedRetryBudget(
+        SelectionDialogRuntimeTestCapture capture,
+        string firstTranscript)
+    {
+        capture.SetupRecording();
+        capture.SetupRecognitionSequence()
+            .ReturnsAsync(new SpeechTranscript(firstTranscript, 98))
+            .ThrowsAsync(new InvalidOperationException("synthetic failure"))
+            .ThrowsAsync(new InvalidOperationException("synthetic failure"));
     }
 
     private static void SetupTwoRecordingsWithRecognitionRecovery(SelectionDialogRuntimeTestCapture capture)

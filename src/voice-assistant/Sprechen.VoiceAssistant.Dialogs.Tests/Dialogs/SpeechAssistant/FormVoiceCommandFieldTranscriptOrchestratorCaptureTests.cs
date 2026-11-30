@@ -1,5 +1,4 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1.Telemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
@@ -72,12 +71,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorCaptureTests
         Assert.Null(result.FinalResult.DialogResult);
 
         telemetry.Verify(t => t.TrackFieldAttempt(session, field.FieldId, InputModes.Voice, false, null), Times.Once);
-        telemetry.Verify(t => t.TrackConstraintViolation(
-            session,
-            field.FieldId,
-            FormVoiceCommandFieldErrorCodes.NoSpeechDetected,
-            SeverityLevels.Warning,
-            TelemetryErrorTriggers.SystemRecognition), Times.Once);
+        telemetry.VerifyFieldRecognitionWarning(turn, FormVoiceCommandFieldErrorCodes.NoSpeechDetected);
         telemetry.Verify(t => t.TrackRepairAttempt(
             session,
             field.FieldId,

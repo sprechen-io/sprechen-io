@@ -1,4 +1,7 @@
 using Moq;
+using Sprechen.Mda.Contracts.V1;
+using Sprechen.Mda.Contracts.V1.FormContracts;
+using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
@@ -26,6 +29,19 @@ internal static class ParsedCommandBranchTestFixture
             telemetry);
         return (branch, FormVoiceCommandFieldTranscriptBranchTestTurn.CreateForInterpretation(telemetry));
     }
+
+    internal static FormContract CreateGermanCommandContract()
+        => new()
+        {
+            SchemaVersion = "1",
+            ContractVersion = "1",
+            ApplicationId = "app",
+            FormId = FormId.From("current"),
+            DisplayName = new LocalizedText { ["de"] = "Formular" },
+            SupportedLanguages = ["de"],
+            DefaultLanguage = "de",
+            StrictLocalization = true
+        };
 
     internal static void SetupNextCommand(
         Mock<IFormVoiceCommandGlobalCommandRouter> router,

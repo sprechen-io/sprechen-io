@@ -1,6 +1,5 @@
 using Xunit.Abstractions;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SpellingAccumulationScenario;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SpellingCaptureScript;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -22,7 +21,7 @@ public sealed class SpellingAccumulationConfidenceTests
     [Fact]
     public async Task WholeSequenceConfidence_UsesOnlySurvivingValueContributions()
     {
-        var capture = new SpellingCaptureScript(
+        var result = await RunUntilTwoSilencesAsync(
             ("Martha", 90),
             ("Anton", 90),                   // bleibt als a erhalten
             ("Richard", 40),                 // wird im folgenden Schritt gelöscht
@@ -30,11 +29,7 @@ public sealed class SpellingAccumulationConfidenceTests
             ("Kaufmann", 95),                // bleibt als k erhalten
             ("Quatsch", 5),                  // liefert keinen erkannten Zeichenblock
             ("Ulrich", null),                // bleibt als u ohne gemeldete Konfidenz erhalten
-            ("Samuel", 85),                  // bleibt als s erhalten
-            Silence,
-            Silence);
-
-        var result = await RunAsync(capture);
+            ("Samuel", 85));                 // bleibt als s erhalten
 
         Assert.Equal("makus", result.CapturedTranscript);
         // Erhaltene Konfidenzen: m=90, a=90, k=95 und s=85; ihr Minimum ist 85.
@@ -54,9 +49,7 @@ public sealed class SpellingAccumulationConfidenceTests
     [Fact]
     public async Task RemoveLastCharacter_DropsTheDeletedSegmentConfidence()
     {
-        var capture = new SpellingCaptureScript(("Anton", 90), ("Berta", 40), ("zurück", 90), Silence, Silence);
-
-        var result = await RunAsync(capture);
+        var result = await RunUntilTwoSilencesAsync(("Anton", 90), ("Berta", 40), ("zurück", 90));
 
         Assert.Equal("a", result.CapturedTranscript);
         Assert.Equal(90, result.AggregatedConfidencePercent);
@@ -66,9 +59,7 @@ public sealed class SpellingAccumulationConfidenceTests
     [Fact]
     public async Task RejectedTurn_DoesNotLowerTheAggregate()
     {
-        var capture = new SpellingCaptureScript(("Anton", 90), ("Quatsch", 5), ("Berta", 85), Silence, Silence);
-
-        var result = await RunAsync(capture);
+        var result = await RunUntilTwoSilencesAsync(("Anton", 90), ("Quatsch", 5), ("Berta", 85));
 
         Assert.Equal("ab", result.CapturedTranscript);
         Assert.Equal(85, result.AggregatedConfidencePercent);
@@ -78,14 +69,10 @@ public sealed class SpellingAccumulationConfidenceTests
     [Fact]
     public async Task CommandTurn_DoesNotLowerTheAggregate()
     {
-        var capture = new SpellingCaptureScript(
+        var result = await RunUntilTwoSilencesAsync(
             ("Anton", 90),
             ("letzten Block löschen", 10),
-            ("Berta", 85),
-            Silence,
-            Silence);
-
-        var result = await RunAsync(capture);
+            ("Berta", 85));
 
         Assert.Equal("b", result.CapturedTranscript);
         Assert.Equal(85, result.AggregatedConfidencePercent);
@@ -95,9 +82,7 @@ public sealed class SpellingAccumulationConfidenceTests
     [Fact]
     public async Task OnlyNullConfidences_YieldUnknownAggregateConfidence()
     {
-        var capture = new SpellingCaptureScript(("Martha", null), ("Anton", null), Silence, Silence);
-
-        var result = await RunAsync(capture);
+        var result = await RunUntilTwoSilencesAsync(("Martha", null), ("Anton", null));
 
         Assert.Equal("ma", result.CapturedTranscript);
         Assert.Null(result.AggregatedConfidencePercent);

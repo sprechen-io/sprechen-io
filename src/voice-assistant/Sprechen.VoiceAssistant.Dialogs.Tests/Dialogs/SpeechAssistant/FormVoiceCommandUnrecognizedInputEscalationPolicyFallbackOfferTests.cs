@@ -15,14 +15,13 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyFallbackOff
     public void SecondFailure_OnDateField_SpeaksTheDateComponentFallbackOffer(string isoCode)
     {
         // Beim zweiten Fehlversuch am Datumsfeld enthält der Text das Angebot zur getrennten Eingabe der Datumsteile.
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext(isoCode);
-        var field = CreateField(ValueTypeKinds.Date);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Date), isoCode);
+        var context = turn.Context;
         var expectedOffer = FormDateComponentPromptBuilder.GetDateComponentEntryAvailablePrompt(
             context.Contract, isoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        turn.SelectPrompt("achter Januar", offerConstructiveFallback: true);
+        var second = turn.SelectPrompt("achter Januar", offerConstructiveFallback: true);
 
         Assert.Contains(expectedOffer, second, StringComparison.Ordinal);
     }
@@ -35,14 +34,13 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyFallbackOff
     [InlineData("it")]
     public void SecondFailure_OnFreeTextField_SpeaksTheSpellingFallbackOffer(string isoCode)
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext(isoCode);
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String), isoCode);
+        var context = turn.Context;
         var expectedOffer = FormSpellingOverrideDiscoveryPromptBuilder.GetSpellingOverrideAvailablePrompt(
             context.Contract, isoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        policy.SelectUnrecognizedInputPrompt(context, field, "unverstaendlich", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "unverstaendlich", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        turn.SelectPrompt("unverstaendlich", offerConstructiveFallback: true);
+        var second = turn.SelectPrompt("unverstaendlich", offerConstructiveFallback: true);
 
         Assert.Contains(expectedOffer, second, StringComparison.Ordinal);
     }
@@ -55,14 +53,13 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyFallbackOff
     [InlineData("it")]
     public void SecondFailure_OnNumberField_SpeaksTheDigitsFallbackOffer(string isoCode)
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext(isoCode);
-        var field = CreateField(ValueTypeKinds.Integer);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Integer), isoCode);
+        var context = turn.Context;
         var expectedOffer = FormDigitsModeDiscoveryPromptBuilder.GetDigitsModeAvailablePrompt(
             context.Contract, isoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        policy.SelectUnrecognizedInputPrompt(context, field, "sieben", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "sieben", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        turn.SelectPrompt("sieben", offerConstructiveFallback: true);
+        var second = turn.SelectPrompt("sieben", offerConstructiveFallback: true);
 
         Assert.Contains(expectedOffer, second, StringComparison.Ordinal);
     }
@@ -71,16 +68,15 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyFallbackOff
     public void ConstructiveFallbackOffer_FiresOnceAtSecondFailure_NotOnFirstOrThird()
     {
         // Unter den vier geprüften Rückfragen enthält nur die zweite das alternative Eingabeangebot.
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.Date);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Date));
+        var context = turn.Context;
         var expectedOffer = FormDateComponentPromptBuilder.GetDateComponentEntryAvailablePrompt(
             context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var third = policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var fourth = policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt("achter Januar", offerConstructiveFallback: true);
+        var second = turn.SelectPrompt("achter Januar", offerConstructiveFallback: true);
+        var third = turn.SelectPrompt("achter Januar", offerConstructiveFallback: true);
+        var fourth = turn.SelectPrompt("achter Januar", offerConstructiveFallback: true);
 
         Assert.DoesNotContain(expectedOffer, first, StringComparison.Ordinal);
         Assert.Contains(expectedOffer, second, StringComparison.Ordinal);
@@ -92,14 +88,13 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyFallbackOff
     public void SecondFailure_OnDateField_WithoutPrimaryEntryFlag_KeepsThePlainLadder()
     {
         // Ohne Kennzeichnung als direkte Feldeingabe und ohne Freigabe des Alternativangebots bleibt die Rückfrage ohne Modusangebot.
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.Date);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Date));
+        var context = turn.Context;
         var expectedOffer = FormDateComponentPromptBuilder.GetDateComponentEntryAvailablePrompt(
             context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: false, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "achter Januar", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: false, isAutoHelpDue: false);
+        turn.SelectPrompt("achter Januar", isPrimaryFieldValueEntry: false);
+        var second = turn.SelectPrompt("achter Januar", isPrimaryFieldValueEntry: false);
 
         Assert.Contains("achter Januar", second, StringComparison.Ordinal);
         Assert.DoesNotContain(expectedOffer, second, StringComparison.Ordinal);
@@ -113,16 +108,16 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyFallbackOff
     [InlineData(ValueTypeKinds.Boolean)]
     public void SecondFailure_OnTypeWithoutModeSwitch_AppendsNoOffer(string valueTypeKind)
     {
-        var withOffer = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var withoutOffer = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
         var context = CreateContext();
         var field = CreateField(valueTypeKind);
+        var withOffer = new PromptTurn(context, field);
+        var withoutOffer = new PromptTurn(context, field);
 
-        withOffer.SelectUnrecognizedInputPrompt(context, field, "etwas", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var secondWithOffer = withOffer.SelectUnrecognizedInputPrompt(context, field, "etwas", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: true, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        withOffer.SelectPrompt("etwas", offerConstructiveFallback: true);
+        var secondWithOffer = withOffer.SelectPrompt("etwas", offerConstructiveFallback: true);
 
-        withoutOffer.SelectUnrecognizedInputPrompt(context, field, "etwas", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var secondWithoutOffer = withoutOffer.SelectUnrecognizedInputPrompt(context, field, "etwas", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        withoutOffer.SelectPrompt("etwas");
+        var secondWithoutOffer = withoutOffer.SelectPrompt("etwas");
 
         Assert.Equal(secondWithoutOffer, secondWithOffer);
     }

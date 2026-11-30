@@ -9,13 +9,11 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     [Fact]
     public void SelectUnrecognizedInputPrompt_EscalatesAcrossAttempts()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, "eins", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "zwei", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var third = policy.SelectUnrecognizedInputPrompt(context, field, "drei", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt("eins");
+        var second = turn.SelectPrompt("zwei");
+        var third = turn.SelectPrompt("drei");
 
         Assert.NotEqual(first, second);
         Assert.NotEqual(second, third);
@@ -26,13 +24,12 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     public void SelectUnrecognizedInputPrompt_FirstAttempt_WithTranscript_GroundsWhatWasUnderstood()
     {
         // Schon die erste Rückfrage enthält das vorhandene Transkript, damit die Rückmeldung die erfasste Eingabe benennt.
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
+        var context = turn.Context;
         var expected = FormInputFeedbackPromptBuilder.GetUnrecognizedInputWithTranscriptPrompt(
             context.Contract, context.IsoCode, "Hausnummer sieben", context.VoiceSettings.GetPolitenessLevel());
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, "Hausnummer sieben", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt("Hausnummer sieben");
 
         Assert.Equal(expected, first);
         Assert.Contains("Hausnummer sieben", first, StringComparison.Ordinal);
@@ -41,13 +38,12 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     [Fact]
     public void SelectUnrecognizedInputPrompt_FirstAttempt_WithoutTranscript_SpeaksTheTranscriptFreeReAsk()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
+        var context = turn.Context;
         var expected = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
             context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, recognizedTranscript: null, FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt(recognizedTranscript: null);
 
         Assert.Equal(expected, first);
         Assert.DoesNotContain("\"\"", first, StringComparison.Ordinal);
@@ -56,13 +52,12 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     [Fact]
     public void SelectUnrecognizedInputPrompt_FirstAttempt_WithWhitespaceTranscript_SpeaksTheTranscriptFreeReAsk()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
+        var context = turn.Context;
         var expected = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
             context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, "   ", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt("   ");
 
         Assert.Equal(expected, first);
         Assert.DoesNotContain("\"\"", first, StringComparison.Ordinal);
@@ -71,12 +66,10 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     [Fact]
     public void SelectUnrecognizedInputPrompt_SecondAttempt_EchoesRecognizedTranscript()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
 
-        policy.SelectUnrecognizedInputPrompt(context, field, "egal", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "Hausnummer sieben", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        turn.SelectPrompt("egal");
+        var second = turn.SelectPrompt("Hausnummer sieben");
 
         Assert.Contains("Hausnummer sieben", second, StringComparison.Ordinal);
     }
@@ -84,12 +77,10 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     [Fact]
     public void SelectUnrecognizedInputPrompt_SecondAttempt_WithoutTranscript_DoesNotEchoEmptyQuotes()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, recognizedTranscript: null, FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, recognizedTranscript: null, FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt(recognizedTranscript: null);
+        var second = turn.SelectPrompt(recognizedTranscript: null);
 
         Assert.DoesNotContain("\"\"", second, StringComparison.Ordinal);
         Assert.Equal(first, second);
@@ -98,14 +89,12 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     [Fact]
     public void Reset_RestartsTheLadderLikeASuccess()
     {
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, "eins", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        policy.SelectUnrecognizedInputPrompt(context, field, "zwei", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        policy.Reset();
-        var afterReset = policy.SelectUnrecognizedInputPrompt(context, field, "eins", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt("eins");
+        turn.SelectPrompt("zwei");
+        turn.Policy.Reset();
+        var afterReset = turn.SelectPrompt("eins");
 
         Assert.Equal(first, afterReset);
     }
@@ -129,14 +118,13 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     public void SelectUnrecognizedInputPrompt_FieldWhoseValueMayNotBeSpoken_NeverQuotesTheTranscript()
     {
         // Wenn SpeakValueInConfirmation false ist, enthalten die beiden ersten Rückfragen das Transkript nicht.
-        var policy = new FormVoiceCommandUnrecognizedInputEscalationPolicy();
-        var context = CreateContext();
-        var field = CreateField(ValueTypeKinds.String, speakValueInConfirmation: false);
+        var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String, speakValueInConfirmation: false));
+        var context = turn.Context;
         var transcriptFreeFirst = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
             context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
 
-        var first = policy.SelectUnrecognizedInputPrompt(context, field, "DE89 3704 0044", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
-        var second = policy.SelectUnrecognizedInputPrompt(context, field, "DE89 3704 0044", FormRepairReason.UnparsedUtterance, offerConstructiveFallback: false, isPrimaryFieldValueEntry: true, isAutoHelpDue: false);
+        var first = turn.SelectPrompt("DE89 3704 0044");
+        var second = turn.SelectPrompt("DE89 3704 0044");
 
         Assert.Equal(transcriptFreeFirst, first);
         Assert.DoesNotContain("DE89", first, StringComparison.Ordinal);

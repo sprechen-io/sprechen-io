@@ -15,9 +15,9 @@ public sealed class CaptureDiagnosticsFieldCoverageTests
 {
     private static readonly string[] SentByTheClient =
     [
-        "event",
+        EventField,
         "captureSeq",
-        "ts",
+        TimestampField,
         "turnId",
         "outcome",
         "armedToOutcomeMs",

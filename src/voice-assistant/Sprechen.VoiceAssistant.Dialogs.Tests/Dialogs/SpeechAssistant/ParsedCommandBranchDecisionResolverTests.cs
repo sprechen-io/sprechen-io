@@ -1,6 +1,4 @@
-using System.Collections.Immutable;
 using System.Text.Json;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -133,68 +131,24 @@ public sealed class ParsedCommandBranchDecisionResolverTests
 
     private static FormVoiceCommandContext CreateContext()
     {
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
-            [
-                GermanFormTestBuilder.CreateVariable(
-                    VariableId.From("name"), "name", JsonDocument.Parse("""{"kind":"string"}""").RootElement)
-            ],
-            Fields =
-            [
-                GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)
-            ],
-            FieldGroups =
-            [
-                GermanFormTestBuilder.CreateGroup("main", "Main", "name")
-            ]
-        };
+        var contract = CreateGermanCommandContract();
+        contract.EntryFieldGroupId = FieldGroupId.From("main");
+        contract.Variables =
+        [
+            GermanFormTestBuilder.CreateVariable(
+                VariableId.From("name"), "name", JsonDocument.Parse("""{"kind":"string"}""").RootElement)
+        ];
+        contract.Fields =
+        [
+            GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)
+        ];
+        contract.FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "name")];
 
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "current",
-                WakeWordActivationForms: []),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: new ApplicationDescriptor
-                {
-                    ApplicationId = "app",
-                    DisplayName = new LocalizedText { ["de"] = "App" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("current"),
-                            DisplayName = new LocalizedText { ["de"] = "Formular" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                },
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: new FormDescriptor
-                {
-                    FormId = FormId.From("current"),
-                    DisplayName = new LocalizedText { ["de"] = "Formular" },
-                    LatestContractVersion = "1",
-                    AvailableContractVersions = ["1"]
-                },
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        return NameFieldFormTestFixture.CreateContext(
+            contract,
+            new VoiceDialogSettings(),
+            sharedAdoptions: [],
+            formDisplayName: "Formular",
+            includeCatalogDescriptions: false);
     }
 }

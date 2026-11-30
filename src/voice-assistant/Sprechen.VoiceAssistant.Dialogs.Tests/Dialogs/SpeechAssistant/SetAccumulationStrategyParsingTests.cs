@@ -15,14 +15,10 @@ public sealed class SetAccumulationStrategyParsingTests
     {
         // Der echte Parser muss die Optionen übernehmen, bevor der Abschlussbefehl
         // in derselben Äußerung ausgewertet wird.
-        var run = await RunAsync(
-            Captures(),
-            initialTranscript: "E-Mail, sms, fertig.",
-            initialConfidence: 92,
-            useRealParser: true);
+        var result = await RunSelfCompletingUtteranceAsync("E-Mail, sms, fertig.", 92);
 
-        Assert.True(run.Result.HasCapturedTranscript);
-        Assert.Equal("email|sms", run.Result.CapturedTranscript);
+        Assert.True(result.HasCapturedTranscript);
+        Assert.Equal("email|sms", result.CapturedTranscript);
     }
 
     [Fact]
@@ -42,14 +38,10 @@ public sealed class SetAccumulationStrategyParsingTests
     public async Task CommaLessOptionAndDone_SelectsTheRidingOptionAndCompletes_WithRealParser()
     {
         // Auch ohne Komma muss vor dem Abschlusswort stehendes SMS als Option erhalten bleiben.
-        var run = await RunAsync(
-            Captures(),
-            initialTranscript: "Sms fertig",
-            initialConfidence: 93,
-            useRealParser: true);
+        var result = await RunSelfCompletingUtteranceAsync("Sms fertig", 93);
 
-        Assert.True(run.Result.HasCapturedTranscript);
-        Assert.Equal("sms", run.Result.CapturedTranscript);
+        Assert.True(result.HasCapturedTranscript);
+        Assert.Equal("sms", result.CapturedTranscript);
     }
 
     [Fact]
@@ -57,14 +49,10 @@ public sealed class SetAccumulationStrategyParsingTests
     {
         // Nach Entfernen des Abschlussworts müssen alle verbleibenden Wörter
         // vollständig auf die benachbarten Optionsbezeichnungen passen.
-        var run = await RunAsync(
-            Captures(),
-            initialTranscript: "E mail sms fertig",
-            initialConfidence: 90,
-            useRealParser: true);
+        var result = await RunSelfCompletingUtteranceAsync("E mail sms fertig", 90);
 
-        Assert.True(run.Result.HasCapturedTranscript);
-        Assert.Equal("email|sms", run.Result.CapturedTranscript);
+        Assert.True(result.HasCapturedTranscript);
+        Assert.Equal("email|sms", result.CapturedTranscript);
     }
 
     [Fact]
@@ -73,7 +61,7 @@ public sealed class SetAccumulationStrategyParsingTests
         // Der unbekannte Rest blabla verhindert eine teilweise Übernahme dieser Äußerung.
         // Erst der spätere gültige Wert darf zur Auswahl beitragen.
         var run = await RunAsync(
-            Captures(("email", 90), ("fertig", 95)),
+            CapturesUntilDone(("email", 90)),
             initialTranscript: "Sms blabla fertig",
             initialConfidence: 90,
             useRealParser: true);
@@ -133,29 +121,29 @@ public sealed class SetAccumulationStrategyParsingTests
     {
         // Optionen und Übernahmebefehl im selben Transkript werden mit dem echten Parser ausgewertet.
         // Die Optionen müssen im zurückgegebenen Wert enthalten sein.
-        var run = await RunAsync(
-            Captures(),
-            initialTranscript: "E-Mail, sms, übernehmen.",
-            initialConfidence: 92,
-            useRealParser: true);
+        var result = await RunSelfCompletingUtteranceAsync("E-Mail, sms, übernehmen.", 92);
 
-        Assert.True(run.Result.HasCapturedTranscript);
-        Assert.Equal("email|sms", run.Result.CapturedTranscript);
-        Assert.True(run.Result.FinalizedByExplicitAccept);
+        Assert.True(result.HasCapturedTranscript);
+        Assert.Equal("email|sms", result.CapturedTranscript);
+        Assert.True(result.FinalizedByExplicitAccept);
     }
 
     [Fact]
     public async Task CommaLessOptionAndAccept_RecoversTheRidingOption_WithRealParser()
     {
         // Auch ohne Komma werden SMS und der folgende Übernahmebefehl getrennt ausgewertet.
-        var run = await RunAsync(
-            Captures(),
-            initialTranscript: "Sms übernehmen",
-            initialConfidence: 93,
-            useRealParser: true);
+        var result = await RunSelfCompletingUtteranceAsync("Sms übernehmen", 93);
 
-        Assert.True(run.Result.HasCapturedTranscript);
-        Assert.Equal("sms", run.Result.CapturedTranscript);
-        Assert.True(run.Result.FinalizedByExplicitAccept);
+        Assert.True(result.HasCapturedTranscript);
+        Assert.Equal("sms", result.CapturedTranscript);
+        Assert.True(result.FinalizedByExplicitAccept);
+    }
+
+    private static async Task<CharacterAccumulationResult> RunSelfCompletingUtteranceAsync(
+        string transcript,
+        int confidence)
+    {
+        var run = await RunAsync(Captures(), transcript, confidence, useRealParser: true);
+        return run.Result;
     }
 }

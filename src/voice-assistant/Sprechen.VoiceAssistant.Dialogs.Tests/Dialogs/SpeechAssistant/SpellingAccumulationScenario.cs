@@ -18,6 +18,11 @@ internal static class SpellingAccumulationScenario
         ["Dora"] = "d"
     };
 
+    internal static Task<CharacterAccumulationResult> RunUntilTwoSilencesAsync(
+        (string Transcript, int? Confidence) initial,
+        params (string? Transcript, int? Confidence)[] followUps)
+        => RunAsync(new SpellingCaptureScript(initial, [.. followUps, SpellingCaptureScript.Silence, SpellingCaptureScript.Silence]));
+
     public static async Task<CharacterAccumulationResult> RunAsync(
         SpellingCaptureScript capture,
         IFormTranscriptParser? parser = null,

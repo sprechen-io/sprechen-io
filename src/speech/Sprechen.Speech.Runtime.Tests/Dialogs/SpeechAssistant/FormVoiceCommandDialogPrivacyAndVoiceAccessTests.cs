@@ -9,6 +9,7 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 [Collection(nameof(FormVoiceCommandDialogTestCollection))]
 public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
 {
+    private const string ApplicationId = "one-field";
     private const string SensitiveSentinel = "SENSITIVE-E2E-7F3A9C21-4B62-44D0-A913-0E2E5C0FFEE1";
 
     // Am einzigen Feld ohne Spracheingabe soll die Ablehnung einmal erscheinen. Danach wartet der Dialog neutral auf Kommandos; eingespeiste Stille darf keine Nichtverstehensmeldung auslösen.
@@ -25,7 +26,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
                 client.Queue.EnqueueTranscript("ja");
             });
 
-        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
+        var result = await ExecutePrivacyDialogAsync(dialog);
 
         Assert.True(result.WasCancelled, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
 
@@ -51,17 +52,13 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenSpellingCommandOnSensitiveField_NoConsentQuestionAndOneSpellingTurnOpens()
     {
-        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+        var (dialog, _, tts, telemetry, _) = await ArrangeSensitiveSpellingWithDeclinedReadbackAsync(
             CreateConsentGatedVoiceFirstContract,
             10,
             "befehl buchstabieren",
-            "anton",
-            "fertig",
-            "nein",
-            "übernehmen",
-            "absenden");
+            "anton");
 
-        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
+        var result = await ExecutePrivacyDialogAsync(dialog);
 
         Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
         Assert.Equal("a", result.ValuesByVariableId["secret"]);
@@ -88,18 +85,14 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenSensitiveFieldIsCaptured_NoConsentQuestionSoundsAndValueCommits()
     {
-        var (dialog, speechClient, tts, _, _) = await ArrangeOneFieldDialogAsync(
+        var (dialog, speechClient, tts, _, _) = await ArrangeSensitiveSpellingWithDeclinedReadbackAsync(
             CreateConsentGatedContract,
             8,
-            "g wie gustav",
-            "fertig",
-            "nein",
-            "übernehmen",
-            "absenden");
+            "g wie gustav");
 
         var result = await RunDialogWithTimeoutAsync(
             dialog,
-            "one-field",
+            ApplicationId,
             formId: null,
             tts,
             prompts => $"Sensitive-field dialog timed out. RecordCallCount={speechClient.RecordCallCount}, Prompts={prompts}");
@@ -127,7 +120,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             "übernehmen",
             "absenden");
 
-        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
+        var result = await ExecutePrivacyDialogAsync(dialog);
 
         Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
@@ -172,6 +165,17 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
         AssertSensitiveAbsentFromForbiddenSinks(telemetry, telemetryLogger, storedValue);
     }
 
+    private static Task<VoiceCommandDialogResult> ExecutePrivacyDialogAsync(FormVoiceCommandDialog dialog)
+        => ExecuteEmptySessionAsync(dialog, "de", ApplicationId, formId: null);
+
+    private static Task<DialogArrangement<QueuedSpeechInputClient, RecordingEvaluationTelemetry>>
+        ArrangeSensitiveSpellingWithDeclinedReadbackAsync(
+            Func<FormContract> createContract,
+            int recordingCount,
+            params string[] spellingTranscripts)
+        => ArrangeOneFieldDialogAsync(
+            createContract, recordingCount, [.. spellingTranscripts, "fertig", "nein", "übernehmen", "absenden"]);
+
     private static async Task<(
         VoiceCommandDialogResult Result,
         RecordingTextToSpeechPlayer Tts,
@@ -181,7 +185,7 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
         var (dialog, _, tts, telemetry, telemetryLogger) = await ArrangeOneFieldDialogAsync(
             CreateReadbackOptInContract, 4, SensitiveSentinel, readbackAnswer, "übernehmen", "absenden");
 
-        var result = await ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
+        var result = await ExecutePrivacyDialogAsync(dialog);
 
         return (result, tts, telemetry, telemetryLogger);
     }

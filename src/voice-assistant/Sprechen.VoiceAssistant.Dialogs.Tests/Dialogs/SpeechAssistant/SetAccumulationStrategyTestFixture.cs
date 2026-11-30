@@ -25,6 +25,10 @@ internal static class SetAccumulationStrategyTestFixture
         params (string? Transcript, int? Confidence)[] steps)
         => new(steps);
 
+    internal static Queue<(string? Transcript, int? Confidence)> CapturesUntilDone(
+        params (string? Transcript, int? Confidence)[] steps)
+        => Captures([.. steps, ("fertig", 95)]);
+
     internal static async Task<(
         CharacterAccumulationResult Result,
         List<string> Spoken,
@@ -78,15 +82,10 @@ internal static class SetAccumulationStrategyTestFixture
 
         var service = AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, effectiveParser);
 
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
+        var session = AccumulationListeningTurnTestSetup.CreateSession();
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
         var helpPromptService = new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose);
-        var autoHelp = new FormVoiceCommandAutoHelpTracker(
-            new VoiceDialogSettings(),
-            helpPromptService.Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>().Object,
-            new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-            isoCode);
+        var autoHelp = AccumulationListeningTurnTestSetup.CreateAutoHelpTracker(isoCode, helpPromptService.Object);
 
         var result = await service.CaptureSetTranscriptAsync(
             CreateListeningTurnContext(isoCode, minSelected, effectiveOptions, session, telemetry, autoHelp),
@@ -109,14 +108,7 @@ internal static class SetAccumulationStrategyTestFixture
             new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
             SetTranscriptCaptureTestSetup.CreateSetField(minSelected, options),
             session,
-            ArmFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
+            AccumulationListeningTurnTestSetup.CreateListeningStateTracker(telemetry, session),
             new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             Mock.Of<IFormDialogPrivacyReadbackPolicy>());
-
-    private static FormVoiceCommandStateTracker ArmFieldLoop(FormVoiceCommandStateTracker tracker)
-    {
-        tracker.BeginFieldPrompt("main");
-        tracker.BeginListening();
-        return tracker;
-    }
 }

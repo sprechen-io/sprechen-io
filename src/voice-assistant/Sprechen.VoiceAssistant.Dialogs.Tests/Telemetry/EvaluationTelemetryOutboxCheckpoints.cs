@@ -20,12 +20,30 @@ internal static class EvaluationTelemetryOutboxCheckpoints
     internal static async Task<InMemoryEvaluationTelemetryOutboxStore> CreatePersistedFocusCheckpointAsync()
     {
         var store = new InMemoryEvaluationTelemetryOutboxStore();
-        var outbox = CreateOutbox(store, new RecordingEvaluationTelemetryDeliveryTransport());
+        using var outbox = CreateOutbox(store, new RecordingEvaluationTelemetryDeliveryTransport());
         var session = await StartTaskAndWaitForAcknowledgementAsync(outbox, store);
-        EnqueueFocusChange(outbox, session, Identity());
-        await WaitUntilAsync(() => AcknowledgedEventCount(store) == 2);
-        outbox.Dispose();
-        return store;
+
+        var focusAcknowledged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        store.CheckpointWritten += ObserveAcknowledgement;
+        try
+        {
+            EnqueueFocusChange(outbox, session, Identity());
+            await focusAcknowledged.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(2, AcknowledgedEventCount(store));
+            return store;
+        }
+        finally
+        {
+            store.CheckpointWritten -= ObserveAcknowledgement;
+        }
+
+        void ObserveAcknowledgement(string checkpoint)
+        {
+            if (CountAcknowledgedEvents(checkpoint) == 2)
+            {
+                focusAcknowledged.TrySetResult();
+            }
+        }
     }
 
     internal static async Task<InMemoryEvaluationTelemetryOutboxStore>
@@ -84,8 +102,11 @@ internal static class EvaluationTelemetryOutboxCheckpoints
     }
 
     internal static int AcknowledgedEventCount(InMemoryEvaluationTelemetryOutboxStore store)
+        => CountAcknowledgedEvents(Assert.Single(store.Checkpoints.Values));
+
+    private static int CountAcknowledgedEvents(string serializedCheckpoint)
     {
-        var checkpoint = JsonNode.Parse(Assert.Single(store.Checkpoints.Values))!.AsObject();
+        var checkpoint = JsonNode.Parse(serializedCheckpoint)!.AsObject();
         return checkpoint["acknowledged_events"]!.AsArray().Count;
     }
 

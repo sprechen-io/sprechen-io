@@ -13,17 +13,13 @@ public sealed class SpellingAccumulationStrategyTests
     [Fact]
     public async Task Accumulate_AcrossTurns_FinalizesOnSecondConsecutiveSilence_AndAggregatesLowestConfidence()
     {
-        var capture = new SpellingCaptureScript(
+        var result = await RunUntilTwoSilencesAsync(
             ("Martha", 80),
             ("Anton", 90),
             ("Richard", 70),
             ("Kaufmann", 95),
             ("Ulrich", 60),
-            ("Samuel", 85),
-            Silence,
-            Silence);
-
-        var result = await RunAsync(capture);
+            ("Samuel", 85));
 
         Assert.True(result.HasCapturedTranscript);
         Assert.Equal("markus", result.CapturedTranscript);
@@ -47,9 +43,7 @@ public sealed class SpellingAccumulationStrategyTests
     [Fact]
     public async Task RemoveLastCharacter_Command_DropsTheLastBlock()
     {
-        var capture = new SpellingCaptureScript(("Anton", 90), ("Berta", 90), ("zurück", 90), Silence, Silence);
-
-        var result = await RunAsync(capture);
+        var result = await RunUntilTwoSilencesAsync(("Anton", 90), ("Berta", 90), ("zurück", 90));
 
         Assert.Equal("a", result.CapturedTranscript);
     }
@@ -57,14 +51,10 @@ public sealed class SpellingAccumulationStrategyTests
     [Fact]
     public async Task RemoveLastBlock_Command_DropsTheLastCapturedBlock()
     {
-        var capture = new SpellingCaptureScript(
+        var result = await RunUntilTwoSilencesAsync(
             ("AntonBerta", 90),
             ("Cesar", 90),
-            ("letzten Block löschen", 90),
-            Silence,
-            Silence);
-
-        var result = await RunAsync(capture);
+            ("letzten Block löschen", 90));
 
         Assert.Equal("ab", result.CapturedTranscript);
     }
@@ -72,9 +62,7 @@ public sealed class SpellingAccumulationStrategyTests
     [Fact]
     public async Task ClearBuffer_Command_EmptiesEverything()
     {
-        var capture = new SpellingCaptureScript(("Anton", 90), ("alles löschen", 90), ("Dora", 90), Silence, Silence);
-
-        var result = await RunAsync(capture);
+        var result = await RunUntilTwoSilencesAsync(("Anton", 90), ("alles löschen", 90), ("Dora", 90));
 
         Assert.Equal("d", result.CapturedTranscript);
     }

@@ -12,7 +12,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
     [Fact]
     public async Task PickOne_ThenRePrompt_ThenPickAnother_BothInSet_FinalizesOnDone()
     {
-        var run = await RunAsync(Captures(("phone", 88), ("fertig", 95)), initialTranscript: "email", initialConfidence: 90);
+        var run = await RunAsync(CapturesUntilDone(("phone", 88)), initialTranscript: "email", initialConfidence: 90);
 
         Assert.True(run.Result.HasCapturedTranscript);
         // Die kanonische Darstellung sortiert die gesammelten Werte und trennt sie mit |.
@@ -31,7 +31,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
         // Die zurückgewiesene Eingabe trägt keinen Auswahlwert bei und darf deshalb
         // die minimale Konfidenz der Auswahl nicht senken.
         var run = await RunAsync(
-            Captures(("xyz", 20), ("fertig", 95)),
+            CapturesUntilDone(("xyz", 20)),
             initialTranscript: "email",
             initialConfidence: 90);
 
@@ -45,7 +45,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
     public async Task RejectedInitialTurn_DoesNotContributeItsConfidence()
     {
         var run = await RunAsync(
-            Captures(("email", 90), ("fertig", 95)),
+            CapturesUntilDone(("email", 90)),
             initialTranscript: "murmur",
             initialConfidence: 30);
 
@@ -59,7 +59,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
     public async Task CommandOnlyInitialTurn_DoesNotContributeItsConfidence()
     {
         var run = await RunAsync(
-            Captures(("email", 90), ("fertig", 95)),
+            CapturesUntilDone(("email", 90)),
             initialTranscript: "wiederholen",
             initialConfidence: 30);
 
@@ -78,7 +78,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
     public async Task DuplicateOptionTurn_DoesNotContributeItsConfidence()
     {
         var run = await RunAsync(
-            Captures(("email", 30), ("fertig", 95)),
+            CapturesUntilDone(("email", 30)),
             initialTranscript: "email",
             initialConfidence: 90);
 
@@ -91,7 +91,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
     public async Task ContributingInitialTurn_FoldsItsConfidenceLikeAnyContributingTurn()
     {
         var run = await RunAsync(
-            Captures(("phone", 88), ("fertig", 95)),
+            CapturesUntilDone(("phone", 88)),
             initialTranscript: "email",
             initialConfidence: 60);
 

@@ -170,13 +170,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         var speechClient = new ScriptedSpeechInputClient();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
-        var releaseCapture = new TaskCompletionSource();
-        await speechClient.Script.EnqueueRecordStepAsync(async ct =>
-        {
-            await releaseCapture.Task.WaitAsync(ct).ConfigureAwait(false);
-            return EmptyAudio();
-        });
-        speechClient.Script.EnqueueTranscript("ja");
+        var releaseCapture = await EnqueuePendingRecordingAsync(speechClient.Script, "ja");
 
         var listenTask = runner.ListenAsync(
             "de",
@@ -201,13 +195,7 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         var speechClient = new ScriptedSpeechInputClient();
         var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
         var runner = CreateSpeechTurnRunner(speechClient, textToSpeechPlayer);
-        var releaseCapture = new TaskCompletionSource();
-        await speechClient.Script.EnqueueRecordStepAsync(async ct =>
-        {
-            await releaseCapture.Task.WaitAsync(ct).ConfigureAwait(false);
-            return EmptyAudio();
-        });
-        speechClient.Script.EnqueueTranscript("eins");
+        var releaseCapture = await EnqueuePendingRecordingAsync(speechClient.Script, "eins");
 
         var listenTask = SpeakAndListenWithBargeInAsync(runner, noInputTimeoutMs: 100, CancellationToken.None);
 
@@ -218,6 +206,20 @@ public sealed class SelectionDialogSpeechTurnRunnerCaptureTests
         Assert.Equal("eins", result.Transcript);
         Assert.Equal([SpeechCaptureMode.PromptInterruption], speechClient.RecordModes);
         Assert.Equal([(TimeSpan?)TimeSpan.FromMilliseconds(100)], speechClient.InitialSilenceTimeouts);
+    }
+
+    private static async Task<TaskCompletionSource> EnqueuePendingRecordingAsync(
+        SpeechInputScript script,
+        string transcript)
+    {
+        var releaseCapture = new TaskCompletionSource();
+        await script.EnqueueRecordStepAsync(async ct =>
+        {
+            await releaseCapture.Task.WaitAsync(ct).ConfigureAwait(false);
+            return EmptyAudio();
+        });
+        script.EnqueueTranscript(transcript);
+        return releaseCapture;
     }
 
     private static Task<SpeechCaptureResult> SpeakAndListenToItemSequenceAsync(SelectionDialogSpeechTurnRunner runner)

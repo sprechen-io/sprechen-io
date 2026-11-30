@@ -55,6 +55,59 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
     }
 
     [Fact]
+    public async Task CaptureAsync_WhenCallerCancelsAfterRegistration_ReleasesSlotBeforeCaptureReturns()
+    {
+        const string scope = "speech-capture";
+        const string armedMessage = "capture armed mode=Listening startContext=CleanListening";
+        var timeout = TimeSpan.FromSeconds(5);
+        var captureArmed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resumeArming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var browserDebugConsole = new Mock<IBrowserDebugConsole>();
+        browserDebugConsole.Setup(console => console.WriteAsync(scope, armedMessage, CancellationToken.None))
+            .Returns(() =>
+            {
+                // Die optionale Ausgabe wartet nicht auf den Rückgabewert. Deshalb hält
+                // der Aufruf selbst die Aufnahme vor der Blocküberwachung an.
+                captureArmed.SetResult();
+                resumeArming.Task.GetAwaiter().GetResult();
+                return ValueTask.CompletedTask;
+            });
+        using var coordinator = CreateCoordinator(browserDebugConsole.Object, out var ring);
+        using var caller = new CancellationTokenSource();
+
+        var capture = Task.Run(() => StartListeningCapture(coordinator, caller.Token));
+        try
+        {
+            await captureArmed.Task.WaitAsync(timeout);
+            await caller.CancelAsync().WaitAsync(timeout);
+            await CompleteListeningCaptureAsync(coordinator, ring).WaitAsync(timeout);
+        }
+        finally
+        {
+            resumeArming.SetResult();
+        }
+
+        var terminal = await Assert.ThrowsAsync<TaskCanceledException>(() => capture.WaitAsync(timeout));
+        Assert.True(capture.IsCanceled);
+        Assert.Equal(caller.Token, terminal.CancellationToken);
+        browserDebugConsole.Verify(
+            console => console.WriteAsync(scope, "speech onset confirmed", CancellationToken.None), Times.Never);
+
+        var nextCaptureArmed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        browserDebugConsole.Setup(console => console.WriteAsync(scope, armedMessage, CancellationToken.None))
+            .Callback(() => nextCaptureArmed.SetResult())
+            .Returns(ValueTask.CompletedTask);
+        var nextCapture = StartListeningCapture(coordinator, CancellationToken.None);
+        await nextCaptureArmed.Task.WaitAsync(timeout);
+        await CompleteListeningCaptureAsync(coordinator, ring).WaitAsync(timeout);
+
+        var utterance = await nextCapture.WaitAsync(timeout);
+        Assert.NotEmpty(utterance.Chunks);
+        browserDebugConsole.Verify(
+            console => console.WriteAsync(scope, "speech onset confirmed", CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
     public async Task FailActiveCapture_WhenCaptureIsArmed_FailsCaptureAndClearsPendingCapture()
     {
         var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
