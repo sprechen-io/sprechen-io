@@ -13,38 +13,29 @@ internal static class TwoGroupFormContractBuilder
         (string Id, string Title, string FieldId, string FieldLabel) secondGroup,
         Func<FieldId, ConstraintDefinition> createSecondFieldConstraint)
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = formId,
-            FormId = FormId.From(formId),
-            DisplayName = new LocalizedText { ["de"] = displayName },
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("root"),
-            StrictLocalization = true,
-            Variables = [CreateStringVariable(firstGroup.FieldId), CreateStringVariable(secondGroup.FieldId)],
-            Fields =
-            [
-                GermanFormTestBuilder.CreateField(firstGroup.FieldId, firstGroup.FieldId, firstGroup.FieldLabel),
-                GermanFormTestBuilder.CreateField(secondGroup.FieldId, secondGroup.FieldId, secondGroup.FieldLabel)
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("root"),
-                    Title = new LocalizedText { ["de"] = "Gesamtformular" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From(firstGroup.Id) },
-                        new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From(secondGroup.Id) }
-                    ]
-                },
-                GermanFormTestBuilder.CreateGroup(firstGroup.Id, firstGroup.Title, firstGroup.FieldId),
-                GermanFormTestBuilder.CreateGroup(secondGroup.Id, secondGroup.Title, secondGroup.FieldId)
-            ],
-            Constraints = [createSecondFieldConstraint(FieldId.From(secondGroup.FieldId))]
-        };
+        var contract = CreateGermanContract(formId, formId, displayName, "root");
+        contract.Variables = [CreateStringVariable(firstGroup.FieldId), CreateStringVariable(secondGroup.FieldId)];
+        contract.Fields =
+        [
+            GermanFormTestBuilder.CreateField(firstGroup.FieldId, firstGroup.FieldId, firstGroup.FieldLabel),
+            GermanFormTestBuilder.CreateField(secondGroup.FieldId, secondGroup.FieldId, secondGroup.FieldLabel)
+        ];
+        contract.FieldGroups =
+        [
+            new FieldGroupDefinition
+            {
+                FieldGroupId = FieldGroupId.From("root"),
+                Title = new LocalizedText { ["de"] = "Gesamtformular" },
+                Members =
+                [
+                    new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From(firstGroup.Id) },
+                    new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From(secondGroup.Id) }
+                ]
+            },
+            GermanFormTestBuilder.CreateGroup(firstGroup.Id, firstGroup.Title, firstGroup.FieldId),
+            GermanFormTestBuilder.CreateGroup(secondGroup.Id, secondGroup.Title, secondGroup.FieldId)
+        ];
+        contract.Constraints = [createSecondFieldConstraint(FieldId.From(secondGroup.FieldId))];
+        return contract;
     }
 }

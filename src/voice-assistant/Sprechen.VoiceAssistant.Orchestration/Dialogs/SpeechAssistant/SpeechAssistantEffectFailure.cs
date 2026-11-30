@@ -3,7 +3,7 @@ using Sprechen.Speech.App.Contracts.Services;
 
 namespace Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
 
-internal static class SpeechAssistantPreferenceChangeFailure
+internal static class SpeechAssistantEffectFailure
 {
     internal static async ValueTask ReportAsync(
         SpeechAssistantInteractionDependencies interaction,

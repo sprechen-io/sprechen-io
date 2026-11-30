@@ -4,26 +4,22 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 
 public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
 {
+    private static readonly BrowserTraceTestFixture<BrowserDebugConsoleSpeechAssistantTrace> Fixture =
+        new((console, logger) => new BrowserDebugConsoleSpeechAssistantTrace(console, logger));
+
     [Fact]
     public async Task WriteAsync_WhenCalled_WritesStructuredMessageToBrowserAndLogger()
     {
-        var browserDebugConsole = BrowserTraceConsoleMock.ExpectWrite(
+        var entry = await Fixture.CaptureStructuredWriteAsync(
             "speech-assistant",
-            "cid=cid-123 level=info scope=FormsCatalogEffect application catalog started");
+            "cid=cid-123 level=info scope=FormsCatalogEffect application catalog started",
+            trace => trace.WriteAsync(
+                "cid-123",
+                SpeechAssistantTraceScope.FormsCatalogEffect,
+                SpeechAssistantTraceLevel.Information,
+                "application catalog started",
+                CancellationToken.None));
 
-        var logger = new CapturingLogger<BrowserDebugConsoleSpeechAssistantTrace>();
-
-        var trace = new BrowserDebugConsoleSpeechAssistantTrace(browserDebugConsole.Object, logger);
-
-        await trace.WriteAsync(
-            "cid-123",
-            SpeechAssistantTraceScope.FormsCatalogEffect,
-            SpeechAssistantTraceLevel.Information,
-            "application catalog started",
-            CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-        var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Information, entry.Level);
         Assert.Equal("cid-123", entry.Values["CorrelationId"]);
         Assert.Equal(SpeechAssistantTraceScope.FormsCatalogEffect, entry.Values["Scope"]);
@@ -31,104 +27,48 @@ public sealed class BrowserDebugConsoleSpeechAssistantTraceTests
     }
 
     [Fact]
-    public async Task WriteAsync_WhenBrowserConsoleThrows_DoesNotPropagate()
-    {
-        var browserDebugConsole = BrowserTraceConsoleMock.ThrowOnWrite();
+    public Task WriteAsync_WhenBrowserConsoleThrows_DoesNotPropagate()
+        => Fixture.AssertConsoleFailureIsSwallowedAsync(WriteWakeWordFailureAsync);
 
-        var trace = CreateTrace(browserDebugConsole.Object);
+    [Fact]
+    public Task WriteAsync_WhenBrowserConsoleCancelsWithoutCallerCancellation_DoesNotPropagate()
+        => Fixture.AssertConsoleCancellationIsSwallowedAsync(WriteWakeWordFailureAsync);
 
-        await trace.WriteAsync(
+    [Fact]
+    public Task WriteAsync_WhenBrowserConsoleCancelsCallerButCompletesSuccessfully_PropagatesCancellation()
+        => Fixture.AssertConsoleCallerCancellationAsync((trace, callerToken) => trace.WriteAsync(
             "cid-123",
             SpeechAssistantTraceScope.WakeWordEffect,
             SpeechAssistantTraceLevel.Warning,
-            "wake word detection failed",
-            CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-    }
+            "wake word detection cancelled",
+            callerToken));
 
     [Fact]
-    public async Task WriteAsync_WhenBrowserConsoleCancelsWithoutCallerCancellation_DoesNotPropagate()
-    {
-        using var sinkCancellation = new CancellationTokenSource();
-        sinkCancellation.Cancel();
-        var browserDebugConsole = BrowserTraceConsoleMock.CancelWrite(sinkCancellation.Token);
-
-        var trace = CreateTrace(browserDebugConsole.Object);
-
-        await trace.WriteAsync(
-            "cid-123",
-            SpeechAssistantTraceScope.WakeWordEffect,
-            SpeechAssistantTraceLevel.Warning,
-            "wake word detection failed",
-            CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-    }
-
-    [Fact]
-    public async Task WriteAsync_WhenBrowserConsoleCancelsCallerButCompletesSuccessfully_PropagatesCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var browserDebugConsole = BrowserTraceConsoleMock.CancelCallerOnWrite(cancellation);
-
-        var trace = CreateTrace(browserDebugConsole.Object);
-
-        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            async () => await trace.WriteAsync(
-                "cid-123",
-                SpeechAssistantTraceScope.WakeWordEffect,
-                SpeechAssistantTraceLevel.Warning,
-                "wake word detection cancelled",
-                cancellation.Token));
-
-        Assert.Equal(cancellation.Token, exception.CancellationToken);
-        browserDebugConsole.VerifyAll();
-    }
-
-    [Fact]
-    public async Task WriteAsync_WhenLoggerThrows_StillWritesToBrowserAndDoesNotPropagate()
-    {
-        var browserDebugConsole = BrowserTraceConsoleMock.ExpectWrite(
+    public Task WriteAsync_WhenLoggerThrows_StillWritesToBrowserAndDoesNotPropagate()
+        => Fixture.AssertLoggerFailureIsSwallowedAsync(
             "speech-assistant",
-            "cid=cid-123 level=error scope=SelectionDialogRuntime selection failed");
-
-        var loggerFailure = new InvalidOperationException("logger failed");
-        var trace = new BrowserDebugConsoleSpeechAssistantTrace(
-            browserDebugConsole.Object,
-            new CallbackLogger<BrowserDebugConsoleSpeechAssistantTrace>(() => throw loggerFailure));
-
-        await trace.WriteAsync(
-            "cid-123",
-            SpeechAssistantTraceScope.SelectionDialogRuntime,
-            SpeechAssistantTraceLevel.Error,
-            "selection failed",
-            CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-    }
-
-    [Fact]
-    public async Task WriteAsync_WhenLoggerObservesCallerCancellation_PropagatesCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var browserDebugConsole = BrowserTraceConsoleMock.CreateStrict();
-        var trace = new BrowserDebugConsoleSpeechAssistantTrace(
-            browserDebugConsole.Object,
-            new CallbackLogger<BrowserDebugConsoleSpeechAssistantTrace>(cancellation.Cancel));
-
-        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            async () => await trace.WriteAsync(
+            "cid=cid-123 level=error scope=SelectionDialogRuntime selection failed",
+            trace => trace.WriteAsync(
                 "cid-123",
                 SpeechAssistantTraceScope.SelectionDialogRuntime,
-                SpeechAssistantTraceLevel.Warning,
-                "selection cancelled",
-                cancellation.Token));
+                SpeechAssistantTraceLevel.Error,
+                "selection failed",
+                CancellationToken.None));
 
-        Assert.Equal(cancellation.Token, exception.CancellationToken);
-        browserDebugConsole.VerifyNoOtherCalls();
-    }
+    [Fact]
+    public Task WriteAsync_WhenLoggerObservesCallerCancellation_PropagatesCancellation()
+        => Fixture.AssertLoggerCallerCancellationAsync((trace, callerToken) => trace.WriteAsync(
+            "cid-123",
+            SpeechAssistantTraceScope.SelectionDialogRuntime,
+            SpeechAssistantTraceLevel.Warning,
+            "selection cancelled",
+            callerToken));
 
-    private static BrowserDebugConsoleSpeechAssistantTrace CreateTrace(IBrowserDebugConsole browserDebugConsole)
-        => new(browserDebugConsole, new CapturingLogger<BrowserDebugConsoleSpeechAssistantTrace>());
+    private static ValueTask WriteWakeWordFailureAsync(BrowserDebugConsoleSpeechAssistantTrace trace)
+        => trace.WriteAsync(
+            "cid-123",
+            SpeechAssistantTraceScope.WakeWordEffect,
+            SpeechAssistantTraceLevel.Warning,
+            "wake word detection failed",
+            CancellationToken.None);
 }

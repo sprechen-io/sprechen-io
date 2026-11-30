@@ -4,25 +4,22 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 
 public sealed class BrowserDebugConsoleSpeechClientTraceTests
 {
+    private static readonly BrowserTraceTestFixture<BrowserDebugConsoleSpeechClientTrace> Fixture =
+        new((console, logger) => new BrowserDebugConsoleSpeechClientTrace(console, logger));
+
     [Fact]
     public async Task WriteAsync_WhenCorrelationIdIsPresent_WritesStructuredMessageToBrowserAndLogger()
     {
-        var browserDebugConsole = BrowserTraceConsoleMock.ExpectWrite(
+        var entry = await Fixture.CaptureStructuredWriteAsync(
             "speech-conversation",
-            "cid=cid-123 speech-to-conversation-stream started");
+            "cid=cid-123 speech-to-conversation-stream started",
+            trace => trace.WriteAsync(
+                "speech-conversation",
+                LogLevel.Information,
+                "cid-123",
+                "speech-to-conversation-stream started",
+                CancellationToken.None));
 
-        var logger = new CapturingLogger<BrowserDebugConsoleSpeechClientTrace>();
-        var trace = new BrowserDebugConsoleSpeechClientTrace(browserDebugConsole.Object, logger);
-
-        await trace.WriteAsync(
-            "speech-conversation",
-            LogLevel.Information,
-            "cid-123",
-            "speech-to-conversation-stream started",
-            CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-        var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Information, entry.Level);
         Assert.Equal("speech-conversation", entry.Values["Scope"]);
         Assert.Equal("cid-123", entry.Values["CorrelationId"]);
@@ -30,103 +27,48 @@ public sealed class BrowserDebugConsoleSpeechClientTraceTests
     }
 
     [Fact]
-    public async Task WriteAsync_WhenBrowserConsoleThrows_DoesNotPropagate()
-    {
-        var browserDebugConsole = BrowserTraceConsoleMock.ThrowOnWrite();
+    public Task WriteAsync_WhenBrowserConsoleThrows_DoesNotPropagate()
+        => Fixture.AssertConsoleFailureIsSwallowedAsync(WriteStreamFailureAsync);
 
-        var trace = CreateTrace(browserDebugConsole.Object);
+    [Fact]
+    public Task WriteAsync_WhenBrowserConsoleCancelsWithoutCallerCancellation_DoesNotPropagate()
+        => Fixture.AssertConsoleCancellationIsSwallowedAsync(WriteStreamFailureAsync);
 
-        await trace.WriteAsync(
+    [Fact]
+    public Task WriteAsync_WhenLoggerThrows_StillWritesToBrowserAndDoesNotPropagate()
+        => Fixture.AssertLoggerFailureIsSwallowedAsync(
+            "speech-conversation",
+            "cid=cid-123 speech-to-conversation-stream failed",
+            trace => trace.WriteAsync(
+                "speech-conversation",
+                LogLevel.Error,
+                "cid-123",
+                "speech-to-conversation-stream failed",
+                CancellationToken.None));
+
+    [Fact]
+    public Task WriteAsync_WhenBrowserConsoleCancelsCallerButCompletesSuccessfully_PropagatesCancellation()
+        => Fixture.AssertConsoleCallerCancellationAsync(WriteStreamCancellationAsync);
+
+    [Fact]
+    public Task WriteAsync_WhenLoggerCancelsCaller_PropagatesBeforeBrowserWrite()
+        => Fixture.AssertLoggerCallerCancellationAsync(WriteStreamCancellationAsync);
+
+    private static ValueTask WriteStreamCancellationAsync(
+        BrowserDebugConsoleSpeechClientTrace trace,
+        CancellationToken callerToken)
+        => trace.WriteAsync(
+            "speech-conversation",
+            LogLevel.Warning,
+            "cid-123",
+            "speech-to-conversation-stream cancelled",
+            callerToken);
+
+    private static ValueTask WriteStreamFailureAsync(BrowserDebugConsoleSpeechClientTrace trace)
+        => trace.WriteAsync(
             "speech-conversation",
             LogLevel.Warning,
             "cid-123",
             "speech-to-conversation-stream failed",
             CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-    }
-
-    [Fact]
-    public async Task WriteAsync_WhenBrowserConsoleCancelsWithoutCallerCancellation_DoesNotPropagate()
-    {
-        using var sinkCancellation = new CancellationTokenSource();
-        sinkCancellation.Cancel();
-        var browserDebugConsole = BrowserTraceConsoleMock.CancelWrite(sinkCancellation.Token);
-
-        var trace = CreateTrace(browserDebugConsole.Object);
-
-        await trace.WriteAsync(
-            "speech-conversation",
-            LogLevel.Warning,
-            "cid-123",
-            "speech-to-conversation-stream failed",
-            CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-    }
-
-    [Fact]
-    public async Task WriteAsync_WhenLoggerThrows_StillWritesToBrowserAndDoesNotPropagate()
-    {
-        var browserDebugConsole = BrowserTraceConsoleMock.ExpectWrite(
-            "speech-conversation",
-            "cid=cid-123 speech-to-conversation-stream failed");
-        var loggerFailure = new InvalidOperationException("logger failed");
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole.Object,
-            new CallbackLogger<BrowserDebugConsoleSpeechClientTrace>(() => throw loggerFailure));
-
-        await trace.WriteAsync(
-            "speech-conversation",
-            LogLevel.Error,
-            "cid-123",
-            "speech-to-conversation-stream failed",
-            CancellationToken.None);
-
-        browserDebugConsole.VerifyAll();
-    }
-
-    [Fact]
-    public async Task WriteAsync_WhenBrowserConsoleCancelsCallerButCompletesSuccessfully_PropagatesCancellation()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var browserDebugConsole = BrowserTraceConsoleMock.CancelCallerOnWrite(cancellation);
-
-        var trace = CreateTrace(browserDebugConsole.Object);
-
-        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            async () => await trace.WriteAsync(
-                "speech-conversation",
-                LogLevel.Warning,
-                "cid-123",
-                "speech-to-conversation-stream cancelled",
-                cancellation.Token));
-
-        Assert.Equal(cancellation.Token, exception.CancellationToken);
-        browserDebugConsole.VerifyAll();
-    }
-
-    [Fact]
-    public async Task WriteAsync_WhenLoggerCancelsCaller_PropagatesBeforeBrowserWrite()
-    {
-        using var cancellation = new CancellationTokenSource();
-        var browserDebugConsole = BrowserTraceConsoleMock.CreateStrict();
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole.Object,
-            new CallbackLogger<BrowserDebugConsoleSpeechClientTrace>(cancellation.Cancel));
-
-        var exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            async () => await trace.WriteAsync(
-                "speech-conversation",
-                LogLevel.Warning,
-                "cid-123",
-                "speech-to-conversation-stream cancelled",
-                cancellation.Token));
-
-        Assert.Equal(cancellation.Token, exception.CancellationToken);
-        browserDebugConsole.VerifyNoOtherCalls();
-    }
-
-    private static BrowserDebugConsoleSpeechClientTrace CreateTrace(IBrowserDebugConsole browserDebugConsole)
-        => new(browserDebugConsole, new CapturingLogger<BrowserDebugConsoleSpeechClientTrace>());
 }

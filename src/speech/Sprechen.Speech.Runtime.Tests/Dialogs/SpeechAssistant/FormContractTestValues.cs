@@ -1,10 +1,41 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 
+using Sprechen.Speech.TestDoubles;
+
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormContractTestValues
 {
+    internal static FormContract CreateGermanContract(
+        string applicationId,
+        string formId,
+        string displayName,
+        string entryGroupId)
+        => new()
+        {
+            SchemaVersion = "1",
+            ContractVersion = "1",
+            ApplicationId = applicationId,
+            FormId = FormId.From(formId),
+            DisplayName = new LocalizedText { ["de"] = displayName },
+            SupportedLanguages = ["de"],
+            EntryFieldGroupId = FieldGroupId.From(entryGroupId),
+            StrictLocalization = true
+        };
+
+    internal static FormContract CreateGermanSingleFieldContract(
+        string applicationId,
+        string formId,
+        string displayName,
+        FieldDefinition field)
+    {
+        var contract = CreateGermanContract(applicationId, formId, displayName, "main");
+        contract.Fields = [field];
+        contract.FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", field.FieldId.Value)];
+        return contract;
+    }
+
     internal static VariableDefinition CreateStringVariable(string variableId, string? formatHint = null)
     {
         return new VariableDefinition

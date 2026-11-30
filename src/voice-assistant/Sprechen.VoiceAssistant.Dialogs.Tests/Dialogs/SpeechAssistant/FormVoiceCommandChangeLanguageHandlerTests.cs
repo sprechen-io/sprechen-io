@@ -14,64 +14,59 @@ public sealed class FormVoiceCommandChangeLanguageHandlerTests
     private static readonly Expression<Func<string, bool>> EnglishConfirmationPrompt = text =>
         text.Contains("Englisch", StringComparison.Ordinal);
 
+    private readonly FormVoiceCommandPreferenceHandlerFixture fixture = new();
+    private readonly FormVoiceCommandChangeLanguageHandler handler;
+
+    public FormVoiceCommandChangeLanguageHandlerTests()
+    {
+        handler = new FormVoiceCommandChangeLanguageHandler(
+            fixture.Telemetry.Object,
+            CatalogIntentParserFixtures.LanguageTargets,
+            fixture.SpeechService.Object);
+    }
+
     [Fact]
     public async Task HandleAsync_WhenArgumentIsMissing_SpeaksPromptAndReturnsNull()
     {
-        var fixture = new FormVoiceCommandChangeLanguageHandlerFixture();
-        var speechService = fixture.SpeechService;
-        speechService.ExpectFeedback("de", LanguageChoicesPrompt);
+        fixture.ExpectErrorFeedback("de", LanguageChoicesPrompt, NavigationErrorCodes.LanguageMissingArgument);
 
-        var telemetry = fixture.Telemetry;
-        telemetry.ExpectCrossGroupNavigationError(NavigationErrorCodes.LanguageMissingArgument);
-
-        var result = await fixture.Handler.HandleAsync(fixture.CreateContext(argument: null), CancellationToken.None);
+        var result = await handler.HandleAsync(
+            FormVoiceCommandPreferenceContextFixture.CreateLanguage(argument: null), CancellationToken.None);
 
         Assert.Null(result);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyErrorFeedback();
     }
 
     [Fact]
     public async Task HandleAsync_WhenArgumentIsUnsupported_SpeaksPromptAndReturnsNull()
     {
-        var fixture = new FormVoiceCommandChangeLanguageHandlerFixture();
-        var speechService = fixture.SpeechService;
-        speechService.ExpectFeedback("de", LanguageChoicesPrompt);
+        fixture.ExpectErrorFeedback("de", LanguageChoicesPrompt, NavigationErrorCodes.LanguageNotSupported);
 
-        var telemetry = fixture.Telemetry;
-        telemetry.ExpectCrossGroupNavigationError(NavigationErrorCodes.LanguageNotSupported);
-
-        var result = await fixture.Handler.HandleAsync(fixture.CreateContext(argument: "klingon"), CancellationToken.None);
+        var result = await handler.HandleAsync(
+            FormVoiceCommandPreferenceContextFixture.CreateLanguage(argument: "klingon"), CancellationToken.None);
 
         Assert.Null(result);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyErrorFeedback();
     }
 
     [Fact]
     public async Task HandleAsync_WhenLanguageIsAlreadySelected_SpeaksPromptAndReturnsNull()
     {
-        var fixture = new FormVoiceCommandChangeLanguageHandlerFixture();
-        var speechService = fixture.SpeechService;
-        speechService.ExpectFeedback("de", text => text.Contains("Deutsch", StringComparison.Ordinal));
+        fixture.ExpectErrorFeedback(
+            "de", text => text.Contains("Deutsch", StringComparison.Ordinal), NavigationErrorCodes.LanguageAlreadySelected);
 
-        var telemetry = fixture.Telemetry;
-        telemetry.ExpectCrossGroupNavigationError(NavigationErrorCodes.LanguageAlreadySelected);
-
-        var result = await fixture.Handler.HandleAsync(fixture.CreateContext(argument: "auf deutsch"), CancellationToken.None);
+        var result = await handler.HandleAsync(
+            FormVoiceCommandPreferenceContextFixture.CreateLanguage(argument: "auf deutsch"), CancellationToken.None);
 
         Assert.Null(result);
-        speechService.VerifyAll();
-        telemetry.VerifyAll();
+        fixture.VerifyErrorFeedback();
     }
 
     [Fact]
     public async Task HandleAsync_WhenLanguageIsConfirmed_ReturnsLanguageChangeResult()
     {
-        var fixture = new FormVoiceCommandChangeLanguageHandlerFixture();
-        var speechService = fixture.SpeechService;
-        speechService.ExpectConfirmation("de", EnglishConfirmationPrompt, answer: true);
-        speechService
+        fixture.SpeechService.ExpectConfirmation("de", EnglishConfirmationPrompt, answer: true);
+        fixture.SpeechService
             .Setup(service => service.SpeakSafeAsync(
                 It.IsAny<string>(),
                 "en",
@@ -79,15 +74,15 @@ public sealed class FormVoiceCommandChangeLanguageHandlerTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var telemetry = fixture.Telemetry;
-        var result = await fixture.Handler.HandleAsync(fixture.CreateContext(argument: "to english"), CancellationToken.None);
+        var result = await handler.HandleAsync(
+            FormVoiceCommandPreferenceContextFixture.CreateLanguage(argument: "to english"), CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(VoiceCommandNavigationKind.ChangeLanguage, result.Navigation);
         Assert.Equal("en", result.NavigationLanguageIsoCode);
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
-        speechService.VerifyAll();
-        telemetry.VerifyNoOtherCalls();
+        fixture.SpeechService.VerifyAll();
+        fixture.Telemetry.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -95,44 +90,40 @@ public sealed class FormVoiceCommandChangeLanguageHandlerTests
     {
         var expectedHint = FormDialogFlowPromptTextResolver.GetWakeWordHintPrompt("en");
 
-        var fixture = new FormVoiceCommandChangeLanguageHandlerFixture();
-        var speechService = fixture.SpeechService;
-        speechService.ExpectConfirmation("de", EnglishConfirmationPrompt, answer: true);
-        speechService.ExpectFeedback("en", text => string.Equals(text, expectedHint, StringComparison.Ordinal));
+        fixture.SpeechService.ExpectConfirmation("de", EnglishConfirmationPrompt, answer: true);
+        fixture.SpeechService.ExpectFeedback("en", text => string.Equals(text, expectedHint, StringComparison.Ordinal));
 
-        var telemetry = fixture.Telemetry;
-        var result = await fixture.Handler.HandleAsync(fixture.CreateContext(argument: "to english"), CancellationToken.None);
+        var result = await handler.HandleAsync(
+            FormVoiceCommandPreferenceContextFixture.CreateLanguage(argument: "to english"), CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal("en", result.NavigationLanguageIsoCode);
-        speechService.Verify(
+        fixture.SpeechService.Verify(
             service => service.SpeakSafeAsync(
                 It.Is<string>(text => string.Equals(text, expectedHint, StringComparison.Ordinal)),
                 "en",
                 It.IsAny<VoiceDialogSettings>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
-        telemetry.VerifyNoOtherCalls();
+        fixture.Telemetry.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task HandleAsync_WhenDeclined_DoesNotSpeakWakeWordHintAndReturnsNull()
     {
-        var fixture = new FormVoiceCommandChangeLanguageHandlerFixture();
-        var speechService = fixture.SpeechService;
-        speechService.ExpectConfirmation("de", EnglishConfirmationPrompt, answer: false);
+        fixture.SpeechService.ExpectConfirmation("de", EnglishConfirmationPrompt, answer: false);
 
-        var telemetry = fixture.Telemetry;
-        var result = await fixture.Handler.HandleAsync(fixture.CreateContext(argument: "to english"), CancellationToken.None);
+        var result = await handler.HandleAsync(
+            FormVoiceCommandPreferenceContextFixture.CreateLanguage(argument: "to english"), CancellationToken.None);
 
         Assert.Null(result);
-        speechService.Verify(
+        fixture.SpeechService.Verify(
             service => service.SpeakSafeAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<VoiceDialogSettings>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
-        telemetry.VerifyNoOtherCalls();
+        fixture.Telemetry.VerifyNoOtherCalls();
     }
 }
