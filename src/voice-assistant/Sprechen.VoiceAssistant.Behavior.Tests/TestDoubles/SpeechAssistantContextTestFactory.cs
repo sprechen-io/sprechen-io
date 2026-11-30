@@ -41,9 +41,7 @@ internal static class SpeechAssistantContextTestFactory
         var modeAwareCaptureClient = ModeAwareSpeechCapture.Required(speechInputClient);
         var wakeWordInteractionDependencies = new SpeechAssistantWakeWordInteractionDependencies(
             modeAwareCaptureClient,
-            new CaptureClientSegmentStreamSource(modeAwareCaptureClient),
-            new ThrowingAcousticWakeWordScorer(),
-            new NoOpAcousticWakeWordTriggerPolicy());
+            new CaptureClientSegmentStreamSource(modeAwareCaptureClient));
         return new SpeechAssistantContext(
             new SpeechAssistantInteractionDependencies(
                 interactionSignals,
@@ -55,7 +53,9 @@ internal static class SpeechAssistantContextTestFactory
                     wakeWordInteractionDependencies,
                     CreateWakeWordRuntime(acousticConfigurationResolver),
                     wakeWordProvider,
-                    acousticConfigurationResolver),
+                    acousticConfigurationResolver,
+                    new ThrowingAcousticWakeWordScorer(),
+                    new NoOpAcousticWakeWordTriggerPolicy()),
                 new SpeechAssistantPlaybackDependencies(textToSpeechPlayer, earconPlayer),
                 trace,
                 logger),

@@ -91,8 +91,6 @@ internal static class SpeechAssistantContextTestFactory
         var wakeWordInteractionDependencies = new SpeechAssistantWakeWordInteractionDependencies(
             resolvedModeAwareCaptureClient,
             ContinuousSegmentStreamSource ?? new CaptureClientSegmentStreamSource(resolvedModeAwareCaptureClient),
-            acousticWakeWordScorer,
-            acousticWakeWordTriggerPolicy,
             sampleRing,
             wakeWordTelemetrySink: new WakeWordTelemetryForwardingSink(
                 resolvedTrace,
@@ -109,7 +107,9 @@ internal static class SpeechAssistantContextTestFactory
                     wakeWordInteractionDependencies,
                     wakeWordRuntime,
                     wakeWordProvider,
-                    acousticWakeWordDetectorConfigurationResolver),
+                    acousticWakeWordDetectorConfigurationResolver,
+                    acousticWakeWordScorer,
+                    acousticWakeWordTriggerPolicy),
                 new SpeechAssistantPlaybackDependencies(textToSpeechPlayer, earconPlayer),
                 resolvedTrace,
                 logger),

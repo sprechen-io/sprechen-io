@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Evaluation;
@@ -17,35 +16,27 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 internal sealed class SessionEntryLanguageOfferTurnHarness
 {
-    private readonly Func<SessionEntryLanguageOfferTurn> _newTurn;
+    private readonly bool _enabled;
+    private readonly SimulatedInput _input;
+    private readonly Observations _observations;
 
     private SessionEntryLanguageOfferTurnHarness(
-        Func<SessionEntryLanguageOfferTurn> newTurn,
+        bool enabled,
         SessionEntryLanguageOfferDependencies dependencies,
-        QueuedSpeechInputClient speechClient,
-        SessionEntrySecondHearingSpeechClient recognition,
-        StructuredCapturingLogger<SessionEntryLanguageOfferTurn> logger,
-        List<SpokenSegment> spoken,
-        List<string> persisted,
-        List<string> markedAsHeard,
-        List<string> microphoneEvents)
+        SimulatedInput input,
+        Observations observations)
     {
-        _newTurn = newTurn;
+        _enabled = enabled;
+        _input = input;
+        _observations = observations;
         Dependencies = dependencies;
-        Turn = newTurn();
-        SpeechClient = speechClient;
-        Recognition = recognition;
-        Logged = logger;
-        Spoken = spoken;
-        Persisted = persisted;
-        MarkedAsHeard = markedAsHeard;
-        MicrophoneEvents = microphoneEvents;
+        Turn = NextSession();
     }
 
     /// <summary>
     /// Erzeugt für eine Folgesitzung einen neuen Ablauf mit denselben Testdoubles und demselben Markerstand.
     /// </summary>
-    public SessionEntryLanguageOfferTurn NextSession() => _newTurn();
+    public SessionEntryLanguageOfferTurn NextSession() => new(Dependencies, _enabled);
 
     /// <summary>
     /// Liefert je unterstützter Sprache eine skriptierte Antwort ohne erkannte Sprache.
@@ -61,200 +52,241 @@ internal sealed class SessionEntryLanguageOfferTurnHarness
     /// </summary>
     public SessionEntryLanguageOfferDependencies Dependencies { get; }
 
-    public QueuedSpeechInputClient SpeechClient { get; }
+    public QueuedSpeechInputClient SpeechClient => _input.SpeechClient;
 
     /// <summary>
     /// Skriptiert die Zweiterkennung getrennt von den Antworten je Sprachangebot.
     /// Ohne vorbereitetes Ergebnis liefert sie kein Abbruchwort.
     /// </summary>
-    public SessionEntrySecondHearingSpeechClient Recognition { get; }
+    public SessionEntrySecondHearingSpeechClient Recognition => _input.Recognition;
 
     /// <summary>
     /// Aufgezeichnete Protokolleinträge mit Schweregrad und Ereigniskennung für gezielte Prüfungen.
     /// </summary>
-    public StructuredCapturingLogger<SessionEntryLanguageOfferTurn> Logged { get; }
+    public StructuredCapturingLogger<SessionEntryLanguageOfferTurn> Logged => _observations.Logged;
 
     /// <summary>
     /// Sprachausgabeaufrufe in ihrer Reihenfolge mit dem jeweils angeforderten Sprachcode.
     /// </summary>
-    public IReadOnlyList<SpokenSegment> Spoken { get; }
+    public IReadOnlyList<SpokenSegment> Spoken => _observations.Spoken;
 
     /// <summary>
     /// An den Einstellungsablauf übergebene Sprachcodes, einschließlich fehlgeschlagener Schreibversuche.
     /// </summary>
-    public IReadOnlyList<string> Persisted { get; }
+    public IReadOnlyList<string> Persisted => _observations.Persisted;
 
     /// <summary>
     /// Versuchte Schreibzugriffe auf den Einstiegsmarker, auch wenn sie scheitern.
     /// Er wird nach angenommener Sprachantwort gesetzt, nicht nach Stille, Abbruch oder Pause.
     /// </summary>
-    public IReadOnlyList<string> MarkedAsHeard { get; }
+    public IReadOnlyList<string> MarkedAsHeard => _observations.MarkedAsHeard;
 
     /// <summary>
     /// Aufrufe der Aufnahmeanzeige in ihrer Reihenfolge: leaseTaken, leaseReleased und acceptedCue.
     /// Die Freigabe bezeichnet einen Aufruf am Double, keinen beobachteten Abschlusston.
     /// </summary>
-    public IReadOnlyList<string> MicrophoneEvents { get; }
+    public IReadOnlyList<string> MicrophoneEvents => _observations.MicrophoneEvents;
 
     public string SpokenText => string.Join(" ", Spoken.Select(segment => segment.Text));
 
     /// <param name="entryOfferHeardIsoCode">Gespeicherte Sprache des Einstiegsmarkers; null wählt den Erstkontakt.</param>
-    /// <param name="storeIsUnreadable">Lässt das Markerlesen fehlschlagen, um das längere Ersatzfenster zu prüfen.</param>
-    /// <param name="persistedIsoCodeOverride">Sprachcode in der Antwort eines erfolgreichen Speicherns.</param>
-    /// <param name="savingTheLanguageFails">Lässt das Sprachspeichern nach Aufzeichnung des Versuchs fehlschlagen.</param>
-    /// <param name="savingTheMarkerFails">Lässt das Markerschreiben ohne Änderung des gespeicherten Markers fehlschlagen.</param>
-    /// <param name="recogniserFailsOnRung">Erkennungsfehler auf der angegebenen, ab 1 gezählten Stufe.</param>
-    /// <param name="captureSessionFailure">Klassifizierter Mikrofonzugriffsfehler bei der Vorbereitung.</param>
     public static SessionEntryLanguageOfferTurnHarness Create(
         bool enabled,
         IReadOnlyList<string?>? transcripts = null,
-        string? entryOfferHeardIsoCode = null,
-        bool storeIsUnreadable = false,
-        string? persistedIsoCodeOverride = null,
-        bool savingTheLanguageFails = false,
-        bool savingTheMarkerFails = false,
-        int? recogniserFailsOnRung = null,
-        MicrophoneAcquisitionFailureCode? captureSessionFailure = null)
+        string? entryOfferHeardIsoCode = null)
+        => Create(enabled, new SimulatedInput(transcripts), new SimulatedSettings(entryOfferHeardIsoCode));
+
+    public static SessionEntryLanguageOfferTurnHarness Create(
+        bool enabled,
+        SimulatedInput input,
+        SimulatedSettings? settings = null)
     {
-        // Je Eintrag werden eine Aufnahme und das Ergebnis der ersten Erkennung vorbereitet.
-        // Zweiterkennungen derselben Aufnahme werden separat über Recognition skriptiert.
-        var speechClient = new QueuedSpeechInputClient();
-        var rung = 0;
-        foreach (var transcript in transcripts ?? [])
-        {
-            rung++;
-            // Auch für simulierte Stille wird eine Aufnahme bereitgestellt: null bedeutet
-            // NoSpeechDetectedException, keinen fehlgeschlagenen Mikrofonstart. Die vorbereiteten
-            // Aufnahmen vermeiden das Abwarten echter Antwortfenster.
-            speechClient
-                .EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]))
-                .AsTask()
-                .GetAwaiter()
-                .GetResult();
-
-            if (rung == recogniserFailsOnRung)
-            {
-                speechClient.EnqueueSpeechToTextException(new InvalidOperationException("recogniser down"));
-                continue;
-            }
-
-            if (transcript is null)
-            {
-                speechClient.EnqueueNoSpeechDetected();
-                continue;
-            }
-
-            speechClient.EnqueueTranscript(transcript);
-        }
-
-        var spoken = new List<SpokenSegment>();
-        var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Loose);
-        textToSpeech
-            .Setup(p => p.SpeakAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, CancellationToken>((text, isoCode, _) =>
-            {
-                spoken.Add(new SpokenSegment(text, isoCode));
-                return Task.CompletedTask;
-            });
-
-        var microphoneEvents = new List<string>();
-        var indicator = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Loose);
-        indicator
-            .Setup(i => i.BeginRecordingAsync())
-            .Returns(() =>
-            {
-                microphoneEvents.Add("leaseTaken");
-                var release = new Mock<IAsyncDisposable>();
-                release
-                    .Setup(r => r.DisposeAsync())
-                    .Returns(() =>
-                    {
-                        microphoneEvents.Add("leaseReleased");
-                        return ValueTask.CompletedTask;
-                    });
-                return ValueTask.FromResult(release.Object);
-            });
-        indicator
-            .Setup(i => i.PlayInputAcceptedCueAsync(It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                microphoneEvents.Add("acceptedCue");
-                return ValueTask.CompletedTask;
-            });
-
+        var observations = new Observations();
         var userLanguageState = new UserLanguageState();
         userLanguageState.SetSelectedIsoCode("de");
         userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
 
-        var persisted = new List<string>();
-        var markedAsHeard = new List<string>();
-        var heardIn = entryOfferHeardIsoCode;
-        var settingsWorkflow = new Mock<IUserLanguageSettingsWorkflow>(MockBehavior.Strict);
-        settingsWorkflow
-            .Setup(w => w.SaveSelectedLanguageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, CancellationToken>((isoCode, _) =>
-            {
-                persisted.Add(isoCode);
-                return savingTheLanguageFails
-                    ? throw new InvalidOperationException("storage unavailable")
-                    : ValueTask.FromResult(
-                        new UserLanguageSettings(persistedIsoCodeOverride ?? isoCode, PolitenessLevel.Formal, heardIn));
-            });
-        settingsWorkflow
-            .Setup(w => w.ReadEntryOfferHeardIsoCodeAsync(It.IsAny<CancellationToken>()))
-            .Returns(() => storeIsUnreadable
-                ? throw new InvalidOperationException("storage unavailable")
-                : ValueTask.FromResult(heardIn));
-        settingsWorkflow
-            .Setup(w => w.SaveEntryOfferHeardAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns<string, CancellationToken>((isoCode, _) =>
-            {
-                // Erfolgreiches Schreiben verändert den gemeinsamen Markerstand; nur den Versuch
-                // aufzuzeichnen würde die Folgesitzung weiterhin als Erstkontakt behandeln.
-                markedAsHeard.Add(isoCode);
-                if (savingTheMarkerFails)
-                {
-                    throw new InvalidOperationException("storage unavailable");
-                }
-
-                heardIn = isoCode;
-                return ValueTask.CompletedTask;
-            });
-
-        var recognition = new SessionEntrySecondHearingSpeechClient(speechClient);
-        var logger = new StructuredCapturingLogger<SessionEntryLanguageOfferTurn>();
-        ISpeechCaptureClient captureClient = speechClient;
-        if (captureSessionFailure is { } failureCode)
-        {
-            var unavailableCapture = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
-            unavailableCapture
-                .Setup(client => client.EnsureCaptureSessionReadyAsync(It.IsAny<CancellationToken>()))
-                .ThrowsAsync(new MicrophoneAcquisitionException(failureCode));
-            captureClient = unavailableCapture.Object;
-        }
-
+        var settingsWorkflow = (settings ?? new SimulatedSettings()).CreateWorkflow(observations);
         var dependencies = new SessionEntryLanguageOfferDependencies(
             userLanguageState,
-            settingsWorkflow.Object,
-            textToSpeech.Object,
-            indicator.Object,
-            captureClient,
-            speechClient,
-            new SpeechRecognitionWorker(recognition),
+            settingsWorkflow,
+            observations.CreateTextToSpeechPlayer(),
+            observations.CreateRecordingIndicator(),
+            input.CaptureClient,
+            input.SpeechClient,
+            new SpeechRecognitionWorker(input.Recognition),
             // Der echte Modelladapter liefert das produktive Abbruchvokabular statt einer separat gepflegten Testliste.
             new Sprechen.VoiceAssistant.Services.VoiceCommandCatalogCancelVocabulary(),
-            logger,
+            observations.Logged,
             Mock.Of<IEvaluationSessionTelemetry>());
 
-        return new SessionEntryLanguageOfferTurnHarness(
-            () => new SessionEntryLanguageOfferTurn(dependencies, enabled),
-            dependencies,
-            speechClient,
-            recognition,
-            logger,
-            spoken,
-            persisted,
-            markedAsHeard,
-            microphoneEvents);
+        return new SessionEntryLanguageOfferTurnHarness(enabled, dependencies, input, observations);
+    }
+
+    internal sealed class SimulatedInput
+    {
+        /// <param name="transcripts">Skript für die erste Erkennung auf jeder vorbereiteten Stufe.</param>
+        /// <param name="recogniserFailsOnRung">Erkennungsfehler auf der angegebenen, ab 1 gezählten Stufe.</param>
+        /// <param name="captureSessionFailure">Klassifizierter Mikrofonzugriffsfehler bei der Vorbereitung.</param>
+        public SimulatedInput(
+            IReadOnlyList<string?>? transcripts = null,
+            int? recogniserFailsOnRung = null,
+            MicrophoneAcquisitionFailureCode? captureSessionFailure = null)
+        {
+            // Je Eintrag werden eine Aufnahme und das Ergebnis der ersten Erkennung vorbereitet.
+            // Zweiterkennungen derselben Aufnahme werden separat über Recognition skriptiert.
+            SpeechClient = new QueuedSpeechInputClient();
+            var rung = 0;
+            foreach (var transcript in transcripts ?? [])
+            {
+                rung++;
+                // Auch für simulierte Stille wird eine Aufnahme bereitgestellt: null bedeutet
+                // NoSpeechDetectedException, keinen fehlgeschlagenen Mikrofonstart. Die vorbereiteten
+                // Aufnahmen vermeiden das Abwarten echter Antwortfenster.
+                SpeechClient
+                    .EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]))
+                    .AsTask()
+                    .GetAwaiter()
+                    .GetResult();
+
+                if (rung == recogniserFailsOnRung)
+                {
+                    SpeechClient.EnqueueSpeechToTextException(new InvalidOperationException("recogniser down"));
+                    continue;
+                }
+
+                if (transcript is null)
+                {
+                    SpeechClient.EnqueueNoSpeechDetected();
+                    continue;
+                }
+
+                SpeechClient.EnqueueTranscript(transcript);
+            }
+
+            Recognition = new SessionEntrySecondHearingSpeechClient(SpeechClient);
+            CaptureClient = SpeechClient;
+            if (captureSessionFailure is { } failureCode)
+            {
+                var unavailableCapture = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
+                unavailableCapture
+                    .Setup(client => client.EnsureCaptureSessionReadyAsync(It.IsAny<CancellationToken>()))
+                    .ThrowsAsync(new MicrophoneAcquisitionException(failureCode));
+                CaptureClient = unavailableCapture.Object;
+            }
+        }
+
+        public QueuedSpeechInputClient SpeechClient { get; }
+
+        public SessionEntrySecondHearingSpeechClient Recognition { get; }
+
+        public ISpeechCaptureClient CaptureClient { get; }
+    }
+
+    /// <param name="EntryOfferHeardIsoCode">Gespeicherte Sprache des Einstiegsmarkers; null wählt den Erstkontakt.</param>
+    /// <param name="StoreIsUnreadable">Lässt das Markerlesen fehlschlagen, um das längere Ersatzfenster zu prüfen.</param>
+    /// <param name="PersistedIsoCodeOverride">Sprachcode in der Antwort eines erfolgreichen Speicherns.</param>
+    /// <param name="SavingTheLanguageFails">Lässt das Sprachspeichern nach Aufzeichnung des Versuchs fehlschlagen.</param>
+    /// <param name="SavingTheMarkerFails">Lässt das Markerschreiben ohne Änderung des gespeicherten Markers fehlschlagen.</param>
+    internal sealed record SimulatedSettings(
+        string? EntryOfferHeardIsoCode = null,
+        bool StoreIsUnreadable = false,
+        string? PersistedIsoCodeOverride = null,
+        bool SavingTheLanguageFails = false,
+        bool SavingTheMarkerFails = false)
+    {
+        internal IUserLanguageSettingsWorkflow CreateWorkflow(Observations observations)
+        {
+            var heardIn = EntryOfferHeardIsoCode;
+            var settingsWorkflow = new Mock<IUserLanguageSettingsWorkflow>(MockBehavior.Strict);
+            settingsWorkflow
+                .Setup(w => w.SaveSelectedLanguageAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns<string, CancellationToken>((isoCode, _) =>
+                {
+                    observations.Persisted.Add(isoCode);
+                    return SavingTheLanguageFails
+                        ? throw new InvalidOperationException("storage unavailable")
+                        : ValueTask.FromResult(
+                            new UserLanguageSettings(PersistedIsoCodeOverride ?? isoCode, PolitenessLevel.Formal, heardIn));
+                });
+            settingsWorkflow
+                .Setup(w => w.ReadEntryOfferHeardIsoCodeAsync(It.IsAny<CancellationToken>()))
+                .Returns(() => StoreIsUnreadable
+                    ? throw new InvalidOperationException("storage unavailable")
+                    : ValueTask.FromResult(heardIn));
+            settingsWorkflow
+                .Setup(w => w.SaveEntryOfferHeardAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns<string, CancellationToken>((isoCode, _) =>
+                {
+                    // Erfolgreiches Schreiben verändert den gemeinsamen Markerstand; nur den Versuch
+                    // aufzuzeichnen würde die Folgesitzung weiterhin als Erstkontakt behandeln.
+                    observations.MarkedAsHeard.Add(isoCode);
+                    if (SavingTheMarkerFails)
+                    {
+                        throw new InvalidOperationException("storage unavailable");
+                    }
+
+                    heardIn = isoCode;
+                    return ValueTask.CompletedTask;
+                });
+
+            return settingsWorkflow.Object;
+        }
+    }
+
+    internal sealed class Observations
+    {
+        public StructuredCapturingLogger<SessionEntryLanguageOfferTurn> Logged { get; } = new();
+
+        public List<SpokenSegment> Spoken { get; } = [];
+
+        public List<string> Persisted { get; } = [];
+
+        public List<string> MarkedAsHeard { get; } = [];
+
+        public List<string> MicrophoneEvents { get; } = [];
+
+        public ITextToSpeechPlayer CreateTextToSpeechPlayer()
+        {
+            var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Loose);
+            textToSpeech
+                .Setup(p => p.SpeakAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns<string, string, CancellationToken>((text, isoCode, _) =>
+                {
+                    Spoken.Add(new SpokenSegment(text, isoCode));
+                    return Task.CompletedTask;
+                });
+
+            return textToSpeech.Object;
+        }
+
+        public ISpeechCaptureRecordingIndicator CreateRecordingIndicator()
+        {
+            var indicator = new Mock<ISpeechCaptureRecordingIndicator>(MockBehavior.Loose);
+            indicator
+                .Setup(i => i.BeginRecordingAsync())
+                .Returns(() =>
+                {
+                    MicrophoneEvents.Add("leaseTaken");
+                    var release = new Mock<IAsyncDisposable>();
+                    release
+                        .Setup(r => r.DisposeAsync())
+                        .Returns(() =>
+                        {
+                            MicrophoneEvents.Add("leaseReleased");
+                            return ValueTask.CompletedTask;
+                        });
+                    return ValueTask.FromResult(release.Object);
+                });
+            indicator
+                .Setup(i => i.PlayInputAcceptedCueAsync(It.IsAny<CancellationToken>()))
+                .Returns(() =>
+                {
+                    MicrophoneEvents.Add("acceptedCue");
+                    return ValueTask.CompletedTask;
+                });
+
+            return indicator.Object;
+        }
     }
 }

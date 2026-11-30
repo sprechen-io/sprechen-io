@@ -153,16 +153,17 @@ public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
         bool expected)
     {
         var context = CreateContext();
+        context = context with
+        {
+            SessionIdentity = context.SessionIdentity with { WakeWordActivationForms = ["okay guide", "ok guide"] }
+        };
 
         var result = FormVoiceCommandCommandSemantics.ShouldExecuteParsedCommand(
-            context.Contract,
-            context.IsoCode,
-            context.VoiceSettings.GetPolitenessLevel(),
+            context,
             hasExplicitCommandPrefix,
             isLiteralMode,
             trimmedTranscript,
-            parsedCommandId,
-            ["okay guide", "ok guide"]);
+            parsedCommandId);
 
         Assert.Equal(expected, result);
     }

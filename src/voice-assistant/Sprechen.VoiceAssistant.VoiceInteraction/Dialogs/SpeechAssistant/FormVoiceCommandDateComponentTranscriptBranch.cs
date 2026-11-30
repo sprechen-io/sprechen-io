@@ -39,11 +39,7 @@ internal sealed class FormVoiceCommandDateComponentTranscriptBranch
         }
 
         var result = await _driver.RunAsync(
-                turnContext.Context,
-                field,
-                turnContext.Session,
-                turnContext.StateTracker,
-                turnContext.AutoHelp,
+                turnContext,
                 interpretation.InputTranscript,
                 sttConfidencePercent,
                 cancellationToken)

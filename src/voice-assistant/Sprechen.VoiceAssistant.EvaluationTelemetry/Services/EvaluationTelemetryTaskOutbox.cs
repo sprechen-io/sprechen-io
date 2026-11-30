@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 using Sprechen.Speech.App.Contracts.Services;
 
@@ -10,26 +8,13 @@ namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 /// </summary>
 internal sealed partial class EvaluationTelemetryTaskOutbox : IDisposable
 {
-    private static readonly JsonSerializerOptions CheckpointSerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-
-    private readonly object _gate = new();
-    private readonly Dictionary<string, EvaluationTelemetryOutboxCheckpoint> _checkpoints = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, EvaluationTelemetryTaskOwner> _taskOwners = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, InvalidDataException> _identityQuarantineFailures = new(StringComparer.Ordinal);
+    private readonly EvaluationTelemetryOutboxState _state;
     private readonly HashSet<string> _activeOutsideTaskPumps = new(StringComparer.Ordinal);
-    private readonly HashSet<string> _suppressedRuns = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, TaskCompletionSource> _checkpointSignals = new(StringComparer.Ordinal);
     private readonly CancellationTokenSource _shutdown = new();
     private readonly IOperationalProbeSession _operationalProbeSession;
     private readonly IStudyTelemetryContext _studyTelemetryContext;
     private readonly EvaluationTelemetryOutboxInfrastructure _infrastructure;
     private readonly EvaluationTelemetryStoredEventFactory _eventFactory;
-    private readonly EvaluationTelemetryCheckpointValidator _validator;
     private Task? _initializationTask;
 
     public EvaluationTelemetryTaskOutbox(
@@ -43,13 +28,16 @@ internal sealed partial class EvaluationTelemetryTaskOutbox : IDisposable
         _studyTelemetryContext = studyTelemetryContext ?? throw new ArgumentNullException(nameof(studyTelemetryContext));
         _infrastructure = infrastructure ?? throw new ArgumentNullException(nameof(infrastructure));
         _eventFactory = eventFactory ?? throw new ArgumentNullException(nameof(eventFactory));
-        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
+        ArgumentNullException.ThrowIfNull(validator);
+        _state = new EvaluationTelemetryOutboxState(
+            new EvaluationTelemetryOutboxCheckpointStorage(_infrastructure.Store, _eventFactory, validator),
+            _eventFactory);
     }
 
     public void Dispose()
     {
         // Cancellation can release an owner before the waiting caller is notified.
-        var owners = SnapshotTaskOwners();
+        var owners = _state.SnapshotTaskOwners();
         _shutdown.Cancel();
         foreach (var owner in owners)
         {

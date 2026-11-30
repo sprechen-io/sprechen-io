@@ -12,9 +12,7 @@ public sealed class ListenForWakeWordEffectSetupTests
         var exception = Assert.Throws<ArgumentNullException>(() =>
             new SpeechAssistantWakeWordInteractionDependencies(
                 null!,
-                Mock.Of<IContinuousSegmentStreamSource>(),
-                Mock.Of<IAcousticWakeWordScorer>(),
-                Mock.Of<IAcousticWakeWordTriggerPolicy>()));
+                Mock.Of<IContinuousSegmentStreamSource>()));
 
         Assert.Equal("modeAwareSpeechCaptureClient", exception.ParamName);
     }

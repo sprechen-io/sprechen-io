@@ -23,9 +23,8 @@ public sealed class SessionEntryFirstContactTests
     {
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
             enabled: true,
-            transcripts: [],
-            entryOfferHeardIsoCode: "de",
-            storeIsUnreadable: true);
+            input: new([]),
+            settings: new(EntryOfferHeardIsoCode: "de", StoreIsUnreadable: true));
         var firstContact = new SessionEntryFirstContact(harness.Dependencies);
 
         Assert.True(await firstContact.IsFirstContactAsync("de", CancellationToken.None));
@@ -37,9 +36,8 @@ public sealed class SessionEntryFirstContactTests
     {
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
             enabled: true,
-            transcripts: [],
-            entryOfferHeardIsoCode: null,
-            savingTheMarkerFails: true);
+            input: new([]),
+            settings: new(EntryOfferHeardIsoCode: null, SavingTheMarkerFails: true));
         var firstContact = new SessionEntryFirstContact(harness.Dependencies);
 
         await firstContact.RememberOfferHeardAsync("de", CancellationToken.None);

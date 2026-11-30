@@ -8,49 +8,37 @@ namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 /// Entscheidet unter der lokalen Sperre über den nächsten Versandschritt
 /// und speichert dessen Ergebnis, bevor der asynchrone Aufgabenablauf fortfährt.
 /// </summary>
-internal sealed partial class EvaluationTelemetryTaskOutbox
+internal sealed partial class EvaluationTelemetryOutboxState
 {
-    private bool TryTakeNextWorkUnderGate(
+    internal TaskPumpWork TakeNextTaskWork(
         EvaluationTelemetryTaskOwner owner,
-        out EvaluationTelemetryStoredEvent? pendingEvent,
-        out Task? checkpointSignal,
-        out EvaluationTelemetryStoredEvent? appendedTerminalEvent,
-        out EvaluationSessionAcceptance? acceptance,
-        out bool cleanupCommitted,
-        out Exception? completionFailure)
+        Func<EvaluationTelemetryEnvelopeIdentity, bool> canRestoreIdentity)
     {
-        pendingEvent = null;
-        checkpointSignal = null;
-        appendedTerminalEvent = null;
-        acceptance = null;
-        cleanupCommitted = false;
-        completionFailure = null;
-
         lock (_gate)
         {
             if (!_checkpoints.TryGetValue(owner.StorageKey, out var checkpoint))
             {
-                return false;
+                return default;
             }
 
-            if (!CanRestoreIdentity(checkpoint.Identity))
+            if (!canRestoreIdentity(checkpoint.Identity))
             {
-                completionFailure = new InvalidOperationException("The operational lifecycle is no longer current.");
-                return false;
+                return new TaskPumpWork(Failure:
+                    new InvalidOperationException("The operational lifecycle is no longer current."));
             }
 
             if (checkpoint.Phase == EvaluationTelemetryOutboxPhases.Faulted)
             {
-                completionFailure = new EvaluationTelemetryDeliveryRejectedException(
-                    checkpoint.PermanentFailureStatusCode);
-                return false;
+                return new TaskPumpWork(Failure:
+                    new EvaluationTelemetryDeliveryRejectedException(checkpoint.PermanentFailureStatusCode));
             }
 
             if (checkpoint.Phase == EvaluationTelemetryOutboxPhases.Committed)
             {
-                cleanupCommitted = true;
+                return new TaskPumpWork(CleanupCommitted: true);
             }
 
+            EvaluationSessionAcceptance? acceptance = null;
             if (checkpoint.Phase == EvaluationTelemetryOutboxPhases.Accepted)
             {
                 var receipt = checkpoint.AcceptedReceipt!;
@@ -60,42 +48,51 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                     receipt.BodySha256);
             }
 
+            EvaluationTelemetryStoredEvent? appendedTerminalEvent = null;
             if (checkpoint.PendingEvents.Count == 0
                 && checkpoint.Phase == EvaluationTelemetryOutboxPhases.Ending)
             {
                 (checkpoint, appendedTerminalEvent) = _eventFactory.AppendTerminalEvent(checkpoint);
-                Persist(checkpoint);
+                PersistUnderGate(checkpoint);
             }
 
-            if (cleanupCommitted)
+            if (checkpoint.PendingEvents.Count == 0)
             {
-                // Die nachfolgende Bereinigung erhält einen eigenen Aufruf. Sie nimmt
-                // die lokale Sperre erneut. Ihre Wiederholungswartezeit liegt außerhalb.
+                return new TaskPumpWork(
+                    CheckpointSignal: GetCheckpointSignal(owner.StorageKey).Task,
+                    AppendedTerminalEvent: appendedTerminalEvent,
+                    Acceptance: acceptance);
             }
-            else if (checkpoint.PendingEvents.Count == 0)
+
+            var pendingEvent = checkpoint.PendingEvents[0] with
             {
-                checkpointSignal = GetCheckpointSignal(owner.StorageKey).Task;
-            }
-            else
+                DeliveryAttempts = checked(checkpoint.PendingEvents[0].DeliveryAttempts + 1),
+            };
+            PersistUnderGate(checkpoint with
             {
-                pendingEvent = checkpoint.PendingEvents[0] with
-                {
-                    DeliveryAttempts = checked(checkpoint.PendingEvents[0].DeliveryAttempts + 1),
-                };
-                Persist(checkpoint with
-                {
-                    PendingEvents = [pendingEvent, .. checkpoint.PendingEvents.Skip(1)],
-                });
-            }
+                PendingEvents = [pendingEvent, .. checkpoint.PendingEvents.Skip(1)],
+            });
+            return new TaskPumpWork(
+                PendingEvent: pendingEvent,
+                AppendedTerminalEvent: appendedTerminalEvent,
+                Acceptance: acceptance);
         }
-
-        return true;
     }
 
-    private bool TryApplyDeliveryOutcomeUnderGate(
+    internal readonly record struct TaskPumpWork(
+        EvaluationTelemetryStoredEvent? PendingEvent = null,
+        Task? CheckpointSignal = null,
+        EvaluationTelemetryStoredEvent? AppendedTerminalEvent = null,
+        EvaluationSessionAcceptance? Acceptance = null,
+        bool CleanupCommitted = false,
+        Exception? Failure = null);
+
+    internal bool TryApplyDeliveryOutcome(
         EvaluationTelemetryTaskOwner owner,
         EvaluationTelemetryStoredEvent pendingEvent,
         EvaluationTelemetryDeliveryResult result,
+        Func<EvaluationTelemetryEnvelopeIdentity, bool> canRestoreIdentity,
+        ILogger<EvaluationTelemetry> logger,
         out EvaluationTelemetryStoredEvent? terminalEvent,
         out Exception? completionFailure)
     {
@@ -105,7 +102,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         lock (_gate)
         {
             var checkpoint = RequireOwnedHead(owner, pendingEvent);
-            if (!CanRestoreIdentity(checkpoint.Identity))
+            if (!canRestoreIdentity(checkpoint.Identity))
             {
                 completionFailure = new InvalidOperationException("The operational lifecycle is no longer current.");
                 return false;
@@ -117,9 +114,9 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                     Phase = EvaluationTelemetryOutboxPhases.Faulted,
                     PermanentFailureStatusCode = result.StatusCode,
                 };
-                Persist(checkpoint);
+                PersistUnderGate(checkpoint);
                 completionFailure = new EvaluationTelemetryDeliveryRejectedException(result.StatusCode);
-                _infrastructure.Logger.LogError(
+                logger.LogError(
                     "Evaluation delivery permanently rejected {EventId} with status {StatusCode}; the run remains quarantined.",
                     pendingEvent.EventId,
                     result.StatusCode);
@@ -139,7 +136,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                     AcknowledgedEvents = [.. checkpoint.AcknowledgedEvents, pendingEvent],
                     AcceptedReceipt = receipt,
                 };
-                Persist(checkpoint);
+                PersistUnderGate(checkpoint);
                 return true;
             }
 
@@ -154,7 +151,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                 (checkpoint, terminalEvent) = _eventFactory.AppendTerminalEvent(checkpoint);
             }
 
-            Persist(checkpoint);
+            PersistUnderGate(checkpoint);
         }
 
         return true;

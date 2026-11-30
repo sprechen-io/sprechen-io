@@ -1,11 +1,26 @@
-using Sprechen.Mda.Contracts.V1.Catalog;
+using System.Collections.Immutable;
 using Moq;
+using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandAdditionalFieldProposalFixture
 {
+    internal static (
+        FormInterpreterRuntimeOwner Interpreter,
+        Mock<IEvaluationCommandTelemetry> CommandTelemetry,
+        FormVoiceCommandAdditionalFieldProposalHandler Handler,
+        Mock<IFormVoiceCommandSpeechService> SpeechService,
+        List<string> SpokenTexts) CreateScenario(FormContract contract, string? decisionTranscript)
+    {
+        var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
+        var commandTelemetry = new Mock<IEvaluationCommandTelemetry>(MockBehavior.Loose);
+        var (handler, speechService, spokenTexts) = CreateHandler(commandTelemetry.Object, decisionTranscript);
+
+        return (interpreter, commandTelemetry, handler, speechService, spokenTexts);
+    }
+
     internal static void VerifyOutcome(
         Mock<IEvaluationCommandTelemetry> commandTelemetry,
         EvaluationSession session,

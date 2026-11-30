@@ -104,7 +104,9 @@ public sealed class SessionEntryFirstContactAndRepeatTests
         // Ist der Speicher unlesbar, bleibt die längere Bedenkzeit erhalten.
         // Ein fälschlich angenommenes Wiederholungsfenster könnte eine erste Antwort abschneiden.
         var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: ["Deutsch"], storeIsUnreadable: true);
+            enabled: true,
+            input: new(["Deutsch"]),
+            settings: new(StoreIsUnreadable: true));
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
         Assert.Equal([(TimeSpan?)Requested(profile => profile.FirstContactInitialSilenceTimeoutMs)],
