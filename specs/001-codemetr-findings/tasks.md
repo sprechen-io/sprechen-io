@@ -558,10 +558,31 @@ comparison confirms 258 existing declarations, parameters and attributes.
 All 2,161 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice App tests
 passed. One existing Behavior test remains skipped.
 
+### Thirty-second follow-up batch
+
+The comparison base is `e33c16508d7ea92d663e88deef024524f21e4b2a`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T010 | `CM-2758be7d59bdf947`, `CM-5bac41a5ab328d5f` | Both internal input-feedback resolvers take a shared cue and retain the public facade. Their method counts fall from 16 to three. Facade metadata and 7,731 results or exceptions matched byte for byte. All 226 scoped cases passed. |
+| T010 | `CM-594a4aa8aa339513`, `CM-b85f16513bd34d75`, `CM-43f1a3979fa8b059` | Character termination and field submission routing delegate their existing decisions to focused owners. Each original method goes from nesting depth five to two. All 12 workflow declarations and bodies match in one serial collection. |
+| T010 | `CM-84b8081f9884b1c1` | The run operation owns the reducer and effect context. Immediate constructor validation and exact context forwarding are covered. All 76 State tests passed, including one new null-reducer test. |
+| T010 | `CM-fe1ef05b638d163c`, `CM-b7b2347ae3697e08`, `CM-9dcade1530872208`, `CM-da2b145131848fc2` | Browser registration has scoped owners. Eight descriptor sequences and scoped aliases match. Capture failure feedback has a dedicated publisher. All 15 capture-surface declarations and 32 scoped cases are retained. |
+| T010 | `CM-7a414e88f317267d`, `CM-0174d4673e2fdf73`, `CM-9cf072277e209963` | All 44 prompt category declarations, bodies and 49 inline data rows match in one serial collection grouped by behavior. |
+| T010 | `CM-c71ff02d26a45581`, `CM-62a2d6b512cf18c8`, `CM-89dc47e39053a8b4`, `CM-ed9d80a3427ac0bc` | Confirmed field completion tests group acknowledgment, progress, navigation and closing capture. All 11 declarations and cases are retained in one serial collection. |
+| T010 | `DUP-MULTIFORM-SELECTION-SETUP`, `DUP-UNDECIDED-CONFIRMATION-SCENARIO` | The two real selection workflows share their specific setup, and the two undecided confirmation cases share their scenario while keeping distinct confidence and session values. Their largest matches fall from 296 to 192 and from 288 to 189 tokens, with all seven declarations and eleven cases preserved. |
+
+The count falls from 240 to 223, with zero new or worsened findings and zero
+parse errors. Duplicated lines fall from 46,071 of 232,360 (19.83%) to 45,889
+of 232,161 (19.77%). Clone groups fall from 3,646 to 3,638. The declaration
+comparison confirms 98 existing declarations and one new reducer case.
+All 76 State, 2,161 Speech Runtime, 4,909 Dialogs, 155 Behavior and 347 Voice
+App tests passed. One existing Behavior test remains skipped.
+
 ### Open batches
 
-- T010 has 235 original findings open. Continue input-feedback prompt
-  ownership, browser registration and capture surface, voice interaction
-  branches, and reducer dependency lifetime.
-- T011 has five original findings open. Keep the public contract findings
-  open for a compatible change or a source-backed maintainer disposition.
+- T010 has 218 original findings open. Continue selection run state,
+  transcript interpretation, microphone test state and form identity
+  ownership, plus common wake and character workflow setups.
+- T011 has five original findings open. Keep the contract findings open
+  for a compatible change or a source-backed maintainer disposition.

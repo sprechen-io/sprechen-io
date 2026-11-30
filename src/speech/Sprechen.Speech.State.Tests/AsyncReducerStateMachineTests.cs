@@ -8,6 +8,13 @@ public sealed class AsyncReducerStateMachineTests
     private static readonly TimeSpan WaitTimeout = TimeSpan.FromSeconds(5);
 
     [Fact]
+    public void Constructor_WhenReducerIsNull_ThrowsImmediately()
+    {
+        Assert.Throws<ArgumentNullException>("reducer", () =>
+            new AsyncReducerStateMachine<int, string, object>(0, null!, new object()));
+    }
+
+    [Fact]
     public async Task DispatchAsync_WhenEventDispatched_UpdatesState()
     {
         var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
@@ -55,13 +62,14 @@ public sealed class AsyncReducerStateMachineTests
     {
         var reducer = new Mock<IStateReducer<int, string, object>>(MockBehavior.Strict);
         var effect = new Mock<IStateEffect<string, object>>(MockBehavior.Strict);
+        var context = new object();
 
         var effectStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var effectCancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         effect
             .Setup(e => e.ExecuteAsync(
-                It.IsAny<object>(),
+                context,
                 It.IsAny<IEventDispatcher<string>>(),
                 It.IsAny<CancellationToken>()))
             .Returns((object _, IEventDispatcher<string> _, CancellationToken token) => new ValueTask(RunEffectAsync(token)));
@@ -74,7 +82,7 @@ public sealed class AsyncReducerStateMachineTests
             .Setup(r => r.Reduce(1, "next"))
             .Returns(StateUpdate<int, string, object>.WithoutEffects(2));
 
-        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, new object());
+        await using var machine = new AsyncReducerStateMachine<int, string, object>(0, reducer.Object, context);
 
         await machine.DispatchAsync("start");
         await effectStarted.Task.WaitAsync(WaitTimeout);

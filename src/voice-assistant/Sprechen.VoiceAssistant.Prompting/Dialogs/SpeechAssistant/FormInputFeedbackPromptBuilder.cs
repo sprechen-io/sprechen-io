@@ -13,63 +13,77 @@ public static class FormInputFeedbackPromptBuilder
     private static readonly FormInputFeedbackContractPromptResolver ContractPromptResolver = new();
 
     internal static string GetUnrecognizedInputPrompt(string isoCode)
-        => FallbackPromptResolver.GetUnrecognizedInputPrompt(isoCode);
+        => FallbackPromptResolver.Resolve(isoCode, new(FormDialogPromptIds.UnrecognizedInput));
 
     internal static string GetInputModeChangedPrompt(string isoCode, InputMode inputMode)
-        => FallbackPromptResolver.GetInputModeChangedPrompt(isoCode, inputMode);
+        => FallbackPromptResolver.Resolve(isoCode, FormInputFeedbackCue.ForInputModeChange(inputMode));
 
     internal static string GetLiteralModeCommandBlockedPrompt(string isoCode)
-        => FallbackPromptResolver.GetLiteralModeCommandBlockedPrompt(isoCode);
+        => FallbackPromptResolver.Resolve(isoCode, new(FormDialogPromptIds.LiteralModeCommandBlocked));
 
     internal static string GetVoiceInputForbiddenPrompt(string isoCode, string? silentInputFallback)
-        => FallbackPromptResolver.GetVoiceInputForbiddenPrompt(isoCode, silentInputFallback);
+        => FallbackPromptResolver.Resolve(
+            isoCode,
+            FormInputFeedbackCue.WithSilentInputAlternative(
+                FormDialogPromptIds.VoiceInputForbiddenDefault,
+                FormDialogPromptIds.VoiceInputForbiddenWithFallback,
+                silentInputFallback));
 
     internal static string GetReadbackOptInPrompt(string isoCode, string fieldLabel, PolitenessLevel politenessLevel)
-        => FallbackPromptResolver.GetReadbackOptInPrompt(isoCode, fieldLabel, politenessLevel);
+        => FallbackPromptResolver.Resolve(isoCode, FormInputFeedbackCue.ForReadbackOptIn(fieldLabel), politenessLevel);
 
     internal static string GetCorrectionRequestedPrompt(string isoCode)
-        => FallbackPromptResolver.GetCorrectionRequestedPrompt(isoCode);
+        => FallbackPromptResolver.Resolve(isoCode, new(FormDialogPromptIds.CorrectionRequested));
 
     internal static string GetSilentInputOfferPrompt(string isoCode, string? silentInputFallback)
-        => FallbackPromptResolver.GetSilentInputOfferPrompt(isoCode, silentInputFallback);
+        => FallbackPromptResolver.Resolve(
+            isoCode,
+            FormInputFeedbackCue.WithSilentInputAlternative(
+                FormDialogPromptIds.SilentInputOfferDefault,
+                FormDialogPromptIds.SilentInputOfferWithFallback,
+                silentInputFallback));
 
     internal static string GetAmbiguousInputVsCommandPrompt(string isoCode, string transcript, string? commandLabel)
-        => FallbackPromptResolver.GetAmbiguousInputVsCommandPrompt(isoCode, transcript, commandLabel);
+        => FallbackPromptResolver.ResolveAmbiguousInput(isoCode, transcript, commandLabel);
 
     internal static string? GetSilentInputFallbackLabel(string isoCode, string silentInputFallback)
-        => FallbackPromptResolver.GetSilentInputFallbackLabel(isoCode, silentInputFallback);
+        => FallbackPromptResolver.ResolveSilentInputFallbackLabel(isoCode, silentInputFallback);
 
     public static string GetUnrecognizedInputPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetUnrecognizedInputPrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.UnrecognizedInput));
 
     public static string GetUnrecognizedInputWithTranscriptPrompt(
         FormContract contract,
         string isoCode,
         string transcript,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetUnrecognizedInputWithTranscriptPrompt(contract, isoCode, transcript, politenessLevel);
+        => ContractPromptResolver.Resolve(
+            contract, isoCode, politenessLevel,
+            FormInputFeedbackCue.WithTranscript(FormDialogPromptIds.UnrecognizedInputWithTranscript, transcript));
 
     public static string GetUnrecognizedInputSecondPrompt(
         FormContract contract,
         string isoCode,
         string transcript,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetUnrecognizedInputSecondPrompt(contract, isoCode, transcript, politenessLevel);
+        => ContractPromptResolver.Resolve(
+            contract, isoCode, politenessLevel,
+            FormInputFeedbackCue.WithTranscript(FormDialogPromptIds.UnrecognizedInputSecond, transcript));
 
     public static string GetUnrecognizedInputThirdPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetUnrecognizedInputThirdPrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.UnrecognizedInputThird));
 
     public static string GetUnrecognizedInputThirdBeforeHelpPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetUnrecognizedInputThirdBeforeHelpPrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.UnrecognizedInputThirdBeforeHelp));
 
     public static string GetInputModeChangedPrompt(
         FormContract contract,
@@ -77,58 +91,70 @@ public static class FormInputFeedbackPromptBuilder
         InputMode inputMode,
         PolitenessLevel politenessLevel,
         bool teachFullSpellingTail = true)
-        => ContractPromptResolver.GetInputModeChangedPrompt(contract, isoCode, inputMode, politenessLevel, teachFullSpellingTail);
+        => ContractPromptResolver.Resolve(
+            contract, isoCode, politenessLevel,
+            FormInputFeedbackCue.ForInputModeChange(inputMode, teachFullSpellingTail));
 
     public static string GetLiteralModeCommandBlockedPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetLiteralModeCommandBlockedPrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.LiteralModeCommandBlocked));
 
     public static string GetVoiceInputForbiddenPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel,
         string? silentInputFallback)
-        => ContractPromptResolver.GetVoiceInputForbiddenPrompt(contract, isoCode, politenessLevel, silentInputFallback);
+        => ContractPromptResolver.Resolve(
+            contract, isoCode, politenessLevel,
+            FormInputFeedbackCue.WithSilentInputAlternative(
+                FormDialogPromptIds.VoiceInputForbiddenDefault,
+                FormDialogPromptIds.VoiceInputForbiddenWithFallback,
+                silentInputFallback));
 
     public static string GetReadbackOptInPrompt(
         FormContract contract,
         string isoCode,
         string fieldLabel,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetReadbackOptInPrompt(contract, isoCode, fieldLabel, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, FormInputFeedbackCue.ForReadbackOptIn(fieldLabel));
 
     public static string GetInputModeUnavailablePrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetInputModeUnavailablePrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.InputModeUnavailable));
 
     public static string GetSilentInputUnavailablePrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetSilentInputUnavailablePrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.SilentInputUnavailable));
 
     public static string GetCommandParkWaitingPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetCommandParkWaitingPrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.CommandParkWaiting));
 
     public static string GetCorrectionRequestedPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetCorrectionRequestedPrompt(contract, isoCode, politenessLevel);
+        => ContractPromptResolver.Resolve(contract, isoCode, politenessLevel, new(FormDialogPromptIds.CorrectionRequested));
 
     public static string GetSilentInputOfferPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel,
         string? silentInputFallback)
-        => ContractPromptResolver.GetSilentInputOfferPrompt(contract, isoCode, politenessLevel, silentInputFallback);
+        => ContractPromptResolver.Resolve(
+            contract, isoCode, politenessLevel,
+            FormInputFeedbackCue.WithSilentInputAlternative(
+                FormDialogPromptIds.SilentInputOfferDefault,
+                FormDialogPromptIds.SilentInputOfferWithFallback,
+                silentInputFallback));
 
     public static string GetAmbiguousInputVsCommandPrompt(
         FormContract contract,
@@ -136,12 +162,12 @@ public static class FormInputFeedbackPromptBuilder
         string transcript,
         string? commandLabel,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetAmbiguousInputVsCommandPrompt(contract, isoCode, transcript, commandLabel, politenessLevel);
+        => ContractPromptResolver.ResolveAmbiguousInput(contract, isoCode, transcript, commandLabel, politenessLevel);
 
     public static string? GetSilentInputFallbackLabel(
         FormContract contract,
         string isoCode,
         string silentInputFallback,
         PolitenessLevel politenessLevel)
-        => ContractPromptResolver.GetSilentInputFallbackLabel(contract, isoCode, silentInputFallback, politenessLevel);
+        => ContractPromptResolver.ResolveSilentInputFallbackLabel(contract, isoCode, silentInputFallback, politenessLevel);
 }
