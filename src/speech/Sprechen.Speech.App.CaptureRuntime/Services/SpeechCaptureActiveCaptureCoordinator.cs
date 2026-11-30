@@ -76,12 +76,7 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
         var admission = AdmitCaptureAttempt();
         return CaptureWithResolvedThresholdAsync(
             admission,
-            mimeType,
-            silenceDebounceMs,
-            captureStartContext,
-            behavior,
-            initialSilenceTimeout,
-            startCursor,
+            new CaptureAttemptSettings(mimeType, silenceDebounceMs, captureStartContext, behavior, initialSilenceTimeout, startCursor),
             cancellationToken);
     }
 
@@ -98,12 +93,7 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
         CancellationToken cancellationToken)
         => CaptureWithResolvedThresholdAsync(
             admission,
-            mimeType,
-            silenceDebounceMs,
-            captureStartContext,
-            behavior,
-            initialSilenceTimeout,
-            startCursor,
+            new CaptureAttemptSettings(mimeType, silenceDebounceMs, captureStartContext, behavior, initialSilenceTimeout, startCursor),
             cancellationToken);
 
     internal void ThrowIfCaptureAdmissionInvalid(CaptureAttemptAdmission admission) =>
@@ -111,12 +101,7 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
 
     private async Task<CapturedSpeechAudio> CaptureWithResolvedThresholdAsync(
         CaptureAttemptAdmission admission,
-        SpeechAudioMimeType mimeType,
-        int silenceDebounceMs,
-        SpeechCaptureStartContext captureStartContext,
-        SpeechCaptureModeBehavior behavior,
-        TimeSpan? initialSilenceTimeout,
-        SampleCursor? startCursor,
+        CaptureAttemptSettings settings,
         CancellationToken cancellationToken)
     {
         var speechAmplitudeThreshold = await _speechAmplitudeThresholdResolver
@@ -125,12 +110,7 @@ internal sealed class SpeechCaptureActiveCaptureCoordinator : ISpeechCaptureChun
 
         return await _runtimeGraph.AttemptFlow.CaptureAsync(
             new AdmittedCaptureAttempt(admission, speechAmplitudeThreshold),
-            mimeType,
-            silenceDebounceMs,
-            captureStartContext,
-            behavior,
-            initialSilenceTimeout,
-            startCursor,
+            settings,
             cancellationToken)
             .ConfigureAwait(false);
     }

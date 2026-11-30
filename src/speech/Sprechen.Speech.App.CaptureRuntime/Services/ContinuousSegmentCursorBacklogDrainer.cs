@@ -20,6 +20,8 @@ internal sealed class ContinuousSegmentCursorBacklogDrainer
         _browserDebugConsole = browserDebugConsole ?? throw new ArgumentNullException(nameof(browserDebugConsole));
     }
 
+    internal void ResetToLiveEdge() => _slotStore.ResetToLiveEdge(_sampleRing);
+
     internal async Task DrainAsync(
         ActiveSegmentSlot activeSlot,
         CancellationToken cancellationToken)
@@ -36,7 +38,7 @@ internal sealed class ContinuousSegmentCursorBacklogDrainer
             }
             catch (RingCursorStaleException)
             {
-                _slotStore.ResetToLiveEdge(_sampleRing);
+                ResetToLiveEdge();
                 return;
             }
 
