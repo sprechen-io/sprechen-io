@@ -1,6 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormSelectionPromptBuilderCandidates;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionConfirmationRenderingFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -10,11 +10,10 @@ public sealed class FormSelectionPromptBuilderConfirmationTests
     [Fact]
     public void GetConfirmationRepeatPrompt_UsesPolitenessVariant()
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(
-                CatalogDialogPromptIds.FormConfirmationRepeat,
-                ("de@formal", "FORMAL"),
-                ("de@informal", "INFORMAL")));
+        var promptContext = CreateGermanRegisterPromptContext(
+            CatalogDialogPromptIds.FormConfirmationRepeat,
+            "FORMAL",
+            "INFORMAL");
 
         var formal = FormSelectionPromptBuilder.CommonIntentPrompts.GetConfirmationRepeatPrompt(promptContext, "de", PolitenessLevel.Formal);
         var informal = FormSelectionPromptBuilder.CommonIntentPrompts.GetConfirmationRepeatPrompt(promptContext, "de", PolitenessLevel.Informal);
@@ -24,16 +23,7 @@ public sealed class FormSelectionPromptBuilderConfirmationTests
     }
 
     [Theory]
-    [InlineData("de", PolitenessLevel.Formal, "de@formal", "DE-FORMAL")]
-    [InlineData("de", PolitenessLevel.Informal, "de@informal", "DE-INFORMAL")]
-    [InlineData("en", PolitenessLevel.Formal, "en", "EN")]
-    [InlineData("en", PolitenessLevel.Informal, "en", "EN")]
-    [InlineData("fr", PolitenessLevel.Formal, "fr", "FR-FORMAL")]
-    [InlineData("fr", PolitenessLevel.Informal, "fr@informal", "FR-INFORMAL")]
-    [InlineData("es", PolitenessLevel.Formal, "es", "ES-FORMAL")]
-    [InlineData("es", PolitenessLevel.Informal, "es@informal", "ES-INFORMAL")]
-    [InlineData("it", PolitenessLevel.Formal, "it", "IT-FORMAL")]
-    [InlineData("it", PolitenessLevel.Informal, "it@informal", "IT-INFORMAL")]
+    [MemberData(nameof(Locales), MemberType = typeof(SelectionConfirmationRenderingFixture))]
     public void SelectionIntegrityPrompts_UseModeledIdsPlaceholdersAndRegister(
         string isoCode,
         PolitenessLevel politenessLevel,

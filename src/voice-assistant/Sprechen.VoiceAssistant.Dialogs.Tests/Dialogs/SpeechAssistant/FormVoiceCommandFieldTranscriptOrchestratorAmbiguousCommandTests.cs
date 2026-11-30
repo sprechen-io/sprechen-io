@@ -1,6 +1,6 @@
 using Moq;
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
@@ -23,12 +23,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
 
         Assert.True(result.HasFinalResult);
         Assert.True(result.FinalResult!.ShouldContinue);
-        router.Verify(
-            r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Help),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        router.Verify(RoutedCommand(GlobalCommandIds.Help), Times.Once);
         telemetry.Verify(
             t => t.TrackGlobalCommand(It.IsAny<EvaluationSession>(), GlobalCommandIds.Help),
             Times.Once);
@@ -60,22 +55,14 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
     [Fact]
     public async Task OrchestrateAsync_WhenAmbiguousCommandQuestionAnsweredWithAnchoredCancel_ExecutesTheCommand()
     {
-        var expectedDialogResult = VoiceCommandDialogResult.BackToFormSelection(
-            "app",
-            "current",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
+        var expectedDialogResult = CreateBackToSelectionResult();
         var (result, telemetry, router, _, _, _) = await RunAmbiguousCommandTurnAsync(
             "befehl abbrechen",
             router => SetupCommand(router, GlobalCommandIds.Cancel, expectedDialogResult));
 
         Assert.True(result.HasFinalResult);
         Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);
-        router.Verify(
-            r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Cancel),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        router.Verify(RoutedCommand(GlobalCommandIds.Cancel), Times.Once);
         telemetry.Verify(
             t => t.TrackCommandRecognitionFailure(
                 It.IsAny<EvaluationSession>(),
@@ -104,12 +91,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
 
         Assert.True(result.HasFinalResult);
         Assert.True(result.FinalResult!.ShouldContinue);
-        router.Verify(
-            r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Next),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        router.Verify(RoutedCommand(GlobalCommandIds.Next), Times.Once);
         telemetry.Verify(
             t => t.TrackAmbiguityResolved(
                 It.IsAny<EvaluationSession>(),

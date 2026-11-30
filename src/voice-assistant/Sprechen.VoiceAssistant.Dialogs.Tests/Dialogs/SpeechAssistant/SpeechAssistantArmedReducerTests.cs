@@ -5,7 +5,7 @@ public sealed class SpeechAssistantArmedReducerTests
     [Fact]
     public void Reduce_WhenWakeRecognitionFailed_CompletesAndQueuesReturnToArmed()
     {
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
@@ -20,7 +20,7 @@ public sealed class SpeechAssistantArmedReducerTests
     [Fact]
     public void Reduce_WhenWakeMissed_KeepsStateAndEmitsNoEffects()
     {
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
@@ -36,7 +36,7 @@ public sealed class SpeechAssistantArmedReducerTests
     [Fact]
     public void Reduce_WhenWakeWordHasCommand_StartsFormsCatalogWithCorrelation()
     {
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
@@ -56,7 +56,7 @@ public sealed class SpeechAssistantArmedReducerTests
     [Fact]
     public void Reduce_WhenWakeWordHasNoCommand_OpensFormsCatalogAnnouncementWithoutPrematureReadyCue()
     {
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
@@ -75,10 +75,8 @@ public sealed class SpeechAssistantArmedReducerTests
     [Fact]
     public void Reduce_WhenStudySessionBound_StartsStudyFormInsteadOfCatalog()
     {
-        var state = SpeechAssistantState.Initial with
+        var state = SpeechAssistantReducerTestState.Armed("de") with
         {
-            Phase = SpeechAssistantPhase.Armed,
-            SelectedIsoCode = "de",
             StudySession = new StudySession("study.umfrage", "hintergrund-und-setup")
         };
 
@@ -99,7 +97,7 @@ public sealed class SpeechAssistantArmedReducerTests
     [Fact]
     public void Reduce_WithoutStudySession_StillOpensCatalog()
     {
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Armed, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.Armed("de");
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,

@@ -59,16 +59,15 @@ internal static class FormVoiceCommandFieldApplyFixture
                 transcriptParser),
             new FormVoiceCommandConfirmationMissingDecisionPolicy());
 
-    internal static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker(IFormDialogRuntime interpreter)
-    {
-        var promptService = new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict);
-        return new FormVoiceCommandAutoHelpTracker(
+    internal static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker(
+        IFormDialogRuntime interpreter,
+        IFormVoiceCommandPromptService? promptService = null)
+        => new(
             new VoiceDialogSettings { MaxRetries = 0 },
-            promptService.Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>().Object,
+            promptService ?? new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict).Object,
+            new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
             interpreter,
             isoCode: "de");
-    }
 
     internal static void PrepareTrackerForApply(FormVoiceCommandStateTracker stateTracker, string fieldGroupId)
     {

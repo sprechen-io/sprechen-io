@@ -9,15 +9,9 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void Resolve_FallsBackToDefaultLanguage_WhenRequestedLanguageIsMissing()
     {
-        var text = LocalizedTextTestData.GermanAndEnglishGreetings();
+        var fixture = LocalizedTextTestData.GermanAndEnglishGreetings(requestedLanguage: "fr");
 
-        var result = LocalizedTextResolver.Resolve(
-            text,
-            requestedLanguage: "fr",
-            defaultLanguage: "de",
-            supportedLanguages: ["de", "en"],
-            strictLocalization: false,
-            politenessLevel: PolitenessLevel.Formal);
+        var result = fixture.Resolve();
 
         Assert.Equal("Hallo", result);
     }
@@ -62,16 +56,9 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void TryResolve_StrictLocalization_DoesNotFallBackToDefaultOrSupportedLanguages()
     {
-        var text = EnglishGreeting();
+        var fixture = LocalizedTextTestData.StrictFrenchRequest(EnglishGreeting());
 
-        var ok = LocalizedTextResolver.TryResolve(
-            text,
-            requestedLanguage: "fr",
-            defaultLanguage: "en",
-            supportedLanguages: ["en"],
-            strictLocalization: true,
-            politenessLevel: PolitenessLevel.Formal,
-            out var resolved);
+        var ok = fixture.TryResolve(LocalizedTextResolver.TryResolve, out var resolved);
 
         Assert.False(ok);
         Assert.Equal(string.Empty, resolved);
@@ -80,16 +67,9 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void TryResolve_StrictLocalization_WithPoliteness_DoesNotFallBackToDefaultLanguage()
     {
-        var text = FormalEnglishGreeting();
+        var fixture = LocalizedTextTestData.StrictFrenchRequest(FormalEnglishGreeting());
 
-        var ok = LocalizedTextResolver.TryResolve(
-            text,
-            requestedLanguage: "fr",
-            defaultLanguage: "en",
-            supportedLanguages: ["en"],
-            strictLocalization: true,
-            politenessLevel: PolitenessLevel.Formal,
-            out var resolved);
+        var ok = fixture.TryResolve(LocalizedTextResolver.TryResolve, out var resolved);
 
         Assert.False(ok);
         Assert.Equal(string.Empty, resolved);
@@ -98,17 +78,10 @@ public sealed class LocalizedTextFallbackTests
     [Fact]
     public void PolicyTryResolve_StrictLocalization_DoesNotFallBackToDefaultLanguage()
     {
-        var text = FormalEnglishGreeting();
+        var fixture = LocalizedTextTestData.StrictFrenchRequest(FormalEnglishGreeting());
         var policy = new LocalizedTextResolutionPolicy();
 
-        var ok = policy.TryResolve(
-            text,
-            requestedLanguage: "fr",
-            defaultLanguage: "en",
-            supportedLanguages: ["en"],
-            strictLocalization: true,
-            politenessLevel: PolitenessLevel.Formal,
-            out var resolved);
+        var ok = fixture.TryResolve(policy.TryResolve, out var resolved);
 
         Assert.False(ok);
         Assert.Equal(string.Empty, resolved);

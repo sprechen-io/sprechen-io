@@ -1,3 +1,4 @@
+using Moq;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -13,6 +14,16 @@ internal static class FormVoiceCommandFieldInteractionHandlerFactory
         var router = CreateSubmitRouter();
         return CreateFieldInteractionHandler(telemetry, speechService, submissionService.Object, router.Object);
     }
+
+    internal static FormVoiceCommandFieldInteractionHandler CreateFieldInteractionHandler(
+        IEvaluationTelemetry telemetry,
+        IFormVoiceCommandSpeechService speechService,
+        IFormVoiceCommandGlobalCommandRouter commandRouter)
+        => CreateFieldInteractionHandler(
+            telemetry,
+            speechService,
+            new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict).Object,
+            commandRouter);
 
     internal static FormVoiceCommandFieldInteractionHandler CreateFieldInteractionHandler(
         IEvaluationTelemetry telemetry,

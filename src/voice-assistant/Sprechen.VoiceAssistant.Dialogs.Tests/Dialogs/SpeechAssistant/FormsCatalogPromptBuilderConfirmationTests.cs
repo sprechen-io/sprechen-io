@@ -1,6 +1,6 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.CatalogPromptModelFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormsCatalogPromptBuilderCandidates;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SelectionConfirmationRenderingFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -10,11 +10,10 @@ public sealed class FormsCatalogPromptBuilderConfirmationTests
     [Fact]
     public void GetConfirmationPrompt_UsesPolitenessVariant()
     {
-        var promptContext = CreatePromptContext(
-            CreatePrompt(
-                CatalogDialogPromptIds.AppConfirmation,
-                ("de@formal", "FORMAL {{name}}?"),
-                ("de@informal", "INFORMAL {{name}}?")));
+        var promptContext = CreateGermanRegisterPromptContext(
+            CatalogDialogPromptIds.AppConfirmation,
+            "FORMAL {{name}}?",
+            "INFORMAL {{name}}?");
         var application = CreateApplication("Test App");
 
         var formal = FormsCatalogPromptBuilder.CommonIntentPrompts.GetConfirmationPrompt(
@@ -33,16 +32,7 @@ public sealed class FormsCatalogPromptBuilderConfirmationTests
     }
 
     [Theory]
-    [InlineData("de", PolitenessLevel.Formal, "de@formal", "DE-FORMAL")]
-    [InlineData("de", PolitenessLevel.Informal, "de@informal", "DE-INFORMAL")]
-    [InlineData("en", PolitenessLevel.Formal, "en", "EN")]
-    [InlineData("en", PolitenessLevel.Informal, "en", "EN")]
-    [InlineData("fr", PolitenessLevel.Formal, "fr", "FR-FORMAL")]
-    [InlineData("fr", PolitenessLevel.Informal, "fr@informal", "FR-INFORMAL")]
-    [InlineData("es", PolitenessLevel.Formal, "es", "ES-FORMAL")]
-    [InlineData("es", PolitenessLevel.Informal, "es@informal", "ES-INFORMAL")]
-    [InlineData("it", PolitenessLevel.Formal, "it", "IT-FORMAL")]
-    [InlineData("it", PolitenessLevel.Informal, "it@informal", "IT-INFORMAL")]
+    [MemberData(nameof(Locales), MemberType = typeof(SelectionConfirmationRenderingFixture))]
     public void SelectionIntegrityPrompts_UseModeledIdsPlaceholdersAndRegister(
         string isoCode,
         PolitenessLevel politenessLevel,

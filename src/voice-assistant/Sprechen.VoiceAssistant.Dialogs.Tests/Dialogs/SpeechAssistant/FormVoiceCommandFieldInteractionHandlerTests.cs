@@ -29,16 +29,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
 
-        SetupFieldEntryTelemetry(telemetry, session, "nameField");
-        telemetry.Setup(t => t.TrackGlobalCommand(session, GlobalCommandIds.Next));
-        telemetry.Setup(t => t.TrackAmbiguityResolved(
-            session,
-            It.IsAny<string>(),
-            It.IsAny<string>(),
-            CommandSignalClass.Clear,
-            It.IsAny<string>(),
-            "nameField",
-            GlobalCommandIds.Next));
+        SetupClearFieldCommandTelemetry(telemetry, session, "nameField", GlobalCommandIds.Next);
 
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         SetupOrderedEntrySpeech(
@@ -46,14 +37,8 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
             "Feldgruppe Schritt 1: Vorname.",
             promptMatches: prompt => prompt.EndsWith("Zur Information. Vorname. Der vorgegebene Wert lautet: Marta. ist Marta", StringComparison.Ordinal));
 
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
         var router = CreateBackToSelectionRouter(GlobalCommandIds.Next);
-
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateFieldInteractionHandler(telemetry.Object, speechService.Object, router.Object);
 
         var context = CreateGuidedNamePairContext();
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
@@ -110,30 +95,13 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
 
-        SetupFieldEntryTelemetry(telemetry, session, "name");
-        telemetry
-            .Setup(t => t.TrackGlobalCommand(session, GlobalCommandIds.Next));
-        telemetry
-            .Setup(t => t.TrackAmbiguityResolved(
-                session,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                CommandSignalClass.Clear,
-                It.IsAny<string>(),
-                "name",
-                GlobalCommandIds.Next));
+        SetupClearFieldCommandTelemetry(telemetry, session, "name", GlobalCommandIds.Next);
 
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         SetupOrderedEntrySpeech(speechService, "Feldgruppe main.", voiceSummary);
 
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
         var router = CreateBackToSelectionRouter(GlobalCommandIds.Next);
-
-        var handler = CreateFieldInteractionHandler(
-            telemetry.Object,
-            speechService.Object,
-            submissionService.Object,
-            router.Object);
+        var handler = CreateFieldInteractionHandler(telemetry.Object, speechService.Object, router.Object);
 
         var context = CreateGroupEntryContext(voiceSummary);
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);

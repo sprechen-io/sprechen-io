@@ -1,5 +1,3 @@
-using Moq;
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 
@@ -14,10 +12,7 @@ internal static class FormVoiceCommandFieldTranscriptTestField
         IFormVoiceCommandPromptService? helpPromptService = null)
     {
         contract ??= CreateMinimalContract();
-        IFormDialogRuntime interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
+        IFormDialogRuntime interpreter = FormVoiceCommandFieldInteractionTurn.CreateInterpreter(contract);
         var context = CreateContext(contract);
         var field = await interpreter.GetFocusedFieldAsync();
         var session = new EvaluationSession(sessionId, EvaluationChannel.Voice, "app", "app/current");
@@ -28,19 +23,7 @@ internal static class FormVoiceCommandFieldTranscriptTestField
             field,
             session,
             stateTracker,
-            CreateAutoHelpTracker(interpreter, helpPromptService));
-    }
-
-    private static FormVoiceCommandAutoHelpTracker CreateAutoHelpTracker(
-        IFormDialogRuntime interpreter,
-        IFormVoiceCommandPromptService? promptService)
-    {
-        return new FormVoiceCommandAutoHelpTracker(
-            new VoiceDialogSettings { MaxRetries = 0 },
-            promptService ?? new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict).Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-            interpreter,
-            isoCode: "de");
+            FormVoiceCommandFieldApplyFixture.CreateAutoHelpTracker(interpreter, helpPromptService));
     }
 
     internal static FormContract CreateMinimalContract(

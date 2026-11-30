@@ -1,9 +1,10 @@
 using Moq;
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldApplyFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -79,12 +80,7 @@ public sealed class FormVoiceCommandFieldApplyServiceSpellingEscalationTests
             routerResult: null);
 
         Assert.True(result.ShouldContinue);
-        router.Verify(
-            r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Help),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        router.Verify(RoutedCommand(GlobalCommandIds.Help), Times.Once);
         telemetry.Verify(
             t => t.TrackGlobalCommand(It.IsAny<EvaluationSession>(), CommandId.From(GlobalCommandIds.Help)),
             Times.Once);
@@ -113,22 +109,14 @@ public sealed class FormVoiceCommandFieldApplyServiceSpellingEscalationTests
     [Fact]
     public async Task ApplyAsync_WhenSpellingEscalationAnswerIsAnchoredCancel_ExecutesTheCommand()
     {
-        var expectedDialogResult = VoiceCommandDialogResult.BackToFormSelection(
-            "app",
-            "current",
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
+        var expectedDialogResult = CreateBackToSelectionResult();
         var (result, _, _, router, telemetry, stateTracker, helpPromptService) = await ApplyRejectedSpellingWithAnchoredCommandAsync(
             "befehl abbrechen",
             GlobalCommandIds.Cancel,
             expectedDialogResult);
 
         Assert.Same(expectedDialogResult, result.DialogResult);
-        router.Verify(
-            r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Cancel),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
+        router.Verify(RoutedCommand(GlobalCommandIds.Cancel), Times.Once);
         telemetry.Verify(
             t => t.TrackRepairAttempt(
                 It.IsAny<EvaluationSession>(),
@@ -189,21 +177,11 @@ public sealed class FormVoiceCommandFieldApplyServiceSpellingEscalationTests
         var capture = new RejectedSpellingCaptureFixture("session-spelling-command", new SpeechCaptureResult(answer, 90));
         if (expectedCommandId is not null)
         {
-            capture.Router
-                .Setup(r => r.TryHandleAsync(
-                    CommandId.From(expectedCommandId),
-                    It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                    It.IsAny<CancellationToken>()))
-                .ReturnsAsync(routerResult);
+            SetupCommand(capture.Router, expectedCommandId, routerResult);
         }
 
         var helpPromptService = new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict);
-        var autoHelp = new FormVoiceCommandAutoHelpTracker(
-            new VoiceDialogSettings { MaxRetries = 0 },
-            helpPromptService.Object,
-            new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-            capture.Interpreter.Object,
-            "de");
+        var autoHelp = CreateAutoHelpTracker(capture.Interpreter.Object, helpPromptService.Object);
 
         var result = await capture.ApplyAsync("h a u s", confidence: 40, autoHelp: autoHelp);
         return (result, capture.SpokenPrompts, capture.Interpreter, capture.Router, capture.Telemetry,

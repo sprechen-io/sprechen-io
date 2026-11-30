@@ -3,6 +3,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using System.Collections.Immutable;
+using System.Linq.Expressions;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -80,17 +81,28 @@ internal static class FormVoiceCommandFieldInteractionCommandFixture
 
     internal static Mock<IFormVoiceCommandGlobalCommandRouter> CreateBackToSelectionRouter(string commandId)
     {
-        var expectedResult = VoiceCommandDialogResult.BackToFormSelection(
+        var expectedResult = CreateBackToSelectionResult();
+        var router = CreateSubmitRouter();
+        SetupCommand(router, commandId, expectedResult);
+        return router;
+    }
+
+    internal static VoiceCommandDialogResult CreateBackToSelectionResult()
+        => VoiceCommandDialogResult.BackToFormSelection(
             "app",
             "current",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
-        var router = CreateSubmitRouter();
-        router
-            .Setup(r => r.TryHandleAsync(
-                CommandId.From(commandId),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(expectedResult);
-        return router;
-    }
+
+    internal static void SetupCommand(
+        Mock<IFormVoiceCommandGlobalCommandRouter> router,
+        string commandId,
+        VoiceCommandDialogResult? result)
+        => router.Setup(RoutedCommand(commandId)).ReturnsAsync(result);
+
+    internal static Expression<Func<IFormVoiceCommandGlobalCommandRouter, Task<VoiceCommandDialogResult?>>> RoutedCommand(
+        string commandId)
+        => r => r.TryHandleAsync(
+            CommandId.From(commandId),
+            It.IsAny<FormVoiceCommandGlobalCommandContext>(),
+            It.IsAny<CancellationToken>());
 }

@@ -78,11 +78,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
     [Fact]
     public void Validate_WhenSecretFieldUsesSpellOutConfirmationStyle_ReturnsPrivacyGuardrailViolation()
     {
-        var contract = CreateStrictBindingContract(
-            variableId: "pin",
-            fieldId: "pinField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
+        var contract = CreateStrictSecretPinBindingContract();
         SetConfirmationStyle(contract.Fields[0], "spellOut");
 
         var result = FormContractPreflight.Validate(contract);
@@ -121,11 +117,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
 
     private static PreflightResult ValidateNameFieldConfirmationStyle(PrivacyClass privacyClass, string confirmationStyle)
     {
-        var contract = CreateStrictBindingContract(
-            variableId: "name",
-            fieldId: "nameField",
-            valueTypeJson: """{"kind":"string"}""");
-        contract.Variables[0].PrivacyClass = privacyClass;
+        var contract = CreateStrictNameBindingContract(privacyClass);
         SetConfirmationStyle(contract.Fields[0], confirmationStyle);
 
         return FormContractPreflight.Validate(contract);
