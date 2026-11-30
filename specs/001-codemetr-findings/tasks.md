@@ -253,10 +253,11 @@ The comparison base is `12a3ec1b0fae0e80c36cde457c645fe02c84fc46`.
 | --- | --- | --- |
 | T010 | `CM-d1cf1c7f5535dffc`, `CM-31069d09ad3bef45`, `CM-3afda1963da8e86d` | Form selection receives its existing prompt runtime, with 4 rather than 9 constructor arguments. The catalog route and outcome handlers pass the existing turn selection, so both receive 7 instead of 8 arguments. All 4,908 Dialogs and 2,162 Speech Runtime cases passed. Behavior passed 155 cases with one existing skip. |
 | T011 | `CM-966c92b8b96b5a7d`, `CM-2035cb5fa35107de`, `CM-9cda970ca731890c`, `CM-fdda8c516ad873f8` | The Forms HTTP fixture uses two explicit endpoint groups. Constructor parameters and fields fall from 14 to 2, replacing both long constructors. All 342 Forms tests passed. The harness confirmed 200 baseline comparisons for routing precedence, status and content, request cancellation, and response stream disposal. |
+| T010 | `CI-MICROPHONE-DISPOSAL-TIMERS` | The disposal test pauses the recorder package clock while the app shutdown runs on its own timer. It checks the origin of the first timeout and confirms that retry waits for exactly one browser release. The [first hosted run](https://github.com/sprechen-io/sprechen-io/actions/runs/46411738352) timed out on retry, and the same failure was reproduced locally. The revised case passed six targeted runs and all 2,162 Speech Runtime cases. |
 
 The count falls from 467 to 460, with zero new or worsened findings and zero
 parse errors. Duplicated lines fall from 54,350 of 235,610 (23.07%) to 54,269
-of 235,530 (23.04%). Clone groups fall from 4,239 to 4,230.
+of 235,546 (23.04%). Clone groups fall from 4,239 to 4,230.
 
 ### Open batches
 
