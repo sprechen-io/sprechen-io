@@ -14,26 +14,10 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
             new SupportedLanguage("de", "Deutsch"),
             new SupportedLanguage("en", "English"));
 
-        var session = new Mock<ISpeechToTextStreamingSession>(MockBehavior.Strict);
-        session
-            .SetupGet(service => service.Events)
-            .Returns(CreateEvents(
-                new SpeechConversationTranscriptUpdateEvent("first", null, null),
-                new SpeechConversationTranscriptFinalizedEvent("second", null, null)));
-        session
-            .Setup(service => service.StopAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        session
-            .Setup(service => service.DisposeAsync())
-            .Returns(ValueTask.CompletedTask);
-
-        var client = new Mock<ISpeechToTextStreamingClient>(MockBehavior.Strict);
-        client
-            .Setup(service => service.StartAsync("de", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(session.Object);
-
-        Services.AddSingleton(supportedLanguagesClient.Object);
-        Services.AddSingleton(client.Object);
+        var (client, session) = SetUpSuccessfulStreamingSession(
+            supportedLanguagesClient.Object,
+            new SpeechConversationTranscriptUpdateEvent("first", null, null),
+            new SpeechConversationTranscriptFinalizedEvent("second", null, null));
 
         var cut = Render<LanguageTesterSpeechToTextTab>();
 
@@ -230,16 +214,36 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
     {
         var supportedLanguagesClient = CreateSupportedLanguagesClient(new SupportedLanguage("de", "Deutsch"));
 
+        SetUpSuccessfulStreamingSession(
+            supportedLanguagesClient.Object,
+            new SpeechConversationTranscriptUpdateEvent("hallo", null, 0),
+            new SpeechConversationTranscriptFinalizedEvent("hallo welt", null, 0),
+            new SpeechConversationEndOfTurnEvent(0, "hallo welt"),
+            new SpeechConversationTranscriptUpdateEvent("wie", null, 1),
+            new SpeechConversationTranscriptFinalizedEvent("wie geht es dir", null, 1),
+            new SpeechConversationEndOfTurnEvent(1, "wie geht es dir"));
+
+        var cut = Render<LanguageTesterSpeechToTextTab>();
+
+        cut.WaitForAssertion(() => Assert.Contains("Using:", cut.Markup, StringComparison.Ordinal));
+
+        cut.Find("button.btn").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Stop", cut.Find("button.btn").TextContent, StringComparison.Ordinal));
+
+        cut.Find("button.btn").Click();
+        cut.WaitForAssertion(() => Assert.Contains("Start", cut.Find("button.btn").TextContent, StringComparison.Ordinal));
+        cut.WaitForAssertion(() => Assert.Contains("hallo welt wie geht es dir", cut.Markup, StringComparison.Ordinal));
+    }
+
+    private (Mock<ISpeechToTextStreamingClient> Client, Mock<ISpeechToTextStreamingSession> Session)
+        SetUpSuccessfulStreamingSession(
+            ISupportedLanguagesClient supportedLanguagesClient,
+            params SpeechConversationEvent[] events)
+    {
         var session = new Mock<ISpeechToTextStreamingSession>(MockBehavior.Strict);
         session
             .SetupGet(service => service.Events)
-            .Returns(CreateEvents(
-                new SpeechConversationTranscriptUpdateEvent("hallo", null, 0),
-                new SpeechConversationTranscriptFinalizedEvent("hallo welt", null, 0),
-                new SpeechConversationEndOfTurnEvent(0, "hallo welt"),
-                new SpeechConversationTranscriptUpdateEvent("wie", null, 1),
-                new SpeechConversationTranscriptFinalizedEvent("wie geht es dir", null, 1),
-                new SpeechConversationEndOfTurnEvent(1, "wie geht es dir")));
+            .Returns(CreateEvents(events));
         session
             .Setup(service => service.StopAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
@@ -252,19 +256,10 @@ public sealed class LanguageTesterSpeechToTextTabTests : TestContext
             .Setup(service => service.StartAsync("de", It.IsAny<CancellationToken>()))
             .ReturnsAsync(session.Object);
 
-        Services.AddSingleton(supportedLanguagesClient.Object);
+        Services.AddSingleton(supportedLanguagesClient);
         Services.AddSingleton(client.Object);
 
-        var cut = Render<LanguageTesterSpeechToTextTab>();
-
-        cut.WaitForAssertion(() => Assert.Contains("Using:", cut.Markup, StringComparison.Ordinal));
-
-        cut.Find("button.btn").Click();
-        cut.WaitForAssertion(() => Assert.Contains("Stop", cut.Find("button.btn").TextContent, StringComparison.Ordinal));
-
-        cut.Find("button.btn").Click();
-        cut.WaitForAssertion(() => Assert.Contains("Start", cut.Find("button.btn").TextContent, StringComparison.Ordinal));
-        cut.WaitForAssertion(() => Assert.Contains("hallo welt wie geht es dir", cut.Markup, StringComparison.Ordinal));
+        return (client, session);
     }
 
     private static Mock<ISupportedLanguagesClient> CreateSupportedLanguagesClient(params SupportedLanguage[] languages)
