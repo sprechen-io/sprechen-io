@@ -8,51 +8,74 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandDialogArrangementFixture
 {
-    internal sealed record DialogArrangement(
+    internal sealed record DialogArrangement<TTelemetry>(
         FormVoiceCommandDialog Dialog,
         QueuedSpeechInputClient SpeechClient,
         RecordingTextToSpeechPlayer TextToSpeech,
-        RecordingEvaluationTelemetry Telemetry,
-        StructuredCapturingLogger<EvaluationTelemetry> TelemetryLogger);
+        TTelemetry Telemetry,
+        StructuredCapturingLogger<EvaluationTelemetry> TelemetryLogger)
+        where TTelemetry : IEvaluationTelemetry;
 
-    internal static Task<DialogArrangement> ArrangeOneFieldDialogAsync(
+    internal static Task<DialogArrangement<RecordingEvaluationTelemetry>> ArrangeOneFieldDialogAsync(
         Func<FormContract> createContract,
         int recordingCount,
         params string[] transcripts)
         => ArrangeOneFieldDialogAsync(
             createContract, client => EnqueueUtterancesAsync(client, recordingCount, transcripts));
 
-    internal static Task<DialogArrangement> ArrangeOneFieldDialogAsync(
+    internal static Task<DialogArrangement<RecordingEvaluationTelemetry>> ArrangeOneFieldDialogAsync(
         Func<FormContract> createContract,
         Func<QueuedSpeechInputClient, Task> enqueueUtterances)
+        => ArrangeOneFieldDialogAsync(createContract, enqueueUtterances, CreateRecordingTelemetry);
+
+    internal static Task<DialogArrangement<IEvaluationTelemetry>> ArrangeOneFieldDialogWithLoggedTelemetryAsync(
+        Func<FormContract> createContract,
+        int recordingCount,
+        params string[] transcripts)
+        => ArrangeOneFieldDialogAsync(
+            createContract, client => EnqueueUtterancesAsync(client, recordingCount, transcripts), CreateTelemetry);
+
+    private static Task<DialogArrangement<TTelemetry>> ArrangeOneFieldDialogAsync<TTelemetry>(
+        Func<FormContract> createContract,
+        Func<QueuedSpeechInputClient, Task> enqueueUtterances,
+        Func<StructuredCapturingLogger<EvaluationTelemetry>, TTelemetry> createTelemetry)
+        where TTelemetry : IEvaluationTelemetry
         => ArrangeDialogAsync(
             () => (new FixedFormsCatalogDataClient(CreateOneFieldDefinitions()),
                 new FixedMdaFormContractDataClient(createContract())),
-            enqueueUtterances);
+            enqueueUtterances,
+            createTelemetry);
 
-    internal static Task<DialogArrangement> ArrangeContractDialogAsync(
+    internal static Task<DialogArrangement<RecordingEvaluationTelemetry>> ArrangeContractDialogAsync(
         FormContract contract,
         int recordingCount,
         params string[] transcripts)
         => ArrangeDialogAsync(
             () => (new FixedFormsCatalogDataClient(CreateCatalogForContract(contract)),
                 new MapMdaFormContractDataClient([contract])),
-            client => EnqueueUtterancesAsync(client, recordingCount, transcripts));
+            client => EnqueueUtterancesAsync(client, recordingCount, transcripts),
+            CreateRecordingTelemetry);
 
-    private static async Task<DialogArrangement> ArrangeDialogAsync(
+    private static RecordingEvaluationTelemetry CreateRecordingTelemetry(
+        StructuredCapturingLogger<EvaluationTelemetry> logger)
+        => new(CreateTelemetry(logger));
+
+    private static async Task<DialogArrangement<TTelemetry>> ArrangeDialogAsync<TTelemetry>(
         Func<(IFormsCatalogDataClient Catalog, IMdaFormContractDataClient Contracts)> createDataClients,
-        Func<QueuedSpeechInputClient, Task> enqueueUtterances)
+        Func<QueuedSpeechInputClient, Task> enqueueUtterances,
+        Func<StructuredCapturingLogger<EvaluationTelemetry>, TTelemetry> createTelemetry)
+        where TTelemetry : IEvaluationTelemetry
     {
         var messageBus = new SynchronousClientMessageBus();
         var speechClient = new QueuedSpeechInputClient();
         var tts = new RecordingTextToSpeechPlayer();
         var (catalog, contracts) = createDataClients();
         var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(telemetryLogger));
+        var telemetry = createTelemetry(telemetryLogger);
 
         await enqueueUtterances(speechClient);
 
         var dialog = CreateDialog(messageBus.Signals, speechClient, tts, catalog, contracts, telemetry);
-        return new DialogArrangement(dialog, speechClient, tts, telemetry, telemetryLogger);
+        return new DialogArrangement<TTelemetry>(dialog, speechClient, tts, telemetry, telemetryLogger);
     }
 }

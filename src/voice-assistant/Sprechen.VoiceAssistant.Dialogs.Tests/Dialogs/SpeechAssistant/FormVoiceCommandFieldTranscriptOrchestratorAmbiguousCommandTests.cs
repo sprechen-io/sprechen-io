@@ -5,6 +5,7 @@ using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormV
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -115,15 +116,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorAmbiguousCommandT
     {
         var (result, telemetry, router, _, _, _) = await RunAmbiguousCommandTurnAsync(
             "ja",
-            router =>
-            {
-                router
-                    .Setup(r => r.TryHandleAsync(
-                        CommandId.From(GlobalCommandIds.Next),
-                        It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                        It.IsAny<CancellationToken>()))
-                    .ReturnsAsync((VoiceCommandDialogResult?)null);
-            });
+            router => SetupNextCommand(router, result: null));
 
         Assert.True(result.HasFinalResult);
         Assert.True(result.FinalResult!.ShouldContinue);

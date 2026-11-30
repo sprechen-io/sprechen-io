@@ -20,13 +20,9 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await scenario.Script.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException()));
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-        scenario.Script.EnqueueTranscript("Max");
-        scenario.Script.EnqueueTranscript("übernehmen");
+        await scenario.EnqueuePcmUtterancesAsync(2, "Max", "übernehmen");
 
-        await scenario.EnqueuePcmRecordingAsync();
-        scenario.Script.EnqueueTranscript("absenden");
+        await scenario.EnqueuePcmUtterancesAsync(1, "absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -70,12 +66,9 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
             .Setup(t => t.StartSessionAsync("one-field", "one-field", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
             .ReturnsAsync(evaluationSession);
 
-        await scenario.EnqueuePcmRecordingAsync();
-        scenario.Script.EnqueueTranscript("Max");
-        await scenario.EnqueuePcmRecordingAsync();
-        scenario.Script.EnqueueTranscript("übernehmen");
-        await scenario.EnqueuePcmRecordingAsync();
-        scenario.Script.EnqueueTranscript("absenden");
+        await scenario.EnqueuePcmUtterancesAsync(1, "Max");
+        await scenario.EnqueuePcmUtterancesAsync(1, "übernehmen");
+        await scenario.EnqueuePcmUtterancesAsync(1, "absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -112,13 +105,9 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
         await scenario.Script.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(recoverableCaptureFailure));
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-        scenario.Script.EnqueueTranscript("Max");
-        scenario.Script.EnqueueTranscript("übernehmen");
+        await scenario.EnqueuePcmUtterancesAsync(2, "Max", "übernehmen");
 
-        await scenario.EnqueuePcmRecordingAsync();
-        scenario.Script.EnqueueTranscript("absenden");
+        await scenario.EnqueuePcmUtterancesAsync(1, "absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -159,19 +148,13 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
             .Setup(t => t.StartSessionAsync("boundary-form", "boundary-form", "de", EvaluationChannel.Voice, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new EvaluationSession("boundary-session", EvaluationChannel.Voice, "boundary-form", "form-1"));
 
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
+        await scenario.EnqueuePcmRecordingsAsync(3);
         await script.EnqueueRecordStepAsync(_ => Task.FromException<CapturedSpeechAudio>(new SpeechCaptureStreamStalledException()));
-        await scenario.EnqueuePcmRecordingAsync();
+        await scenario.EnqueuePcmUtterancesAsync(
+            1,
+            "max@example.com", "übernehmen", "buch", "übernehmen");
 
-        script.EnqueueTranscript("max@example.com");
-        script.EnqueueTranscript("übernehmen");
-        script.EnqueueTranscript("buch");
-        script.EnqueueTranscript("übernehmen");
-
-        await scenario.EnqueuePcmRecordingAsync();
-        script.EnqueueTranscript("absenden");
+        await scenario.EnqueuePcmUtterancesAsync(1, "absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry.Object, "Boundary-enum", includeSpeechToTextCallCount: true);
 
@@ -246,24 +229,20 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
 
         var recoverableFaultStep = CreateRecoverableCaptureFaultStep("stream-stalled");
 
-        await scenario.EnqueuePcmRecordingAsync();
-        await scenario.EnqueuePcmRecordingAsync();
+        await scenario.EnqueuePcmRecordingsAsync(2);
         await script.EnqueueRecordStepAsync(recoverableFaultStep);
         await script.EnqueueRecordStepAsync(recoverableFaultStep);
         await script.EnqueueRecordStepAsync(recoverableFaultStep);
         await script.EnqueueRecordStepAsync(recoverableFaultStep);
-        for (var i = 0; i < 6; i++)
-        {
-            await scenario.EnqueuePcmRecordingAsync();
-        }
-
-        script.EnqueueTranscript("befehl ziffernmodus");
-        script.EnqueueTranscript("eins zwei drei");
-        script.EnqueueTranscript("befehl ziffernmodus");
-        script.EnqueueTranscript("sieben acht neun");
-        script.EnqueueTranscript("weiter");
-        script.EnqueueTranscript("übernehmen");
-        script.EnqueueTranscript("absenden");
+        await scenario.EnqueuePcmUtterancesAsync(
+            6,
+            "befehl ziffernmodus",
+            "eins zwei drei",
+            "befehl ziffernmodus",
+            "sieben acht neun",
+            "weiter",
+            "übernehmen",
+            "absenden");
 
         var result = await scenario.ExecuteWithTimeoutAsync(telemetry, "Dead-recognizer digits");
 
@@ -292,8 +271,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var evaluationSession = new EvaluationSession("retry-session", EvaluationChannel.Voice, "one-field", "form-1");
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
-        await scenario.EnqueuePcmRecordingAsync();
-        script.EnqueueTranscript("absenden");
+        await scenario.EnqueuePcmUtterancesAsync(1, "absenden");
 
         var result = await scenario.ExecuteAsync(telemetry.Object);
 
@@ -318,8 +296,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         var evaluationSession = new EvaluationSession("timeout-session", EvaluationChannel.Voice, "one-field", "form-1");
         var telemetry = FormVoiceCommandDialogTelemetryExpectations.CreateSingleFieldRepairTelemetry(evaluationSession);
 
-        await scenario.EnqueuePcmRecordingAsync();
-        script.EnqueueTranscript("absenden");
+        await scenario.EnqueuePcmUtterancesAsync(1, "absenden");
 
         var executionTask = scenario.ExecuteAsync(telemetry.Object);
 

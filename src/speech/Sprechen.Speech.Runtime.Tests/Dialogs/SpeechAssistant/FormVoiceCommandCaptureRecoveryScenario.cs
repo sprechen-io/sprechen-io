@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandCaptureRecoveryContracts;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
@@ -62,9 +61,27 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
     internal static IEvaluationTelemetry CreateRecordingTelemetry()
         => new RecordingEvaluationTelemetry(CreateTelemetry(new StructuredCapturingLogger<EvaluationTelemetry>()));
 
-    internal ValueTask EnqueuePcmRecordingAsync()
+    private ValueTask EnqueuePcmRecordingAsync()
         => Script.EnqueueRecordStepAsync(_ => Task.FromResult(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
+
+    internal async Task EnqueuePcmRecordingsAsync(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await EnqueuePcmRecordingAsync();
+        }
+    }
+
+    internal async Task EnqueuePcmUtterancesAsync(int recordingCount, params string[] transcripts)
+    {
+        await EnqueuePcmRecordingsAsync(recordingCount);
+
+        foreach (var transcript in transcripts)
+        {
+            Script.EnqueueTranscript(transcript);
+        }
+    }
 
     internal async Task EnqueueInputModeRecoveryScriptAsync(
         string recoverableCaptureFailureKind,
@@ -73,21 +90,11 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
     {
         var recoverableFaultStep = CreateRecoverableCaptureFaultStep(recoverableCaptureFailureKind);
 
-        await EnqueuePcmRecordingAsync();
-        await EnqueuePcmRecordingAsync();
+        await EnqueuePcmRecordingsAsync(2);
         await Script.EnqueueRecordStepAsync(recoverableFaultStep);
         await Script.EnqueueRecordStepAsync(recoverableFaultStep);
-        await EnqueuePcmRecordingAsync();
-        await EnqueuePcmRecordingAsync();
-        await EnqueuePcmRecordingAsync();
-
-        foreach (var transcript in fieldTranscripts)
-        {
-            Script.EnqueueTranscript(transcript);
-        }
-
-        await EnqueuePcmRecordingAsync();
-        Script.EnqueueTranscript(closingTranscript);
+        await EnqueuePcmUtterancesAsync(3, fieldTranscripts);
+        await EnqueuePcmUtterancesAsync(1, closingTranscript);
     }
 
     internal async Task EnqueueNameAndConfirmationAsync()
@@ -102,13 +109,7 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
     {
         var dialog = CreateDialog(messageBus, SpeechClient, TextToSpeech, _catalog, formContracts, telemetry);
 
-        return dialog.ExecuteAsync(
-            "de",
-            applicationId,
-            formId,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+        return ExecuteEmptySessionAsync(dialog, "de", applicationId, formId);
     }
 
     internal async Task<VoiceCommandDialogResult> ExecuteWithTimeoutAsync(

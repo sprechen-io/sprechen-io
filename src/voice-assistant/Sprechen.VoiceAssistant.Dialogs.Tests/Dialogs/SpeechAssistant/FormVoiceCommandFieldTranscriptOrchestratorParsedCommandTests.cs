@@ -4,6 +4,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -21,12 +22,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTest
             "current",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        router
-            .Setup(r => r.TryHandleAsync(
-                CommandId.From(GlobalCommandIds.Next),
-                It.IsAny<FormVoiceCommandGlobalCommandContext>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(expectedDialogResult);
+        SetupNextCommand(router, expectedDialogResult);
 
         var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
 

@@ -1,5 +1,7 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -10,8 +12,7 @@ public sealed class FormVoiceCommandAmbiguityTranscriptBranchTests
     public async Task ResolveAsync_WhenNoAmbiguity_ReturnsDefaultAcceptedTelemetry()
     {
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService.ForwardConfirmationCaptureToValueCapture();
+        var speechService = CreateStrictSpeechWithConfirmationForwarding();
         var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
         var errorHandling = new FormVoiceCommandFieldErrorHandlingService(
             telemetry.Object, speechService.Object, new FormVoiceCommandSpokenOutputReplayBuffer(), new CaptureReplayPolicy());
@@ -25,7 +26,7 @@ public sealed class FormVoiceCommandAmbiguityTranscriptBranchTests
 
         var result = await owner.ResolveAsync(
             turnContext,
-            CreateUnambiguousValueInterpretation(),
+            CreateNoCommandInterpretation("max mustermann", hasExplicitCommandPrefix: false),
             sttConfidencePercent: 87,
             CancellationToken.None);
 
@@ -40,25 +41,5 @@ public sealed class FormVoiceCommandAmbiguityTranscriptBranchTests
         Assert.Null(result.AmbiguityTelemetry.Value.CommandId);
         router.VerifyNoOtherCalls();
         speechService.VerifyNoOtherCalls();
-    }
-
-    private static FormVoiceCommandTranscriptInterpretation CreateUnambiguousValueInterpretation()
-    {
-        return new FormVoiceCommandTranscriptInterpretation(
-            new FormVoiceCommandTranscriptSource(
-                TrimmedTranscript: "max mustermann",
-                InputTranscript: "max mustermann",
-                HasExplicitCommandPrefix: false),
-            new FormVoiceCommandParsedCommand(
-                HasParsedCommand: false,
-                ParsedCommandId: string.Empty,
-                ParsedCommandArgument: null,
-                CommandSignalClass: CommandSignalClass.NoCommand),
-            new FormVoiceCommandInterpretationMode(
-                IsTextField: true,
-                IsLiteralMode: false,
-                IsDigitsMode: false,
-                ShouldExecuteParsedCommand: false,
-                ShouldExecuteParsedCommandInDigitsMode: false));
     }
 }

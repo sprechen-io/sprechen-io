@@ -1,9 +1,8 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogCatalogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogTelemetryFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSingleFieldContracts;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -17,21 +16,19 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenAnchoredHelpAnswersTheAmbiguousCommandQuestion_HelpSoundsAndTheFormCompletes()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateInputModeContract(InputModes.Voice, InputModes.Keyboard);
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, _, tts, _, _) = await ArrangeOneFieldDialogAsync(
+            () => CreateInputModeContract(InputModes.Voice, InputModes.Keyboard),
+            async speechClient =>
+            {
+                await EnqueueUtterancesAsync(speechClient, 8);
+                speechClient.Queue.EnqueueTranscript("befehl weiter", 70);
+                speechClient.Queue.EnqueueTranscript("befehl hilfe");
+                speechClient.Queue.EnqueueTranscript("Max", 95);
+                speechClient.Queue.EnqueueTranscript("übernehmen");
+                speechClient.Queue.EnqueueTranscript("absenden");
+            });
 
-        await EnqueueUtterancesAsync(speechClient, 8);
-        speechClient.Queue.EnqueueTranscript("befehl weiter", 70);
-        speechClient.Queue.EnqueueTranscript("befehl hilfe");
-        speechClient.Queue.EnqueueTranscript("Max", 95);
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         var spoken = tts.Calls.Select(call => call.Text).ToList();
         var joined = string.Join(" || ", spoken);
@@ -56,20 +53,15 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenTextMatchesCommandWithoutOkay_UsesValueCapture()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateRequiredOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
-
         // Ohne Anker bleibt auch ein eingebettetes weiter Teil des vollständigen Feldwerts.
-        await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.Queue.EnqueueTranscript("ich gehe weiter nach hause");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
+        var (dialog, _, _, _, telemetryLogger) = await ArrangeOneFieldDialogWithLoggedTelemetryAsync(
+            CreateRequiredOneFieldContract,
+            3,
+            "ich gehe weiter nach hause",
+            "übernehmen",
+            "absenden");
 
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("ich gehe weiter nach hause", result.ValuesByVariableId["name"]);
@@ -95,19 +87,14 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenCommandWordEmbeddedInFreeText_CapturesAsContentWithoutRueckfrageOrCommand()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateOneFieldContract,
+            3,
+            "ich brauche Hilfe",
+            "übernehmen",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.Queue.EnqueueTranscript("ich brauche Hilfe");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("ich brauche Hilfe", result.ValuesByVariableId["name"]);
@@ -129,20 +116,15 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenAnchoredReadOnlyCommandInTextField_ExecutesCommandWithoutAmbiguity()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateOneFieldContract,
+            4,
+            "Okay Hilfe",
+            "Max",
+            "übernehmen",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript("Okay Hilfe");
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
@@ -161,19 +143,14 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenEmbeddedDiscoveryPhrasingInTextField_CapturesAsContentWithoutRueckfrage()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateOneFieldContract,
+            3,
+            "ich frage mich was gibt es noch",
+            "übernehmen",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.Queue.EnqueueTranscript("ich frage mich was gibt es noch");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("ich frage mich was gibt es noch", result.ValuesByVariableId["name"]);
@@ -195,19 +172,14 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenFormerInputPrefixWordPrecedesCommandWord_CapturesVerbatimAndSuppressesCommand()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateOneFieldContract,
+            3,
+            "eingabe Hilfe",
+            "übernehmen",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 3);
-        speechClient.Queue.EnqueueTranscript("eingabe Hilfe");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("eingabe Hilfe", result.ValuesByVariableId["name"], ignoreCase: true);
@@ -229,20 +201,15 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
     [Fact]
     public async Task ExecuteAsync_WhenExplicitCommandPrefixPrecedesCommandWord_ExecutesCommandAndDoesNotApplyValue()
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(CreateTelemetry(
-            telemetryLogger));
+        var (dialog, _, _, telemetry, _) = await ArrangeOneFieldDialogAsync(
+            CreateOneFieldContract,
+            4,
+            "befehl hilfe",
+            "Max",
+            "übernehmen",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript("befehl hilfe");
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
@@ -261,20 +228,15 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
 
     private static async Task AssertAnchoredNextCommandBeforeValueCaptureAsync(string commandTranscript)
     {
-        var speechClient = new QueuedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var contract = CreateRequiredOneFieldContract();
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = CreateTelemetry(
-            telemetryLogger);
+        var (dialog, _, _, _, telemetryLogger) = await ArrangeOneFieldDialogWithLoggedTelemetryAsync(
+            CreateRequiredOneFieldContract,
+            4,
+            commandTranscript,
+            "Max",
+            "übernehmen",
+            "absenden");
 
-        await EnqueueUtterancesAsync(speechClient, 4);
-        speechClient.Queue.EnqueueTranscript(commandTranscript);
-        speechClient.Queue.EnqueueTranscript("Max");
-        speechClient.Queue.EnqueueTranscript("übernehmen");
-        speechClient.Queue.EnqueueTranscript("absenden");
-
-        var result = await ExecuteTextFieldAsync(contract, speechClient, tts, telemetry);
+        var result = await ExecuteTextFieldAsync(dialog);
 
         Assert.True(result.WasSubmitted);
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
@@ -293,20 +255,6 @@ public sealed class FormVoiceCommandDialogTextCommandRoutingTests
         Assert.Single(valueChangeEntries);
     }
 
-    private static Task<VoiceCommandDialogResult> ExecuteTextFieldAsync(
-        FormContract contract,
-        QueuedSpeechInputClient speechClient,
-        RecordingTextToSpeechPlayer tts,
-        IEvaluationTelemetry telemetry)
-    {
-        var dialog = CreateDialog(
-            new SynchronousClientMessageBus().Signals,
-            speechClient,
-            tts,
-            new FixedFormsCatalogDataClient(CreateOneFieldDefinitions()),
-            new FixedMdaFormContractDataClient(contract),
-            telemetry);
-
-        return ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
-    }
+    private static Task<VoiceCommandDialogResult> ExecuteTextFieldAsync(FormVoiceCommandDialog dialog)
+        => ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
 }

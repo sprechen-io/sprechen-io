@@ -1077,6 +1077,22 @@ changed-line coverage check covers all 14 changed coverable lines in the five
 endpoint files using all 97 Web HostSupport tests. This check is scoped to the
 endpoint files and the Web HostSupport test project.
 
+### Sixtieth follow-up batch
+
+The comparison base is `da5968027ae9d5c1b0d8be28e472d26fa5a85ad4`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-STATE-TRACKER-AND-PARSED-COMMAND-SETUP` | Tracker and parsed-command tests share fresh strict dependencies and common transitions. Original groups, telemetry, command text, next-command matching and assertions match across 78 edited cases. |
+| T012 | `DUP-FORM-DIALOG-CAPTURE-RECOVERY-AND-TEXT-ROUTING` | Speech capture and text routing cases reuse the dialog arrangement. The original 19 target cases retain recording and transcript order, confidence, dependencies and transition checkpoints. |
+| T012 | `DUP-ASSISTANT-PLAYBACK-ACKNOWLEDGMENT-FIXTURES` | Playback coordinator and lookback cases share strict setup. TTS tests share PCM preparation. Ordered traces match across 53 cases for lookback cursor and writes, enqueue and drain admission, and cancellation checkpoints. |
+
+Duplicated lines fall from 30,832 of 225,926 (13.65%) to 30,274 of 225,701
+(13.41%). Clone groups fall from 2,345 to 2,285. The scan reports zero new or
+worsened findings and zero parse errors. All 86 affected case declarations
+and 7,046 discovered test names match. All 2,162 Speech Runtime and 4,912
+Dialogs tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
