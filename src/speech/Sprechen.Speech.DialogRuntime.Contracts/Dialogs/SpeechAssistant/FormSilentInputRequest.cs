@@ -8,18 +8,15 @@ namespace Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 public sealed class FormSilentInputRequest
 {
     private FormSilentInputRequest(
-        string languageCode,
-        string applicationId,
-        string formId,
-        string fieldId,
+        FormSilentInputTarget target,
         SpeechAssistantSilentInputControlKind controlKind,
         FormSilentInputIntentKind intentKind,
         string? value)
     {
-        LanguageCode = languageCode;
-        ApplicationId = applicationId;
-        FormId = formId;
-        FieldId = fieldId;
+        LanguageCode = target.LanguageCode;
+        ApplicationId = target.ApplicationId;
+        FormId = target.FormId;
+        FieldId = target.FieldId;
         ControlKind = controlKind;
         IntentKind = intentKind;
         Value = value;
@@ -47,17 +44,14 @@ public sealed class FormSilentInputRequest
         SpeechAssistantSilentInputControlKind controlKind,
         string value)
     {
-        ValidateIdentity(languageCode, applicationId, formId, fieldId);
+        FormSilentInputTarget.ValidateIdentity(languageCode, applicationId, formId, fieldId);
         if (string.IsNullOrWhiteSpace(value))
         {
             throw new ArgumentException("Replace requires a non-blank value.", nameof(value));
         }
 
         return new FormSilentInputRequest(
-            languageCode.Trim(),
-            applicationId.Trim(),
-            formId.Trim(),
-            fieldId.Trim(),
+            new FormSilentInputTarget(languageCode, applicationId, formId, fieldId),
             controlKind,
             FormSilentInputIntentKind.Replace,
             value);
@@ -70,26 +64,11 @@ public sealed class FormSilentInputRequest
         string fieldId,
         SpeechAssistantSilentInputControlKind controlKind)
     {
-        ValidateIdentity(languageCode, applicationId, formId, fieldId);
+        FormSilentInputTarget.ValidateIdentity(languageCode, applicationId, formId, fieldId);
         return new FormSilentInputRequest(
-            languageCode.Trim(),
-            applicationId.Trim(),
-            formId.Trim(),
-            fieldId.Trim(),
+            new FormSilentInputTarget(languageCode, applicationId, formId, fieldId),
             controlKind,
             FormSilentInputIntentKind.Clear,
             value: null);
-    }
-
-    private static void ValidateIdentity(
-        string languageCode,
-        string applicationId,
-        string formId,
-        string fieldId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(languageCode);
-        ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(formId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(fieldId);
     }
 }
