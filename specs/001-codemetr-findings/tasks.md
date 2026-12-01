@@ -1732,6 +1732,25 @@ The 28 inherited findings remain. The scan has zero new or worsened findings
 and zero parse errors. All 130 previous affected declarations and
 7,606 original discovered cases remain. All 7,634 affected tests pass.
 
+### Ninety-fifth follow-up batch
+
+The comparison base is `3e2f7a3ed9e5a5f6684b9524b8b4a9d9e9b0ff8f`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-WAKE-MISS-AND-STITCHING-TEST-FIXTURES` | Share wake result and transcript stitching arrangements. Keep timing, text, retry and cancellation expectations. |
+| T012 | `DUP-DIALOGS-SESSION-ENTRY-AND-FORM-PROMPT-TEST-FIXTURES` | Share session-entry and prompt setup. Preserve the wording, language, ordering and existing assertion criteria. |
+| T012 | `DUP-SPEECH-STATE-MACHINE-AND-DIALOG-HOST-TEST-FIXTURES` | Share reducer and dialog-host flow arrangements. Keep each event, state and dispatch or cancellation outcome. |
+| T012 | `DUP-BEHAVIOR-FORM-RULE-GUARDS-AND-CONTINUATIONS-TEST-FIXTURES` | Share form rule and continuation test inputs. Keep each rule, scope, field state, telemetry and assertion. |
+
+Duplicated lines fall from 13,943 of 220,138
+(6.334%) to 13,673 of 220,041
+(6.214%). Clone groups fall from 1,056 to 1,038.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 72 previous affected declarations and
+7,335 original discovered cases remain. All 7,362 executed affected tests pass
+with one existing skip.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

@@ -26,19 +26,11 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
     public async Task HandleAsync_WhenEnteringGuidancePairGroup_SpeaksGroupIntroThenNamePromptWithGuidance()
     {
         // Der Gruppentitel wird separat angefordert. Der Text vor der Aufnahme enthält anschließend die Anleitung; das schreibgeschützte Feld erhält keinen Eingabefokus.
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
-
-        SetupClearFieldCommandTelemetry(telemetry, session, "nameField", GlobalCommandIds.Next);
-
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        SetupOrderedEntrySpeech(
-            speechService,
+        var speechService = CreateOrderedEntrySpeech(
             "Feldgruppe Schritt 1: Vorname.",
             promptMatches: prompt => prompt.EndsWith("Zur Information. Vorname. Der vorgegebene Wert lautet: Marta. ist Marta", StringComparison.Ordinal));
-
-        var router = CreateBackToSelectionRouter(GlobalCommandIds.Next);
-        var handler = CreateFieldInteractionHandler(telemetry.Object, speechService.Object, router.Object);
+        var (handler, telemetry) = CreateFieldGroupEntryHandler(session, "nameField", speechService.Object);
 
         var context = CreateGuidedNamePairContext();
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
@@ -92,16 +84,9 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
 
     private static async Task AssertFieldGroupEntryAsync(string? voiceSummary)
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var session = CreateTestSession();
-
-        SetupClearFieldCommandTelemetry(telemetry, session, "name", GlobalCommandIds.Next);
-
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        SetupOrderedEntrySpeech(speechService, "Feldgruppe main.", voiceSummary);
-
-        var router = CreateBackToSelectionRouter(GlobalCommandIds.Next);
-        var handler = CreateFieldInteractionHandler(telemetry.Object, speechService.Object, router.Object);
+        var speechService = CreateOrderedEntrySpeech("Feldgruppe main.", voiceSummary);
+        var (handler, telemetry) = CreateFieldGroupEntryHandler(session, "name", speechService.Object);
 
         var context = CreateGroupEntryContext(voiceSummary);
         var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
@@ -111,5 +96,18 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
         Assert.NotNull(result.DialogResult);
         Assert.Equal(VoiceCommandNavigationKind.BackToFormSelection, result.DialogResult.Navigation);
         speechService.VerifyAll();
+    }
+
+    private static (FormVoiceCommandFieldInteractionHandler Handler, Mock<IEvaluationTelemetry> Telemetry) CreateFieldGroupEntryHandler(
+        EvaluationSession session,
+        string fieldId,
+        IFormVoiceCommandSpeechService speechService)
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
+        SetupClearFieldCommandTelemetry(telemetry, session, fieldId, GlobalCommandIds.Next);
+
+        var router = CreateBackToSelectionRouter(GlobalCommandIds.Next);
+        var handler = CreateFieldInteractionHandler(telemetry.Object, speechService, router.Object);
+        return (handler, telemetry);
     }
 }

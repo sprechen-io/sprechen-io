@@ -19,8 +19,7 @@ public sealed class WakeWordMissGuidanceTests
     {
         var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(Guidance(missThreshold: 2));
 
-        await HandleMissAsync(handler, context, PlainMiss());
-        await HandleMissAsync(handler, context, PlainMiss());
+        await HandlePlainMissesAsync(handler, context, count: 2);
 
         // Bei Schwelle 2 folgt auf den ersten Fehlschlag ein Ton, auf den zweiten die gesprochene Hilfe ohne weiteren Ton.
         Assert.Single(earcon.PlayedEarcons);
@@ -37,8 +36,7 @@ public sealed class WakeWordMissGuidanceTests
         var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(
             Guidance(missThreshold: 1, cooldownSeconds: 0, maxCooldownSeconds: 0));
 
-        await HandleMissAsync(handler, context, PlainMiss());
-        await HandleMissAsync(handler, context, PlainMiss());
+        await HandlePlainMissesAsync(handler, context, count: 2);
 
         var calls = tts.Calls.ToList();
         Assert.Equal(2, calls.Count);
@@ -53,8 +51,7 @@ public sealed class WakeWordMissGuidanceTests
     {
         var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(Guidance(missThreshold: 3));
 
-        await HandleMissAsync(handler, context, PlainMiss());
-        await HandleMissAsync(handler, context, PlainMiss());
+        await HandlePlainMissesAsync(handler, context, count: 2);
 
         Assert.Equal(2, earcon.PlayedEarcons.Count);
         Assert.Empty(tts.Calls);
@@ -82,16 +79,11 @@ public sealed class WakeWordMissGuidanceTests
     {
         var earcon = new RecordingEarconPlayer();
         var tts = new RecordingTextToSpeechPlayer();
-        var gate = new WakeRecoveryGuidanceGate(new MutableClock(T0));
-        var handler = new WakeWordMissOutcomeHandler(gate);
-        var context = CreateContext(earcon, tts, Guidance(missThreshold: 2));
+        var (handler, context, gate) = CreateHandler(earcon, tts, Guidance(missThreshold: 2));
 
         gate.RecordWake();
 
-        for (var i = 0; i < 4; i++)
-        {
-            await HandleMissAsync(handler, context, PlainMiss());
-        }
+        await HandlePlainMissesAsync(handler, context, count: 4);
 
         Assert.Empty(tts.Calls);
         Assert.Equal(4, earcon.PlayedEarcons.Count);
@@ -106,7 +98,7 @@ public sealed class WakeWordMissEarconFallbackTests
     {
         var earcon = new RecordingEarconPlayer();
         var tts = new ThrowingTextToSpeechPlayer();
-        var (handler, context) = CreateHandler(earcon, tts, Guidance(missThreshold: 1));
+        var (handler, context, _) = CreateHandler(earcon, tts, Guidance(missThreshold: 1));
 
         await HandleMissAsync(handler, context, PlainMiss());
 
@@ -119,10 +111,7 @@ public sealed class WakeWordMissEarconFallbackTests
     {
         var (handler, context, earcon, tts) = CreateHandlerWithRecordingPlayback(recoveryGuidance: null);
 
-        for (var i = 0; i < 3; i++)
-        {
-            await HandleMissAsync(handler, context, PlainMiss());
-        }
+        await HandlePlainMissesAsync(handler, context, count: 3);
 
         Assert.Empty(tts.Calls);
         Assert.Equal(3, earcon.PlayedEarcons.Count);
@@ -132,8 +121,6 @@ public sealed class WakeWordMissEarconFallbackTests
 internal static class WakeWordMissTestFixture
 {
     private const string CorrelationId = "corr-miss-1";
-
-    internal static readonly DateTimeOffset T0 = DateTimeOffset.UnixEpoch;
 
     internal const string PrimaryHint = "Um zu starten, sagen Sie: Okay Alex.";
 
@@ -163,6 +150,17 @@ internal static class WakeWordMissTestFixture
             miss,
             CancellationToken.None);
 
+    internal static async Task HandlePlainMissesAsync(
+        WakeWordMissOutcomeHandler handler,
+        WakeRuntimeContext context,
+        int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            await HandleMissAsync(handler, context, PlainMiss());
+        }
+    }
+
     internal static (
         WakeWordMissOutcomeHandler Handler,
         WakeRuntimeContext Context,
@@ -171,22 +169,22 @@ internal static class WakeWordMissTestFixture
     {
         var earcon = new RecordingEarconPlayer();
         var tts = new RecordingTextToSpeechPlayer();
-        var (handler, context) = CreateHandler(earcon, tts, recoveryGuidance);
+        var (handler, context, _) = CreateHandler(earcon, tts, recoveryGuidance);
         return (handler, context, earcon, tts);
     }
 
-    internal static (WakeWordMissOutcomeHandler Handler, WakeRuntimeContext Context) CreateHandler(
+    internal static (WakeWordMissOutcomeHandler Handler, WakeRuntimeContext Context, WakeRecoveryGuidanceGate Gate) CreateHandler(
         IEarconPlayer earcon,
         ITextToSpeechPlayer tts,
         WakeRecoveryGuidance? recoveryGuidance)
     {
-        var gate = new WakeRecoveryGuidanceGate(new MutableClock(T0));
+        var gate = new WakeRecoveryGuidanceGate(new MutableClock(DateTimeOffset.UnixEpoch));
         var handler = new WakeWordMissOutcomeHandler(gate);
         var context = CreateContext(earcon, tts, recoveryGuidance);
-        return (handler, context);
+        return (handler, context, gate);
     }
 
-    internal static WakeRuntimeContext CreateContext(
+    private static WakeRuntimeContext CreateContext(
         IEarconPlayer earcon,
         ITextToSpeechPlayer tts,
         WakeRecoveryGuidance? recoveryGuidance)

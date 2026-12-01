@@ -88,12 +88,12 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
                     return Task.FromResult(new SpeechCaptureResult(transcript, confidence));
                 });
 
-    internal static void SetupOrderedEntrySpeech(
-        Mock<IFormVoiceCommandSpeechService> speechService,
+    internal static Mock<IFormVoiceCommandSpeechService> CreateOrderedEntrySpeech(
         string groupIntro,
         string? voiceSummary = null,
         Expression<Func<string, bool>>? promptMatches = null)
     {
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         var sequence = new MockSequence();
         SetupOrderedAnnouncement(speechService.InSequence(sequence), groupIntro);
         if (voiceSummary is not null)
@@ -103,6 +103,7 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
 
         var capture = speechService.InSequence(sequence).Setup(ValueCapture(promptMatches));
         CompleteValueCapture(capture, () => "okay weiter");
+        return speechService;
     }
 
     private static void SetupOrderedAnnouncement(

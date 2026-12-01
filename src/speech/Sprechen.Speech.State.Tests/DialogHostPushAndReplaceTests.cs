@@ -53,7 +53,7 @@ public sealed class DialogHostPushAndReplaceTests
     public async Task PushAsync_WhenNotStartedAndActivationFails_DisposesFlowAndResetsDepth()
     {
         await using var host = new DialogHost<string>();
-        var failing = CreateFlowThatFailsActivation();
+        var failing = DialogHostTestSetup.CreateFlowThatFailsActivation();
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await host.PushAsync(failing));
 
@@ -134,7 +134,7 @@ public sealed class DialogHostPushAndReplaceTests
     public async Task ReplaceTopAsync_WhenNotStartedAndActivationFails_DisposesFlowAndResetsDepth()
     {
         await using var host = new DialogHost<string>();
-        var failing = CreateFlowThatFailsActivation();
+        var failing = DialogHostTestSetup.CreateFlowThatFailsActivation();
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await host.ReplaceTopAsync(failing));
 
@@ -145,11 +145,7 @@ public sealed class DialogHostPushAndReplaceTests
     private static async Task<(ControllableDialogFlow<string> Root, ControllableDialogFlow<string> Failing)>
         ArrangeActivationFailureOnStartedHostAsync(DialogHost<string> host)
     {
-        var root = new ControllableDialogFlow<string>();
-        await host.StartAsync(root);
-        return (root, CreateFlowThatFailsActivation());
+        var root = await host.StartControllableRootAsync();
+        return (root, DialogHostTestSetup.CreateFlowThatFailsActivation());
     }
-
-    private static ControllableDialogFlow<string> CreateFlowThatFailsActivation()
-        => new() { ActivateException = new InvalidOperationException("boom") };
 }

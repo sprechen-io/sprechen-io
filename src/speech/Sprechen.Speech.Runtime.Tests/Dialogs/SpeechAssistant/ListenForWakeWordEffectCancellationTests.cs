@@ -1,7 +1,6 @@
 using Moq;
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using AppSpeechTranscript = Sprechen.Speech.App.Contracts.Services.SpeechTranscript;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeWordEffectScenario;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -37,18 +36,11 @@ public sealed class ListenForWakeWordEffectCancellationTests
             .ReturnsAsync(new AppSpeechTranscript("Thema", 38));
 
         var wakeWordProvider = new FixedWakeWordProvider(new[] { "Okay" }, EarconId.WakeWordNotRecognized);
-        var trace = new RecordingSpeechAssistantTrace();
         var earconPlayer = new RecordingEarconPlayer();
-        var context = new WakeWordEffectScenario(speechClient.Object, wakeWordProvider)
-            .CreateContext(speechAssistantTrace: trace, earconPlayer: earconPlayer);
-
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var dispatcher = RecordedWakeDispatch.RecordEvents(dispatchedEvents);
+        var run = new WakeListenerEffectTestRun(speechClient.Object, wakeWordProvider, earconPlayer);
 
         using var cts = new CancellationTokenSource();
-        var effect = new ListenForWakeWordEffect("de");
-
-        var executeTask = effect.ExecuteAsync(context, dispatcher.Object, cts.Token).AsTask();
+        var executeTask = run.StartListening(cts.Token);
 
         await secondRecordStarted.Task.WaitAsync(TimeSpan.FromSeconds(1));
 
@@ -56,19 +48,19 @@ public sealed class ListenForWakeWordEffectCancellationTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => executeTask);
 
         Assert.Contains(
-            trace.Entries,
+            run.Trace.Entries,
             entry => entry.Scope == SpeechAssistantTraceScope.WakeWordEffect
                 && entry.Level == SpeechAssistantTraceLevel.Warning
                 && entry.Message == "Wake-word transcription did not match the modeled inventory. confidence=38");
 
-        var distinctCorrelationIds = trace.Entries
+        var distinctCorrelationIds = run.Trace.Entries
             .Select(entry => entry.CorrelationId)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
         Assert.Single(distinctCorrelationIds);
 
-        var missEvent = Assert.Single(dispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
+        var missEvent = Assert.Single(run.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
         Assert.Equal(38, missEvent.ConfidencePercent);
         Assert.Equal(nameof(WakeWordActivationStatus.MissingLeadingWakeWord), missEvent.Status);
         Assert.Equal(EarconId.WakeWordNotRecognized, Assert.Single(earconPlayer.PlayedEarcons));

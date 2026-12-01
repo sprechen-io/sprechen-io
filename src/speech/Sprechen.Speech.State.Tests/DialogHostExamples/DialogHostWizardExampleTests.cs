@@ -16,7 +16,8 @@ public sealed class DialogHostWizardExampleTests
         var catalog = WizardFormsCatalog.CreateSample();
 
         await using var host = new DialogHost<WizardEvent>();
-        var root = new LanguageSelectionFlow(host, context, catalog);
+        var dependencies = new WizardFlowDependencies(host, context, catalog);
+        var root = new LanguageSelectionFlow(dependencies);
 
         await host.StartAsync(root);
 
@@ -54,7 +55,7 @@ public sealed class DialogHostWizardExampleTests
         Assert.Contains(context.Prompts, prompt => prompt.Contains("E-Mail", StringComparison.Ordinal));
 
         // Die gewählte Sprache soll auch beim Wechsel zu einer anderen Anwendung erhalten bleiben.
-        await host.ReplaceTopAsync(new ApplicationSearchFlow(host, context, catalog));
+        await host.ReplaceTopAsync(new ApplicationSearchFlow(dependencies));
 
         Assert.Equal("de", context.SelectedLanguageCode);
 

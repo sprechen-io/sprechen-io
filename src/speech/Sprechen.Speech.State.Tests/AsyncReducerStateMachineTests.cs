@@ -130,18 +130,7 @@ public sealed class AsyncReducerStateMachineTests
 
         await machine.DispatchAsync("boom");
 
-        await WaitUntilAsync(() =>
-        {
-            try
-            {
-                _ = machine.State;
-                return false;
-            }
-            catch (InvalidOperationException)
-            {
-                return true;
-            }
-        });
+        await WaitUntilFaultedAsync(machine);
     }
 
     [Fact]
@@ -158,18 +147,7 @@ public sealed class AsyncReducerStateMachineTests
 
         await machine.DispatchAsync("start");
 
-        await WaitUntilAsync(() =>
-        {
-            try
-            {
-                _ = machine.State;
-                return false;
-            }
-            catch (InvalidOperationException)
-            {
-                return true;
-            }
-        });
+        await WaitUntilFaultedAsync(machine);
     }
 
     [Fact]
@@ -198,19 +176,9 @@ public sealed class AsyncReducerStateMachineTests
 
         await machine.DispatchAsync("inc");
 
-        await WaitUntilAsync(() =>
-        {
-            try
-            {
-                _ = machine.State;
-                return false;
-            }
-            catch (InvalidOperationException ex)
-            {
-                return ex.InnerException is InvalidOperationException inner &&
-                       inner.Message == "observer failed";
-            }
-        });
+        await WaitUntilFaultedAsync(machine, ex =>
+            ex.InnerException is InvalidOperationException inner &&
+            inner.Message == "observer failed");
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => await machine.DispatchAsync("next"));
         Assert.IsType<InvalidOperationException>(exception.InnerException);
@@ -253,6 +221,22 @@ public sealed class AsyncReducerStateMachineTests
             It.IsAny<object>(),
             It.IsAny<IEventDispatcher<string>>(),
             It.IsAny<CancellationToken>()));
+
+    private static Task WaitUntilFaultedAsync(
+        AsyncReducerStateMachine<int, string, object> machine,
+        Func<InvalidOperationException, bool>? matches = null)
+        => WaitUntilAsync(() =>
+        {
+            try
+            {
+                _ = machine.State;
+                return false;
+            }
+            catch (InvalidOperationException ex)
+            {
+                return matches?.Invoke(ex) ?? true;
+            }
+        });
 
     private static async Task WaitUntilAsync(Func<bool> predicate)
     {
