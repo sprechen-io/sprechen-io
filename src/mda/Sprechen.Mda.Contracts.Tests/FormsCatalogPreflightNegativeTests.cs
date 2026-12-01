@@ -37,25 +37,8 @@ public sealed class FormsCatalogPreflightNegativeTests
     [Fact]
     public void Validate_WhenDefaultLanguageNotInSupported_ReturnsError()
     {
-        var catalog = CreateCatalogWithApplication(new ApplicationDescriptor
-        {
-            ApplicationId = "app1",
-            DisplayName = new LocalizedText { ["de"] = "App", ["en"] = "App" },
-            Description = new LocalizedText { ["de"] = "Desc", ["en"] = "Desc" },
-            SupportedLanguages = ["de", "en"],
-            DefaultLanguage = "fr",
-            Forms =
-            [
-                new FormDescriptor
-                {
-                    FormId = FormId.From("form1"),
-                    DisplayName = new LocalizedText { ["de"] = "Form", ["en"] = "Form" },
-                    Description = new LocalizedText { ["de"] = "Desc", ["en"] = "Desc" },
-                    LatestContractVersion = "1",
-                    AvailableContractVersions = ["1"]
-                }
-            ]
-        });
+        var catalog = CreateBilingualCatalog();
+        catalog.Applications[0].DefaultLanguage = "fr";
 
         var result = FormsCatalogPreflight.Validate(catalog);
 
@@ -66,25 +49,13 @@ public sealed class FormsCatalogPreflightNegativeTests
     [Fact]
     public void Validate_WhenLocalizationMissing_ReturnsError()
     {
-        var catalog = CreateCatalogWithApplication(new ApplicationDescriptor
-        {
-            ApplicationId = "app1",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "Desc" },
-            SupportedLanguages = ["de", "en"],
-            DefaultLanguage = "de",
-            Forms =
-            [
-                new FormDescriptor
-                {
-                    FormId = FormId.From("form1"),
-                    DisplayName = new LocalizedText { ["de"] = "Form" },
-                    Description = new LocalizedText { ["de"] = "Desc" },
-                    LatestContractVersion = "1",
-                    AvailableContractVersions = ["1"]
-                }
-            ]
-        });
+        var catalog = CreateBilingualCatalog();
+        var application = catalog.Applications[0];
+        application.DisplayName.Remove("en");
+        application.Description.Remove("en");
+        var form = application.Forms[0];
+        form.DisplayName.Remove("en");
+        form.Description.Remove("en");
 
         var result = FormsCatalogPreflight.Validate(catalog);
 
@@ -120,6 +91,23 @@ public sealed class FormsCatalogPreflightNegativeTests
         Assert.True(result.Ok);
         Assert.Empty(result.Errors);
         Assert.Empty(result.Warnings);
+    }
+
+    private static FormsCatalog CreateBilingualCatalog()
+    {
+        var form = CreateGermanFormDescriptor(FormId.From("form1"), "Form", "Desc");
+        form.DisplayName["en"] = "Form";
+        form.Description["en"] = "Desc";
+
+        return CreateCatalogWithApplication(new ApplicationDescriptor
+        {
+            ApplicationId = "app1",
+            DisplayName = new LocalizedText { ["de"] = "App", ["en"] = "App" },
+            Description = new LocalizedText { ["de"] = "Desc", ["en"] = "Desc" },
+            SupportedLanguages = ["de", "en"],
+            DefaultLanguage = "de",
+            Forms = [form]
+        });
     }
 
     private static ApplicationDescriptor CreateDuplicateApplication(string applicationId, string formId) => new()

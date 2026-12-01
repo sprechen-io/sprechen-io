@@ -97,20 +97,14 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
             {
                 return outcome;
             }
-
-            await _inputRejectionFlow.HandleAsync(context, transcript, cancellationToken)
-                .ConfigureAwait(false);
+        }
+        else if (TryAccumulateOptions(context, transcript))
+        {
             return CharacterAccumulationTurnOutcome.AwaitNextTurn();
         }
 
-        if (!TryAccumulateOptions(context, transcript))
-        {
-            // Nicht zuordenbare Eingaben an die gemeinsame Fehlerbehandlung weitergeben,
-            // damit eine Rückmeldung angefordert wird.
-            await _inputRejectionFlow.HandleAsync(context, transcript, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
+        await _inputRejectionFlow.HandleAsync(context, transcript, cancellationToken)
+            .ConfigureAwait(false);
         return CharacterAccumulationTurnOutcome.AwaitNextTurn();
     }
 

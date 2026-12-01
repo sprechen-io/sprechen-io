@@ -5,6 +5,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Mda.Contracts.V1.Telemetry;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -133,6 +134,22 @@ public sealed class AnchoredCommandInDigitsAccumulationTests
         Assert.Equal("123", result.CapturedTranscript);
     }
 
+    [Theory]
+    [InlineData("okay alex zwei", 2)]
+    [InlineData("Quatsch", 3)]
+    public async Task Digits_RejectedTurn_ReportsOnceAndContinues(string transcript, int expectedParserCalls)
+    {
+        var fixture = new AnchoredCommandInAccumulationFixture();
+
+        var result = await fixture.RunDigitsAsync("eins", (transcript, 5), ("drei", 85), ("fertig", 90));
+
+        fixture.Router.VerifyNoOtherCalls();
+        fixture.Parser.Verify(p => p.ParseDigits("de", It.IsAny<string>()), Times.Exactly(expectedParserCalls));
+        AccumulationRejectionAssertions.VerifySingleRejection(fixture, DigitsWorkflowRepairEventCodes.UnrecognizedBlock);
+        Assert.Equal("13", result.CapturedTranscript);
+        Assert.Equal(85, result.AggregatedConfidencePercent);
+    }
+
     [Fact]
     public async Task Digits_AnchoredJumpWithArgument_LeavesTheTurn()
     {
@@ -150,6 +167,23 @@ public sealed class AnchoredCommandInDigitsAccumulationTests
 [Collection(nameof(AnchoredCommandInAccumulationTests))]
 public sealed class AnchoredCommandInSetAccumulationTests
 {
+    [Theory]
+    [InlineData("okay alex sms", 2)]
+    [InlineData("Quatsch", 3)]
+    public async Task Set_RejectedTurn_ReportsOnceAndContinues(string transcript, int expectedParserCalls)
+    {
+        var fixture = new AnchoredCommandInAccumulationFixture();
+
+        var result = await fixture.RunSetAsync("email", (transcript, 5), ("sms", 85), ("fertig", 90));
+
+        fixture.Router.VerifyNoOtherCalls();
+        fixture.Parser.Verify(p => p.ParseChoice(
+            "de", It.IsAny<string>(), It.IsAny<ImmutableArray<FormChoiceOption>>(), true), Times.Exactly(expectedParserCalls));
+        AccumulationRejectionAssertions.VerifySingleRejection(fixture, SetWorkflowRepairEventCodes.UnrecognizedSelection);
+        Assert.Equal("email|sms", result.CapturedTranscript);
+        Assert.Equal(85, result.AggregatedConfidencePercent);
+    }
+
     [Fact]
     public async Task Set_AnchoredHelp_RunsTheHelpHandler_KeepsTheSelection()
     {
@@ -162,5 +196,20 @@ public sealed class AnchoredCommandInSetAccumulationTests
         Assert.True(result.HasCapturedTranscript);
         Assert.Contains("email", result.CapturedTranscript, StringComparison.Ordinal);
         Assert.Contains("sms", result.CapturedTranscript, StringComparison.Ordinal);
+    }
+}
+
+internal static class AccumulationRejectionAssertions
+{
+    internal static void VerifySingleRejection(AnchoredCommandInAccumulationFixture fixture, string repairCode)
+    {
+        fixture.FormTelemetry.Verify(t => t.TrackConstraintViolation(
+            It.IsAny<EvaluationSession>(),
+            "name",
+            FormVoiceCommandFieldErrorCodes.UnrecognizedInput,
+            SeverityLevels.Warning,
+            TelemetryErrorTriggers.SystemRecognition), Times.Once);
+        fixture.FormTelemetry.Verify(t => t.TrackRepairAttempt(It.IsAny<EvaluationSession>(), "name", repairCode), Times.Once);
+        Assert.Single(fixture.Spoken);
     }
 }

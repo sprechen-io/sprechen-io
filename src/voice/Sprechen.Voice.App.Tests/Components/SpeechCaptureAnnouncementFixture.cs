@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Moq;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
+using Sprechen.Speech.TestDoubles;
 using Sprechen.Web.SpeechComponents;
 using Sprechen.Voice.App.Tests.TestDoubles;
 

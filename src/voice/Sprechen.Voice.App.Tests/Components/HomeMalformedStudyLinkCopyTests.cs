@@ -2,8 +2,10 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Sprechen.Speech.TestDoubles;
 using Sprechen.Voice.App.Pages;
 using Sprechen.Voice.App.Tests.TestDoubles;
+using FixedWakeWordProvider = Sprechen.Voice.App.Tests.TestDoubles.FixedWakeWordProvider;
 using VoiceAssistantComponent = Sprechen.Web.SpeechComponents.Components.VoiceAssistant;
 
 namespace Sprechen.Voice.App.Tests.Components;

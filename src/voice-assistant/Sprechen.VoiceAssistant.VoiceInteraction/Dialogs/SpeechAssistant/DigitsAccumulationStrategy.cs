@@ -131,38 +131,29 @@ internal sealed class DigitsAccumulationStrategy : ICharacterAccumulationStrateg
             {
                 return outcome;
             }
-
-            await _inputRejectionFlow.HandleAsync(
-                    context.Context,
-                    context.Field,
-                    context.Session,
-                    context.StateTracker,
-                    context.Escalation,
-                    transcript,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return CharacterAccumulationTurnOutcome.AwaitNextTurn();
         }
-
-        var parseOutcome = _transcriptParser.ParseDigits(context.Context.IsoCode, transcript);
-        if (!parseOutcome.Success)
+        else
         {
-            await _inputRejectionFlow.HandleAsync(
-                    context.Context,
-                    context.Field,
-                    context.Session,
-                    context.StateTracker,
-                    context.Escalation,
-                    transcript,
-                    cancellationToken)
-                .ConfigureAwait(false);
-            return CharacterAccumulationTurnOutcome.AwaitNextTurn();
+            var parseOutcome = _transcriptParser.ParseDigits(context.Context.IsoCode, transcript);
+            if (parseOutcome.Success)
+            {
+                _buffer.Append(parseOutcome.CanonicalValue!, _pendingTurnConfidencePercent);
+                _pendingTurnConfidencePercent = null;
+                context.AutoHelp.Reset();
+                context.Escalation.Reset();
+                return CharacterAccumulationTurnOutcome.AwaitNextTurn();
+            }
         }
 
-        _buffer.Append(parseOutcome.CanonicalValue!, _pendingTurnConfidencePercent);
-        _pendingTurnConfidencePercent = null;
-        context.AutoHelp.Reset();
-        context.Escalation.Reset();
+        await _inputRejectionFlow.HandleAsync(
+                context.Context,
+                context.Field,
+                context.Session,
+                context.StateTracker,
+                context.Escalation,
+                transcript,
+                cancellationToken)
+            .ConfigureAwait(false);
         return CharacterAccumulationTurnOutcome.AwaitNextTurn();
     }
 

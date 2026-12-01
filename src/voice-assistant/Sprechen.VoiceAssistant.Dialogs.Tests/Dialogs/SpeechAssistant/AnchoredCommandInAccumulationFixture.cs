@@ -33,6 +33,8 @@ internal sealed class AnchoredCommandInAccumulationFixture
 
     public Mock<IFormVoiceCommandGlobalCommandRouter> Router { get; }
 
+    public Mock<IEvaluationFormTelemetry> FormTelemetry { get; } = new(MockBehavior.Loose);
+
     public List<string> Spoken => _speech.Spoken;
 
     public int RemainingCaptures => _speech.RemainingCaptures;
@@ -84,8 +86,7 @@ internal sealed class AnchoredCommandInAccumulationFixture
     public async Task<CharacterAccumulationResult> RunDigitsAsync(string initialTranscript, params (string? Transcript, int? Confidence)[] captures)
     {
         _speech.Enqueue(captures);
-        var evaluationTelemetry = new Mock<IEvaluationFormTelemetry>(MockBehavior.Loose).Object;
-        var service = AccumulationWorkflowServiceTestFactory.CreateDigits(evaluationTelemetry, _speech.Service, Parser.Object, CreateAnchoredFlow());
+        var service = AccumulationWorkflowServiceTestFactory.CreateDigits(FormTelemetry.Object, _speech.Service, Parser.Object, CreateAnchoredFlow());
 
         return await service.CaptureDigitsTranscriptAsync(
             CreateTurnContext(InputMode.Digits, () => Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
@@ -97,8 +98,7 @@ internal sealed class AnchoredCommandInAccumulationFixture
     public async Task<CharacterAccumulationResult> RunSetAsync(string initialTranscript, params (string? Transcript, int? Confidence)[] captures)
     {
         _speech.Enqueue(captures);
-        var evaluationTelemetry = new Mock<IEvaluationFormTelemetry>(MockBehavior.Loose).Object;
-        var service = AccumulationWorkflowServiceTestFactory.CreateSet(evaluationTelemetry, _speech.Service, Parser.Object, CreateAnchoredFlow());
+        var service = AccumulationWorkflowServiceTestFactory.CreateSet(FormTelemetry.Object, _speech.Service, Parser.Object, CreateAnchoredFlow());
 
         return await service.CaptureSetTranscriptAsync(
             CreateTurnContext(InputMode.Voice, () => Mock.Of<IFormDialogPrivacyReadbackPolicy>()),
