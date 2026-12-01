@@ -13,11 +13,11 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 public sealed class MultiSlotValueExtractorTests
 {
     [Fact]
-    public void Extract_WhenDelimitedNonFocusedFieldNamed_ReturnsSingleCandidate()
+    public async Task Extract_WhenDelimitedNonFocusedFieldNamed_ReturnsSingleCandidate()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogAdditionalFieldProposalRuntime interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
 
-        var candidates = interpreter.ExtractAdditionalFieldCandidates("Stadt: Berlin");
+        var candidates = await interpreter.ExtractAdditionalFieldCandidatesAsync("Stadt: Berlin");
 
         var candidate = Assert.Single(candidates);
         Assert.Equal(FieldId.From("cityField"), candidate.FieldId);
@@ -27,31 +27,32 @@ public sealed class MultiSlotValueExtractorTests
     }
 
     [Fact]
-    public void Extract_WhenFocusedOnlyUtterance_ReturnsEmpty()
+    public async Task Extract_WhenFocusedOnlyUtterance_ReturnsEmpty()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogAdditionalFieldProposalRuntime interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
 
-        Assert.Empty(interpreter.ExtractAdditionalFieldCandidates("Max Mustermann"));
+        Assert.Empty(await interpreter.ExtractAdditionalFieldCandidatesAsync("Max Mustermann"));
     }
 
     [Fact]
-    public void Extract_WhenFocusedValueContainsLabelLikeWord_ReturnsEmpty()
+    public async Task Extract_WhenFocusedValueContainsLabelLikeWord_ReturnsEmpty()
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
-        Assert.True(interpreter.TrySetFocusToFieldIdAsync("noteField").GetAwaiter().GetResult());
+        IFormDialogAdditionalFieldProposalRuntime proposals = interpreter;
+        Assert.True(await ((IFormDialogValueCaptureInput)interpreter).TrySetFocusToFieldIdAsync("noteField"));
 
         // Ein Feldname innerhalb eines freien Textes begründet noch keine zusätzliche Zuordnung.
-        Assert.Empty(interpreter.ExtractAdditionalFieldCandidates("Stadt Park ist schoen"));
+        Assert.Empty(await proposals.ExtractAdditionalFieldCandidatesAsync("Stadt Park ist schoen"));
         // Auch vor einem Doppelpunkt muss der ganze Abschnitt dem Feldnamen entsprechen.
-        Assert.Empty(interpreter.ExtractAdditionalFieldCandidates("Mein Stadt Park: schoen"));
+        Assert.Empty(await proposals.ExtractAdditionalFieldCandidatesAsync("Mein Stadt Park: schoen"));
     }
 
     [Fact]
-    public void Extract_WhenMultipleDelimitedFieldsNamed_ReturnsCandidatePerField()
+    public async Task Extract_WhenMultipleDelimitedFieldsNamed_ReturnsCandidatePerField()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogAdditionalFieldProposalRuntime interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
 
-        var candidates = interpreter.ExtractAdditionalFieldCandidates("Stadt: Berlin; PLZ: 10115");
+        var candidates = await interpreter.ExtractAdditionalFieldCandidatesAsync("Stadt: Berlin; PLZ: 10115");
 
         Assert.Equal(2, candidates.Length);
         Assert.Equal(FieldId.From("cityField"), candidates[0].FieldId);
@@ -61,20 +62,21 @@ public sealed class MultiSlotValueExtractorTests
     }
 
     [Fact]
-    public void Extract_WhenNamedFieldIsTheFocusedField_ReturnsEmpty()
+    public async Task Extract_WhenNamedFieldIsTheFocusedField_ReturnsEmpty()
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
-        Assert.True(interpreter.TrySetFocusToFieldIdAsync("cityField").GetAwaiter().GetResult());
+        IFormDialogAdditionalFieldProposalRuntime proposals = interpreter;
+        Assert.True(await ((IFormDialogValueCaptureInput)interpreter).TrySetFocusToFieldIdAsync("cityField"));
 
-        Assert.Empty(interpreter.ExtractAdditionalFieldCandidates("Stadt: Berlin"));
+        Assert.Empty(await proposals.ExtractAdditionalFieldCandidatesAsync("Stadt: Berlin"));
     }
 
     [Fact]
-    public void Extract_WhenValueDoesNotParseForFieldType_ReturnsEmpty()
+    public async Task Extract_WhenValueDoesNotParseForFieldType_ReturnsEmpty()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
+        IFormDialogAdditionalFieldProposalRuntime interpreter = new FormInterpreterRuntimeOwner(CreateContract(), "de", ImmutableDictionary<string, string>.Empty);
 
-        Assert.Empty(interpreter.ExtractAdditionalFieldCandidates("Geburtstag: kein datum"));
+        Assert.Empty(await interpreter.ExtractAdditionalFieldCandidatesAsync("Geburtstag: kein datum"));
     }
 
     private static FormContract CreateContract()
@@ -82,78 +84,31 @@ public sealed class MultiSlotValueExtractorTests
         var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
         var dateValueType = JsonDocument.Parse("{\"kind\":\"date\"}").RootElement;
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("multislot"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
+        return GermanMainFormTestContract.Create(
+            applicationId: "test",
+            formId: FormId.From("multislot"),
+            defaultLanguage: "de",
+            variables:
             [
-                new VariableDefinition { VariableId = VariableId.From("name"), Name = "name", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("city"), Name = "city", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("postalCode"), Name = "postalCode", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("note"), Name = "note", ValueType = stringValueType },
-                new VariableDefinition { VariableId = VariableId.From("birthday"), Name = "birthday", ValueType = dateValueType }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("city"), "city", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("postalCode"), "postalCode", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("note"), "note", stringValueType),
+                GermanFormTestBuilder.CreateVariable(VariableId.From("birthday"), "birthday", dateValueType)
             ],
-            Fields =
+            fields:
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("cityField"),
-                    VariableId = VariableId.From("city"),
-                    Label = new LocalizedText { ["de"] = "Stadt" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("postalCodeField"),
-                    VariableId = VariableId.From("postalCode"),
-                    Label = new LocalizedText { ["de"] = "PLZ" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("noteField"),
-                    VariableId = VariableId.From("note"),
-                    Label = new LocalizedText { ["de"] = "Notiz" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("birthdayField"),
-                    VariableId = VariableId.From("birthday"),
-                    Label = new LocalizedText { ["de"] = "Geburtstag" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("cityField", "city", "Stadt", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("postalCodeField", "postalCode", "PLZ", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("noteField", "note", "Notiz", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField(
+                    "birthdayField", "birthday", "Geburtstag", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("nameField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("cityField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("postalCodeField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("noteField") },
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("birthdayField") }
-                    ]
-                }
-            ]
-        };
+                GermanFormTestBuilder.CreateGroup(
+                    "main", "Main", "nameField", "cityField", "postalCodeField", "noteField", "birthdayField")
+            ]);
     }
 }

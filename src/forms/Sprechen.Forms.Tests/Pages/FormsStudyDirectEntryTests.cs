@@ -1,8 +1,9 @@
 using Sprechen.Forms.Pages;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Xunit;
+using static Sprechen.Forms.Tests.Pages.IndexModelTestData;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Forms.Tests.Pages;
 
@@ -24,36 +25,9 @@ public sealed class FormsStudyDirectEntryTests
         {
             Applications =
             [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "study.umfrage",
-                    DisplayName = new LocalizedText { ["de"] = "Umfrage" },
-                    Description = new LocalizedText { ["de"] = "Studie" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    IsStudyApplication = true,
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("zweites"),
-                            DisplayName = new LocalizedText { ["de"] = "Zweit" },
-                            Description = new LocalizedText { ["de"] = "Form" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"],
-                            Sequence = 2
-                        },
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("erstes"),
-                            DisplayName = new LocalizedText { ["de"] = "Erst" },
-                            Description = new LocalizedText { ["de"] = "Form" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"],
-                            Sequence = 1
-                        }
-                    ]
-                }
+                CreateGermanStudyApplication(
+                    CreateGermanStudyForm("zweites", "Zweit", sequence: 2),
+                    CreateGermanStudyForm("erstes", "Erst", sequence: 1))
             ]
         };
 
@@ -89,19 +63,7 @@ public sealed class FormsStudyDirectEntryTests
     {
         var catalog = new FormsCatalog
         {
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "study.umfrage",
-                    DisplayName = new LocalizedText { ["de"] = "Umfrage" },
-                    Description = new LocalizedText { ["de"] = "Studie" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    IsStudyApplication = true,
-                    Forms = []
-                }
-            ]
+            Applications = [CreateGermanStudyApplication()]
         };
 
         Assert.Throws<InvalidOperationException>(() => FormsStudyDirectEntry.Bind(catalog));
@@ -109,31 +71,16 @@ public sealed class FormsStudyDirectEntryTests
 
     private static FormsCatalog CreateStudyCatalog()
     {
+        var checkout = CreateCheckoutApplication();
+        checkout.Tags = null;
+        checkout.IsStudyApplication = true;
+        checkout.Forms[0].Sequence = 1;
+
         return new FormsCatalog
         {
             Applications =
             [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "sample.checkout",
-                    DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    IsStudyApplication = true,
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("address-demo"),
-                            DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"],
-                            Sequence = 1
-                        }
-                    ]
-                },
+                checkout,
                 new ApplicationDescriptor
                 {
                     ApplicationId = "sample.other",
@@ -141,17 +88,7 @@ public sealed class FormsStudyDirectEntryTests
                     Description = new LocalizedText { ["de"] = "Demo" },
                     SupportedLanguages = ["de"],
                     DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("other-form"),
-                            DisplayName = new LocalizedText { ["de"] = "Andere" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
+                    Forms = [CreateGermanForm("other-form", "Andere")]
                 }
             ]
         };
@@ -167,17 +104,7 @@ public sealed class FormsStudyDirectEntryTests
             SupportedLanguages = ["de"],
             DefaultLanguage = "de",
             IsStudyApplication = true,
-            Forms =
-            [
-                new FormDescriptor
-                {
-                    FormId = FormId.From(formId),
-                    DisplayName = new LocalizedText { ["de"] = formId },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    LatestContractVersion = "1",
-                    AvailableContractVersions = ["1"]
-                }
-            ]
+            Forms = [CreateGermanForm(formId, formId)]
         };
     }
 }

@@ -6,87 +6,71 @@ namespace Sprechen.Mda.Contracts.Tests;
 
 public sealed class WakeWordCatalogProfilePreflightValidationTests
 {
+    private const string CatalogId = "wake-words";
+
     [Fact]
     public void ValidateActivationEntries_WhenCommandAnchorLeadInNormalizesToNoTokens_ReturnsInvariantError()
     {
-        var errors = new List<PreflightIssue>();
-        var catalog = new WakeWordCatalog
-        {
-            CommandAnchorLeadIns =
-            [
-                new CommandAnchorLeadIn { LeadIn = "   ", Role = CommandAnchorLeadInRoles.Activation }
-            ],
-            ActivationProfilesByLanguage =
-            [
-                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = "guide" }
-            ]
-        };
+        var catalog = CreateCatalog(activationLeadIn: "   ");
 
-        WakeWordCatalogProfilePreflightValidation.ValidateActivationEntries(
-            errors,
-            catalog,
-            "$",
-            "wake-words");
+        var errors = ValidateActivationEntries(catalog);
 
-        Assert.Contains(
-            errors,
-            error => error.Code == PreflightCodes.ErrorLanguageInvariantBroken
-                && error.Path == "$.commandAnchorLeadIns[0].leadIn"
-                && error.Id == "wake-words");
+        AssertActivationInvariant(errors, "$.commandAnchorLeadIns[0].leadIn");
     }
 
     [Fact]
     public void ValidateActivationEntries_WhenWakeWordNameNormalizesToNoTokens_ReturnsInvariantError()
     {
-        var errors = new List<PreflightIssue>();
-        var catalog = new WakeWordCatalog
-        {
-            CommandAnchorLeadIns =
-            [
-                new CommandAnchorLeadIn { LeadIn = "okay", Role = CommandAnchorLeadInRoles.Activation }
-            ],
-            ActivationProfilesByLanguage =
-            [
-                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = "   " }
-            ]
-        };
+        var catalog = CreateCatalog(wakeWordName: "   ");
 
-        WakeWordCatalogProfilePreflightValidation.ValidateActivationEntries(
-            errors,
-            catalog,
-            "$",
-            "wake-words");
+        var errors = ValidateActivationEntries(catalog);
 
-        Assert.Contains(
-            errors,
-            error => error.Code == PreflightCodes.ErrorLanguageInvariantBroken
-                && error.Path == "$.activationProfilesByLanguage[0].wakeWordName"
-                && error.Id == "wake-words");
+        AssertActivationInvariant(errors, "$.activationProfilesByLanguage[0].wakeWordName");
     }
 
     [Fact]
     public void ValidateActivationEntries_WhenCatalogIsSound_ReturnsNoError()
     {
-        var errors = new List<PreflightIssue>();
-        var catalog = new WakeWordCatalog
+        var catalog = CreateCatalog();
+        catalog.CommandAnchorLeadIns.Add(
+            new CommandAnchorLeadIn { LeadIn = "ok", Role = CommandAnchorLeadInRoles.RecognitionOnly });
+
+        var errors = ValidateActivationEntries(catalog);
+
+        Assert.Empty(errors);
+    }
+
+    private static WakeWordCatalog CreateCatalog(string activationLeadIn = "okay", string wakeWordName = "guide")
+        => new()
         {
             CommandAnchorLeadIns =
             [
-                new CommandAnchorLeadIn { LeadIn = "okay", Role = CommandAnchorLeadInRoles.Activation },
-                new CommandAnchorLeadIn { LeadIn = "ok", Role = CommandAnchorLeadInRoles.RecognitionOnly }
+                new CommandAnchorLeadIn { LeadIn = activationLeadIn, Role = CommandAnchorLeadInRoles.Activation }
             ],
             ActivationProfilesByLanguage =
             [
-                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = "guide" }
+                new WakeWordLanguageProfile { LanguageCode = "de", WakeWordName = wakeWordName }
             ]
         };
 
+    private static List<PreflightIssue> ValidateActivationEntries(WakeWordCatalog catalog)
+    {
+        var errors = new List<PreflightIssue>();
         WakeWordCatalogProfilePreflightValidation.ValidateActivationEntries(
             errors,
             catalog,
             "$",
-            "wake-words");
+            CatalogId);
 
-        Assert.Empty(errors);
+        return errors;
+    }
+
+    private static void AssertActivationInvariant(List<PreflightIssue> errors, string path)
+    {
+        Assert.Contains(
+            errors,
+            error => error.Code == PreflightCodes.ErrorLanguageInvariantBroken
+                && error.Path == path
+                && error.Id == CatalogId);
     }
 }

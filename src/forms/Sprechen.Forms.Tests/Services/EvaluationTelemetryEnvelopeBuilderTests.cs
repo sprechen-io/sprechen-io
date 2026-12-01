@@ -1,15 +1,12 @@
 using System.Text.Json;
 using Sprechen.EvaluationTelemetry.Ingestion;
 using Sprechen.Mda.Contracts.V1.Preflight;
-using Sprechen.Mda.Contracts.V1.Telemetry;
 using Xunit;
 
 namespace Sprechen.Forms.Tests.Services;
 
 public sealed class EvaluationTelemetryEnvelopeBuilderTests
 {
-    private const string ReceiptTime = "2026-09-10T12:34:56.1234567+02:00";
-
     private readonly EvaluationTelemetryEnvelopeBuilder _sut =
         new(new TelemetryEnvelopeSchemaValidator());
 
@@ -118,19 +115,10 @@ public sealed class EvaluationTelemetryEnvelopeBuilderTests
         Assert.Throws<ArgumentNullException>(() => _sut.Build(null!));
     }
 
-    private static TelemetryEventPayload CreateValidPayload() => new()
-    {
-        EventId = "0123456789abcdef0123456789abcdef",
-        SessionId = "abcdef0123456789abcdef0123456789",
-        ClientOffsetMs = 0,
-        ParticipantId = "P003",
-        Condition = "A",
-        ApplicationId = "sample.checkout",
-        TaskId = "T01",
-        RecordProvenance = TelemetryRecordProvenances.Participant,
-        Event = "task_start",
-        StateVersion = 1,
-        RecordReceivedAt = ReceiptTime,
-        Data = JsonSerializer.Deserialize<JsonElement>("{\"canonical_transitions\":[]}"),
-    };
+    private static TelemetryEventPayload CreateValidPayload() =>
+        EvaluationTelemetryEventPayloadFixture.CreateValidPayload() with
+        {
+            ParticipantId = "P003",
+            StateVersion = 1,
+        };
 }

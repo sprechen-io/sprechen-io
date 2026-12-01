@@ -78,7 +78,8 @@ internal static class FormNavigationOperations
         FocusMovedReason reason,
         CancellationToken cancellationToken)
     {
-        if (!TryMoveAdjacent(state, moveBack, out var previousFieldId, out var targetFieldId))
+        var (previousFieldId, targetFieldId) = TryMoveAdjacent(state, moveBack);
+        if (targetFieldId is not { } target)
         {
             return new NavigationResult(Success: false);
         }
@@ -89,12 +90,12 @@ internal static class FormNavigationOperations
             AggregateId = sessionId,
             SequenceNumber = sequenceNumber + 1,
             PreviousFieldId = previousFieldId,
-            NewFieldId = targetFieldId!.Value,
+            NewFieldId = target,
             Reason = reason
         };
 
         await eventStore.AppendAsync(sessionId, [focusEvent], cancellationToken).ConfigureAwait(false);
-        return new NavigationResult(Success: true, PreviousFieldId: previousFieldId, NewFieldId: targetFieldId);
+        return new NavigationResult(Success: true, PreviousFieldId: previousFieldId, NewFieldId: target);
     }
 
     private static async Task<NavigationResult> NavigateToFieldGroupCoreAsync(
@@ -124,11 +125,9 @@ internal static class FormNavigationOperations
         return new NavigationResult(Success: true, PreviousFieldId: previousFieldId, NewFieldId: targetFieldId);
     }
 
-    private static bool TryMoveAdjacent(
+    private static (FieldId? PreviousFieldId, FieldId? TargetFieldId) TryMoveAdjacent(
         INavigableFormState state,
-        bool moveBack,
-        out FieldId? previousFieldId,
-        out FieldId? targetFieldId)
+        bool moveBack)
     {
         if (moveBack)
         {
@@ -137,9 +136,7 @@ internal static class FormNavigationOperations
                 state.OrderedFieldIds,
                 state.IsFieldInputAvailable,
                 state.TryGetFieldIndex,
-                state.SetCurrentFocus,
-                out previousFieldId,
-                out targetFieldId);
+                state.SetCurrentFocus);
         }
 
         return FocusNavigationTransitions.TryMoveNext(
@@ -147,9 +144,7 @@ internal static class FormNavigationOperations
             state.OrderedFieldIds,
             state.IsFieldInputAvailable,
             state.TryGetFieldIndex,
-            state.SetCurrentFocus,
-            out previousFieldId,
-            out targetFieldId);
+            state.SetCurrentFocus);
     }
 
     private static bool TryMoveToFieldGroup(

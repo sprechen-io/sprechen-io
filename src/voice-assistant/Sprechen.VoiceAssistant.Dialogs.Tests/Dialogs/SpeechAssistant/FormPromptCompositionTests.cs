@@ -1,5 +1,5 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormPromptTestContract;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -72,34 +72,5 @@ public sealed class FormPromptCompositionTests
         var normalized = _composition.NormalizeIsoCode(isoCode);
 
         Assert.Equal(expected, normalized);
-    }
-
-    private static FormContract CreatePromptContract(string promptId, string deText)
-    {
-        return new FormContract
-        {
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = promptId,
-                                Text = new LocalizedText
-                                {
-                                    ["de"] = deText
-                                }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
     }
 }

@@ -23,10 +23,7 @@ public sealed class FormLocalizationCoverageValidatorTests
                 Message = new LocalizedText { ["de"] = "Name ist erforderlich." }
             }
         ];
-        var errors = new List<PreflightIssue>();
-        var warnings = new List<PreflightIssue>();
-
-        new FormLocalizationCoverageValidator().Validate(contract, errors, warnings);
+        var errors = Validate(contract);
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorLocalizationMissing
@@ -49,10 +46,7 @@ public sealed class FormLocalizationCoverageValidatorTests
                 }
                 """)
         ];
-        var errors = new List<PreflightIssue>();
-        var warnings = new List<PreflightIssue>();
-
-        new FormLocalizationCoverageValidator().Validate(contract, errors, warnings);
+        var errors = Validate(contract);
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorLocalizationMissing
@@ -81,15 +75,20 @@ public sealed class FormLocalizationCoverageValidatorTests
                 }
             }
         };
-        var errors = new List<PreflightIssue>();
-        var warnings = new List<PreflightIssue>();
-
-        new FormLocalizationCoverageValidator().Validate(contract, errors, warnings);
+        var errors = Validate(contract);
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorLocalizationMissing
             && issue.Path == "$.projections.voice.hints.prompts[0].text"
             && issue.Id == "prompt.main");
+    }
+
+    private static List<PreflightIssue> Validate(FormContract contract)
+    {
+        var errors = new List<PreflightIssue>();
+        var warnings = new List<PreflightIssue>();
+        new FormLocalizationCoverageValidator().Validate(contract, errors, warnings);
+        return errors;
     }
 
     private static FormContract CreateContract()

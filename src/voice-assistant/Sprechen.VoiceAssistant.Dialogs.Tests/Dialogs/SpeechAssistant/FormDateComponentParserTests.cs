@@ -6,11 +6,9 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// Die Fälle umfassen Ziffern, Zahlwörter und Monatsnamen in den unterstützten Sprachen.
 /// Es werden Transkripte geparst, keine Audiodaten erkannt.
 /// </summary>
-public sealed class FormDateComponentParserTests
+[Collection(nameof(FormDateComponentParserTests))]
+public sealed class FormDateComponentParserTests : FormDateComponentParserTestBase
 {
-    private readonly FormTranscriptParser _parser =
-        new(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
-
     [Theory]
     // Ziffern als Tag in allen fünf Sprachen.
     [InlineData("de", "8", 8)]
@@ -106,7 +104,11 @@ public sealed class FormDateComponentParserTests
         var outcome = _parser.ParseDateComponent(iso, DateComponentSlot.Month, transcript);
         Assert.Equal(DateComponentParseStatus.OutOfRange, outcome.Status);
     }
+}
 
+[Collection(nameof(FormDateComponentParserTests))]
+public sealed class FormDateYearComponentParserTests : FormDateComponentParserTestBase
+{
     [Theory]
     // Zusammenhängende vierstellige Jahreszahlen sind in Deutsch, Englisch, Französisch und Spanisch zulässig.
     [InlineData("de", "1980", 1980)]
@@ -160,7 +162,11 @@ public sealed class FormDateComponentParserTests
         var outcome = _parser.ParseDateComponent(iso, DateComponentSlot.Year, transcript);
         Assert.Equal(DateComponentParseStatus.YearNotFourDigits, outcome.Status);
     }
+}
 
+[Collection(nameof(FormDateComponentParserTests))]
+public sealed class FormDateComponentWholeDateEscapeTests : FormDateComponentParserTestBase
+{
     [Theory]
     // Ein vollständiges Datum mit Monatsnamen kann direkt geparst werden.
     // Die nachfolgenden Gegenbeispiele prüfen zusammenhängende Ziffern ohne Datumsstruktur.
@@ -180,4 +186,10 @@ public sealed class FormDateComponentParserTests
     {
         Assert.False(_parser.ParseDate(iso, transcript).Success);
     }
+}
+
+public abstract class FormDateComponentParserTestBase
+{
+    private protected readonly FormTranscriptParser _parser =
+        new(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
 }

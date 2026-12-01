@@ -3,6 +3,7 @@ using Moq;
 using Sprechen.VoiceAssistant.SelectionRuntime.Dialogs.SpeechAssistant;
 using Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant;
 using Sprechen.Speech.App.Contracts.Services;
+using Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
 
@@ -13,14 +14,12 @@ internal static class FormsCatalogDialogTestFactory
         ISpeechInputClient speechInputClient,
         ITextToSpeechPlayer textToSpeechPlayer,
         IFormsCatalogDataClient formsCatalogDataClient,
-        IFormsCatalogIntentParser intentParser,
         IUserLanguageState userLanguageState)
     {
         ArgumentNullException.ThrowIfNull(interactionSignals);
         ArgumentNullException.ThrowIfNull(speechInputClient);
         ArgumentNullException.ThrowIfNull(textToSpeechPlayer);
         ArgumentNullException.ThrowIfNull(formsCatalogDataClient);
-        ArgumentNullException.ThrowIfNull(intentParser);
         ArgumentNullException.ThrowIfNull(userLanguageState);
 
         var modeAwareSpeechCaptureClient = speechInputClient as IModeAwareSpeechCaptureClient
@@ -35,7 +34,7 @@ internal static class FormsCatalogDialogTestFactory
                 textToSpeechPlayer,
                 NullLogger<SelectionDialogSpeechTurnRunner>.Instance),
             formsCatalogDataClient,
-            intentParser,
+            CatalogIntentParserFixtures.CreateParser(),
             new FormsCatalogLanguageChangeWorkflow(
                 CreateUserLanguageSelectionWriter(userLanguageState),
                 new LanguageChangeTargetResolver(VoiceInterfaceLanguageCatalog.CreateDefault())),

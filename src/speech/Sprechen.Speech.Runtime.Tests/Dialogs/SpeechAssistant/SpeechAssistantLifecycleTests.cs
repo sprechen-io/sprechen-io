@@ -1,8 +1,7 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using Sprechen.Speech.State;
 using Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant.Exceptions;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SpeechAssistantLifecycleTestSetup;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -61,11 +60,73 @@ public sealed class SpeechAssistantLifecycleTests
     }
 
     [Fact]
+    public async Task StateMachineFault_WhenDisposalHasStarted_DoesNotRunFaultCleanup()
+    {
+        var timeout = TimeSpan.FromSeconds(5);
+        var observerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var releaseFault = new ManualResetEventSlim();
+        var releasedDuringStop = false;
+        var speechCaptureClient = CreateSpeechCaptureClient();
+        speechCaptureClient.Setup(c => c.StopAsync(It.IsAny<CancellationToken>()))
+            .Callback(releaseFault.Set)
+            .Returns(Task.CompletedTask);
+
+        var signals = new Mock<ISpeechInteractionSignals>();
+        var logger = new StructuredCapturingLogger<ISpeechAssistantService>();
+        var context = CreateContext(speechCaptureClient.Object, signals.Object, logger);
+        var dialogHost = DialogHostFactory.Create<SpeechAssistantEvent>();
+        var host = CreateHost();
+        host.Setup(h => h.StartAsync(It.IsAny<IDialogFlow<SpeechAssistantEvent>>(), It.IsAny<CancellationToken>()))
+            .Returns((IDialogFlow<SpeechAssistantEvent> flow, CancellationToken token) => dialogHost.StartAsync(flow, token));
+        host.Setup(h => h.DisposeAsync()).Returns(dialogHost.DisposeAsync);
+
+        var createdHosts = 0;
+        var resetCalls = 0;
+        var lifecycle = new SpeechAssistantLifecycle(
+            context,
+            () =>
+            {
+                createdHosts++;
+                return host.Object;
+            },
+            _ =>
+            {
+                observerEntered.SetResult();
+                // Capture stop releases the in-flight reducer after the lifecycle marks itself disposed.
+                releasedDuringStop = releaseFault.Wait(timeout);
+                throw new InvalidOperationException("State observer failed during disposal.");
+            },
+            () => resetCalls++);
+
+        try
+        {
+            await lifecycle.EnsureStartedAsync(CancellationToken.None);
+            await dialogHost.DispatchToActiveAsync(
+                new SpeechAssistantVoiceInputPausedEvent(), DispatchMode.Enqueue, CancellationToken.None);
+            await observerEntered.Task.WaitAsync(timeout);
+        }
+        finally
+        {
+            // The real host joins the reducer runner, including its fault callback.
+            await lifecycle.DisposeAsync();
+        }
+
+        Assert.True(releasedDuringStop);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => lifecycle.EnsureStartedAsync(CancellationToken.None));
+        Assert.Equal(1, createdHosts);
+        Assert.Equal(2, resetCalls);
+        Assert.Empty(logger.Entries);
+        signals.VerifyNoOtherCalls();
+        speechCaptureClient.Verify(c => c.StopAsync(It.IsAny<CancellationToken>()), Times.Once);
+        host.Verify(h => h.DisposeAsync(), Times.Once);
+    }
+
+    [Fact]
     public async Task FaultedReducer_WhenStarted_PublishesFailureClearsHostAndAllowsRestart()
     {
         var speechCaptureClient = CreateSpeechCaptureClient();
         var messageBus = new SynchronousClientMessageBus();
-        var context = CreateContext(speechCaptureClient.Object, messageBus);
+        var context = CreateContext(speechCaptureClient.Object, messageBus.Signals);
         var firstHost = CreateHost();
         var secondHost = CreateHost();
         var createdHosts = 0;
@@ -126,45 +187,5 @@ public sealed class SpeechAssistantLifecycleTests
         Assert.Same(secondHost.Object, restarted);
         Assert.Equal(2, createdHosts);
         Assert.Equal(3, resetCalls);
-    }
-
-    private static Mock<IDialogHost<SpeechAssistantEvent>> CreateHost()
-    {
-        var host = new Mock<IDialogHost<SpeechAssistantEvent>>(MockBehavior.Strict);
-        host.Setup(h => h.StartAsync(It.IsAny<IDialogFlow<SpeechAssistantEvent>>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        host.Setup(h => h.DisposeAsync())
-            .Returns(ValueTask.CompletedTask);
-
-        return host;
-    }
-
-    private static Mock<ISpeechCaptureClient> CreateSpeechCaptureClient()
-    {
-        var speechCaptureClient = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
-        speechCaptureClient.Setup(c => c.StopAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        return speechCaptureClient;
-    }
-
-    private static SpeechAssistantContext CreateContext(
-        ISpeechCaptureClient speechCaptureClient,
-        ISpeechInteractionSignals? speechInteractionSignals = null)
-    {
-        return SpeechAssistantContextTestFactory.Create(
-            speechInteractionSignals ?? SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechCaptureClient,
-            null,
-            Mock.Of<ISpeechInputClient>(),
-            Mock.Of<ITextToSpeechPlayer>(),
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance);
     }
 }

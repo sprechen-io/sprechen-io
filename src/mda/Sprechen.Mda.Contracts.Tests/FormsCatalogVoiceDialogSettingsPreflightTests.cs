@@ -1,0 +1,169 @@
+using Sprechen.Mda.Contracts.V1;
+using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.Preflight;
+using Xunit;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightAssertions;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
+
+namespace Sprechen.Mda.Contracts.Tests;
+
+public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
+{
+    [Fact]
+    public void Validate_WhenVoiceDialogSettingsInvalid_ReturnsError()
+    {
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
+        {
+            NoInputTimeoutMs = 100,
+            MaxRetries = 100,
+            SpeechRate = 5.0,
+            PauseBetweenItemsMs = 10000,
+            CancelRefractoryMs = 10001,
+            PolitenessLevel = (PolitenessLevel)123,
+            ProgressCalculationBasis = (ProgressCalculationBasis)123
+        });
+
+        Assert.False(result.Ok);
+        Assert.Equal(7, result.Errors.Count);
+        Assert.All(result.Errors, e => Assert.Equal(PreflightCodes.ErrorSettingsInvalid, e.Code));
+        Assert.All(result.Errors, e => Assert.Equal("catalog", e.Id));
+
+        string[] paths =
+        [
+            "$.voiceDialogSettings.noInputTimeoutMs",
+            "$.voiceDialogSettings.maxRetries",
+            "$.voiceDialogSettings.speechRate",
+            "$.voiceDialogSettings.pauseBetweenItemsMs",
+            "$.voiceDialogSettings.cancelRefractoryMs",
+            "$.voiceDialogSettings.politenessLevel",
+            "$.voiceDialogSettings.progressCalculationBasis"
+        ];
+        foreach (var path in paths)
+            Assert.Contains(result.Errors, error => error.Path == path);
+    }
+
+    [Fact]
+    public void Validate_WhenApplicationVoiceDialogSettingsInvalid_ReturnsError()
+    {
+        var catalog = CreateValidCatalog();
+        catalog.Applications[0].VoiceDialogSettings = new VoiceDialogSettings
+        {
+            NoInputTimeoutMs = 100
+        };
+
+        var result = FormsCatalogPreflight.Validate(catalog);
+
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, "$.applications[0].voiceDialogSettings.noInputTimeoutMs", "app1");
+    }
+
+    [Theory]
+    [InlineData(-1, null, "sttMinConfidenceToAccept")]
+    [InlineData(101, null, "sttMinConfidenceToAccept")]
+    [InlineData(null, -1, "sttMinConfidenceToConfirm")]
+    [InlineData(null, 101, "sttMinConfidenceToConfirm")]
+    public void Validate_WhenSelectionConfidenceThresholdOutsidePercentRange_ReturnsError(
+        int? acceptThreshold,
+        int? confirmThreshold,
+        string invalidProperty)
+    {
+        var result = ValidateCatalogVoiceDialogSettings(CreateConfidenceSettings(acceptThreshold, confirmThreshold));
+
+        AssertInvalidCatalogConfidenceThreshold(result, $"$.voiceDialogSettings.{invalidProperty}");
+    }
+
+    [Theory]
+    [InlineData(64, 65)]
+    [InlineData(50, null)]
+    [InlineData(null, 90)]
+    public void Validate_WhenEffectiveSelectionConfidenceThresholdsAreInverted_ReturnsError(
+        int? acceptThreshold,
+        int? confirmThreshold)
+    {
+        var result = ValidateCatalogVoiceDialogSettings(CreateConfidenceSettings(acceptThreshold, confirmThreshold));
+
+        AssertInvalidCatalogConfidenceThreshold(result, "$.voiceDialogSettings.sttMinConfidenceToConfirm");
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(85, null)]
+    [InlineData(null, 65)]
+    [InlineData(85, 65)]
+    [InlineData(100, 100)]
+    public void Validate_WhenSelectionConfidenceThresholdsAreOrderedWithinPercentRange_ReturnsOk(
+        int? acceptThreshold,
+        int? confirmThreshold)
+    {
+        var result = ValidateCatalogVoiceDialogSettings(CreateConfidenceSettings(acceptThreshold, confirmThreshold));
+
+        AssertValidConfidenceThresholds(result);
+    }
+
+    [Theory]
+    [InlineData(95, null, null, 90)]
+    [InlineData(null, 50, 55, null)]
+    public void Validate_WhenApplicationConfidenceThresholdInheritsCatalogPartner_ReturnsOk(
+        int? catalogAcceptThreshold,
+        int? catalogConfirmThreshold,
+        int? applicationAcceptThreshold,
+        int? applicationConfirmThreshold)
+    {
+        var catalog = CreateValidCatalog();
+        catalog.VoiceDialogSettings = CreateConfidenceSettings(catalogAcceptThreshold, catalogConfirmThreshold);
+        catalog.Applications[0].VoiceDialogSettings = CreateConfidenceSettings(applicationAcceptThreshold, applicationConfirmThreshold);
+
+        var result = FormsCatalogPreflight.Validate(catalog);
+
+        AssertValidConfidenceThresholds(result);
+    }
+
+    [Fact]
+    public void Validate_WhenPauseBetweenItemsMsIsSchemaMaximum_ReturnsOk()
+    {
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
+        {
+            PauseBetweenItemsMs = CatalogVoiceDialogSettingBounds.PauseBetweenItemsMsMax
+        });
+
+        Assert.True(result.Ok);
+        Assert.DoesNotContain(result.Errors, error => error.Path == "$.voiceDialogSettings.pauseBetweenItemsMs");
+    }
+
+    [Fact]
+    public void Validate_WhenPauseBetweenItemsMsExceedsSchemaMaximum_ReturnsError()
+    {
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
+        {
+            PauseBetweenItemsMs = CatalogVoiceDialogSettingBounds.PauseBetweenItemsMsMax + 1
+        });
+
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, "$.voiceDialogSettings.pauseBetweenItemsMs");
+    }
+
+    [Fact]
+    public void Validate_WhenCancelRefractoryMsExceedsSchemaMaximum_ReturnsError()
+    {
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
+        {
+            CancelRefractoryMs = CatalogVoiceDialogSettingBounds.CancelRefractoryMsMax + 1
+        });
+
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, "$.voiceDialogSettings.cancelRefractoryMs");
+    }
+
+    private static PreflightResult ValidateCatalogVoiceDialogSettings(VoiceDialogSettings settings)
+    {
+        var catalog = CreateValidCatalog();
+        catalog.VoiceDialogSettings = settings;
+        return FormsCatalogPreflight.Validate(catalog);
+    }
+
+    private static VoiceDialogSettings CreateConfidenceSettings(int? acceptThreshold, int? confirmThreshold) => new()
+    {
+        SttMinConfidenceToAccept = acceptThreshold,
+        SttMinConfidenceToConfirm = confirmThreshold
+    };
+
+    private static void AssertInvalidCatalogConfidenceThreshold(PreflightResult result, string path) =>
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, path, "catalog");
+}

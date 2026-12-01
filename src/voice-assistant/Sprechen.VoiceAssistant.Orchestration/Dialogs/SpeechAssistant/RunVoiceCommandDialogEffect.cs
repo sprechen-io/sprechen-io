@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using System.Collections.Immutable;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.State;
@@ -164,17 +163,13 @@ internal sealed class RunVoiceCommandDialogEffect : IStateEffect<SpeechAssistant
         }
         catch (Exception ex)
         {
-            context.InteractionDependencies.Logger.LogDebug(ex, FailureMessage);
-            await context.InteractionDependencies.SpeechAssistantTrace
-                .WriteIfConfiguredAsync(
+            await SpeechAssistantEffectFailure.ReportAsync(
+                    context.InteractionDependencies,
                     correlationId,
                     SpeechAssistantTraceScope.VoiceCommandEffect,
-                    SpeechAssistantTraceLevel.Error,
+                    SpeechErrorCode.VoiceCommandDialogFailed,
                     FailureMessage,
-                    SpeechAssistantTerminalCancellation.ForRequiredTerminalWork())
-                .ConfigureAwait(false);
-            await context.InteractionDependencies.SpeechInteractionSignals
-                .ReportFailureAsync(SpeechErrorCode.VoiceCommandDialogFailed, FailureMessage)
+                    ex)
                 .ConfigureAwait(false);
 
             await dispatcher.DispatchAsync(

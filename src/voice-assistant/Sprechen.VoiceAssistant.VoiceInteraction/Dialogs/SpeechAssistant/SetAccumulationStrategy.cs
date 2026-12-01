@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-
 namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 
 /// <summary>
@@ -13,16 +11,11 @@ namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
 {
     private readonly SetWorkflowCommandResolver _commandResolver;
-    private readonly SetKeytermVocabulary _keyterms = new();
     private readonly SetWorkflowCommandActionFlow _commandActionFlow;
     private readonly SetWorkflowInputRejectionFlow _inputRejectionFlow;
     private readonly IFormTranscriptParser _transcriptParser;
-    private readonly IFormVoiceCommandSpeechService _speechService;
-    private readonly ImmutableArray<FormChoiceOption> _options;
+    private readonly SetWorkflowSpeech _speech;
     private readonly SetWorkflowBuffer _buffer = new();
-
-    // Lokalisierte Optionsbezeichnungen als Schlüsselbegriffe für die Erkennung bereitstellen.
-    private readonly FieldChoiceKeytermVocabulary _choiceKeyterms = new();
 
     // Konfidenz des zuletzt erfassten Schritts zunächst zurückhalten. Nur wenn
     // mindestens eine neue Option hinzukommt, zählt sie zum Minimum der Auswahl.
@@ -34,16 +27,14 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
         SetWorkflowCommandActionFlow commandActionFlow,
         SetWorkflowInputRejectionFlow inputRejectionFlow,
         IFormTranscriptParser transcriptParser,
-        IFormVoiceCommandSpeechService speechService,
-        ImmutableArray<FormChoiceOption> options,
+        SetWorkflowSpeech speech,
         int? initialConfidencePercent)
     {
         _commandResolver = commandResolver ?? throw new ArgumentNullException(nameof(commandResolver));
         _commandActionFlow = commandActionFlow ?? throw new ArgumentNullException(nameof(commandActionFlow));
         _inputRejectionFlow = inputRejectionFlow ?? throw new ArgumentNullException(nameof(inputRejectionFlow));
         _transcriptParser = transcriptParser ?? throw new ArgumentNullException(nameof(transcriptParser));
-        _speechService = speechService ?? throw new ArgumentNullException(nameof(speechService));
-        _options = options;
+        _speech = speech ?? throw new ArgumentNullException(nameof(speech));
         _pendingTurnConfidencePercent = initialConfidencePercent;
     }
 
@@ -60,23 +51,15 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (CharacterAccumulationAnchoredCommandFlow.IsBareAnchor(context, transcript))
+        var preparedTurn = await context.AnchoredCommands
+            .PrepareTurnAsync(context, transcript, cancellationToken)
+            .ConfigureAwait(false);
+        if (preparedTurn is not { } turn)
         {
-            await context.AnchoredCommands.SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
             return CharacterAccumulationTurnOutcome.AwaitNextTurn();
         }
 
-        // Das Aktivierungswort vor der Befehlsauflösung entfernen, damit danach
-        // ein alleinstehendes Abschlusswort erkannt werden kann.
-        var sourceResolution = context.AnchoredCommands.ResolveTranscriptSource(context, transcript);
-        var commandTranscript = sourceResolution.Source.HasExplicitCommandPrefix
-            ? sourceResolution.CommandTranscript
-            : transcript;
-        if (string.IsNullOrWhiteSpace(commandTranscript))
-        {
-            await context.AnchoredCommands.SpeakAnchorHintAsync(context, cancellationToken).ConfigureAwait(false);
-            return CharacterAccumulationTurnOutcome.AwaitNextTurn();
-        }
+        var (sourceResolution, commandTranscript) = turn;
 
         // Befehle des Auswahlmodus zuerst behandeln. Übernehmen und Abschließen
         // beenden die Auswahl dieses Felds, nicht das gesamte Formular.
@@ -114,34 +97,14 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
             {
                 return outcome;
             }
-
-            await _inputRejectionFlow.HandleAsync(
-                    context.Context,
-                    context.Field,
-                    context.Session,
-                    context.StateTracker,
-                    context.Escalation,
-                    transcript,
-                    cancellationToken)
-                .ConfigureAwait(false);
+        }
+        else if (TryAccumulateOptions(context, transcript))
+        {
             return CharacterAccumulationTurnOutcome.AwaitNextTurn();
         }
 
-        if (!TryAccumulateOptions(context, transcript))
-        {
-            // Nicht zuordenbare Eingaben an die gemeinsame Fehlerbehandlung weitergeben,
-            // damit eine Rückmeldung angefordert wird.
-            await _inputRejectionFlow.HandleAsync(
-                    context.Context,
-                    context.Field,
-                    context.Session,
-                    context.StateTracker,
-                    context.Escalation,
-                    transcript,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-
+        await _inputRejectionFlow.HandleAsync(context, transcript, cancellationToken)
+            .ConfigureAwait(false);
         return CharacterAccumulationTurnOutcome.AwaitNextTurn();
     }
 
@@ -155,7 +118,7 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
         var parseOutcome = _transcriptParser.ParseChoice(
             context.Context.IsoCode,
             transcript.Trim(),
-            _options,
+            context.Field.Options,
             allowMultiple: true);
         if (!parseOutcome.Success || string.IsNullOrWhiteSpace(parseOutcome.CanonicalValue))
         {
@@ -179,76 +142,14 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
     private static string ResolveFinalizeCommandId(SetWorkflowCommand command)
         => command is SetWorkflowCommand.AcceptSelection ? GlobalCommandIds.AcceptValue : GlobalCommandIds.Submit;
 
-    public async Task<CharacterAccumulationTurnCapture> CaptureNextTurnAsync(
+    public Task<CharacterAccumulationTurnCapture> CaptureNextTurnAsync(
         CharacterAccumulationContext context,
         CancellationToken cancellationToken)
     {
         _pendingTurnConfidencePercent = null;
-        try
-        {
-            var captureResult = await CaptureSetTurnAsync(context, cancellationToken).ConfigureAwait(false);
-
-            // Die Konfidenz erst bei einer tatsächlich neu hinzugekommenen Option berücksichtigen.
-            _pendingTurnConfidencePercent = captureResult.SttConfidencePercent;
-            if (!string.IsNullOrWhiteSpace(captureResult.FailureCode))
-            {
-                // Ein Fehlercode im Ergebnis erreicht keinen catch-Block. Ihn deshalb als
-                // Erkennungsstörung behandeln, damit er nicht den Abschluss nach Stille auslöst.
-                return CharacterAccumulationTurnCapture.RecognizerUnavailable;
-            }
-
-            return string.IsNullOrWhiteSpace(captureResult.Transcript)
-                ? CharacterAccumulationTurnCapture.Silence
-                : CharacterAccumulationTurnCapture.Transcribed(captureResult.Transcript);
-        }
-        catch (NoSpeechDetectedException)
-        {
-            return CharacterAccumulationTurnCapture.Silence;
-        }
-        catch (Exception ex) when (RecoverableCaptureFault.IsTransientCaptureFault(ex))
-        {
-            return CharacterAccumulationTurnCapture.RecognizerUnavailable;
-        }
-    }
-
-    private Task<SpeechCaptureResult> CaptureSetTurnAsync(
-        CharacterAccumulationContext context,
-        CancellationToken cancellationToken)
-    {
-        var prompt = BuildLoopPrompt(context);
-        var telemetryContext = new SpeechCaptureTelemetryContext(context.Session);
-        var recognitionProfile = RecognitionProfilePolicy.Resolve(InputMode.Voice);
-
-        // Optionsbezeichnungen als Erkennungshinweise verwenden. Ohne auflösbare
-        // Optionen wird die Erfassung ohne Schlüsselbegriffe angefordert.
-        var choiceKeyterms = _choiceKeyterms.GetKeyterms(_options.IsDefaultOrEmpty ? [] : _options);
-        return choiceKeyterms.Count == 0
-            ? _speechService.CaptureTranscriptSingleAttemptAsync(
-                prompt,
-                context.Context.IsoCode,
-                context.Context.CaptureSettings,
-                onStartListening: context.StateTracker.BeginListening,
-                telemetryContext,
-                recognitionProfile,
-                keyterms: null,
-                cancellationToken)
-            : _speechService.CaptureTranscriptSingleAttemptAsync(
-                prompt,
-                context.Context.IsoCode,
-                context.Context.CaptureSettings,
-                onStartListening: context.StateTracker.BeginListening,
-                telemetryContext,
-                recognitionProfile,
-                // Nur Optionsbezeichnungen, Verbindungswörter und unterstützte Auswahlbefehle
-                // übergeben. Den allgemeinen Serverwortschatz dabei nicht ergänzen.
-                new SpeechKeyterms(
-                    _keyterms.GetKeyterms(
-                        context.Context.Contract,
-                        context.Context.IsoCode,
-                        context.Context.VoiceSettings.GetPolitenessLevel(),
-                        choiceKeyterms),
-                    KeytermComposition.WithoutServerBase),
-                cancellationToken);
+        return CharacterAccumulationTurnCapture.ClassifyAsync(
+            () => _speech.CaptureAsync(context, _buffer, cancellationToken),
+            confidence => _pendingTurnConfidencePercent = confidence);
     }
 
     public Task AnnounceContinueOrDoneAsync(
@@ -257,31 +158,8 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return _speechService.SpeakSafeAsync(
-            BuildLoopPrompt(context),
-            context.Context.IsoCode,
-            context.Context.VoiceSettings,
-            cancellationToken);
+        return _speech.AnnounceSelectionAsync(context, _buffer, cancellationToken);
     }
-
-    // Bei vorhandener Auswahl deren Bestätigung anfordern. Für einen leeren Puffer
-    // stattdessen den Hinweis auf die fehlende Auswahl mit einer Beispieloption wählen.
-    private string BuildLoopPrompt(CharacterAccumulationContext context)
-        => HasContent
-            ? FormSetWorkflowPromptBuilder.GetSetSelectionConfirmPrompt(
-                context.Context.Contract,
-                context.Context.IsoCode,
-                context.Field.Label,
-                _buffer.GetSpokenSelection(_options),
-                context.Context.VoiceSettings.GetPolitenessLevel())
-            : FormSetWorkflowPromptBuilder.GetSetNoneSelectedYetPrompt(
-                context.Context.Contract,
-                context.Context.IsoCode,
-                ResolveFirstOptionExample(),
-                context.Context.VoiceSettings.GetPolitenessLevel());
-
-    private string ResolveFirstOptionExample()
-        => _options.IsDefaultOrEmpty ? string.Empty : _options[0].DisplayName;
 
     public Task AnnounceRecognizerUnavailableAsync(
         CharacterAccumulationContext context,
@@ -289,9 +167,6 @@ internal sealed class SetAccumulationStrategy : ICharacterAccumulationStrategy
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return CharacterAccumulationRecognizerUnavailableAnnouncement.SpeakAsync(
-            _speechService,
-            context.Context,
-            cancellationToken);
+        return _speech.AnnounceRecognizerUnavailableAsync(context.Context, cancellationToken);
     }
 }

@@ -7,10 +7,12 @@ namespace Sprechen.Contracts.Tests.ApiClient;
 
 internal sealed class EmbeddedContractsHttpMessageHandler : HttpMessageHandler
 {
+    public const string DefaultSelectionDialogModelVersion = "5";
+
     private readonly Dictionary<string, int> _callCounts = new(StringComparer.Ordinal);
     private string _selectionDialogModelVersion;
 
-    public EmbeddedContractsHttpMessageHandler(string selectionDialogModelVersion = "5")
+    public EmbeddedContractsHttpMessageHandler(string selectionDialogModelVersion = DefaultSelectionDialogModelVersion)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(selectionDialogModelVersion);
         _selectionDialogModelVersion = selectionDialogModelVersion.Trim();
@@ -128,7 +130,7 @@ internal sealed class EmbeddedContractsHttpMessageHandler : HttpMessageHandler
                 key,
                 "sample.application-selection-dialog/5",
                 StringComparison.Ordinal)
-            ? "navigationsmodell/reference-contracts/application-selection-dialogs/application-selection-dialog.default.reference.json"
+            ? EmbeddedFormsCatalog.SelectionDialogPath
             : throw new InvalidOperationException($"Unknown application selection dialog key '{key}'.");
     }
 
@@ -137,7 +139,7 @@ internal sealed class EmbeddedContractsHttpMessageHandler : HttpMessageHandler
         if (string.Equals(callKey, "forms-catalog", StringComparison.Ordinal))
         {
             var content = EmbeddedFormsCatalog.ComposedBytes();
-            return string.Equals(_selectionDialogModelVersion, "5", StringComparison.Ordinal)
+            return string.Equals(_selectionDialogModelVersion, DefaultSelectionDialogModelVersion, StringComparison.Ordinal)
                 ? content
                 : RewriteCatalogModelVersion(content);
         }
@@ -159,7 +161,7 @@ internal sealed class EmbeddedContractsHttpMessageHandler : HttpMessageHandler
     {
         return key switch
         {
-            "sample.application-selection-dialog.default/1" => "navigationsmodell/reference-contracts/application-selection-dialog-profiles/application-selection-dialog-profile.default.reference.json",
+            "sample.application-selection-dialog.default/1" => EmbeddedFormsCatalog.SelectionDialogProfilePath,
             _ => throw new InvalidOperationException($"Unknown application selection dialog profile key '{key}'.")
         };
     }

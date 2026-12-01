@@ -1,0 +1,176 @@
+using System.Text.Json;
+using Sprechen.Mda.Contracts.V1.Telemetry;
+
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
+
+[Collection(EvaluationTelemetryTestCollection.Name)]
+public sealed class EvaluationTelemetryCommandTests
+{
+    [Fact]
+    public async Task ConversationalPacingSignal_IsNotEmittedInAStudyRun()
+    {
+        // Bei gesetztem Studienkontext wird das zusätzliche Diagnosesignal zum Dialogtempo nicht ausgegeben.
+        var studyContext = new TestStudyTelemetryContext("P123");
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice, studyTelemetryContext: studyContext);
+
+        telemetry.TrackGlobalCommand(session, "help");
+
+        Assert.DoesNotContain(logger.Entries, IsPacingSignal);
+    }
+
+    [Fact]
+    public async Task ConversationalPacingSignal_IsStillEmittedOutsideAStudyRun()
+    {
+        // Ohne Studienkontext bleibt das Diagnosesignal zum Dialogtempo verfügbar.
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackGlobalCommand(session, "help");
+
+        Assert.Contains(logger.Entries, IsPacingSignal);
+    }
+
+    [Fact]
+    public async Task TrackGlobalCommand_LogsIntentRecognized()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Html);
+
+        telemetry.TrackGlobalCommand(session, "help");
+
+        var data = AssertEventData(logger.Entries, expectedCount: 2, eventIndex: 1, "intent_recognized");
+        Assert.Contains("\"intent\":\"help\"", data, StringComparison.Ordinal);
+        using var document = JsonDocument.Parse(data);
+        AssertJsonObjectPropertyNames(document.RootElement, "intent");
+    }
+
+    [Theory]
+    [InlineData("help", "help_request")]
+    [InlineData("repeat", "repeat_request")]
+    public async Task TrackGlobalCommand_ForPacingCommands_LogsConversationalPacingSignal(
+        string commandId,
+        string expectedSignalType)
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackGlobalCommand(session, commandId);
+
+        AssertEventSequence(logger.Entries, startIndex: 1, "intent_recognized", "conversational_pacing_signal");
+        using var document = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
+        AssertPacingSignal(document.RootElement, expectedSignalType, "command_id");
+        Assert.Equal(commandId, document.RootElement.GetProperty("command_id").GetString());
+    }
+
+    [Fact]
+    public async Task TrackGlobalCommand_ForNonPacingCommand_DoesNotLogConversationalPacingSignalOrRetry()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackStateEntry(session, "LISTENING");
+        telemetry.TrackGlobalCommand(session, "status");
+        telemetry.TrackStateEntry(session, "LISTENING");
+
+        AssertEventSequence(logger.Entries, startIndex: 1, "intent_recognized");
+        Assert.DoesNotContain(logger.Entries, IsPacingSignal);
+    }
+
+    [Fact]
+    public async Task TrackCommandRecognitionFailure_LogsCommandRecognitionFailedEvent()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackCommandRecognitionFailure(session, "low_stt_confidence", commandId: "next");
+
+        AssertCommandRecognitionFailure(logger.Entries, "low_stt_confidence", expectedCommandId: "next");
+    }
+
+    [Fact]
+    public async Task TrackCommandRecognitionFailure_WithoutCommandId_OmitsCommandId()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackCommandRecognitionFailure(session, "unknown_command", commandId: null);
+
+        AssertCommandRecognitionFailure(logger.Entries, "unknown_command", expectedCommandId: null);
+    }
+
+    [Fact]
+    public async Task TrackDestructiveCommandResolved_LogsDestructiveCommandResolvedEvent()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackDestructiveCommandResolved(session, "cancel", confirmed: false, refractoryBlocked: true);
+
+        var data = AssertEventData(logger.Entries, expectedCount: 2, eventIndex: 1, "destructive_command_resolved");
+        Assert.Contains("\"command_id\":\"cancel\"", data, StringComparison.Ordinal);
+        Assert.Contains("\"confirmed\":false", data, StringComparison.Ordinal);
+        Assert.Contains("\"refractory_blocked\":true", data, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TrackAmbiguityResolved_LogsAmbiguityResolvedEvent()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        TrackInputCommandAmbiguity(telemetry, session, "ambiguous", commandId: "next");
+
+        var data = AssertEventData(logger.Entries, expectedCount: 2, eventIndex: 1, "ambiguity_resolved");
+        Assert.Contains("\"ambiguity_type\":\"input_vs_command\"", data, StringComparison.Ordinal);
+        Assert.Contains("\"resolution_strategy\":\"context_default\"", data, StringComparison.Ordinal);
+        Assert.Contains("\"signal_class\":\"ambiguous\"", data, StringComparison.Ordinal);
+        Assert.Contains("\"result\":\"accepted\"", data, StringComparison.Ordinal);
+        Assert.Contains("\"field_id\":\"name\"", data, StringComparison.Ordinal);
+        Assert.Contains("\"command_id\":\"next\"", data, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(CommandSignalClass.Clear)]
+    [InlineData(CommandSignalClass.Ambiguous)]
+    [InlineData(CommandSignalClass.NoCommand)]
+    public async Task TrackAmbiguityResolved_AcceptsAllValidSignalClasses(string signalClass)
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        TrackInputCommandAmbiguity(telemetry, session, signalClass, commandId: null);
+
+        Assert.Equal(2, logger.Entries.Count);
+        var entry = logger.Entries[1];
+        var data = Assert.IsType<string>(entry.Values["data"]);
+        Assert.Contains($"\"signal_class\":\"{signalClass}\"", data, StringComparison.Ordinal);
+    }
+
+    private static bool IsPacingSignal(CapturingLogEntry entry)
+        => string.Equals(entry.Values["event"] as string, "conversational_pacing_signal", StringComparison.Ordinal);
+
+    private static void AssertCommandRecognitionFailure(
+        IReadOnlyList<CapturingLogEntry> entries,
+        string expectedFailureReason,
+        string? expectedCommandId)
+    {
+        using var document = ParseEventData(entries, expectedCount: 3, eventIndex: 1, "command_recognition_failed");
+        string[] properties = expectedCommandId is null ? ["failure_reason"] : ["failure_reason", "command_id"];
+        AssertJsonObjectPropertyNames(document.RootElement, properties);
+        Assert.Equal(expectedFailureReason, document.RootElement.GetProperty("failure_reason").GetString());
+        if (expectedCommandId is not null)
+        {
+            Assert.Equal(expectedCommandId, document.RootElement.GetProperty("command_id").GetString());
+        }
+
+        using var pacingDocument = ParseEventData(entries[2], "conversational_pacing_signal");
+        AssertPacingSignal(pacingDocument.RootElement, "command_recognition_failure", properties);
+    }
+
+    private static void TrackInputCommandAmbiguity(
+        IEvaluationTelemetry telemetry,
+        EvaluationSession session,
+        string signalClass,
+        string? commandId)
+        => telemetry.TrackAmbiguityResolved(
+            session,
+            ambiguityType: "input_vs_command",
+            resolutionStrategy: "context_default",
+            signalClass: signalClass,
+            result: "accepted",
+            fieldId: "name",
+            commandId: commandId);
+}

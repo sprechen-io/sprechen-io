@@ -117,7 +117,7 @@ internal sealed class EvaluationTelemetryCheckpointEventValidator(
         JsonElement data)
     {
         var recorded = ReadTransitions(data);
-        var payload = ToProjectionPayload(data, recorded);
+        var payload = TelemetryCanonicalTransitionProjection.ToProjectionPayload(data, recorded);
         IReadOnlyList<TelemetryCanonicalTransition> projected;
         try
         {
@@ -140,29 +140,6 @@ internal sealed class EvaluationTelemetryCheckpointEventValidator(
         }
 
         return transitionElement.EnumerateArray().Select(ReadTransition).ToArray();
-    }
-
-    private static IReadOnlyDictionary<string, object?> ToProjectionPayload(
-        JsonElement data,
-        IReadOnlyList<TelemetryCanonicalTransition> recordedTransitions)
-    {
-        var payload = new Dictionary<string, object?>(StringComparer.Ordinal);
-        foreach (var property in data.EnumerateObject())
-        {
-            payload[property.Name] = property.Value.ValueKind switch
-            {
-                JsonValueKind.String => property.Value.GetString(),
-                JsonValueKind.True => true,
-                JsonValueKind.False => false,
-                JsonValueKind.Number when property.Value.TryGetInt32(out var integer) => integer,
-                JsonValueKind.Null => null,
-                _ => property.Value,
-            };
-        }
-
-        payload[TelemetryPayloadProperties.CanonicalTransitions] =
-            recordedTransitions.Cast<object?>().ToArray();
-        return payload;
     }
 
     private static TelemetryCanonicalTransition ReadTransition(JsonElement transition)

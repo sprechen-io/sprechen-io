@@ -5,7 +5,7 @@ using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Bietet gezielte Sprünge, stille Eingabe, Feldwertansichten und Vorschläge für zusätzliche Feldwerte an.
+/// Bietet sitzungsgebundene Navigation, stille Eingabe, Feldwertansichten und Vorschläge für zusätzliche Feldwerte an.
 /// </summary>
 internal sealed class FormDialogRuntimeOwnedPorts : IFormDialogSilentInput
 {
@@ -15,20 +15,37 @@ internal sealed class FormDialogRuntimeOwnedPorts : IFormDialogSilentInput
     private readonly FormMutableStateStore _mutableState;
     private readonly FormDialogDependencies _services;
     private readonly FormAdditionalFieldProposalDependencies _additionalFieldProposal;
+    private readonly ICqrsFormNavigationExecutor _navigation;
+    private readonly string _sessionId;
 
     internal FormDialogRuntimeOwnedPorts(
         FormRuntimeComposition composition,
         IFormDialogRuntime runtime,
-        IFormDialogPrivacyReadbackPolicy privacyReadbackPolicy)
+        IFormDialogPrivacyReadbackPolicy privacyReadbackPolicy,
+        string? sessionId)
     {
         ArgumentNullException.ThrowIfNull(composition);
+        _sessionId = sessionId ?? Guid.NewGuid().ToString("N");
         _definitionState = composition.DefinitionState;
         _mutableState = composition.MutableState;
         _services = composition.Services;
         _jumpTo = new FormJumpToCoordinator(composition, runtime, privacyReadbackPolicy);
         _silentInput = new FormSilentInputApplicator(_definitionState, _mutableState, _services, runtime);
         _additionalFieldProposal = composition.AdditionalFieldProposal;
+        _navigation = composition.NavigationExecutor;
     }
+
+    internal Task<string?> GetFocusedFieldIdAsync()
+        => Task.FromResult(_mutableState.FocusedFieldId is { } fieldId ? fieldId.Value : null);
+
+    internal async Task<bool> TryMoveFocusNextAsync()
+        => (await _navigation.NavigateNextAsync(_sessionId).ConfigureAwait(false)).Success;
+
+    internal async Task<bool> TryMoveFocusBackAsync()
+        => (await _navigation.NavigateBackAsync(_sessionId).ConfigureAwait(false)).Success;
+
+    internal async Task<bool> TryNavigateToFieldGroupAsync(string fieldGroupId)
+        => (await _navigation.NavigateToFieldGroupAsync(_sessionId, fieldGroupId).ConfigureAwait(false)).Success;
 
     internal Task<FormJumpToResult> TryJumpToAsync(string target)
         => _jumpTo.TryJumpToAsync(target);

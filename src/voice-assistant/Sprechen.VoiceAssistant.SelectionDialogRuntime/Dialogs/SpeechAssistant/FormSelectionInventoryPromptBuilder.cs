@@ -9,6 +9,12 @@ namespace Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant
 /// </summary>
 internal sealed class FormSelectionInventoryPromptBuilder
 {
+    private static readonly SelectionInventoryPromptComposer Inventory = new(
+        itemPromptId: CatalogDialogPromptIds.FormListItem,
+        trailingPromptId: CatalogDialogPromptIds.FormListSelectPrompt,
+        shortAmbiguityPromptId: CatalogDialogPromptIds.FormAmbiguityShortIntro,
+        refineOrListPromptId: CatalogDialogPromptIds.FormAmbiguityRefineOrList);
+
     internal SelectionDialogPrompt GetAnnouncingPrompt(
         CatalogPromptContext promptContext,
         IReadOnlyList<SelectionCandidate<FormInfo>> candidates,
@@ -30,7 +36,7 @@ internal sealed class FormSelectionInventoryPromptBuilder
 
         if (candidates.Count > SelectionCandidateAnnouncementThresholds.SingleCandidateCount)
         {
-            return BuildFormCandidateInventoryPrompt(
+            return Inventory.BuildInventoryPrompt(
                 promptContext,
                 candidates,
                 CatalogDialogPromptIds.FormAnnouncing,
@@ -38,13 +44,12 @@ internal sealed class FormSelectionInventoryPromptBuilder
                 politenessLevel);
         }
 
-        return SelectionDialogPrompt.FromText(
-            CatalogPromptComposer.ResolvePromptOrThrow(
-                promptContext,
-                CatalogDialogPromptIds.FormAnnouncing,
-                isoCode,
-                politenessLevel,
-                CreateCountParameters(candidates.Count)));
+        return SelectionInventoryPromptComposer.BuildCountPrompt(
+            promptContext,
+            CatalogDialogPromptIds.FormAnnouncing,
+            isoCode,
+            politenessLevel,
+            candidates.Count);
     }
 
     internal SelectionDialogPrompt GetSingleFormPrompt(
@@ -71,52 +76,19 @@ internal sealed class FormSelectionInventoryPromptBuilder
         IReadOnlyList<SelectionCandidate<FormInfo>> candidates,
         string isoCode,
         PolitenessLevel politenessLevel)
-    {
-        ArgumentNullException.ThrowIfNull(promptContext);
-        ArgumentNullException.ThrowIfNull(candidates);
-
-        return BuildFormCandidateInventoryPrompt(
+        => Inventory.BuildInventoryPrompt(
             promptContext,
             candidates,
             CatalogDialogPromptIds.FormListIntro,
             isoCode,
             politenessLevel);
-    }
 
     internal SelectionDialogPrompt GetAmbiguityPrompt(
         CatalogPromptContext promptContext,
         IReadOnlyList<SelectionCandidate<FormInfo>> candidates,
         string isoCode,
         PolitenessLevel politenessLevel)
-    {
-        ArgumentNullException.ThrowIfNull(promptContext);
-        ArgumentNullException.ThrowIfNull(candidates);
-        if (candidates.Count < SelectionCandidateAnnouncementThresholds.MinAmbiguityCandidateCount)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(candidates),
-                candidates.Count,
-                "An ambiguity prompt requires at least two candidates.");
-        }
-
-        if (candidates.Count > SelectionCandidateAnnouncementThresholds.MaxDirectlyAnnouncedCandidates)
-        {
-            return SelectionDialogPrompt.FromText(
-                CatalogPromptComposer.ResolvePromptOrThrow(
-                    promptContext,
-                    CatalogDialogPromptIds.FormAmbiguityRefineOrList,
-                    isoCode,
-                    politenessLevel,
-                    CreateCountParameters(candidates.Count)));
-        }
-
-        return BuildFormCandidateInventoryPrompt(
-            promptContext,
-            candidates,
-            CatalogDialogPromptIds.FormAmbiguityShortIntro,
-            isoCode,
-            politenessLevel);
-    }
+        => Inventory.BuildAmbiguityPrompt(promptContext, candidates, isoCode, politenessLevel);
 
     internal SelectionDialogPrompt GetPrerequisitesNotMetPrompt(
         CatalogPromptContext promptContext,
@@ -141,50 +113,5 @@ internal sealed class FormSelectionInventoryPromptBuilder
                     [CatalogPromptTemplateParameterNames.Name] = form.DisplayName,
                     [CatalogPromptTemplateParameterNames.MissingPrerequisites] = missingText
                 }));
-    }
-
-    private static SelectionDialogPrompt BuildFormCandidateInventoryPrompt(
-        CatalogPromptContext promptContext,
-        IReadOnlyList<SelectionCandidate<FormInfo>> candidates,
-        string introPromptId,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-    {
-        ArgumentNullException.ThrowIfNull(promptContext);
-        ArgumentNullException.ThrowIfNull(candidates);
-        ArgumentException.ThrowIfNullOrWhiteSpace(introPromptId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
-
-        if (candidates.Count == 0)
-        {
-            return SelectionDialogPrompt.FromText(string.Empty);
-        }
-
-        return CatalogPromptComposer.BuildNumberedSequenceSelectionPrompt(
-            new CatalogNumberedSequencePromptRequest<SelectionCandidate<FormInfo>>(
-                promptContext,
-                candidates,
-                isoCode,
-                politenessLevel,
-                new CatalogPromptSegment(
-                    introPromptId,
-                    CreateCountParameters(candidates.Count)),
-                new CatalogPromptItemSegment<SelectionCandidate<FormInfo>>(
-                    CatalogDialogPromptIds.FormListItem,
-                    static (_, candidate) => new Dictionary<string, string?>
-                    {
-                        [CatalogPromptTemplateParameterNames.Number] = candidate.StableNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        [CatalogPromptTemplateParameterNames.Name] = candidate.DisplayName
-                    }),
-                new CatalogPromptSegment(
-                    CatalogDialogPromptIds.FormListSelectPrompt)));
-    }
-
-    private static IReadOnlyDictionary<string, string?> CreateCountParameters(int count)
-    {
-        return new Dictionary<string, string?>
-        {
-            [CatalogPromptTemplateParameterNames.Count] = count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-        };
     }
 }

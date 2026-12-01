@@ -1,6 +1,6 @@
-using System.Reflection;
 using Sprechen.Web.HostSupport.Endpoints;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Endpoints.DiagnosticsFieldCoverage;
 
 namespace Sprechen.Web.HostSupport.Tests.Endpoints;
 
@@ -13,12 +13,11 @@ namespace Sprechen.Web.HostSupport.Tests.Endpoints;
 /// </summary>
 public sealed class CaptureDiagnosticsFieldCoverageTests
 {
-
     private static readonly string[] SentByTheClient =
     [
-        "event",
+        EventField,
         "captureSeq",
-        "ts",
+        TimestampField,
         "turnId",
         "outcome",
         "armedToOutcomeMs",
@@ -35,62 +34,38 @@ public sealed class CaptureDiagnosticsFieldCoverageTests
         "echoCancellation",
         "noiseSuppression",
         "autoGainControl",
-        "sessionId",
-        "clientCorrelationId",
-        "operatingMode",
+        ..DiagnosticModeFields,
     ];
-
-    private static readonly string[] SentOnlyInDiagnosticMode =
-    [
-        "sessionId",
-        "clientCorrelationId",
-        "operatingMode",
-    ];
-
-    private static string[] LoggableFields()
-    {
-        var field = typeof(CaptureDiagnosticsEndpoint)
-            .GetField("LoggableFields", BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(field);
-        return Assert.IsType<string[]>(field!.GetValue(null));
-    }
 
     [Fact]
     public void EverySentFieldIsDecidedAbout()
     {
-        var allowed = LoggableFields();
-        var dropped = SentByTheClient.Where(name => !allowed.Contains(name)).ToList();
-
-        Assert.True(
-            dropped.Count == 0,
-            "Der Client sendet Felder, die serverseitig stillschweigend verschwinden: "
-            + string.Join(", ", dropped)
-            + ". Entweder aufnehmen oder hier ausdruecklich ausschliessen - genau dieses Vergessen "
+        AssertAllSentFieldsAreLoggable(
+            typeof(CaptureDiagnosticsEndpoint),
+            SentByTheClient,
+            "Der Client sendet Felder, die serverseitig stillschweigend verschwinden: ",
+            ". Entweder aufnehmen oder hier ausdruecklich ausschliessen - genau dieses Vergessen "
             + "machte den Vorfall vom 2026-08-28 undiagnostizierbar.");
     }
 
     [Fact]
     public void TheFaultKindIsLoggable_BecauseItIsTheOneFieldThatExplainsAFailure()
     {
-        Assert.Contains("faultKind", LoggableFields());
+        Assert.Contains("faultKind", GetLoggableFields(typeof(CaptureDiagnosticsEndpoint)));
     }
 
     [Fact]
     public void SessionModeAndRunAreLoggable_BecauseAFieldTheListDoesNotKnowIsDropped()
     {
-        var allowed = LoggableFields();
-        foreach (var field in SentOnlyInDiagnosticMode)
-        {
-            Assert.Contains(field, allowed);
-        }
+        AssertDiagnosticModeFieldsAreLoggable(typeof(CaptureDiagnosticsEndpoint));
     }
 
     [Fact]
     public void TheAllowListNamesNothingTheClientDoesNotSend()
     {
-
-        var orphaned = LoggableFields().Where(name => !SentByTheClient.Contains(name)).ToList();
-
-        Assert.True(orphaned.Count == 0, "Positivliste nennt Felder, die niemand sendet: " + string.Join(", ", orphaned));
+        AssertAllLoggableFieldsAreSent(
+            typeof(CaptureDiagnosticsEndpoint),
+            SentByTheClient,
+            "Positivliste nennt Felder, die niemand sendet: ");
     }
 }

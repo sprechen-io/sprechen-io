@@ -1,98 +1,38 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
 [Collection(SpeechAssistantEndToEndTestCollection.Name)]
 public sealed class SpeechAssistantEndToEndTests
 {
-    private static readonly TimeSpan EndToEndTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan SimulatedUserResponseDelay = TimeSpan.FromMilliseconds(50);
-
     [Fact]
     public async Task Workflow_DefaultGermanSession_RunsVoiceCommandWithoutOnboardingPrompts()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var messageBusLogger = new RecordingLogger<ClientMessageBus>();
-        var messageBus = new ClientMessageBus(messageBusLogger);
-        var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var assistantLogger = new RecordingLogger<SpeechAssistantService>();
-        var voiceSettings = new InMemoryVoiceActivationSettings();
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
-        var feedbackRecorders = fixture.CreateFeedbackRecorders();
-        var textToSpeechPlayer = feedbackRecorders.TextToSpeechPlayer;
-        var earconPlayer = feedbackRecorders.EarconPlayer;
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
+        var session = new SpeechAssistantWakeSessionSetup(fixture, recordFeedback: true);
+        var textToSpeechPlayer = session.TextToSpeechPlayer;
+        var userLanguageState = session.UserLanguageState;
+        await session.EnqueueSpeechAsync(
+            2,
+            ("Okay bitte Anwendungskatalog öffnen", null),
+            ("hallo welt", null));
 
-        // Die vorbereitete Zustimmung behält beim vorgeschalteten Spracheinstieg Deutsch bereits im ersten Angebot.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 2);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript("hallo welt");
+        await using var assistant = session.CreateAssistant(new FixedWakeWordProvider(["Okay"]));
 
-        var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
+        var readFeedback = session.ReadFeedback!;
+        var feedbackCursor = fixture.GetFeedbackCursor(readFeedback);
 
-        var assistantContext = SpeechAssistantContextTestFactory.Create(
-            interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
-            wakeWordProvider,
-            new FixedFormsCatalogDialog("test-app", "Test Application"),
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
-            assistantLogger);
-
-        await using var assistant = new SpeechAssistantService(assistantContext);
-
-        var feedbackCursor = fixture.GetFeedbackCursor(feedbackRecorders.ReadFeedback);
-
-        await assistant.StartAsync(CancellationToken.None);
-
-        try
-        {
-            await fixture.WaitUntilAsync(
-                () => string.Equals(userLanguageState.SelectedIsoCode, "de", StringComparison.Ordinal),
-                EndToEndTimeout);
-        }
-        catch (TimeoutException ex)
-        {
-            throw fixture.CreateLanguageSelectionTimeout(
-                assistant,
-                userLanguageState,
-                speechInputClient,
-                textToSpeechPlayer,
-                messageBusLogger,
-                assistantLogger,
-                ex);
-        }
-
-        try
-        {
-            await fixture.WaitUntilAsync(
-                () => textToSpeechPlayer.Calls.Any(call => call.Text == "hallo welt" && call.LanguageCode == "de"),
-                EndToEndTimeout);
-        }
-        catch (TimeoutException ex)
-        {
-            var dump = string.Join(
-                " | ",
-                textToSpeechPlayer.Calls.Select(call => $"{call.LanguageCode}:{call.Text}"));
-
-            throw new TimeoutException($"Voice command did not complete in time. TTS calls: {dump}", ex);
-        }
+        await session.StartAndWaitForLanguageAsync(assistant);
+        await session.WaitForSpokenAsync("hallo welt", "Voice command did not complete in time.");
 
         Assert.Equal("de", userLanguageState.SelectedIsoCode);
         Assert.Equal(PolitenessLevel.Formal, userLanguageState.SelectedPolitenessLevel);
         await fixture.AssertFeedbackProducedAfterAsync(
-            feedbackRecorders.ReadFeedback,
+            readFeedback,
             feedbackCursor,
-            EndToEndTimeout,
+            SpeechAssistantWakeSessionSetup.EndToEndTimeout,
             "default German session");
 
         var calls = textToSpeechPlayer.Calls.ToArray();
@@ -104,7 +44,7 @@ public sealed class SpeechAssistantEndToEndTests
         Assert.DoesNotContain(calls, call => call.Text.StartsWith("CONFIRM(", StringComparison.Ordinal));
         Assert.DoesNotContain(calls, call => call.Text.StartsWith("DONE(", StringComparison.Ordinal));
 
-        var storedWakeWords = await voiceSettings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None);
+        var storedWakeWords = await session.VoiceSettings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None);
         Assert.Empty(storedWakeWords);
     }
 
@@ -112,23 +52,14 @@ public sealed class SpeechAssistantEndToEndTests
     public async Task Workflow_EnteringApplications_AnnouncesAllApplicationsBeforeUserLoadsOne()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var messageBusLogger = new RecordingLogger<ClientMessageBus>();
-        var messageBus = new ClientMessageBus(messageBusLogger);
-        var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var assistantLogger = new RecordingLogger<SpeechAssistantService>();
-        var voiceSettings = new InMemoryVoiceActivationSettings();
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        var earconPlayer = new NoOpEarconPlayer();
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-
-        // Die vorbereitete Zustimmung behält beim vorgeschalteten Spracheinstieg Deutsch bereits im ersten Angebot.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(speechInputClient, 3);
-        speechInputClient.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-        speechInputClient.EnqueueTranscript("zwei", confidencePercent: 95);
-        speechInputClient.EnqueueTranscript("hallo beta");
+        var session = new SpeechAssistantWakeSessionSetup(fixture);
+        var textToSpeechPlayer = session.TextToSpeechPlayer;
+        var userLanguageState = session.UserLanguageState;
+        await session.EnqueueSpeechAsync(
+            3,
+            ("Okay bitte Anwendungskatalog öffnen", null),
+            ("zwei", 95),
+            ("hallo beta", null));
 
         var wakeWordProvider = new FixedWakeWordProvider(["Okay"]);
 
@@ -137,43 +68,17 @@ public sealed class SpeechAssistantEndToEndTests
             SpeechAssistantApplicationCatalogBuilder.CreateApplication("alpha", "Alpha"),
             SpeechAssistantApplicationCatalogBuilder.CreateApplication("beta", "Beta"));
         var applicationCatalogDialog = FormsCatalogDialogTestFactory.Create(
-            interactionSignals,
-            speechInputClient,
+            session.InteractionSignals,
+            session.SpeechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            new FormsCatalogIntentParser(new FormsCatalogIntentMatcher(), CatalogIntentParserFixtures.LanguageTargets, CatalogIntentParserFixtures.LanguageCatalog),
             userLanguageState);
 
-        var assistantContext = SpeechAssistantContextTestFactory.Create(
-            interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            earconPlayer,
-            wakeWordProvider,
-            applicationCatalogDialog,
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
-            assistantLogger);
-
-        await using var assistant = new SpeechAssistantService(assistantContext);
+        await using var assistant = session.CreateAssistant(wakeWordProvider, applicationCatalogDialog);
 
         await assistant.StartAsync(CancellationToken.None);
 
-        try
-        {
-            await fixture.WaitUntilAsync(
-                () => textToSpeechPlayer.Calls.Any(call => call.Text == "hallo beta" && call.LanguageCode == "de"),
-                EndToEndTimeout);
-        }
-        catch (TimeoutException ex)
-        {
-            var dump = string.Join(
-                " | ",
-                textToSpeechPlayer.Calls.Select(call => $"{call.LanguageCode}:{call.Text}"));
-
-            throw new TimeoutException($"Application transition did not complete in time. TTS calls: {dump}", ex);
-        }
+        await session.WaitForSpokenAsync("hallo beta", "Application transition did not complete in time.");
 
         Assert.Equal("de", userLanguageState.SelectedIsoCode);
         Assert.Equal(PolitenessLevel.Formal, userLanguageState.SelectedPolitenessLevel);

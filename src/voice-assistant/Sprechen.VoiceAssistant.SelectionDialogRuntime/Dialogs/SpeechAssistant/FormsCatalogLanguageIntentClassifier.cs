@@ -10,16 +10,19 @@ namespace Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant
 /// </summary>
 internal sealed class FormsCatalogLanguageIntentClassifier
 {
-    private readonly IFormsCatalogIntentMatcher _matcher;
+    private readonly IFormsCatalogPhraseMatcher _phraseMatcher;
+    private readonly IFormsCatalogValueMatcher _valueMatcher;
     private readonly LanguageChangeTargetResolver _languageTargets;
     private readonly IReadOnlyList<string> _supportedIsoCodes;
 
     public FormsCatalogLanguageIntentClassifier(
-        IFormsCatalogIntentMatcher matcher,
+        IFormsCatalogPhraseMatcher phraseMatcher,
+        IFormsCatalogValueMatcher valueMatcher,
         LanguageChangeTargetResolver languageTargets,
         IReadOnlyList<string> supportedIsoCodes)
     {
-        _matcher = matcher ?? throw new ArgumentNullException(nameof(matcher));
+        _phraseMatcher = phraseMatcher ?? throw new ArgumentNullException(nameof(phraseMatcher));
+        _valueMatcher = valueMatcher ?? throw new ArgumentNullException(nameof(valueMatcher));
         _languageTargets = languageTargets ?? throw new ArgumentNullException(nameof(languageTargets));
         _supportedIsoCodes = supportedIsoCodes ?? throw new ArgumentNullException(nameof(supportedIsoCodes));
     }
@@ -35,7 +38,7 @@ internal sealed class FormsCatalogLanguageIntentClassifier
         // Prüfdurchlaufs hat die Sitzungssprache bei gemeinsamen Phrasen Vorrang.
         foreach (var candidateIso in EnumerateMatchLanguages(isoCode))
         {
-            var changeLanguageTarget = _matcher.TryExtractChangeLanguageTarget(
+            var changeLanguageTarget = _valueMatcher.TryExtractChangeLanguageTarget(
                 catalog,
                 normalized,
                 candidateIso,
@@ -50,7 +53,7 @@ internal sealed class FormsCatalogLanguageIntentClassifier
 
         foreach (var candidateIso in EnumerateMatchLanguages(isoCode))
         {
-            if (_matcher.IsChangeLanguage(catalog, normalized, candidateIso, politenessLevel))
+            if (_phraseMatcher.IsChangeLanguage(catalog, normalized, candidateIso, politenessLevel))
             {
                 return new FormsCatalogIntentResult(FormsCatalogIntent.ChangeLanguage);
             }

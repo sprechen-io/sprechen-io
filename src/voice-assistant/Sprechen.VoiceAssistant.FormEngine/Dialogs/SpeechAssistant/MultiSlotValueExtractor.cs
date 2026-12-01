@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
-using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
@@ -19,8 +18,7 @@ internal sealed class MultiSlotValueExtractor : IMultiSlotValueExtractor
     private static readonly char[] SegmentSeparators = [';', ',', '\n', '\r'];
 
     private readonly FormJumpTargetResolver _jumpTargetResolver;
-    private readonly IFormValueParser _valueParser;
-    private readonly FormFieldInputModeAvailabilityPolicy _inputModeAvailabilityPolicy;
+    private readonly MultiSlotFieldValueParser _fieldValueParser;
     private readonly ImmutableDictionary<FieldId, FieldDefinition> _fieldsById;
     private readonly ImmutableDictionary<FieldId, string> _fieldToVariableId;
     private readonly ImmutableDictionary<VariableId, VariableDefinition> _variablesById;
@@ -28,16 +26,14 @@ internal sealed class MultiSlotValueExtractor : IMultiSlotValueExtractor
 
     public MultiSlotValueExtractor(
         FormJumpTargetResolver jumpTargetResolver,
-        IFormValueParser valueParser,
-        FormFieldInputModeAvailabilityPolicy inputModeAvailabilityPolicy,
+        MultiSlotFieldValueParser fieldValueParser,
         ImmutableDictionary<FieldId, FieldDefinition> fieldsById,
         ImmutableDictionary<FieldId, string> fieldToVariableId,
         ImmutableDictionary<VariableId, VariableDefinition> variablesById,
         FormLocalizationResolver localizationResolver)
     {
         _jumpTargetResolver = jumpTargetResolver ?? throw new ArgumentNullException(nameof(jumpTargetResolver));
-        _valueParser = valueParser ?? throw new ArgumentNullException(nameof(valueParser));
-        _inputModeAvailabilityPolicy = inputModeAvailabilityPolicy ?? throw new ArgumentNullException(nameof(inputModeAvailabilityPolicy));
+        _fieldValueParser = fieldValueParser ?? throw new ArgumentNullException(nameof(fieldValueParser));
         _fieldsById = fieldsById ?? throw new ArgumentNullException(nameof(fieldsById));
         _fieldToVariableId = fieldToVariableId ?? throw new ArgumentNullException(nameof(fieldToVariableId));
         _variablesById = variablesById ?? throw new ArgumentNullException(nameof(variablesById));
@@ -156,14 +152,6 @@ internal sealed class MultiSlotValueExtractor : IMultiSlotValueExtractor
         valueTypeKind = FormVariableValueReader.TryGetValueTypeKind(_variablesById, variableId)
             ?? ValueTypeKinds.String;
         options = _localizationResolver.ResolveChoiceOptions(variableId);
-        var preferredInputModes = _inputModeAvailabilityPolicy.ResolvePreferredInputModes(field, field.FieldId);
-
-        return _valueParser.TryParseInput(
-            field.CodeStyle,
-            valueTypeKind,
-            valueSegment,
-            options,
-            preferredInputModes,
-            out canonicalValue);
+        return _fieldValueParser.TryParseInput(field, valueTypeKind, valueSegment, options, out canonicalValue);
     }
 }

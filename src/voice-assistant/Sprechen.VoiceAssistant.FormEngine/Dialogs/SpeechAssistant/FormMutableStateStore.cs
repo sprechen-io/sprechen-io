@@ -13,9 +13,7 @@ internal sealed class FormMutableStateStore :
 {
     private readonly Dictionary<string, string> _valuesByVariableId = new(StringComparer.Ordinal);
     private readonly Dictionary<FieldGroupId, bool> _fieldGroupVisibleById = new();
-    private readonly Dictionary<FieldId, bool> _fieldVisibleById = new();
-    private readonly Dictionary<FieldId, bool> _fieldEnabledById = new();
-    private readonly Dictionary<FieldId, bool> _fieldReadOnlyById = new();
+    private readonly FieldAccessState _fieldAccess = new();
     private readonly Dictionary<FieldId, string> _fieldInputModeOverrides = new();
     private readonly IReadOnlySet<VariableId> _canonicalVariableIds;
     private readonly IReadOnlySet<FieldId> _canonicalFieldIds;
@@ -36,11 +34,11 @@ internal sealed class FormMutableStateStore :
 
     public IReadOnlyDictionary<FieldGroupId, bool> FieldGroupVisibleById => _fieldGroupVisibleById;
 
-    public IReadOnlyDictionary<FieldId, bool> FieldVisibleById => _fieldVisibleById;
+    public IReadOnlyDictionary<FieldId, bool> FieldVisibleById => _fieldAccess.VisibleById;
 
-    public IReadOnlyDictionary<FieldId, bool> FieldEnabledById => _fieldEnabledById;
+    public IReadOnlyDictionary<FieldId, bool> FieldEnabledById => _fieldAccess.EnabledById;
 
-    public IReadOnlyDictionary<FieldId, bool> FieldReadOnlyById => _fieldReadOnlyById;
+    public IReadOnlyDictionary<FieldId, bool> FieldReadOnlyById => _fieldAccess.ReadOnlyById;
 
     public IReadOnlyDictionary<FieldId, string> FieldInputModeOverrides => _fieldInputModeOverrides;
 
@@ -57,14 +55,12 @@ internal sealed class FormMutableStateStore :
         => _valuesByVariableId.ToImmutableDictionary(StringComparer.Ordinal);
 
     internal bool IsFieldVisible(FieldId fieldId)
-        => _fieldVisibleById.GetValueOrDefault(fieldId, defaultValue: true);
+        => _fieldAccess.IsVisible(fieldId);
 
     internal bool SetFieldVisible(FieldId fieldId, bool visible)
     {
         EnsureKnownField(fieldId);
-        var previous = _fieldVisibleById.GetValueOrDefault(fieldId, defaultValue: true);
-        _fieldVisibleById[fieldId] = visible;
-        return RegisterEffectiveMutation(previous != visible);
+        return RegisterEffectiveMutation(_fieldAccess.SetVisible(fieldId, visible));
     }
 
     internal bool IsFieldGroupVisible(FieldGroupId fieldGroupId)
@@ -79,25 +75,21 @@ internal sealed class FormMutableStateStore :
     }
 
     internal bool IsFieldEnabled(FieldId fieldId)
-        => _fieldEnabledById.GetValueOrDefault(fieldId, defaultValue: true);
+        => _fieldAccess.IsEnabled(fieldId);
 
     internal bool SetFieldEnabled(FieldId fieldId, bool enabled)
     {
         EnsureKnownField(fieldId);
-        var previous = _fieldEnabledById.GetValueOrDefault(fieldId, defaultValue: true);
-        _fieldEnabledById[fieldId] = enabled;
-        return RegisterEffectiveMutation(previous != enabled);
+        return RegisterEffectiveMutation(_fieldAccess.SetEnabled(fieldId, enabled));
     }
 
     internal bool IsFieldReadOnly(FieldId fieldId)
-        => _fieldReadOnlyById.GetValueOrDefault(fieldId, defaultValue: false);
+        => _fieldAccess.IsReadOnly(fieldId);
 
     internal bool SetFieldReadOnly(FieldId fieldId, bool readOnly)
     {
         EnsureKnownField(fieldId);
-        var previous = _fieldReadOnlyById.GetValueOrDefault(fieldId, defaultValue: false);
-        _fieldReadOnlyById[fieldId] = readOnly;
-        return RegisterEffectiveMutation(previous != readOnly);
+        return RegisterEffectiveMutation(_fieldAccess.SetReadOnly(fieldId, readOnly));
     }
 
     internal bool SetFocusedField(FieldId? fieldId)
@@ -158,9 +150,7 @@ internal sealed class FormMutableStateStore :
 
         ReplaceContents(_valuesByVariableId, snapshot.ValuesByVariableId);
         ReplaceContents(_fieldGroupVisibleById, snapshot.FieldGroupVisibleById);
-        ReplaceContents(_fieldVisibleById, snapshot.FieldVisibleById);
-        ReplaceContents(_fieldEnabledById, snapshot.FieldEnabledById);
-        ReplaceContents(_fieldReadOnlyById, snapshot.FieldReadOnlyById);
+        _fieldAccess.RestoreSnapshot(snapshot);
         ReplaceContents(_fieldInputModeOverrides, snapshot.FieldInputModeOverrides);
         FocusedFieldId = string.IsNullOrWhiteSpace(snapshot.FocusedFieldId)
             ? null
@@ -270,6 +260,60 @@ internal sealed class FormMutableStateStore :
         foreach (var (key, value) in source)
         {
             target[key] = value;
+        }
+    }
+
+    /// <summary>
+    /// Verwaltet die Sichtbarkeit, Aktivierung und den Schreibschutz einzelner Felder.
+    /// Die Wörterbücher bleiben auch beim Wiederherstellen als Ansichten erhalten.
+    /// </summary>
+    private sealed class FieldAccessState
+    {
+        private readonly Dictionary<FieldId, bool> _visibleById = new();
+        private readonly Dictionary<FieldId, bool> _enabledById = new();
+        private readonly Dictionary<FieldId, bool> _readOnlyById = new();
+
+        internal IReadOnlyDictionary<FieldId, bool> VisibleById => _visibleById;
+
+        internal IReadOnlyDictionary<FieldId, bool> EnabledById => _enabledById;
+
+        internal IReadOnlyDictionary<FieldId, bool> ReadOnlyById => _readOnlyById;
+
+        internal bool IsVisible(FieldId fieldId)
+            => _visibleById.GetValueOrDefault(fieldId, defaultValue: true);
+
+        internal bool SetVisible(FieldId fieldId, bool visible)
+        {
+            var previous = IsVisible(fieldId);
+            _visibleById[fieldId] = visible;
+            return previous != visible;
+        }
+
+        internal bool IsEnabled(FieldId fieldId)
+            => _enabledById.GetValueOrDefault(fieldId, defaultValue: true);
+
+        internal bool SetEnabled(FieldId fieldId, bool enabled)
+        {
+            var previous = IsEnabled(fieldId);
+            _enabledById[fieldId] = enabled;
+            return previous != enabled;
+        }
+
+        internal bool IsReadOnly(FieldId fieldId)
+            => _readOnlyById.GetValueOrDefault(fieldId, defaultValue: false);
+
+        internal bool SetReadOnly(FieldId fieldId, bool readOnly)
+        {
+            var previous = IsReadOnly(fieldId);
+            _readOnlyById[fieldId] = readOnly;
+            return previous != readOnly;
+        }
+
+        internal void RestoreSnapshot(FormDialogStateSnapshot snapshot)
+        {
+            ReplaceContents(_visibleById, snapshot.FieldVisibleById);
+            ReplaceContents(_enabledById, snapshot.FieldEnabledById);
+            ReplaceContents(_readOnlyById, snapshot.FieldReadOnlyById);
         }
     }
 }

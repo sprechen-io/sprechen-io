@@ -1,8 +1,8 @@
-using System.Text.Json;
 using Sprechen.Contracts.FormSurfaces;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
+using Sprechen.Tests.TestDoubles;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 
@@ -103,6 +103,46 @@ public sealed class FormSurfaceDefinitionBuilderTests
         Assert.Equal("Gib deine Kontaktdaten an.", formProjection.FieldGroupsById["entry"].VoiceSummary);
     }
 
+    [Theory]
+    [InlineData(false, "Bezeichnung", "Abschnitt", "Beschreibung")]
+    [InlineData(true, "email", "entry", null)]
+    public void BuildFormSurfaceDefinition_UsesContractFallbackForFieldAndGroupText(
+        bool strictLocalization, string expectedLabel, string expectedTitle, string? expectedDescription)
+    {
+        var contract = CreateContract();
+        contract.StrictLocalization = strictLocalization;
+        var field = contract.Fields[0];
+        field.Label = new LocalizedText { ["de"] = "Standard", ["de@formal"] = " Bezeichnung " };
+        field.HelpText = new LocalizedText { ["en"] = "  ", ["de"] = "Hilfe" };
+        field.Placeholder = null;
+        field.Examples = [null!, new LocalizedText { ["en"] = " " }, new LocalizedText { ["en"] = " Example " }];
+        field.Projections = new FieldProjections
+        {
+            Html = new FieldHtmlProjection
+            {
+                AccessibleName = new LocalizedText { ["en"] = "Alternative name" },
+                AccessibleDescription = new LocalizedText { ["en@formal"] = " Accessible description " }
+            }
+        };
+        var group = contract.FieldGroups[0];
+        group.Title = new LocalizedText { ["de@formal"] = " Abschnitt " };
+        group.Description = new LocalizedText { ["de"] = " Beschreibung " };
+        group.VoiceSummary = null;
+
+        var surface = _builder.BuildFormSurfaceDefinition(contract, "en-GB", PolitenessLevel.Formal);
+
+        var projectedField = surface.Fields[0];
+        Assert.Equal(expectedLabel, projectedField.Label);
+        Assert.Null(projectedField.HelpText);
+        Assert.Null(projectedField.Placeholder);
+        Assert.Equal(["Example"], projectedField.Examples);
+        Assert.Equal("Accessible description", projectedField.AccessibleDescription);
+        var projectedGroup = surface.FieldGroupsById["entry"];
+        Assert.Equal(expectedTitle, projectedGroup.Title);
+        Assert.Equal(expectedDescription, projectedGroup.Description);
+        Assert.Null(projectedGroup.VoiceSummary);
+    }
+
     [Fact]
     public void BuildFormSurfaceDefinition_WhenFieldGroupReferencesMissingField_ThrowsInvalidOperationException()
     {
@@ -115,83 +155,5 @@ public sealed class FormSurfaceDefinitionBuilderTests
         Assert.Throws<InvalidOperationException>(() => _builder.BuildFormSurfaceDefinition(contract, "de", PolitenessLevel.Formal));
     }
 
-    private static FormContract CreateContract()
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "sample.simple",
-            FormId = FormId.From("contact-demo"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("entry"),
-            StrictLocalization = false,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("emailVar"),
-                    Name = "email",
-                    ValueType = ParseJsonElement("""{"kind":"string","formatHint":"email"}"""),
-                    SemanticTag = "contact.email"
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("newsletterVar"),
-                    Name = "newsletter",
-                    ValueType = ParseJsonElement("""{"kind":"boolean"}""")
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("email"),
-                    VariableId = VariableId.From("emailVar"),
-                    Label = new LocalizedText { ["de"] = "E-Mail" },
-                    HelpText = new LocalizedText { ["de"] = "Bitte geben Sie Ihre E-Mail-Adresse ein." },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("newsletter"),
-                    VariableId = VariableId.From("newsletterVar"),
-                    Label = new LocalizedText { ["de"] = "Newsletter" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("entry"),
-                    Title = new LocalizedText { ["de"] = "Kontakt" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("email") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("newsletter") }
-                    ]
-                }
-            ],
-            Constraints =
-            [
-                new ConstraintDefinition
-                {
-                    ConstraintId = "required-email",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("email") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "E_REQUIRED",
-                    Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
-                    Kind = ConstraintKind.Required
-                }
-            ]
-        };
-    }
-
-    private static JsonElement ParseJsonElement(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
-    }
+    private static FormContract CreateContract() => ContactProfileTestData.CreateContract("sample.simple");
 }

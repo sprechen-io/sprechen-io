@@ -1,5 +1,4 @@
 using System.Globalization;
-using Sprechen.Speech.TextNormalization;
 
 namespace Sprechen.VoiceAssistant.InputParsing.Dialogs.SpeechAssistant;
 
@@ -34,16 +33,7 @@ internal sealed class FormRomanceSpokenDateParser
 
     public FormTranscriptParseOutcome? Parse(string transcript)
     {
-        var normalized = TextNormalizer.NormalizeForPhraseMatching(transcript);
-        if (string.IsNullOrWhiteSpace(normalized))
-        {
-            return null;
-        }
-
-        var tokens = normalized
-            .Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Where(token => !_dateInputParticles.Contains(token))
-            .ToList();
+        var tokens = FormSpokenDateInput.Tokenize(transcript, _dateInputParticles);
 
         // Genau „Tag Monat“ oder „Tag Monat Jahr“ erwarten. Andere Formen
         // bleiben der anschließenden Kulturprüfung überlassen.
@@ -52,7 +42,7 @@ internal sealed class FormRomanceSpokenDateParser
             return null;
         }
 
-        if (!TryResolveDay(tokens[0], out var day))
+        if (!FormSpokenDateInput.TryParseDigitOrOrdinalDay(tokens[0], _firstDayWords, out var day))
         {
             return null;
         }
@@ -65,41 +55,12 @@ internal sealed class FormRomanceSpokenDateParser
         var year = _todayProvider().Year;
         if (tokens.Count == 3)
         {
-            if (tokens[2].Length != 4
-                || !int.TryParse(tokens[2], NumberStyles.None, CultureInfo.InvariantCulture, out year))
+            if (!FormSpokenDateInput.TryParseNumericYear(tokens[2], out year))
             {
                 return null;
             }
         }
 
-        return BuildDate(day, month, year);
-    }
-
-    private bool TryResolveDay(string token, out int day)
-    {
-        if (int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out day))
-        {
-            return true;
-        }
-
-        if (_firstDayWords.TryGetValue(token, out day))
-        {
-            return true;
-        }
-
-        day = 0;
-        return false;
-    }
-
-    private FormTranscriptParseOutcome BuildDate(int day, int month, int year)
-    {
-        if (month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month))
-        {
-            return FormTranscriptParseOutcome.Failed(
-                new FormTranscriptParseFailure(FormTranscriptParseFailureCategory.InvalidCalendarDate));
-        }
-
-        return FormTranscriptParseOutcome.Succeeded(
-            new DateOnly(year, month, day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        return FormSpokenDateValue.FromParts(day, month, year);
     }
 }

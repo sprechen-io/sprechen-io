@@ -31,19 +31,15 @@ public sealed class GrpcAudioChunkOwnerTests : TestContext
     [Fact]
     public async Task WriteAsync_FromMicrophoneChunks_WhenLanguageCodeProvided_SendsLanguageCodeOnlyOnFirstChunk()
     {
-        JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true).SetResult(new MicrophoneAcquisitionDto { SessionId = "1" });
-        JSInterop.Setup<string>("micRecorder.connect", _ => true).SetResult("audio/pcm;rate=16000");
-        JSInterop.SetupVoid("micRecorder.disconnect", _ => true).SetVoidResult();
-
-        await using var recording = await MicrophoneRecordingTestFactory.StartAsync(JSInterop.JSRuntime, timesliceMilliseconds: 20);
+        await using var recording = ScriptedMicrophoneRecording.Create(static (_, _) => Task.CompletedTask);
+        recording.SetMimeType("audio/pcm;rate=16000");
         var writer = new CollectingClientStreamWriter<AudioChunk>();
 
         var writeTask = new GrpcAudioChunkSendLoop().WriteAsync(
             recording.Chunks,
             writer,
-            SpeechAudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: "de");
+            new GrpcAudioChunkSendLoop.RequestOptions(SpeechAudioMimeType.Pcm, "de"),
+            CancellationToken.None);
 
         recording.OnChunk(new byte[] { 1, 2, 3 });
         recording.OnChunk(new byte[] { 4, 5, 6 });

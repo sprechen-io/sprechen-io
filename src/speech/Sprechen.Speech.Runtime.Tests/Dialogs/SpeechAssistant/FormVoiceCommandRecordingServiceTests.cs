@@ -12,7 +12,7 @@ public sealed class FormVoiceCommandRecordingServiceTests
     {
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
 
         var service = new FormVoiceCommandRecordingService(speechClient, speechClient);
 
@@ -30,7 +30,7 @@ public sealed class FormVoiceCommandRecordingServiceTests
     {
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 0x1 }]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
 
         var service = new FormVoiceCommandRecordingService(speechClient, speechClient);
 
@@ -57,7 +57,7 @@ public sealed class FormVoiceCommandRecordingServiceTests
     {
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 0x1 }]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
 
         var service = new FormVoiceCommandRecordingService(speechClient, speechClient);
 
@@ -83,7 +83,7 @@ public sealed class FormVoiceCommandRecordingServiceTests
         var speechClient = new ScriptedSpeechInputClient();
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 0x1 }]);
         var releaseCapture = new TaskCompletionSource();
-        await speechClient.EnqueueRecordStepAsync(async ct =>
+        await speechClient.Script.EnqueueRecordStepAsync(async ct =>
         {
             await releaseCapture.Task.WaitAsync(ct).ConfigureAwait(false);
             return utterance;
@@ -122,7 +122,7 @@ public sealed class FormVoiceCommandRecordingServiceTests
         var speechClient = new ScriptedSpeechInputClient();
         for (var i = 0; i < 3; i++)
         {
-            await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+            await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
         }
 
         var attempts = new List<FormVoiceCommandAttempt>();

@@ -12,7 +12,7 @@ public sealed class FocusNextErrorCommandHandlerTests
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
         var handler = new FocusNextErrorCommandHandler(
-            interpreter.ValidationErrorFocusService,
+            interpreter.Composition.ValidationErrorFocusService,
             interpreter.Services.ValidationService,
             interpreter.Services.VisibilityService,
             interpreter.Services.Navigator,

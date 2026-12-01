@@ -61,31 +61,24 @@ internal sealed class DeepgramPrerecordedTranscriptionDiagnostics
     }
 
     internal void LogCompleted(
-        AudioMimeType mime,
-        string? languageCode,
-        int audioBytes,
-        int payloadBytes,
-        int? audioDurationMs,
+        Request request,
         double readMs,
         double prepareMs,
         double providerMs,
         double totalMs,
-        RecognitionProfile recognitionProfile,
-        DeepgramPrerecordedSchemaComposition schemaComposition,
-        string outgoingKeytermListJson,
         string? deepgramRequestId,
-        SpeechTranscript transcript,
-        string? clientCorrelationId)
+        SpeechTranscript transcript)
     {
+        var schemaComposition = request.SchemaComposition;
         _logger.LogInformation(
             "Deepgram prerecorded transcription completed (mimeType={MimeType}, languageCode={LanguageCode}, model={Model}, recognitionProfile={RecognitionProfile}, audioBytes={AudioBytes}, payloadBytes={PayloadBytes}, audioDurationMs={AudioDurationMs}, readMs={ReadMs:F1}, prepareMs={PrepareMs:F1}, providerMs={ProviderMs:F1}, totalMs={TotalMs:F1}, transcriptLength={TranscriptLength}, confidencePercent={ConfidencePercent}, keytermParameterPresent={KeytermParameterPresent}, keytermCount={KeytermCount}, keytermList={KeytermList}, confirmationKeytermsApplied={ConfirmationKeytermsApplied}, confirmationKeytermCount={ConfirmationKeytermCount}, contextKeytermsRequested={ContextKeytermsRequested}, contextKeytermRequestedCount={ContextKeytermRequestedCount}, contextKeytermsApplied={ContextKeytermsApplied}, contextKeytermAppliedCount={ContextKeytermAppliedCount}, deepgramRequestId={DeepgramRequestId}, clientCorrelationId={ClientCorrelationId}, traceId={TraceId}).",
-            mime,
-            FormatLanguageCode(languageCode),
+            request.Audio.Mime,
+            FormatLanguageCode(request.LanguageCode),
             _model,
-            recognitionProfile,
-            audioBytes,
-            payloadBytes,
-            audioDurationMs,
+            request.RecognitionProfile,
+            request.Audio.AudioBytes,
+            request.Audio.PayloadBytes,
+            request.Audio.DurationMs,
             readMs,
             prepareMs,
             providerMs,
@@ -94,7 +87,7 @@ internal sealed class DeepgramPrerecordedTranscriptionDiagnostics
             transcript.ConfidencePercent,
             schemaComposition.KeytermParameterPresent,
             schemaComposition.KeytermCount,
-            outgoingKeytermListJson,
+            request.OutgoingKeytermListJson,
             schemaComposition.ConfirmationKeytermsApplied,
             schemaComposition.ConfirmationKeytermCount,
             schemaComposition.ContextKeytermsRequested,
@@ -102,38 +95,32 @@ internal sealed class DeepgramPrerecordedTranscriptionDiagnostics
             schemaComposition.ContextKeytermsApplied,
             schemaComposition.ContextKeytermAppliedCount,
             FormatDeepgramRequestId(deepgramRequestId),
-            FormatClientCorrelationId(clientCorrelationId),
+            FormatClientCorrelationId(request.ClientCorrelationId),
             ResolveTraceId());
     }
 
     internal void LogFailed(
-        AudioMimeType mime,
-        string? languageCode,
-        int audioBytes,
-        int payloadBytes,
-        RecognitionProfile recognitionProfile,
-        DeepgramPrerecordedSchemaComposition schemaComposition,
-        string outgoingKeytermListJson,
+        Request request,
         double providerMs,
         double totalMs,
         string failureKind,
-        string? deepgramRequestId,
-        string? clientCorrelationId)
+        string? deepgramRequestId)
     {
+        var schemaComposition = request.SchemaComposition;
         _logger.LogInformation(
             "Deepgram prerecorded transcription failed (mimeType={MimeType}, languageCode={LanguageCode}, model={Model}, recognitionProfile={RecognitionProfile}, audioBytes={AudioBytes}, payloadBytes={PayloadBytes}, providerMs={ProviderMs:F1}, totalMs={TotalMs:F1}, failureKind={FailureKind}, keytermParameterPresent={KeytermParameterPresent}, keytermCount={KeytermCount}, keytermList={KeytermList}, confirmationKeytermsApplied={ConfirmationKeytermsApplied}, confirmationKeytermCount={ConfirmationKeytermCount}, contextKeytermsRequested={ContextKeytermsRequested}, contextKeytermRequestedCount={ContextKeytermRequestedCount}, contextKeytermsApplied={ContextKeytermsApplied}, contextKeytermAppliedCount={ContextKeytermAppliedCount}, deepgramRequestId={DeepgramRequestId}, clientCorrelationId={ClientCorrelationId}, traceId={TraceId}).",
-            mime,
-            FormatLanguageCode(languageCode),
+            request.Audio.Mime,
+            FormatLanguageCode(request.LanguageCode),
             _model,
-            recognitionProfile,
-            audioBytes,
-            payloadBytes,
+            request.RecognitionProfile,
+            request.Audio.AudioBytes,
+            request.Audio.PayloadBytes,
             providerMs,
             totalMs,
             failureKind,
             schemaComposition.KeytermParameterPresent,
             schemaComposition.KeytermCount,
-            outgoingKeytermListJson,
+            request.OutgoingKeytermListJson,
             schemaComposition.ConfirmationKeytermsApplied,
             schemaComposition.ConfirmationKeytermCount,
             schemaComposition.ContextKeytermsRequested,
@@ -141,7 +128,7 @@ internal sealed class DeepgramPrerecordedTranscriptionDiagnostics
             schemaComposition.ContextKeytermsApplied,
             schemaComposition.ContextKeytermAppliedCount,
             FormatDeepgramRequestId(deepgramRequestId),
-            FormatClientCorrelationId(clientCorrelationId),
+            FormatClientCorrelationId(request.ClientCorrelationId),
             ResolveTraceId());
     }
 
@@ -156,4 +143,18 @@ internal sealed class DeepgramPrerecordedTranscriptionDiagnostics
 
     private static string ResolveTraceId()
         => Activity.Current?.TraceId.ToString() ?? "<none>";
+
+    internal readonly record struct Request(
+        AudioInfo Audio,
+        string? LanguageCode,
+        RecognitionProfile RecognitionProfile,
+        DeepgramPrerecordedSchemaComposition SchemaComposition,
+        string OutgoingKeytermListJson,
+        string? ClientCorrelationId);
+
+    internal readonly record struct AudioInfo(
+        AudioMimeType Mime,
+        int AudioBytes,
+        int PayloadBytes,
+        int? DurationMs);
 }

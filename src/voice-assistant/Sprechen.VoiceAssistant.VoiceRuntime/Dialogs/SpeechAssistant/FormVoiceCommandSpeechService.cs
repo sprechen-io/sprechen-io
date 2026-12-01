@@ -1,7 +1,5 @@
-using Microsoft.Extensions.Logging;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.App.Contracts.Evaluation;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.VoiceRuntime.Dialogs.SpeechAssistant;
@@ -18,33 +16,18 @@ internal sealed class FormVoiceCommandSpeechService : IFormVoiceCommandSpeechSer
     private readonly FormVoiceCommandNoInputFeedbackObserver? _noInputFeedback;
     private readonly IFormVoiceCommandSpokenOutputReplayBuffer? _replayBuffer;
 
+    // Bei der DI-Auflösung zuerst den Erkennungsdienst beziehen, damit neu
+    // aufgelöste Aufnahmedienste beim Scope-Abbau weiterhin zuerst enden.
     public FormVoiceCommandSpeechService(
-        IEvaluationSessionTelemetry evaluationTelemetry,
-        ISpeechCaptureRecordingIndicator recordingIndicator,
-        ISpeechBargeInSignals bargeInSignals,
-        SpeechRecognitionWorker speechRecognitionWorker,
-        ITextToSpeechPlayer textToSpeechPlayer,
-        IFormVoiceCommandRecordingService recordingService,
-        ILogger<FormVoiceCommandSpeechService> logger,
+        FormVoiceCommandSpeechRecognitionRunner speechRecognitionRunner,
+        FormVoiceCommandPromptPlayback promptPlayback,
+        FormVoiceCommandPromptCaptureRunner captureRunner,
         FormVoiceCommandNoInputFeedbackObserver? noInputFeedback = null,
         IFormVoiceCommandSpokenOutputReplayBuffer? replayBuffer = null)
     {
-        ArgumentNullException.ThrowIfNull(evaluationTelemetry);
-        ArgumentNullException.ThrowIfNull(recordingIndicator);
-        ArgumentNullException.ThrowIfNull(bargeInSignals);
-        ArgumentNullException.ThrowIfNull(speechRecognitionWorker);
-        ArgumentNullException.ThrowIfNull(textToSpeechPlayer);
-        ArgumentNullException.ThrowIfNull(recordingService);
-        ArgumentNullException.ThrowIfNull(logger);
-
-        _promptPlayback = new FormVoiceCommandPromptPlayback(textToSpeechPlayer, logger);
-        _captureRunner = new FormVoiceCommandPromptCaptureRunner(
-            evaluationTelemetry,
-            recordingIndicator,
-            bargeInSignals,
-            recordingService,
-            _promptPlayback);
-        _speechRecognitionRunner = new FormVoiceCommandSpeechRecognitionRunner(speechRecognitionWorker, logger);
+        _promptPlayback = promptPlayback ?? throw new ArgumentNullException(nameof(promptPlayback));
+        _captureRunner = captureRunner ?? throw new ArgumentNullException(nameof(captureRunner));
+        _speechRecognitionRunner = speechRecognitionRunner ?? throw new ArgumentNullException(nameof(speechRecognitionRunner));
         _noInputFeedback = noInputFeedback;
         _replayBuffer = replayBuffer;
     }
@@ -58,16 +41,10 @@ internal sealed class FormVoiceCommandSpeechService : IFormVoiceCommandSpeechSer
         RecognitionProfile recognitionProfile,
         SpeechKeyterms? keyterms,
         CancellationToken cancellationToken)
-        => CaptureTranscriptAsync(
-            prompt,
-            isoCode,
-            captureSettings,
-            onStartListening,
-            telemetryContext,
+        => CaptureAndRecognizeAsync(
+            new FormVoiceCommandCaptureRequest(prompt, isoCode, captureSettings, onStartListening, telemetryContext),
             recognitionProfile,
             keyterms,
-            attempt: null,
-            SpeechCaptureMode.Listening,
             cancellationToken);
 
     public Task<SpeechCaptureResult> CaptureTranscriptSingleAttemptAsync(
@@ -79,16 +56,16 @@ internal sealed class FormVoiceCommandSpeechService : IFormVoiceCommandSpeechSer
         RecognitionProfile recognitionProfile,
         SpeechKeyterms? keyterms,
         CancellationToken cancellationToken)
-        => CaptureTranscriptAsync(
-            prompt,
-            isoCode,
-            captureSettings,
-            onStartListening,
-            telemetryContext,
+        => CaptureAndRecognizeAsync(
+            new FormVoiceCommandCaptureRequest(
+                prompt,
+                isoCode,
+                captureSettings,
+                onStartListening,
+                telemetryContext,
+                new FormVoiceCommandAttempt(1, 1, FormVoiceCommandAttemptFailure.None)),
             recognitionProfile,
             keyterms,
-            new FormVoiceCommandAttempt(1, 1, FormVoiceCommandAttemptFailure.None),
-            SpeechCaptureMode.Listening,
             cancellationToken);
 
     public Task<SpeechCaptureResult> CaptureConfirmationTranscriptAsync(
@@ -99,60 +76,52 @@ internal sealed class FormVoiceCommandSpeechService : IFormVoiceCommandSpeechSer
         SpeechCaptureTelemetryContext? telemetryContext,
         SpeechKeyterms? keyterms,
         CancellationToken cancellationToken)
-        => CaptureTranscriptAsync(
-            prompt,
-            isoCode,
-            captureSettings,
-            onStartListening,
-            telemetryContext,
-            RecognitionProfile.Conversational,
-            keyterms,
-            new FormVoiceCommandAttempt(1, 1, FormVoiceCommandAttemptFailure.None),
+        => CaptureAndRecognizeAsync(
             // Bestätigungen verwenden ohne unterbrechbare Ansage den Kurzantwortmodus,
             // der den Schutz vor verfrüht erkanntem Sprachbeginn nach der Ausgabe anpasst.
             // Die Grammatik wird später ausgewertet. Ein einzelner Aufnahmeversuch lässt
             // die Entscheidung über eine erneute Rückfrage beim äußeren Ablauf.
-            SpeechCaptureMode.ShortConfirmation,
+            new FormVoiceCommandCaptureRequest(
+                prompt,
+                isoCode,
+                captureSettings,
+                onStartListening,
+                telemetryContext,
+                new FormVoiceCommandAttempt(1, 1, FormVoiceCommandAttemptFailure.None),
+                SpeechCaptureMode.ShortConfirmation),
+            RecognitionProfile.Conversational,
+            keyterms,
             cancellationToken);
 
-    private async Task<SpeechCaptureResult> CaptureTranscriptAsync(
-        string prompt,
-        string isoCode,
-        FormVoiceCommandCaptureSettings captureSettings,
-        Action onStartListening,
-        SpeechCaptureTelemetryContext? telemetryContext,
+    private async Task<SpeechCaptureResult> CaptureAndRecognizeAsync(
+        FormVoiceCommandCaptureRequest request,
         RecognitionProfile recognitionProfile,
         SpeechKeyterms? keyterms,
-        FormVoiceCommandAttempt? attempt,
-        SpeechCaptureMode postPromptCaptureMode,
         CancellationToken cancellationToken)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(prompt);
-        ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
-        ArgumentNullException.ThrowIfNull(captureSettings);
-        ArgumentNullException.ThrowIfNull(onStartListening);
-
-        var captureRequest = new FormVoiceCommandCaptureRequest(
-            prompt,
-            isoCode,
-            captureSettings,
-            onStartListening,
-            telemetryContext,
-            attempt,
-            postPromptCaptureMode);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Prompt, "prompt");
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.IsoCode, "isoCode");
+        ArgumentNullException.ThrowIfNull(request.CaptureSettings, "captureSettings");
+        ArgumentNullException.ThrowIfNull(request.OnStartListening, "onStartListening");
 
         // Bei internen Wiederholungen den Hinweis zwischen den Aufnahmeversuchen
         // aktivieren. Für einzeln übergebene Versuche fordert der äußere Ablauf
         // die erneute Ansage an.
-        if (attempt is null)
+        if (request.Attempt is null && _noInputFeedback is not null)
         {
-            _noInputFeedback?.SetActiveCapture(isoCode, captureSettings.VoiceSettings.GetSpeechRate(), captureSettings.VoiceSettings.GetPolitenessLevel());
+            var voiceSettings = request.CaptureSettings.VoiceSettings;
+            _noInputFeedback.SetActiveCapture(
+                request.IsoCode,
+                voiceSettings.GetSpeechRate(),
+                voiceSettings.GetPolitenessLevel());
         }
 
         try
         {
-            var utterance = await _captureRunner.CaptureAsync(captureRequest, cancellationToken).ConfigureAwait(false);
-            return await _speechRecognitionRunner.RecognizeAsync(utterance, isoCode, recognitionProfile, keyterms, cancellationToken).ConfigureAwait(false);
+            var utterance = await _captureRunner.CaptureAsync(request, cancellationToken).ConfigureAwait(false);
+            return await _speechRecognitionRunner
+                .RecognizeAsync(utterance, request.IsoCode, recognitionProfile, keyterms, cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {
@@ -185,18 +154,17 @@ internal sealed class FormVoiceCommandSpeechService : IFormVoiceCommandSpeechSer
             string? transcript;
             try
             {
-                var captureResult = await CaptureTranscriptAsync(
-                        prompt,
-                        isoCode,
-                        captureSettings,
-                        onStartListening: () => { },
-                        telemetryContext,
+                var captureResult = await CaptureAndRecognizeAsync(
+                        new FormVoiceCommandCaptureRequest(
+                            prompt,
+                            isoCode,
+                            captureSettings,
+                            OnStartListening: () => { },
+                            telemetryContext,
+                            new FormVoiceCommandAttempt(attemptNumber, budget, precedingFailure),
+                            SpeechCaptureMode.ShortConfirmation),
                         RecognitionProfile.Conversational,
                         keyterms: null,
-                        new FormVoiceCommandAttempt(attemptNumber, budget, precedingFailure),
-                        // Bestätigungen verwenden nach der Ansage den Kurzantwortmodus.
-                        // Feldwerte behalten den normalen Hörmodus.
-                        SpeechCaptureMode.ShortConfirmation,
                         cancellationToken)
                     .ConfigureAwait(false);
 

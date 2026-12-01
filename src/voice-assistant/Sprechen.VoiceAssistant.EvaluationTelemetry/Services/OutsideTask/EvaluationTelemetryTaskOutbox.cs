@@ -8,7 +8,7 @@ namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 /// </summary>
 internal sealed partial class EvaluationTelemetryTaskOutbox
 {
-internal void EnqueueOutsideTask(
+    internal void EnqueueOutsideTask(
         EvaluationTelemetryEnvelopeIdentity identity,
         string eventName,
         object? payload)
@@ -47,19 +47,16 @@ internal void EnqueueOutsideTask(
             PermanentFailureStatusCode: null,
             ClientOffsetElapsedMs: 0);
 
-        lock (_gate)
-        {
-            Persist(checkpoint);
-        }
+        _state.SaveCheckpoint(checkpoint);
 
         LogEnqueued(storedEvent);
         _ = EnsureInitializedAsync();
         StartOutsideTaskPump(storageKey);
     }
 
-private void StartOutsideTaskPump(string storageKey)
+    private void StartOutsideTaskPump(string storageKey)
     {
-        lock (_gate)
+        lock (_state.Gate)
         {
             if (!_activeOutsideTaskPumps.Add(storageKey))
             {
@@ -75,7 +72,7 @@ private void StartOutsideTaskPump(string storageKey)
         try
         {
             var leaseKey = EvaluationTelemetryOutboxKeys.BuildOutsideTaskLeaseKey(storageKey);
-            await using var lease = await _exclusiveLease.TryAcquireAsync(leaseKey, _shutdown.Token).ConfigureAwait(false);
+            await using var lease = await _infrastructure.ExclusiveLease.TryAcquireAsync(leaseKey, _shutdown.Token).ConfigureAwait(false);
             if (lease is null)
             {
                 return;
@@ -86,7 +83,7 @@ private void StartOutsideTaskPump(string storageKey)
                 return;
             }
 
-            var checkpoint = ReloadCheckpoint(storageKey);
+            var checkpoint = _state.ReloadCheckpoint(storageKey);
             if (checkpoint is null || checkpoint.Phase == EvaluationTelemetryOutboxPhases.Faulted)
             {
                 return;
@@ -99,46 +96,19 @@ private void StartOutsideTaskPump(string storageKey)
                     return;
                 }
 
-                EvaluationTelemetryStoredEvent pendingEvent;
-                lock (_gate)
-                {
-                    checkpoint = _checkpoints[storageKey];
-                    pendingEvent = checkpoint.PendingEvents[0] with
-                    {
-                        DeliveryAttempts = checked(checkpoint.PendingEvents[0].DeliveryAttempts + 1),
-                    };
-                    checkpoint = checkpoint with { PendingEvents = [pendingEvent] };
-                    Persist(checkpoint);
-                }
+                (checkpoint, var pendingEvent) = _state.BeginOutsideTaskDelivery(storageKey);
 
                 var result = await DeliverAsync(pendingEvent).ConfigureAwait(false);
                 if (result.Status == EvaluationTelemetryDeliveryStatus.TransientFailure)
                 {
-                    await _retryDelay.WaitAsync(
+                    await _infrastructure.RetryDelay.WaitAsync(
                         pendingEvent.DeliveryAttempts,
                         result.RetryAfter,
                         _shutdown.Token).ConfigureAwait(false);
                     continue;
                 }
 
-                lock (_gate)
-                {
-                    checkpoint = _checkpoints[storageKey];
-                    if (result.Status == EvaluationTelemetryDeliveryStatus.PermanentFailure)
-                    {
-                        Persist(checkpoint with
-                        {
-                            Phase = EvaluationTelemetryOutboxPhases.Faulted,
-                            PermanentFailureStatusCode = result.StatusCode,
-                        });
-                    }
-                    else
-                    {
-                        _store.Delete(storageKey);
-                        _checkpoints.Remove(storageKey);
-                    }
-                }
-
+                _state.CompleteOutsideTaskDelivery(storageKey, result);
                 return;
             }
         }
@@ -147,14 +117,14 @@ private void StartOutsideTaskPump(string storageKey)
         }
         catch (Exception exception)
         {
-            _logger.LogError(
+            _infrastructure.Logger.LogError(
                 exception,
                 "Evaluation outside-task owner {StorageKey} stopped; its persisted event remains quarantined.",
                 storageKey);
         }
         finally
         {
-            lock (_gate)
+            lock (_state.Gate)
             {
                 _activeOutsideTaskPumps.Remove(storageKey);
             }

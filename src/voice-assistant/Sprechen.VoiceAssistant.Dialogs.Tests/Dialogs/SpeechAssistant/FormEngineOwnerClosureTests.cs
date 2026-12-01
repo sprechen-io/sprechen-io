@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -35,7 +35,7 @@ public sealed class FormEngineOwnerClosureTests
     [Fact]
     public void CompareVariablesConstraintEvaluator_IntegerComparison_UsesResolvedVariableValues()
     {
-        var constraint = CreateCompareVariablesConstraint("left", "right", "gt");
+        var constraint = FormConstraintValidatorFixture.CreateCompareVariablesConstraint("left", "right", "gt");
         var evaluator = new FormCompareVariablesConstraintEvaluator(variableId => variableId switch
         {
             "left" => FormValue.FromInteger(7),
@@ -56,15 +56,8 @@ public sealed class FormEngineOwnerClosureTests
             [VariableId.From("choice")] = new()
             {
                 VariableId = VariableId.From("choice"),
-                ValueType = ParseJsonElement(
-                    """
-                    {
-                      "kind": "enum",
-                      "values": [
-                        { "code": "yes", "displayName": { "de": 7 } }
-                      ]
-                    }
-                    """)
+                ValueType = FormChoiceQueryScenario.EnumWithOptions(
+                    FormConstraintValidatorFixture.ParseJsonElement("""{ "code": "yes", "displayName": { "de": 7 } }"""))
             }
         };
         var resolver = new FormChoiceOptionsResolver(variables, (_, fallback) => fallback ?? string.Empty);
@@ -139,26 +132,6 @@ public sealed class FormEngineOwnerClosureTests
         Assert.True(hasLeadIn);
     }
 
-    private static ConstraintDefinition CreateCompareVariablesConstraint(
-        string leftVariableId,
-        string rightVariableId,
-        string operatorValue)
-    {
-        return new ConstraintDefinition
-        {
-            ConstraintId = "compare",
-            Kind = ConstraintKind.CompareVariables,
-            Target = new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("left") },
-            Severity = ConstraintSeverity.Error,
-            AdditionalProperties = new Dictionary<string, JsonElement>
-            {
-                [ConstraintPropertyNames.LeftVariableId] = ParseJsonElement($"\"{leftVariableId}\""),
-                [ConstraintPropertyNames.RightVariableId] = ParseJsonElement($"\"{rightVariableId}\""),
-                [ConstraintPropertyNames.Operator] = ParseJsonElement($"\"{operatorValue}\"")
-            }
-        };
-    }
-
     private static TestNavigatorState CreateNavigatorState(params string[] fieldIds)
     {
         var orderedFieldIds = fieldIds.ToImmutableArray();
@@ -178,17 +151,9 @@ public sealed class FormEngineOwnerClosureTests
     {
         return new FormLocalizationResolver(
             "de",
-            defaultLanguage: "de",
-            ["de", "en"],
-            strictLocalization: false,
+            new FormContract { DefaultLanguage = "de", SupportedLanguages = ["de", "en"] },
             PolitenessLevel.Formal,
-            ImmutableDictionary<VariableId, VariableDefinition>.Empty,
-            ImmutableDictionary<FieldGroupId, FieldGroupDefinition>.Empty);
-    }
-
-    private static JsonElement ParseJsonElement(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
+            new Dictionary<VariableId, VariableDefinition>(),
+            new Dictionary<FieldGroupId, FieldGroupDefinition>());
     }
 }

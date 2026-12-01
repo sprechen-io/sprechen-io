@@ -1,0 +1,144 @@
+using System.Text.Json;
+using Sprechen.Mda.Contracts.V1.Telemetry;
+
+using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
+
+[Collection(EvaluationTelemetryTestCollection.Name)]
+public sealed class EvaluationTelemetrySpeechCaptureTests
+{
+    [Fact]
+    public async Task TrackNoSpeechDetected_LogsNoSpeechDetectedEvent()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackNoSpeechDetected(session, "field-1");
+
+        using var document = ParseEventData(logger.Entries, expectedCount: 3, eventIndex: 1, "no_speech_detected");
+        AssertJsonObjectPropertyNames(document.RootElement, "field_id");
+        Assert.Equal("field-1", document.RootElement.GetProperty("field_id").GetString());
+
+        using var pacingDocument = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
+        AssertPacingSignal(pacingDocument.RootElement, "no_input", "field_id");
+    }
+
+    [Fact]
+    public void TrackNoSpeechDetected_WithoutAFormSession_OmitsFieldIdAndCarriesCondition()
+    {
+        var (telemetry, logger) = CreateCapture();
+
+        telemetry.TrackNoSpeechDetected();
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal("no_speech_detected", entry.Values["event"]);
+        AssertSessionlessVoiceContext(entry, TelemetryEnvelopeContextDefaults.UnknownParticipantId);
+        AssertNoFieldId(entry);
+    }
+
+    [Fact]
+    public void TrackNoSpeechDetected_WithoutAFormSession_WhenStudyContextIsPresent_CarriesParticipantAndTask()
+    {
+        var (telemetry, logger) = CreateParticipantCapture("p942demo");
+
+        telemetry.TrackNoSpeechDetected();
+
+        var entry = Assert.Single(logger.Entries);
+        AssertSessionlessVoiceContext(entry, "p942demo");
+        Assert.Equal(TelemetryEnvelopeContextDefaults.UnknownApplicationId, entry.Values["application_id"]);
+    }
+
+    [Fact]
+    public void TrackNoSpeechDetected_WhenAParticipantTokenIsBound_KeepsTheTokenAndUsesPlaceholderTask()
+    {
+        var (telemetry, logger) = CreateParticipantCapture("x9jdln");
+
+        telemetry.TrackNoSpeechDetected();
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal("no_speech_detected", entry.Values["event"]);
+        AssertSessionlessVoiceContext(entry, "x9jdln");
+        Assert.Equal(TelemetryRecordProvenances.Participant, entry.Values["record_provenance"]);
+        AssertNoFieldId(entry);
+    }
+
+    [Fact]
+    public async Task ConversationalPacingSignal_AfterListeningWindow_IncludesAttemptButNoSyntheticResponseLatency()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackStateEntry(session, "LISTENING");
+        telemetry.TrackFieldAttempt(session, "field-1", "voice", success: true, sttConfidencePercent: 77);
+
+        AssertEventSequence(logger.Entries, startIndex: 1, "value_change", "conversational_pacing_signal");
+        using var document = ParseEventData(logger.Entries[2], "conversational_pacing_signal");
+        AssertPacingSignal(
+            document.RootElement,
+            "field_attempt",
+            "field_id",
+            "input_mode",
+            "success",
+            "attempt_number",
+            "stt_confidence");
+        Assert.Equal(1, document.RootElement.GetProperty("attempt_number").GetInt32());
+        Assert.False(document.RootElement.TryGetProperty("response_latency_ms", out _));
+    }
+
+    [Fact]
+    public async Task ConversationalPacingSignal_WhenListeningWindowRetries_LogsCaptureRetry()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+
+        telemetry.TrackStateEntry(session, "LISTENING");
+        telemetry.TrackNoSpeechDetected(session, "field-1");
+        telemetry.TrackStateEntry(session, "LISTENING");
+
+        using var noInputDocument = ParseEventData(logger.Entries, expectedCount: 4, eventIndex: 2, "conversational_pacing_signal");
+        Assert.Equal("no_input", noInputDocument.RootElement.GetProperty("signal_type").GetString());
+        Assert.Equal(1, noInputDocument.RootElement.GetProperty("attempt_number").GetInt32());
+        Assert.False(noInputDocument.RootElement.TryGetProperty("response_latency_ms", out _));
+
+        using var retryDocument = ParseEventData(logger.Entries[3], "conversational_pacing_signal");
+        AssertPacingSignal(retryDocument.RootElement, "capture_retry", "attempt_number");
+        Assert.Equal(2, retryDocument.RootElement.GetProperty("attempt_number").GetInt32());
+    }
+
+    [Fact]
+    public async Task TrackBargeIn_UsesLastFocusedField()
+    {
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
+        telemetry.TrackFieldFocus(session, "field-1");
+
+        telemetry.TrackBargeIn(session, "dialog.help");
+
+        var data = AssertEventData(logger.Entries, expectedCount: 4, eventIndex: 2, "barge_in");
+        Assert.Contains("\"field_id\":\"field-1\"", data, StringComparison.Ordinal);
+        Assert.Contains("\"interrupted_prompt_id\":\"dialog.help\"", data, StringComparison.Ordinal);
+
+        using var pacingDocument = ParseEventData(logger.Entries[3], "conversational_pacing_signal");
+        AssertPacingSignal(pacingDocument.RootElement, "barge_in", "field_id", "interrupted_prompt_id");
+    }
+
+    private static void AssertSessionlessVoiceContext(CapturingLogEntry entry, string expectedParticipantId)
+    {
+        Assert.Equal(expectedParticipantId, entry.Values["participant_id"]);
+        Assert.Equal("B", entry.Values["condition"]);
+        Assert.Equal(TelemetryEnvelopeContextDefaults.UnknownTaskId, entry.Values["task_id"]);
+    }
+
+    private static void AssertNoFieldId(CapturingLogEntry entry)
+    {
+        var data = Assert.IsType<string>(entry.Values["data"]);
+        using var document = JsonDocument.Parse(data);
+        Assert.False(document.RootElement.TryGetProperty("field_id", out _));
+    }
+
+    private static (IEvaluationTelemetry Telemetry, CapturingLogger<EvaluationTelemetryImpl> Logger)
+        CreateParticipantCapture(string participantId)
+    {
+        var studyContext = new StudyTelemetryContext();
+        studyContext.SetStudyContext(participantId);
+        return CreateCapture(studyContext);
+    }
+}

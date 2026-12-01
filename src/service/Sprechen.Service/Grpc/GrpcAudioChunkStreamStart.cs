@@ -9,7 +9,6 @@ namespace Sprechen.Service.Grpc;
 internal sealed class GrpcAudioChunkStreamStart
 {
     public GrpcAudioChunkStreamStart(
-        AudioMimeType mimeType,
         SprechenProto.AudioMimeType providedMimeType,
         string? languageCode,
         IReadOnlyList<byte[]> bufferedChunks,
@@ -17,8 +16,8 @@ internal sealed class GrpcAudioChunkStreamStart
         SpeechKeyterms? keyterms = null,
         bool diagnosticSession = false)
     {
-        MimeType = mimeType;
         ProvidedMimeType = providedMimeType;
+        MimeType = GrpcAudioMimeTypeMapper.ToCore(providedMimeType);
         LanguageCode = languageCode;
         BufferedChunks = bufferedChunks ?? throw new ArgumentNullException(nameof(bufferedChunks));
         RecognitionProfile = recognitionProfile;

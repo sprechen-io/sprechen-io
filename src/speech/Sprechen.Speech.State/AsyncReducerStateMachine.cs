@@ -9,8 +9,6 @@ namespace Sprechen.Speech.State;
 internal sealed class AsyncReducerStateMachine<TState, TEvent, TContext> : IEventDispatcher<TEvent>, IAsyncDisposable
 {
     private readonly object _gate = new();
-    private readonly IStateReducer<TState, TEvent, TContext> _reducer;
-    private readonly TContext _context;
     private readonly Channel<TEvent> _events;
     private readonly Task _runner;
 
@@ -25,8 +23,7 @@ internal sealed class AsyncReducerStateMachine<TState, TEvent, TContext> : IEven
         TContext context)
     {
         _state = initialState;
-        _reducer = reducer ?? throw new ArgumentNullException(nameof(reducer));
-        _context = context;
+        ArgumentNullException.ThrowIfNull(reducer);
 
         _events = Channel.CreateUnbounded<TEvent>(new UnboundedChannelOptions
         {
@@ -35,7 +32,7 @@ internal sealed class AsyncReducerStateMachine<TState, TEvent, TContext> : IEven
             AllowSynchronousContinuations = false
         });
 
-        _runner = RunAsync();
+        _runner = RunAsync(reducer, context);
     }
 
     public event Action<StateChanged<TState>>? StateChanged;
@@ -131,7 +128,7 @@ internal sealed class AsyncReducerStateMachine<TState, TEvent, TContext> : IEven
         }
     }
 
-    private async Task RunAsync()
+    private async Task RunAsync(IStateReducer<TState, TEvent, TContext> reducer, TContext context)
     {
         try
         {
@@ -156,7 +153,7 @@ internal sealed class AsyncReducerStateMachine<TState, TEvent, TContext> : IEven
 
                 try
                 {
-                    update = _reducer.Reduce(previousState, @event);
+                    update = reducer.Reduce(previousState, @event);
                 }
                 catch (Exception ex)
                 {
@@ -191,7 +188,7 @@ internal sealed class AsyncReducerStateMachine<TState, TEvent, TContext> : IEven
 
                     try
                     {
-                        await effect.ExecuteAsync(_context, this, effectsToken).ConfigureAwait(false);
+                        await effect.ExecuteAsync(context, this, effectsToken).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException) when (effectsToken.IsCancellationRequested)
                     {

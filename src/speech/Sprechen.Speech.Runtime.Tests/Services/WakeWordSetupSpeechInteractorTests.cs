@@ -10,7 +10,7 @@ public sealed class WakeWordSetupSpeechInteractorTests
     public async Task PromptSpeechToTextAsync_WhenSpeechRecognitionQueueFull_ReturnsRecoverableFailureCode()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var recordingIndicator = new SynchronousClientMessageBus();
+        var recordingIndicator = new SynchronousClientMessageBus().Signals;
         var slowClient = new SlowSpeechRecognitionClient();
         await using var worker = new SpeechRecognitionWorker(
             slowClient,
@@ -21,7 +21,7 @@ public sealed class WakeWordSetupSpeechInteractorTests
         var firstTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
         await slowClient.WaitForFirstCallAsync(TimeSpan.FromSeconds(2));
         var secondTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
 
         var result = await interactor.PromptSpeechToTextAsync("Bitte sprechen", "de", CancellationToken.None);
 
@@ -40,8 +40,8 @@ public sealed class WakeWordSetupSpeechInteractorTests
     public async Task PromptSpeechToTextAsync_WhenSpeechRecognitionBackoffExhausted_ReturnsRecoverableFailureCode()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var recordingIndicator = new SynchronousClientMessageBus();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        var recordingIndicator = new SynchronousClientMessageBus().Signals;
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
         await using var worker = new SpeechRecognitionWorker(
             new AlwaysFailingSpeechRecognitionClient(),
             backoff: new RecordingBackoffPolicy(maxRetries: 1),
@@ -61,11 +61,11 @@ public sealed class WakeWordSetupSpeechInteractorTests
     public async Task PromptSpeechToTextAsync_WhenTheFarSideCancels_ReturnsRecoverableFailureRatherThanEscaping()
     {
         var speechClient = new ScriptedSpeechInputClient();
-        var recordingIndicator = new SynchronousClientMessageBus();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
+        var recordingIndicator = new SynchronousClientMessageBus().Signals;
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(EmptyAudio()));
 
         // Dieser Abbruch stammt vom Erkenner, nicht vom weiterhin gültigen Aufrufertoken.
-        speechClient.EnqueueSpeechToTextFault(new OperationCanceledException("backend cancelled"));
+        speechClient.Script.EnqueueSpeechToTextFault(new OperationCanceledException("backend cancelled"));
 
         await using var worker = new SpeechRecognitionWorker(
             speechClient,

@@ -243,18 +243,12 @@ public sealed class SchemaIntrospector
 
                 if (_schemas.TryGetValue(normalizedFile, out var externalRoot))
                 {
-                    if (externalReference.Fragment is not null)
+                    var resolved = externalReference.Fragment is { } fragment
+                        ? _pointerNavigator.Navigate(externalRoot, fragment)
+                        : externalRoot;
+                    if (resolved is not null)
                     {
-                        var resolved = _pointerNavigator.Navigate(externalRoot, externalReference.Fragment);
-                        if (resolved is not null)
-                        {
-                            return ParseElement(normalizedFile, resolved.Value, externalRoot,
-                                name, isRequired, resolvingRefs);
-                        }
-                    }
-                    else
-                    {
-                        return ParseElement(normalizedFile, externalRoot, externalRoot,
+                        return ParseElement(normalizedFile, resolved.Value, externalRoot,
                             name, isRequired, resolvingRefs);
                     }
                 }

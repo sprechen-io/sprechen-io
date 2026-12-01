@@ -1,103 +1,73 @@
 using Moq;
 using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandStateTrackerTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
 {
+    private readonly Mock<IEvaluationTelemetry> _telemetry = new(MockBehavior.Strict);
+    private readonly Mock<IFormVoiceCommandGlobalCommandRouter> _router = new(MockBehavior.Strict);
+    private readonly Mock<IFormDialogRuntime> _interpreter = new(MockBehavior.Strict);
+
     [Fact]
     public async Task ExecuteAsync_WhenRouterReturnsDialogResult_TracksCommandAndReturnsDialogResult()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var service = new FormVoiceCommandGlobalCommandExecutionService(telemetry.Object, router.Object);
-
-        var context = CreateContext();
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
         var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/form");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var stateTracker = new FormVoiceCommandStateTracker(_telemetry.Object, session);
         var expectedResult = VoiceCommandDialogResult.BackToFormSelection(
             "app",
             "form",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));
 
-        telemetry
+        _telemetry
             .Setup(t => t.TrackGlobalCommand(session, GlobalCommandIds.Next));
-        router
+        _router
             .Setup(r => r.TryHandleAsync(
                 CommandId.From(GlobalCommandIds.Next),
                 It.Is<FormVoiceCommandGlobalCommandContext>(commandContext =>
                     commandContext.CommandId == GlobalCommandIds.Next
                     && commandContext.Argument == "arg"
                     && commandContext.Session == session
-                    && commandContext.Interpreter == interpreter.Object),
+                    && commandContext.Interpreter == _interpreter.Object),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedResult);
 
-        var result = await service.ExecuteAsync(
-            context,
-            interpreter.Object,
-            session,
-            stateTracker,
-            $" {GlobalCommandIds.Next} ",
-            argument: "arg",
-            CancellationToken.None);
+        var result = await ExecuteAsync(session, stateTracker, $" {GlobalCommandIds.Next} ", argument: "arg");
 
         Assert.Same(expectedResult, result.DialogResult);
-        telemetry.VerifyAll();
-        router.VerifyAll();
+        _telemetry.VerifyAll();
+        _router.VerifyAll();
     }
 
     [Fact]
     public async Task ExecuteAsync_WhenRouterReturnsNull_ReturnsContinueResult()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
-        var service = new FormVoiceCommandGlobalCommandExecutionService(telemetry.Object, router.Object);
-
-        var context = CreateContext();
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
         var session = new EvaluationSession("session-2", EvaluationChannel.Voice, "app", "app/form");
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var stateTracker = new FormVoiceCommandStateTracker(_telemetry.Object, session);
 
-        telemetry
-            .Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry
-            .Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry
-            .Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
-        telemetry
+        ExpectStateEntries(
+            _telemetry, session, DialogStates.Prompting, DialogStates.Listening, DialogStates.Interpreting);
+        _telemetry
             .Setup(t => t.TrackGlobalCommand(session, GlobalCommandIds.Help));
-        telemetry
+        _telemetry
             .Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        router
+        _router
             .Setup(r => r.TryHandleAsync(
                 CommandId.From(GlobalCommandIds.Help),
                 It.IsAny<FormVoiceCommandGlobalCommandContext>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((VoiceCommandDialogResult?)null);
 
-        stateTracker.BeginFieldPrompt("main");
-        stateTracker.BeginListening();
-        stateTracker.BeginInterpretation();
+        AdvanceToInterpretation(stateTracker, "main");
 
-        var result = await service.ExecuteAsync(
-            context,
-            interpreter.Object,
-            session,
-            stateTracker,
-            GlobalCommandIds.Help,
-            argument: null,
-            CancellationToken.None);
+        var result = await ExecuteAsync(session, stateTracker, GlobalCommandIds.Help, argument: null);
 
         Assert.Null(result.DialogResult);
         Assert.False(result.WasSubmitted);
-        telemetry.VerifyAll();
-        router.VerifyAll();
+        _telemetry.VerifyAll();
+        _router.VerifyAll();
     }
 
     // Spalten: hasExplicitCommandPrefix, isLiteralMode, trimmedTranscript, parsedCommandId, expected.
@@ -153,69 +123,52 @@ public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
         bool expected)
     {
         var context = CreateContext();
+        context = context with
+        {
+            SessionIdentity = context.SessionIdentity with { WakeWordActivationForms = ["okay guide", "ok guide"] }
+        };
 
         var result = FormVoiceCommandCommandSemantics.ShouldExecuteParsedCommand(
-            context.Contract,
-            context.IsoCode,
-            context.VoiceSettings.GetPolitenessLevel(),
+            context,
             hasExplicitCommandPrefix,
             isLiteralMode,
             trimmedTranscript,
-            parsedCommandId,
-            ["okay guide", "ok guide"]);
+            parsedCommandId);
 
         Assert.Equal(expected, result);
     }
 
+    private Task<FormVoiceCommandFieldHandlingResult> ExecuteAsync(
+        EvaluationSession session,
+        FormVoiceCommandStateTracker stateTracker,
+        string commandId,
+        string? argument)
+        => new FormVoiceCommandGlobalCommandExecutionService(_telemetry.Object, _router.Object).ExecuteAsync(
+            CreateContext(),
+            _interpreter.Object,
+            session,
+            stateTracker,
+            commandId,
+            argument,
+            CancellationToken.None);
+
     private static FormVoiceCommandContext CreateContext()
     {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Form" },
-            Description = new LocalizedText { ["de"] = "Form" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
+        var form = FormVoiceCommandContextFixture.CreateGermanForm("form", "Form");
+        var application = FormVoiceCommandContextFixture.CreateGermanApplication("app", "App", form);
 
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            variables: [],
+            fields: [],
+            fieldGroups: []);
 
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables = [],
-            Fields = [],
-            FieldGroups = []
-        };
-
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "form",
-                WakeWordActivationForms: []),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        return FormVoiceCommandContextFixture.CreateEmptyContext(
+            new FormVoiceCommandSessionIdentity("de", "app", "form", []),
+            new VoiceDialogSettings(),
+            application,
+            form,
+            contract);
     }
 }

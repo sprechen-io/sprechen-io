@@ -21,14 +21,11 @@ internal sealed class FormEnglishSpokenNumberWordParser
     {
         ArgumentNullException.ThrowIfNull(numberWords);
 
-        var onesAndTeens = new Dictionary<string, int>(StringComparer.Ordinal);
-        Merge(onesAndTeens, numberWords.Units);
-        Merge(onesAndTeens, numberWords.Teens);
-        _onesAndTeens = onesAndTeens;
+        _onesAndTeens = numberWords.CreateAtomIndex(includeTens: false);
         _tens = new Dictionary<string, int>(numberWords.Tens, StringComparer.Ordinal);
 
-        _hundredWord = FindScaleWord(numberWords.Scales, 100);
-        _thousandWord = FindScaleWord(numberWords.Scales, 1000);
+        _hundredWord = numberWords.FindScaleWord(100);
+        _thousandWord = numberWords.FindScaleWord(1000);
         _aboveGrammarScales = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (word, value) in numberWords.Scales)
         {
@@ -165,26 +162,5 @@ internal sealed class FormEnglishSpokenNumberWordParser
                 yield return part;
             }
         }
-    }
-
-    private static void Merge(Dictionary<string, int> target, IReadOnlyDictionary<string, int> source)
-    {
-        foreach (var (word, value) in source)
-        {
-            target[word] = value;
-        }
-    }
-
-    private static string? FindScaleWord(IReadOnlyDictionary<string, long> scales, long multiplier)
-    {
-        foreach (var (word, value) in scales)
-        {
-            if (value == multiplier)
-            {
-                return word;
-            }
-        }
-
-        return null;
     }
 }

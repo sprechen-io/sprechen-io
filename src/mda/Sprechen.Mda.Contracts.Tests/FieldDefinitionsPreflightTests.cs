@@ -1,8 +1,7 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Fields;
-using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Mda.Contracts.Tests.ReusableFieldDefinitionTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -45,12 +44,7 @@ public sealed class FieldDefinitionsPreflightTests
     {
         var catalog = CreateLocalizedCatalog(strictLocalization: true);
         catalog.SupportedLanguages = ["de"];
-        catalog.Definitions.Add(new ReusableFieldDefinition
-        {
-            FieldDefinitionId = "nameFieldDefinition",
-            Label = new LocalizedText { ["de"] = "Name erneut" },
-            Editability = FieldEditability.UserEditable
-        });
+        catalog.Definitions.Add(CreateField("nameFieldDefinition", "Name erneut"));
 
         var result = FieldDefinitionsPreflight.Validate(catalog);
 
@@ -65,39 +59,15 @@ public sealed class FieldDefinitionsPreflightTests
     [Fact]
     public void Validate_WhenReusableConstraintTargetsDifferentFieldDefinitionId_ReturnsFeatureNotSupported()
     {
-        var catalog = new FieldDefinitions
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            FieldDefinitionsId = "sample.shared.fields",
-            SupportedLanguages = ["de"],
-            StrictLocalization = true,
-            Definitions =
-            [
-                new ReusableFieldDefinition
-                {
-                    FieldDefinitionId = "nameFieldDefinition",
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable,
-                    FieldConstraints =
-                    [
-                        new ConstraintDefinition
-                        {
-                            ConstraintId = "required-name",
-                            Target = new ConstraintTargetRef
-                            {
-                                Kind = "field",
-                                FieldId = FieldId.From("otherFieldDefinition")
-                            },
-                            Severity = ConstraintSeverity.Error,
-                            Code = "E_REQUIRED",
-                            Message = new LocalizedText { ["de"] = "Name ist erforderlich." },
-                            Kind = ConstraintKind.Required
-                        }
-                    ]
-                }
-            ]
-        };
+        var definition = CreateField("nameFieldDefinition", "Name");
+        definition.FieldConstraints =
+        [
+            CreateRequiredConstraint(
+                "required-name",
+                FieldId.From("otherFieldDefinition"),
+                "Name ist erforderlich.")
+        ];
+        var catalog = CreateCatalog(definition, strictLocalization: true, "de");
 
         var result = FieldDefinitionsPreflight.Validate(catalog);
 
@@ -108,25 +78,6 @@ public sealed class FieldDefinitionsPreflightTests
                 && string.Equals(issue.Path, "$.definitions[0].fieldConstraints[0].target", StringComparison.Ordinal));
     }
 
-    private static FieldDefinitions CreateLocalizedCatalog(bool strictLocalization)
-    {
-        return new FieldDefinitions
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            FieldDefinitionsId = "sample.shared.fields",
-            SupportedLanguages = ["de", "en"],
-            StrictLocalization = strictLocalization,
-            Definitions =
-            [
-                new ReusableFieldDefinition
-                {
-                    FieldDefinitionId = "nameFieldDefinition",
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ]
-        };
-    }
+    private static FieldDefinitions CreateLocalizedCatalog(bool strictLocalization) =>
+        CreateCatalog(CreateField("nameFieldDefinition", "Name"), strictLocalization, "de", "en");
 }
-

@@ -1,4 +1,5 @@
 using Sprechen.Speech.App.Contracts.Services;
+using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.SelectionRuntime.Dialogs.SpeechAssistant;
 
@@ -42,9 +43,7 @@ internal sealed class SelectionDialogPendingPromptTurn<TSelection, TResult>
                     cancellationToken,
                     // Erkennungshinweise wie den Aufnahmemodus anhand der aktuellen Phase wählen,
                     // damit sie zur vorgezogenen Aufnahme und Bestätigungsstufe passen.
-                    ResolveCaptureMode(state) == SpeechCaptureMode.ShortConfirmation
-                        ? _definition.Settings.Keyterms?.ForConfirming(state.ConfirmationCaptureStage ?? SelectionConfirmationCaptureStage.Initial)
-                        : _definition.Settings.Keyterms?.ForListening(),
+                    ResolveKeyterms(_definition.Settings, state, ResolveCaptureMode(state)),
                     ResolveCaptureMode(state))
                 .ConfigureAwait(false);
         }
@@ -54,6 +53,58 @@ internal sealed class SelectionDialogPendingPromptTurn<TSelection, TResult>
         }
 
         state.PendingPrompt = null;
+    }
+
+    internal static Task<SpeechCaptureResult> CaptureAsync(
+        SelectionDialogExecutionSettings<TSelection> settings,
+        SelectionDialogRunState<TSelection> state,
+        SpeechCaptureMode captureMode,
+        CancellationToken cancellationToken)
+    {
+        if (state.PrefetchedCaptureResult is { } prefetched)
+        {
+            return Task.FromResult(prefetched);
+        }
+
+        return settings.Speech.ListenAsync(
+            settings.IsoCode,
+            settings.NoInputTimeoutMs,
+            cancellationToken,
+            ResolveKeyterms(settings, state, captureMode),
+            captureMode);
+    }
+
+    internal static async Task<SelectionDialogPrompt?> ResolveConfirmationPromptAsync(
+        SelectionDialogPromptProviders<TSelection> promptProviders,
+        SelectionConfirmationTransitionDecision<TSelection> decision,
+        SelectionDialogRunState<TSelection> state,
+        SelectionDialogPhase phase,
+        CancellationToken cancellationToken)
+    {
+        if (decision.PromptKind is not { } promptKind)
+        {
+            return null;
+        }
+
+        var confirming = phase == SelectionDialogPhase.Confirming;
+        var candidate = decision.ExpectedCandidate
+            ?? throw new SelectionCandidateStateException(confirming
+                ? "A confirmation transition prompt requires the retained candidate."
+                : "A policy-owned selection prompt requires the retained candidate.");
+        var stage = decision.NextStage ?? (confirming ? state.ConfirmationCaptureStage : null)
+            ?? throw new SelectionCandidateStateException(confirming
+                ? "A confirmation transition prompt requires one active or next capture stage."
+                : "A policy-owned selection prompt requires a confirmation stage.");
+        return await promptProviders
+            .GetConfirmationPromptAsync(
+                new SelectionConfirmationPromptRequest<TSelection>(
+                    promptKind,
+                    candidate,
+                    state.InitialCandidates,
+                    stage,
+                    state.ActiveConfirmationPrompt),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task ApplySpokenPromptAsync(
@@ -86,6 +137,15 @@ internal sealed class SelectionDialogPendingPromptTurn<TSelection, TResult>
             _definition.Settings.InteractionSettings,
             cancellationToken);
     }
+
+    private static SpeechKeyterms? ResolveKeyterms(
+        SelectionDialogExecutionSettings<TSelection> settings,
+        SelectionDialogRunState<TSelection> state,
+        SpeechCaptureMode captureMode)
+        => captureMode == SpeechCaptureMode.ShortConfirmation
+            ? settings.Keyterms?.ForConfirming(
+                state.ConfirmationCaptureStage ?? SelectionConfirmationCaptureStage.Initial)
+            : settings.Keyterms?.ForListening();
 
     private static SpeechCaptureMode ResolveCaptureMode(SelectionDialogRunState<TSelection> state)
         => state.Phase == SelectionDialogPhase.Confirming

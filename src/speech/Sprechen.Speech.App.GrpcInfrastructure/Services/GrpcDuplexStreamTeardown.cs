@@ -95,7 +95,7 @@ internal sealed class GrpcDuplexStreamTeardown
         }
     }
 
-    private static void Cancel(CancellationTokenSource sessionCts)
+    internal static void Cancel(CancellationTokenSource sessionCts)
     {
         try
         {

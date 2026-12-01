@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Sprechen.Service.Application;
 using Sprechen.Service.Options;
 using SprechenProto = Sprechen.Proto;
 
@@ -26,25 +27,26 @@ internal sealed class TextToSpeechAudioStreamWriter(
     public async Task<TextToSpeechAudioStreamResult> WriteAsync(
         IAsyncEnumerable<AudioSynthesisChunk> audioChunks,
         IServerStreamWriter<SprechenProto.AudioResponse> responseStream,
+        SynthesizeSpeechInput input,
         SpeechProvider provider,
-        string languageCode,
         SprechenProto.AudioMimeType desiredMimeType,
-        AudioMimeType coreDesiredMimeType,
-        string text,
-        float speechRate,
         string? traceId,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(audioChunks);
         ArgumentNullException.ThrowIfNull(responseStream);
+        ArgumentNullException.ThrowIfNull(input);
+
+        var languageCode = input.LanguageCode;
+        var text = input.Text;
         ArgumentException.ThrowIfNullOrWhiteSpace(languageCode);
         ArgumentNullException.ThrowIfNull(text);
 
         _diagnosticsEmitter.LogSpeakRequested(
             languageCode,
-            coreDesiredMimeType,
+            input.DesiredMimeType,
             text.Length,
-            speechRate);
+            input.SpeechRate);
 
         var pacePcm = ShouldPacePcm(desiredMimeType);
         var audioWriter = new GrpcAudioResponseStreamWriter(pacePcm);
@@ -99,8 +101,8 @@ internal sealed class TextToSpeechAudioStreamWriter(
 
         _diagnosticsEmitter.LogSpeakCompleted(
             languageCode,
-            coreDesiredMimeType,
-            speechRate,
+            input.DesiredMimeType,
+            input.SpeechRate,
             chunkCount,
             byteCount,
             firstSampleRateHz);

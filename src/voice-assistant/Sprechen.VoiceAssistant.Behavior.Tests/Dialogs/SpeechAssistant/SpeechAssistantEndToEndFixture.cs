@@ -8,6 +8,21 @@ internal sealed class SpeechAssistantEndToEndFixture
     private readonly SpeechAssistantCatalogBuilder catalogBuilder = new();
     private readonly SpeechAssistantDialogStateDescriber dialogStateDescriber = new();
 
+    internal static async Task<SpeechAssistantService> StartAssistantAsync(SpeechAssistantContext context)
+    {
+        var assistant = new SpeechAssistantService(context);
+        try
+        {
+            await assistant.StartAsync(CancellationToken.None);
+            return assistant;
+        }
+        catch
+        {
+            await assistant.DisposeAsync();
+            throw;
+        }
+    }
+
     internal (RecordingTextToSpeechPlayer TextToSpeechPlayer, RecordingEarconPlayer EarconPlayer, Func<IReadOnlyList<string>> ReadFeedback)
         CreateFeedbackRecorders()
     {
@@ -40,6 +55,14 @@ internal sealed class SpeechAssistantEndToEndFixture
         return readFeedback().Count;
     }
 
+    internal void AssertNoPromptsWithPrefixes(RecordingTextToSpeechPlayer player, params string[] prefixes)
+    {
+        foreach (var prefix in prefixes)
+        {
+            Assert.DoesNotContain(player.Calls, call => call.Text.StartsWith(prefix, StringComparison.Ordinal));
+        }
+    }
+
     internal async Task AssertFeedbackProducedAfterAsync(
         Func<IReadOnlyList<string>> readFeedback,
         int cursor,
@@ -55,6 +78,18 @@ internal sealed class SpeechAssistantEndToEndFixture
         Assert.True(
             feedback.Count > cursor,
             $"Expected TTS or earcon feedback after {windowName}. Recorded feedback: {string.Join(" | ", feedback)}");
+    }
+
+    internal async Task AssertSpokenFeedbackAfterAsync(
+        RecordingTextToSpeechPlayer player,
+        Func<IReadOnlyList<string>> readFeedback,
+        string fragment,
+        TimeSpan timeout,
+        string windowName)
+    {
+        var cursor = GetFeedbackCursor(readFeedback);
+        await WaitForSpokenFragmentAsync(player, fragment, timeout);
+        await AssertFeedbackProducedAfterAsync(readFeedback, cursor, timeout, windowName);
     }
 
     /// <summary>
@@ -73,12 +108,31 @@ internal sealed class SpeechAssistantEndToEndFixture
         var isoCode = userLanguageState.SelectedIsoCode;
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
 
-        await client.EnqueueRecordingAsync(CreateUtterance());
-        client.EnqueueTranscript(
+        await client.Queue.EnqueuePcmRecordingAsync([1]);
+        client.Queue.EnqueueTranscript(
             VoiceInterfaceLanguageCatalog.CreateDefault().GetEndonym(LanguageCode.ParseIso6391(isoCode)));
     }
 
+    internal async Task EnqueueSessionEntryAndUtterancesAsync(
+        QueuedSpeechInputClient client,
+        UserLanguageState userLanguageState,
+        int recordingCount,
+        params (string Text, int? ConfidencePercent)[] transcripts)
+    {
+        await EnqueueKeptSessionEntryLanguageAsync(client, userLanguageState);
+        await EnqueueUtterancesAsync(client, recordingCount, transcripts);
+    }
+
     internal async Task EnqueueUtterancesAsync(QueuedSpeechInputClient client, int count)
+        => await GetUtteranceQueue(client, count).EnqueuePcmRecordingsAsync(count, [1]);
+
+    internal async Task EnqueueUtterancesAsync(
+        QueuedSpeechInputClient client,
+        int recordingCount,
+        params (string Text, int? ConfidencePercent)[] transcripts)
+        => await GetUtteranceQueue(client, recordingCount).EnqueuePcmUtterancesAsync(recordingCount, [1], transcripts);
+
+    private static SpeechInputQueue GetUtteranceQueue(QueuedSpeechInputClient client, int count)
     {
         ArgumentNullException.ThrowIfNull(client);
 
@@ -87,9 +141,41 @@ internal sealed class SpeechAssistantEndToEndFixture
             throw new ArgumentOutOfRangeException(nameof(count), count, "Count must be positive.");
         }
 
-        for (var i = 0; i < count; i++)
+        return client.Queue;
+    }
+
+    internal ValueTask<SpeechAssistantActivationState> PauseVoiceInputAsync(
+        SpeechAssistantService assistant,
+        QueuedSpeechInputClient client)
+    {
+        client.Queue.ArmVoiceInputPauseOnNextCancellation();
+        return assistant.ToggleVoiceInputAsync(CancellationToken.None);
+    }
+
+    internal Task WaitForSpokenAsync(
+        RecordingTextToSpeechPlayer player,
+        string text,
+        TimeSpan timeout,
+        string? languageCode = null)
+        => WaitUntilAsync(
+            () => player.Calls.Any(call => call.Text == text && (languageCode is null || call.LanguageCode == languageCode)),
+            timeout);
+
+    internal async Task WaitForSpokenFragmentAsync(
+        RecordingTextToSpeechPlayer player,
+        string fragment,
+        TimeSpan timeout)
+    {
+        try
         {
-            await client.EnqueueRecordingAsync(CreateUtterance());
+            await WaitUntilAsync(
+                () => player.Calls.Any(call => call.Text.Contains(fragment, StringComparison.Ordinal)),
+                timeout);
+        }
+        catch (TimeoutException ex)
+        {
+            var spoken = string.Join(" | ", player.Calls.Select(call => $"{call.LanguageCode}:{call.Text}"));
+            throw new TimeoutException($"Expected spoken feedback containing '{fragment}'. Spoken=[{spoken}]", ex);
         }
     }
 
@@ -158,9 +244,6 @@ internal sealed class SpeechAssistantEndToEndFixture
         VoiceDialogSettings voiceDialogSettings,
         params (string FormId, string DisplayName)[] forms)
         => catalogBuilder.CreateMultiFormCatalog(applicationId, defaultLanguage, voiceDialogSettings, forms);
-
-    private CapturedSpeechAudio CreateUtterance()
-        => new(SpeechAudioMimeType.Pcm, [new byte[] { 1 }]);
 }
 
 

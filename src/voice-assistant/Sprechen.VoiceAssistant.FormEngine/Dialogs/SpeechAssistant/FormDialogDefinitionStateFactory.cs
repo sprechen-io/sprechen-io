@@ -44,9 +44,7 @@ internal static class FormDialogDefinitionStateFactory
             RequestedIsoCode = normalizedIsoCode,
             LocalizationResolver = new FormLocalizationResolver(
                 normalizedIsoCode,
-                contract.DefaultLanguage,
-                contract.SupportedLanguages,
-                contract.StrictLocalization,
+                contract,
                 politenessLevel,
                 definitionIndexes.VariablesById,
                 definitionIndexes.FieldGroupsById),

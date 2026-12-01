@@ -32,97 +32,28 @@ public sealed class VoiceCommandCatalogUtteranceReachabilityTests
     private static readonly Regex GermanDigraphPattern = new("(ae|oe|ue)", RegexOptions.Compiled);
 
     public static TheoryData<string, string, string, string, PolitenessLevel> CatalogUtteranceCases()
-    {
-        var data = new TheoryData<string, string, string, string, PolitenessLevel>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var catalogLabel in CatalogLabels)
-        {
-            foreach (var command in ResolveCommands(catalogLabel))
-            {
-                foreach (var catalogUtterance in command.Utterances)
-                {
-                    foreach (var isoCode in command.SupportedLanguages)
-                    {
-                        foreach (var politeness in PolitenessLevels)
-                        {
-                            if (!TryResolveUtterance(command, catalogUtterance, isoCode, politeness, out var text))
-                            {
-                                continue;
-                            }
-
-                            if (seen.Add($"{catalogLabel}|{command.CommandId}|{text}|{isoCode}|{politeness}"))
-                            {
-                                data.Add(catalogLabel, command.CommandId, text, isoCode, politeness);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        return data;
-    }
+        => CreateResolvedUtteranceCases(EnumerateCatalogCommands());
 
     public static TheoryData<string, string, string, string, PolitenessLevel> ArgumentAwareUtteranceCases()
-    {
-        var data = new TheoryData<string, string, string, string, PolitenessLevel>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var catalogLabel in CatalogLabels)
-        {
-            foreach (var command in ResolveCommands(catalogLabel))
-            {
-                if (!ArgumentAwareCommandIds.Contains(command.CommandId, StringComparer.Ordinal))
-                {
-                    continue;
-                }
-
-                foreach (var catalogUtterance in command.Utterances)
-                {
-                    foreach (var isoCode in command.SupportedLanguages)
-                    {
-                        foreach (var politeness in PolitenessLevels)
-                        {
-                            if (!TryResolveUtterance(command, catalogUtterance, isoCode, politeness, out var text))
-                            {
-                                continue;
-                            }
-
-                            if (seen.Add($"{catalogLabel}|{command.CommandId}|{text}|{isoCode}|{politeness}"))
-                            {
-                                data.Add(catalogLabel, command.CommandId, text, isoCode, politeness);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        return data;
-    }
+        => CreateResolvedUtteranceCases(EnumerateCatalogCommands()
+            .Where(catalog => ArgumentAwareCommandIds.Contains(catalog.Command.CommandId, StringComparer.Ordinal)));
 
     public static TheoryData<string, string, string, string> GermanUtteranceCases()
     {
         var data = new TheoryData<string, string, string, string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var catalogLabel in CatalogLabels)
-        {
-            foreach (var command in ResolveCommands(catalogLabel))
-            {
-                foreach (var catalogUtterance in command.Utterances)
-                {
-                    foreach (var entry in catalogUtterance)
-                    {
-                        if (!IsGermanKey(entry.Key))
-                        {
-                            continue;
-                        }
+        var entries =
+            from catalog in EnumerateCatalogCommands()
+            from utterance in catalog.Command.Utterances
+            from entry in utterance
+            where IsGermanKey(entry.Key)
+            select (catalog.CatalogLabel, catalog.Command.CommandId, entry.Key, entry.Value);
 
-                        if (seen.Add($"{catalogLabel}|{command.CommandId}|{entry.Key}|{entry.Value}"))
-                        {
-                            data.Add(catalogLabel, command.CommandId, entry.Key, entry.Value);
-                        }
-                    }
-                }
+        foreach (var (catalogLabel, commandId, key, value) in entries)
+        {
+            if (seen.Add($"{catalogLabel}|{commandId}|{key}|{value}"))
+            {
+                data.Add(catalogLabel, commandId, key, value);
             }
         }
 
@@ -133,20 +64,16 @@ public sealed class VoiceCommandCatalogUtteranceReachabilityTests
     {
         var data = new TheoryData<string, string, PolitenessLevel>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var catalogLabel in CatalogLabels)
+        var languages =
+            from catalog in EnumerateCatalogCommands()
+            from language in EnumerateLanguagePoliteness(catalog.Command)
+            select (catalog.CatalogLabel, language.IsoCode, language.Politeness);
+
+        foreach (var (catalogLabel, isoCode, politeness) in languages)
         {
-            foreach (var command in ResolveCommands(catalogLabel))
+            if (seen.Add($"{catalogLabel}|{isoCode}|{politeness}"))
             {
-                foreach (var isoCode in command.SupportedLanguages)
-                {
-                    foreach (var politeness in PolitenessLevels)
-                    {
-                        if (seen.Add($"{catalogLabel}|{isoCode}|{politeness}"))
-                        {
-                            data.Add(catalogLabel, isoCode, politeness);
-                        }
-                    }
-                }
+                data.Add(catalogLabel, isoCode, politeness);
             }
         }
 
@@ -256,6 +183,40 @@ public sealed class VoiceCommandCatalogUtteranceReachabilityTests
             }
         }
     }
+
+    private static TheoryData<string, string, string, string, PolitenessLevel> CreateResolvedUtteranceCases(
+        IEnumerable<(string CatalogLabel, ResolvedGlobalCommandDefinition Command)> commands)
+    {
+        var data = new TheoryData<string, string, string, string, PolitenessLevel>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var candidates =
+            from catalog in commands
+            from utterance in catalog.Command.Utterances
+            from language in EnumerateLanguagePoliteness(catalog.Command)
+            select (catalog.CatalogLabel, catalog.Command, utterance, language.IsoCode, language.Politeness);
+
+        foreach (var (catalogLabel, command, utterance, isoCode, politeness) in candidates)
+        {
+            if (TryResolveUtterance(command, utterance, isoCode, politeness, out var text)
+                && seen.Add($"{catalogLabel}|{command.CommandId}|{text}|{isoCode}|{politeness}"))
+            {
+                data.Add(catalogLabel, command.CommandId, text, isoCode, politeness);
+            }
+        }
+
+        return data;
+    }
+
+    private static IEnumerable<(string CatalogLabel, ResolvedGlobalCommandDefinition Command)> EnumerateCatalogCommands()
+        => from label in CatalogLabels
+           from command in ResolveCommands(label)
+           select (label, command);
+
+    private static IEnumerable<(string IsoCode, PolitenessLevel Politeness)> EnumerateLanguagePoliteness(
+        ResolvedGlobalCommandDefinition command)
+        => from isoCode in command.SupportedLanguages
+           from politeness in PolitenessLevels
+           select (isoCode, politeness);
 
     private static bool IsGermanKey(string key)
         => string.Equals(key, "de", StringComparison.Ordinal)

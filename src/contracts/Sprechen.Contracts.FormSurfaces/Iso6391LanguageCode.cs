@@ -1,3 +1,5 @@
+using Sprechen.Shared;
+
 namespace Sprechen.Contracts.FormSurfaces;
 
 /// <summary>
@@ -7,29 +9,5 @@ namespace Sprechen.Contracts.FormSurfaces;
 public static class Iso6391LanguageCode
 {
     public static bool TryNormalize(string? raw, out string normalized)
-    {
-        normalized = string.Empty;
-
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return false;
-        }
-
-        var token = raw.Trim();
-        var dashIndex = token.IndexOf('-', StringComparison.Ordinal);
-        if (dashIndex > 0)
-        {
-            token = token[..dashIndex];
-        }
-
-        token = token.ToLowerInvariant();
-
-        if (token.Length != 2 || !token.All(char.IsLetter))
-        {
-            return false;
-        }
-
-        normalized = token;
-        return true;
-    }
+        => LanguageCodeShape.TryNormalize(raw, out normalized);
 }

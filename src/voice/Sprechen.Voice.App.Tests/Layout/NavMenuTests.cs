@@ -8,11 +8,7 @@ public sealed class NavMenuTests : TestContext
     [Fact]
     public void RendersLocalizedLabels_UnderGermanLanguageState()
     {
-        var languageState = new UserLanguageState();
-        languageState.SetSelectedIsoCode("de");
-        Services.AddSingleton<IUserLanguageState>(languageState);
-
-        var cut = Render<NavMenu>();
+        var cut = RenderGermanNavMenu(out _);
 
         var markup = cut.Markup;
         Assert.Contains("Startseite", markup, StringComparison.Ordinal);
@@ -23,11 +19,7 @@ public sealed class NavMenuTests : TestContext
     [Fact]
     public void WhenSelectedLanguageChanges_ReRendersLabelsInNewLanguage()
     {
-        var languageState = new UserLanguageState();
-        languageState.SetSelectedIsoCode("de");
-        Services.AddSingleton<IUserLanguageState>(languageState);
-
-        var cut = Render<NavMenu>();
+        var cut = RenderGermanNavMenu(out var languageState);
         Assert.Contains("Sprachtester", cut.Markup, StringComparison.Ordinal);
 
         // Das Navigationsmenü bleibt beim Sprachwechsel bestehen und muss seine Texte aktualisieren.
@@ -43,5 +35,14 @@ public sealed class NavMenuTests : TestContext
             Assert.DoesNotContain("Sprachtester", markup, StringComparison.Ordinal);
             Assert.DoesNotContain("Einstellungen", markup, StringComparison.Ordinal);
         });
+    }
+
+    private IRenderedComponent<NavMenu> RenderGermanNavMenu(out UserLanguageState languageState)
+    {
+        languageState = new UserLanguageState();
+        languageState.SetSelectedIsoCode("de");
+        Services.AddSingleton<IUserLanguageState>(languageState);
+
+        return Render<NavMenu>();
     }
 }

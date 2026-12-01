@@ -30,38 +30,21 @@ internal sealed class ActiveCaptureAttemptFlow : IDisposable
 
     internal Task<CapturedSpeechAudio> CaptureAsync(
         AdmittedCaptureAttempt admittedAttempt,
-        SpeechAudioMimeType mimeType,
-        int silenceDebounceMs,
-        SpeechCaptureStartContext captureStartContext,
-        SpeechCaptureModeBehavior behavior,
-        TimeSpan? initialSilenceTimeout,
-        SampleCursor? startCursor,
+        CaptureAttemptSettings settings,
         CancellationToken cancellationToken)
         => _terminalFlow.RunAsync(
-            () => CaptureAdmittedAsync(
-                admittedAttempt,
-                mimeType,
-                silenceDebounceMs,
-                captureStartContext,
-                behavior,
-                initialSilenceTimeout,
-                startCursor,
-                cancellationToken),
+            () => CaptureAdmittedAsync(admittedAttempt, settings, cancellationToken),
             cancellationToken);
 
     private async Task<CapturedSpeechAudio> CaptureAdmittedAsync(
         AdmittedCaptureAttempt admittedAttempt,
-        SpeechAudioMimeType mimeType,
-        int silenceDebounceMs,
-        SpeechCaptureStartContext captureStartContext,
-        SpeechCaptureModeBehavior behavior,
-        TimeSpan? initialSilenceTimeout,
-        SampleCursor? startCursor,
+        CaptureAttemptSettings settings,
         CancellationToken cancellationToken)
     {
         // Ordnet dem Versuch zuerst Modus und Startkontext zu, auch
         // wenn er vor dem Aktivieren der Aufnahme abbricht.
-        await _trace.RecordStartAsync(silenceDebounceMs, captureStartContext, behavior).ConfigureAwait(false);
+        await _trace.RecordStartAsync(settings.SilenceDebounceMs, settings.StartContext, settings.Behavior)
+            .ConfigureAwait(false);
         var attemptId = _slotArming.BeginAttempt(admittedAttempt.Admission);
         try
         {
@@ -70,20 +53,15 @@ internal sealed class ActiveCaptureAttemptFlow : IDisposable
             ActiveCaptureSlot? armedSlot = null;
             try
             {
-                await _trace.RecordCursorHandoffAsync(startCursor).ConfigureAwait(false);
+                await _trace.RecordCursorHandoffAsync(settings.StartCursor).ConfigureAwait(false);
 
                 armedSlot = _slotArming.Arm(
-                    mimeType,
-                    silenceDebounceMs,
-                    captureStartContext,
-                    behavior,
-                    initialSilenceTimeout,
-                    startCursor,
+                    settings,
                     admittedAttempt.SpeechAmplitudeThreshold,
                     attemptId);
                 var activeSlot = armedSlot;
 
-                if (startCursor is not null)
+                if (settings.StartCursor is not null)
                 {
                     var lookbackBytes = await _cursorBacklogDrainer.DrainAsync(activeSlot, cancellationToken)
                         .ConfigureAwait(false);
@@ -94,7 +72,7 @@ internal sealed class ActiveCaptureAttemptFlow : IDisposable
                 await _trace.RecordArmedAsync().ConfigureAwait(false);
 
                 var captured = await _chunkLiveness
-                    .AwaitAsync(activeSlot.CaptureTask, exception => activeSlot.TryFail(exception), cancellationToken)
+                    .AwaitAsync(activeSlot.CaptureTask, activeSlot.TryFail, cancellationToken)
                     .ConfigureAwait(false);
                 return await _terminalFlow.CompleteAsync(activeSlot, captured).ConfigureAwait(false);
             }

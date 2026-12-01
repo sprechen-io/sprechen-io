@@ -1,111 +1,14 @@
 using Xunit;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ApplicationMatcherTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(ApplicationMatcherTests))]
 public sealed class ApplicationMatcherTests
 {
     private readonly ApplicationMatcher _matcher = new();
 
-    #region Search Tests
-
-    [Fact]
-    public void Search_EmptyQuery_ReturnsAll()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, null);
-
-        Assert.Equal(3, result.Count);
-    }
-
-    [Fact]
-    public void Search_WhitespaceQuery_ReturnsAll()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "   ");
-
-        Assert.Equal(3, result.Count);
-    }
-
-    [Fact]
-    public void Search_ByDisplayName_FindsMatch()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "Short");
-
-        Assert.Single(result);
-        Assert.Equal("short-form", result[0].Id);
-    }
-
-    [Fact]
-    public void Search_ByDescription_FindsMatch()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "address");
-
-        Assert.Single(result);
-        Assert.Equal("address-form", result[0].Id);
-    }
-
-    [Fact]
-    public void Search_ByTag_FindsMatch()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "demo");
-
-        Assert.Single(result);
-        Assert.Equal("short-form", result[0].Id);
-    }
-
-    [Fact]
-    public void Search_ById_FindsMatch()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "contact");
-
-        Assert.Single(result);
-        Assert.Equal("contact-form", result[0].Id);
-    }
-
-    [Fact]
-    public void Search_NoMatch_ReturnsEmpty()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "nonexistent");
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public void Search_PunctuationOnlyQuery_ReturnsEmpty()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "...");
-
-        Assert.Empty(result);
-    }
-
-    [Fact]
-    public void Search_CaseInsensitive()
-    {
-        var apps = CreateTestApplications();
-
-        var result = _matcher.Search(apps, "SHORT");
-
-        Assert.Single(result);
-        Assert.Equal("short-form", result[0].Id);
-    }
-
-    #endregion
-
-    #region Candidate matching tests
+    #region Candidate normalization
 
     [Fact]
     public void Match_EmptyName_ReturnsNoMatch()
@@ -117,6 +20,45 @@ public sealed class ApplicationMatcherTests
         Assert.Equal(SelectionCandidateMatchKind.None, result.Kind);
         Assert.Empty(result.Candidates);
     }
+
+    [Fact]
+    public void Match_PunctuationOnlyName_ReturnsNoMatch()
+    {
+        var apps = CreateTestApplications();
+
+        var result = Match(apps, "...");
+
+        Assert.Equal(SelectionCandidateMatchKind.None, result.Kind);
+        Assert.Empty(result.Candidates);
+    }
+
+    [Fact]
+    public void CreateSnapshot_PunctuationOnlyCandidateName_FailsFast()
+    {
+        var apps = new[]
+        {
+            new ApplicationInfo("candidate", "...", null, [])
+        };
+
+        Assert.Throws<ArgumentException>(() => _matcher.CandidateMatcher.CreateSnapshot(
+            apps,
+            SelectionRevision.Initial));
+    }
+
+    [Fact]
+    public void Match_CaseInsensitive()
+    {
+        var apps = CreateTestApplications();
+
+        var result = Match(apps, "short form");
+
+        Assert.Equal(SelectionCandidateMatchKind.Exact, result.Kind);
+        Assert.Equal("short-form", Assert.Single(result.Candidates).Identifier);
+    }
+
+    #endregion
+
+    #region Candidate match tiers
 
     [Fact]
     public void Match_ExactMatch_ReturnsCompleteExactTier()
@@ -172,41 +114,6 @@ public sealed class ApplicationMatcherTests
     }
 
     [Fact]
-    public void Match_PunctuationOnlyName_ReturnsNoMatch()
-    {
-        var apps = CreateTestApplications();
-
-        var result = Match(apps, "...");
-
-        Assert.Equal(SelectionCandidateMatchKind.None, result.Kind);
-        Assert.Empty(result.Candidates);
-    }
-
-    [Fact]
-    public void CreateSnapshot_PunctuationOnlyCandidateName_FailsFast()
-    {
-        var apps = new[]
-        {
-            new ApplicationInfo("candidate", "...", null, [])
-        };
-
-        Assert.Throws<ArgumentException>(() => _matcher.CandidateMatcher.CreateSnapshot(
-            apps,
-            SelectionRevision.Initial));
-    }
-
-    [Fact]
-    public void Match_CaseInsensitive()
-    {
-        var apps = CreateTestApplications();
-
-        var result = Match(apps, "short form");
-
-        Assert.Equal(SelectionCandidateMatchKind.Exact, result.Kind);
-        Assert.Equal("short-form", Assert.Single(result.Candidates).Identifier);
-    }
-
-    [Fact]
     public void Match_MultipleExactMatches_ReturnsEveryExactCandidate()
     {
         var apps = new List<ApplicationInfo>
@@ -221,9 +128,6 @@ public sealed class ApplicationMatcherTests
         Assert.Equal(["app1", "app2"], result.Candidates.Select(candidate => candidate.Identifier));
     }
 
-    #endregion
-
-    #region Localized example-app name resolution (regression)
 
     // Die Beispieltitel teilen Wörter wie „Beispiel“. Vollständige Namen müssen genau eine
     // Anwendung treffen, das gemeinsame Wort muss beide Kandidaten liefern. Geprüft werden
@@ -263,18 +167,6 @@ public sealed class ApplicationMatcherTests
 
     #endregion
 
-    #region Helper Methods
-
-    private static List<ApplicationInfo> CreateTestApplications()
-    {
-        return
-        [
-            new("short-form", "Short Form", "A simple test form", ["demo", "test"]),
-            new("address-form", "Address Form", "Collect address information", ["production"]),
-            new("contact-form", "Contact Form", "Contact details form", ["production"])
-        ];
-    }
-
     private SelectionCandidateMatch<ApplicationInfo> Match(
         IReadOnlyList<ApplicationInfo> applications,
         string? target)
@@ -284,6 +176,4 @@ public sealed class ApplicationMatcherTests
             SelectionRevision.Initial);
         return _matcher.CandidateMatcher.Match(snapshot, target);
     }
-
-    #endregion
 }

@@ -22,9 +22,9 @@ public sealed class SpeechAssistantApplicationLoadRegressionEndToEndTests
             utteranceCount: 3,
             enqueue: client =>
             {
-                client.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
-                client.EnqueueTranscript("Beta", confidencePercent: 95);
-                client.EnqueueTranscript("hallo beta");
+                client.Queue.EnqueueTranscript("Okay bitte Anwendungskatalog öffnen");
+                client.Queue.EnqueueTranscript("Beta", confidencePercent: 95);
+                client.Queue.EnqueueTranscript("hallo beta");
             });
 
         await using var assistant = session.Assistant;
@@ -60,22 +60,18 @@ public sealed class SpeechAssistantApplicationLoadRegressionEndToEndTests
             speechInputClient,
             textToSpeechPlayer,
             new FixedFormsCatalogDataClient(catalog),
-            new FormsCatalogIntentParser(
-                new FormsCatalogIntentMatcher(),
-                CatalogIntentParserFixtures.LanguageTargets,
-                CatalogIntentParserFixtures.LanguageCatalog),
             userLanguageState);
 
         var assistantContext = SpeechAssistantContextTestFactory.Create(
             interactionSignals,
-            userLanguageState,
-            speechInputClient,
-            textToSpeechPlayer,
-            new NoOpEarconPlayer(),
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState),
+            new(speechInputClient),
+            new(textToSpeechPlayer, new NoOpEarconPlayer()),
             new FixedWakeWordProvider(["Okay"]),
-            applicationCatalogDialog,
-            new FixedFormSelectionDialog("main-form"),
-            new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                applicationCatalogDialog,
+                new FixedFormSelectionDialog("main-form"),
+                new EchoVoiceCommandDialog(speechInputClient, textToSpeechPlayer)),
             new RecordingLogger<SpeechAssistantService>());
 
         var assistant = new SpeechAssistantService(assistantContext);

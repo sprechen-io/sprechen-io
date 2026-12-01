@@ -23,31 +23,24 @@ internal sealed class DateComponentEntryWorkflowDriver
     }
 
     public async Task<DateComponentEntryResult> RunAsync(
-        FormVoiceCommandContext context,
-        FormFieldSnapshot field,
-        EvaluationSession session,
-        FormVoiceCommandStateTracker stateTracker,
-        FormVoiceCommandAutoHelpTracker autoHelp,
+        FormVoiceCommandFieldTurnContext turnContext,
         string initialTranscript,
         int? initialConfidencePercent,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(field);
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(stateTracker);
-        ArgumentNullException.ThrowIfNull(autoHelp);
+        ArgumentNullException.ThrowIfNull(turnContext);
+        var isoCode = turnContext.Context.IsoCode;
 
         // Die anfängliche Äußerung nur als vollständiges Datum übernehmen. Ein einzelner
         // Bestandteil wird erst nach seiner Ansage gesammelt. Nur ein übernommenes Datum
         // trägt hier seine Erkennungssicherheit zum Ergebnis bei.
         if (!string.IsNullOrWhiteSpace(initialTranscript)
-            && TryFullDateEscape(context.IsoCode, initialTranscript, out var escapedIso))
+            && TryFullDateEscape(isoCode, initialTranscript, out var escapedIso))
         {
             return DateComponentEntryResult.Captured(escapedIso, initialConfidencePercent);
         }
 
-        var buffer = new DateComponentWorkflowBuffer(context.IsoCode);
+        var buffer = new DateComponentWorkflowBuffer(isoCode);
         DateComponentReaskReason? dayFirstPromptReason = null;
 
         while (true)
@@ -61,7 +54,7 @@ internal sealed class DateComponentEntryWorkflowDriver
 
                 var firstReason = slot == DateComponentSlot.Day ? dayFirstPromptReason : null;
                 var collected = await CollectSlotAsync(
-                        context, field, session, stateTracker, autoHelp, slot, firstReason, cancellationToken)
+                        turnContext, slot, firstReason, cancellationToken)
                     .ConfigureAwait(false);
 
                 switch (collected.Kind)
@@ -94,15 +87,12 @@ internal sealed class DateComponentEntryWorkflowDriver
     }
 
     private async Task<DateComponentSlotCollectionResult> CollectSlotAsync(
-        FormVoiceCommandContext context,
-        FormFieldSnapshot field,
-        EvaluationSession session,
-        FormVoiceCommandStateTracker stateTracker,
-        FormVoiceCommandAutoHelpTracker autoHelp,
+        FormVoiceCommandFieldTurnContext turnContext,
         DateComponentSlot slot,
         DateComponentReaskReason? firstPromptReason,
         CancellationToken cancellationToken)
     {
+        var context = turnContext.Context;
         var politeness = context.VoiceSettings.GetPolitenessLevel();
         var reason = firstPromptReason;
 
@@ -112,14 +102,15 @@ internal sealed class DateComponentEntryWorkflowDriver
                 ? FormDateComponentPromptBuilder.GetSlotPrompt(context.Contract, context.IsoCode, politeness, slot)
                 : FormDateComponentPromptBuilder.GetReaskPrompt(context.Contract, context.IsoCode, politeness, slot, reason.Value);
 
-            var (transcript, sttConfidencePercent) = await CaptureAsync(context, session, stateTracker, prompt, cancellationToken)
+            var (transcript, sttConfidencePercent) = await CaptureAsync(turnContext, prompt, cancellationToken)
                 .ConfigureAwait(false);
 
             if (string.IsNullOrWhiteSpace(transcript))
             {
                 // Bei fehlender verwertbarer Eingabe denselben Bestandteil erneut anfordern
                 // und die automatische Hilfe fortschreiben.
-                await autoHelp.RegisterFailureAsync(field.FieldId, cancellationToken).ConfigureAwait(false);
+                await turnContext.AutoHelp.RegisterFailureAsync(turnContext.Field.FieldId, cancellationToken)
+                    .ConfigureAwait(false);
                 reason = null;
                 continue;
             }
@@ -138,7 +129,7 @@ internal sealed class DateComponentEntryWorkflowDriver
             switch (outcome.Status)
             {
                 case DateComponentParseStatus.Parsed:
-                    autoHelp.Reset();
+                    turnContext.AutoHelp.Reset();
                     return DateComponentSlotCollectionResult.Collected(outcome.Value, sttConfidencePercent);
                 case DateComponentParseStatus.OutOfRange:
                     reason = DateComponentReaskReason.OutOfRange;
@@ -157,12 +148,11 @@ internal sealed class DateComponentEntryWorkflowDriver
     }
 
     private async Task<(string? Transcript, int? SttConfidencePercent)> CaptureAsync(
-        FormVoiceCommandContext context,
-        EvaluationSession session,
-        FormVoiceCommandStateTracker stateTracker,
+        FormVoiceCommandFieldTurnContext turnContext,
         string prompt,
         CancellationToken cancellationToken)
     {
+        var context = turnContext.Context;
         try
         {
             // Für die Aufnahme jedes Bestandteils das Ziffernprofil anfordern.
@@ -171,8 +161,8 @@ internal sealed class DateComponentEntryWorkflowDriver
                     prompt,
                     context.IsoCode,
                     context.CaptureSettings,
-                    onStartListening: stateTracker.BeginListening,
-                    new SpeechCaptureTelemetryContext(session),
+                    onStartListening: turnContext.StateTracker.BeginListening,
+                    new SpeechCaptureTelemetryContext(turnContext.Session),
                     RecognitionProfilePolicy.Resolve(InputMode.Digits),
                     keyterms: null,
                     cancellationToken)

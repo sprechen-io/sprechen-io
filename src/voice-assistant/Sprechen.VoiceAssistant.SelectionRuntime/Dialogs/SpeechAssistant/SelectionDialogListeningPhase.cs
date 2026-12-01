@@ -1,5 +1,4 @@
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.SelectionRuntime.Dialogs.SpeechAssistant;
 
@@ -37,17 +36,12 @@ internal sealed class SelectionDialogListeningPhase<TSelection, TResult>
         SelectionDialogRunState<TSelection> state,
         CancellationToken cancellationToken)
     {
-        var captureResult = state.PrefetchedCaptureResult ?? await _definition.Settings.Speech
-            .ListenAsync(
-                _definition.Settings.IsoCode,
-                _definition.Settings.NoInputTimeoutMs,
-                cancellationToken,
-                _definition.Settings.Keyterms?.ForListening())
+        var captureResult = await SelectionDialogPendingPromptTurn<TSelection, TResult>
+            .CaptureAsync(_definition.Settings, state, SpeechCaptureMode.Listening, cancellationToken)
             .ConfigureAwait(false);
-        if (!string.IsNullOrWhiteSpace(captureResult.FailureCode))
+        if (_captureFailureHandler.ApplyIfFailedAsync(state, captureResult, cancellationToken) is { } failure)
         {
-            await _captureFailureHandler.ApplyAsync(state, captureResult.FailureCode, cancellationToken)
-                .ConfigureAwait(false);
+            await failure.ConfigureAwait(false);
             return;
         }
 
@@ -96,7 +90,9 @@ internal sealed class SelectionDialogListeningPhase<TSelection, TResult>
             proposedStep,
             sttConfidencePercent,
             state.CreateTurnSnapshot());
-        var policyPrompt = await ResolvePolicyPromptAsync(decision, state, cancellationToken)
+        var policyPrompt = await SelectionDialogPendingPromptTurn<TSelection, TResult>
+            .ResolveConfirmationPromptAsync(
+                _definition.PromptProviders, decision, state, SelectionDialogPhase.Listening, cancellationToken)
             .ConfigureAwait(false);
         state.ApplySelectionDecision(decision, policyPrompt);
         await _definition.EvidenceTrace
@@ -145,18 +141,12 @@ internal sealed class SelectionDialogListeningPhase<TSelection, TResult>
             return ValueTask.CompletedTask;
         }
 
-        if (decision.PromptKind.HasValue)
+        if (decision.PromptKind is { } promptKind)
         {
-            var candidate = decision.ExpectedCandidate
-                ?? throw new SelectionCandidateStateException(
-                    "A scheduled confirmation prompt requires its retained candidate.");
-            var stage = decision.NextStage
-                ?? throw new SelectionCandidateStateException(
-                    "A scheduled confirmation prompt requires its capture stage.");
             return _definition.EvidenceTrace.ConfirmationPromptScheduledAsync(
-                decision.PromptKind.Value,
-                stage,
-                candidate,
+                decision,
+                promptKind,
+                fallbackStage: null,
                 spokenPrompt,
                 cancellationToken);
         }
@@ -166,34 +156,6 @@ internal sealed class SelectionDialogListeningPhase<TSelection, TResult>
             completionReason,
             spokenPrompt,
             cancellationToken);
-    }
-
-    private async Task<SelectionDialogPrompt?> ResolvePolicyPromptAsync(
-        SelectionConfirmationTransitionDecision<TSelection> decision,
-        SelectionDialogRunState<TSelection> state,
-        CancellationToken cancellationToken)
-    {
-        if (!decision.PromptKind.HasValue)
-        {
-            return null;
-        }
-
-        var candidate = decision.ExpectedCandidate
-            ?? throw new SelectionCandidateStateException(
-                "A policy-owned selection prompt requires the retained candidate.");
-        var stage = decision.NextStage
-            ?? throw new SelectionCandidateStateException(
-                "A policy-owned selection prompt requires a confirmation stage.");
-        return await _definition.PromptProviders
-            .GetConfirmationPromptAsync(
-                new SelectionConfirmationPromptRequest<TSelection>(
-                    decision.PromptKind.Value,
-                    candidate,
-                    state.InitialCandidates,
-                    stage,
-                    state.ActiveConfirmationPrompt),
-                cancellationToken)
-            .ConfigureAwait(false);
     }
 
     private async Task ApplyNoInputAsync(

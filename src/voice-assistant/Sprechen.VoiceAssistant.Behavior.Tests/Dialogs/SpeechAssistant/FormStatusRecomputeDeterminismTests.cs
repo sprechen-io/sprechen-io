@@ -114,15 +114,7 @@ public sealed class FormStatusRecomputeDeterminismTests
             CreateContractWithRelevanceRule(),
             ruleEngine,
             actionExecutor,
-            () => FormDialogStateSnapshotStore.Take(
-                state.ValuesByVariableId,
-                state.FieldGroupVisibleById,
-                state.FieldVisibleById,
-                state.FieldEnabledById,
-                state.FieldReadOnlyById,
-                state.FieldInputModeOverrides,
-                state.FocusedFieldId),
-            snapshot => state.RestoreSnapshot(snapshot),
+            state,
             NullFormRuleLoopGuardFeedback.Instance,
             MaxRuleIterations);
     }

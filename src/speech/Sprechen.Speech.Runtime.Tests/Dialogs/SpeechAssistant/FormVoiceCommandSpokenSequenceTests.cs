@@ -1,8 +1,8 @@
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.ModelRuntime.PromptTemplates;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogSessionFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -18,37 +18,12 @@ public sealed class FormVoiceCommandSpokenSequenceTests
     {
         // Sechs behebbaren Aufnahmefehlern müssen technische Rückmeldungen zugeordnet werden,
         // ohne sie als fehlende Teilnehmereingabe zu zählen oder Zusatzhinweise je Fehler zu wiederholen.
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
-            telemetryLogger));
-
-        var fault = FormVoiceCommandDialogTests.CreateRecoverableCaptureFaultStep("stream-stalled");
-
         const int FaultedTurns = 6;
-        for (var i = 0; i < FaultedTurns; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(fault);
-        }
-
         // Die Feldfrage darf vor jeder Aufnahme erneut erscheinen; alle anderen Ansagen
         // müssen unter der Zahl der eingespeisten Fehler bleiben. Kein Fehler zählt als fehlende Sprache.
-        for (var i = 0; i < 4; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
-                new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        }
-
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
-
-        var spoken = await RunAndCaptureSpokenSequenceAsync(
-            messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "six interrupted captures");
+        var (spoken, telemetry) = await RunAndCaptureSpokenSequenceAsync(
+            "six interrupted captures", recordingCount: 4, faultedTurns: FaultedTurns,
+            "Markus", "übernehmen", "absenden");
 
         var silentTurns = telemetry.Calls.Count(call => call.Method == "TrackNoSpeechDetected");
         Assert.True(
@@ -75,33 +50,9 @@ public sealed class FormVoiceCommandSpokenSequenceTests
     public async Task SpokenSequence_WhenTheRecognizerFails_TheParticipantIsNeverToldTheyWereNotUnderstood()
     {
         // Ein technischer Aufnahmefehler verlangt eine technische Erklärung, keine Aufforderung, eine angeblich unverständliche Äußerung umzuformulieren.
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
-            telemetryLogger));
-
-        var fault = FormVoiceCommandDialogTests.CreateRecoverableCaptureFaultStep("stream-stalled");
-        for (var i = 0; i < 4; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(fault);
-        }
-
-        for (var i = 0; i < 4; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
-                new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        }
-
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
-
-        var spoken = await RunAndCaptureSpokenSequenceAsync(
-            messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "four mic-gate faults");
+        var (spoken, _) = await RunAndCaptureSpokenSequenceAsync(
+            "four mic-gate faults", recordingCount: 4, faultedTurns: 4,
+            "Markus", "übernehmen", "absenden");
 
         var notUnderstood = RecoverableCapturePromptTextResolver.GetRecoverableFailurePrompt("de", PolitenessLevel.Formal);
         var offending = spoken.Where(line => line.Contains(notUnderstood, StringComparison.Ordinal)).ToArray();
@@ -118,29 +69,9 @@ public sealed class FormVoiceCommandSpokenSequenceTests
     {
         // Nach wiederholt unbekanntem Kommando muss eine zusätzliche Hilfemöglichkeit erscheinen.
         // Geprüft werden die im Dialog zusammengesetzten Texte und ihre Reihenfolge.
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
-            telemetryLogger));
-
-        for (var i = 0; i < 6; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
-                new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        }
-
-        speechClient.EnqueueTranscript("befehl unsinn eins");
-        speechClient.EnqueueTranscript("befehl unsinn zwei");
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
-
-        var spoken = await RunAndCaptureSpokenSequenceAsync(
-            messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "two unrecognized utterances");
+        var (spoken, _) = await RunAndCaptureSpokenSequenceAsync(
+            "two unrecognized utterances", recordingCount: 6, faultedTurns: 0,
+            "befehl unsinn eins", "befehl unsinn zwei", "Markus", "übernehmen", "absenden");
 
         var responses = spoken
             .Where(line => line.Contains("unsinn eins", StringComparison.Ordinal)
@@ -173,29 +104,10 @@ public sealed class FormVoiceCommandSpokenSequenceTests
     public async Task SpokenSequence_WhenBackCannotMove_TheParticipantHearsWhyOnceBeforeTheFieldReturns()
     {
         // Am ersten Feld ist Zurück nicht möglich. Die Erklärung muss vor der erneuten Feldfrage folgen, damit sie dem ausgeführten Kommando zugeordnet werden kann.
-        var messageBus = new SynchronousClientMessageBus();
-        var speechClient = new ScriptedSpeechInputClient();
-        var tts = new RecordingTextToSpeechPlayer();
-        var mdaCatalog = new FixedFormsCatalogDataClient(FormVoiceCommandDialogTests.CreateOneFieldDefinitions());
-        var mdaFormContracts = new FixedMdaFormContractDataClient(FormVoiceCommandDialogTests.CreateInputModeContract(InputModes.Voice));
-        var telemetryLogger = new StructuredCapturingLogger<EvaluationTelemetry>();
-        var telemetry = new RecordingEvaluationTelemetry(FormVoiceCommandDialogTests.CreateTelemetry(
-            telemetryLogger));
-
-        for (var i = 0; i < 6; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(
-                new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } })));
-        }
-
         // Im Textfeld markiert der Aktivierungswort-Anker Zurück als Kommando; ohne Anker wäre es ein Feldwert.
-        speechClient.EnqueueTranscript("okay alex zurück");
-        speechClient.EnqueueTranscript("Markus");
-        speechClient.EnqueueTranscript("übernehmen");
-        speechClient.EnqueueTranscript("absenden");
-
-        var spoken = await RunAndCaptureSpokenSequenceAsync(
-            messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry, "back at the first field");
+        var (spoken, _) = await RunAndCaptureSpokenSequenceAsync(
+            "back at the first field", recordingCount: 6, faultedTurns: 0,
+            "okay alex zurück", "Markus", "übernehmen", "absenden");
 
         Assert.True(
             VoiceInterfaceModelCatalog.Resources.TryGetPromptTemplate(FormDialogPromptIds.BackUnavailable, "de", out var expected),
@@ -224,26 +136,33 @@ public sealed class FormVoiceCommandSpokenSequenceTests
 
     // Die Assertions prüfen TTS-Aufrufreihenfolge, nicht Mikrofonaktivierung oder hörbare Hinweistöne.
 
-    private static async Task<IReadOnlyList<string>> RunAndCaptureSpokenSequenceAsync(
-        SynchronousClientMessageBus messageBus,
-        ScriptedSpeechInputClient speechClient,
-        RecordingTextToSpeechPlayer tts,
-        FixedFormsCatalogDataClient mdaCatalog,
-        FixedMdaFormContractDataClient mdaFormContracts,
-        RecordingEvaluationTelemetry telemetry,
-        string scenario)
+    private static async Task<(IReadOnlyList<string> Spoken, RecordingEvaluationTelemetry Telemetry)>
+        RunAndCaptureSpokenSequenceAsync(string scenario, int recordingCount, int faultedTurns, params string[] transcripts)
     {
-        var dialog = FormVoiceCommandDialogTests.CreateDialog(messageBus, speechClient, tts, mdaCatalog, mdaFormContracts, telemetry);
+        var (dialog, speechClient, tts, telemetry, _) = await ArrangeScriptedOneFieldDialogAsync(
+            () => FormVoiceCommandSingleFieldContracts.CreateInputModeContract(InputModes.Voice),
+            async client =>
+            {
+                var fault = CreateRecoverableCaptureFaultStep("stream-stalled");
+                for (var i = 0; i < faultedTurns; i++)
+                {
+                    await client.Script.EnqueueRecordStepAsync(fault);
+                }
 
-        var executionTask = dialog.ExecuteAsync(
-            "de",
-            "one-field",
-            formId: null,
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-            CancellationToken.None);
+                for (var i = 0; i < recordingCount; i++)
+                {
+                    await client.Script.EnqueueRecordStepAsync(_ => Task.FromResult(
+                        new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }])));
+                }
 
-        var completed = await Task.WhenAny(executionTask, Task.Delay(FormVoiceCommandDialogTests.DialogExecutionTimeout));
+                foreach (var transcript in transcripts)
+                {
+                    client.Script.EnqueueTranscript(transcript);
+                }
+            });
+
+        var executionTask = ExecuteEmptySessionAsync(dialog, "de", "one-field", formId: null);
+        var completed = await Task.WhenAny(executionTask, Task.Delay(DialogExecutionTimeout));
         var spoken = tts.Calls.Select(call => call.Text).ToArray();
 
         if (!ReferenceEquals(executionTask, completed))
@@ -255,7 +174,7 @@ public sealed class FormVoiceCommandSpokenSequenceTests
         }
 
         await executionTask;
-        return spoken;
+        return (spoken, telemetry);
     }
 
     private static string Describe(IReadOnlyList<string> spoken)

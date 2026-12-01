@@ -45,25 +45,12 @@ internal sealed class SpellingWorkflowCommandResolver
             return _localCommandMapper.TryMap(spellingWorkflowCommandId, out command);
         }
 
-        if (FormGlobalCommandParser.TryParse(
-                context.Contract,
-                normalizedTranscript,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel(),
-                out var matchedGlobalCommandId,
-                out _)
-            && _globalCommandMapper.TryMap(matchedGlobalCommandId, out command))
-        {
-            globalCommandId = matchedGlobalCommandId;
-            isIsolatedCommandSignal = FormGlobalCommandParser.IsIsolatedCommandSignal(
-                context.Contract,
-                normalizedTranscript,
-                matchedGlobalCommandId,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel());
-            return true;
-        }
-
-        return false;
+        return FormVoiceCommandParsedCommandResolver.TryResolveWorkflowCommand(
+            context,
+            normalizedTranscript,
+            _globalCommandMapper.TryMap,
+            ref command,
+            ref isIsolatedCommandSignal,
+            out globalCommandId);
     }
 }

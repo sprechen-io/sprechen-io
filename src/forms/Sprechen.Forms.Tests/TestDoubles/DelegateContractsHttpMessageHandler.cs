@@ -4,107 +4,54 @@ namespace Sprechen.Forms.Tests.TestDoubles;
 
 internal sealed class DelegateContractsHttpMessageHandler : HttpMessageHandler
 {
-    private readonly Func<CancellationToken, Task<Stream>> _getCatalog;
-    private readonly Func<string, string, string, CancellationToken, Task<Stream>> _getForm;
-    private readonly Func<string, string, CancellationToken, Task<Stream>> _getFieldDefinitions;
-    private readonly Func<string, string, CancellationToken, Task<Stream>> _getVariableDefinitions;
-    private readonly Func<string, string, CancellationToken, Task<Stream>> _getFormVoiceProfile;
-    private readonly Func<string, string, CancellationToken, Task<Stream>> _getApplicationSelectionDialog;
-    private readonly Func<string, string, CancellationToken, Task<Stream>> _getApplicationSelectionDialogProfile;
-    private readonly Func<CancellationToken, Task<Stream>> _getCatalogSchema;
-    private readonly Func<CancellationToken, Task<Stream>> _getFieldDefinitionsSchema;
-    private readonly Func<CancellationToken, Task<Stream>> _getVariableDefinitionsSchema;
-    private readonly Func<CancellationToken, Task<Stream>> _getFormVoiceProfileSchema;
-    private readonly Func<CancellationToken, Task<Stream>> _getApplicationSelectionDialogSchema;
-    private readonly Func<CancellationToken, Task<Stream>> _getApplicationSelectionDialogProfileSchema;
-    private readonly Func<CancellationToken, Task<Stream>> _getFormSchema;
+    private readonly CatalogEndpoints _catalog;
+    private readonly FormEndpoints _form;
 
-    public DelegateContractsHttpMessageHandler(
-        Func<CancellationToken, Task<Stream>> getCatalog,
-        Func<string, string, string, CancellationToken, Task<Stream>> getForm,
-        Func<string, string, CancellationToken, Task<Stream>> getFieldDefinitions,
-        Func<CancellationToken, Task<Stream>> getCatalogSchema,
-        Func<CancellationToken, Task<Stream>> getFieldDefinitionsSchema,
-        Func<CancellationToken, Task<Stream>> getFormSchema)
-        : this(
-            getCatalog,
-            getForm,
-            getFieldDefinitions,
-            (_, _, _) => throw new InvalidOperationException("Variable catalog should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Form voice profile should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Catalog selection dialog should not be requested."),
-            (_, _, _) => throw new InvalidOperationException("Selection dialog profile should not be requested."),
-            getCatalogSchema,
-            getFieldDefinitionsSchema,
-            _ => throw new InvalidOperationException("Variable catalog schema should not be requested."),
-            _ => throw new InvalidOperationException("Form voice profile schema should not be requested."),
-            _ => throw new InvalidOperationException("Catalog selection dialog schema should not be requested."),
-            _ => throw new InvalidOperationException("Selection dialog profile schema should not be requested."),
-            getFormSchema)
+    public DelegateContractsHttpMessageHandler(CatalogEndpoints catalog, FormEndpoints form)
     {
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _form = form ?? throw new ArgumentNullException(nameof(form));
     }
 
-    public DelegateContractsHttpMessageHandler(
+    public static DelegateContractsHttpMessageHandler ForFormsCatalog(
         Func<CancellationToken, Task<Stream>> getCatalog,
+        Func<string, string, CancellationToken, Task<Stream>> getApplicationSelectionDialog,
+        Func<string, string, CancellationToken, Task<Stream>> getApplicationSelectionDialogProfile)
+    {
+        ArgumentNullException.ThrowIfNull(getCatalog);
+        ArgumentNullException.ThrowIfNull(getApplicationSelectionDialog);
+        ArgumentNullException.ThrowIfNull(getApplicationSelectionDialogProfile);
+
+        return new DelegateContractsHttpMessageHandler(
+            new CatalogEndpoints
+            {
+                GetCatalog = getCatalog,
+                GetApplicationSelectionDialog = getApplicationSelectionDialog,
+                GetApplicationSelectionDialogProfile = getApplicationSelectionDialogProfile
+            },
+            new FormEndpoints());
+    }
+
+    public static DelegateContractsHttpMessageHandler ForFormContract(
         Func<string, string, string, CancellationToken, Task<Stream>> getForm,
         Func<string, string, CancellationToken, Task<Stream>> getFieldDefinitions,
         Func<string, string, CancellationToken, Task<Stream>> getVariableDefinitions,
-        Func<string, string, CancellationToken, Task<Stream>> getApplicationSelectionDialog,
-        Func<string, string, CancellationToken, Task<Stream>> getApplicationSelectionDialogProfile,
-        Func<CancellationToken, Task<Stream>> getCatalogSchema,
-        Func<CancellationToken, Task<Stream>> getFieldDefinitionsSchema,
-        Func<CancellationToken, Task<Stream>> getVariableDefinitionsSchema,
-        Func<CancellationToken, Task<Stream>> getApplicationSelectionDialogSchema,
-        Func<CancellationToken, Task<Stream>> getApplicationSelectionDialogProfileSchema,
-        Func<CancellationToken, Task<Stream>> getFormSchema)
-        : this(
-            getCatalog,
-            getForm,
-            getFieldDefinitions,
-            getVariableDefinitions,
-            (_, _, _) => throw new InvalidOperationException("Form voice profile should not be requested."),
-            getApplicationSelectionDialog,
-            getApplicationSelectionDialogProfile,
-            getCatalogSchema,
-            getFieldDefinitionsSchema,
-            getVariableDefinitionsSchema,
-            _ => throw new InvalidOperationException("Form voice profile schema should not be requested."),
-            getApplicationSelectionDialogSchema,
-            getApplicationSelectionDialogProfileSchema,
-            getFormSchema)
+        Func<string, string, CancellationToken, Task<Stream>>? getFormVoiceProfile = null)
     {
-    }
+        ArgumentNullException.ThrowIfNull(getForm);
+        ArgumentNullException.ThrowIfNull(getFieldDefinitions);
+        ArgumentNullException.ThrowIfNull(getVariableDefinitions);
 
-    public DelegateContractsHttpMessageHandler(
-        Func<CancellationToken, Task<Stream>> getCatalog,
-        Func<string, string, string, CancellationToken, Task<Stream>> getForm,
-        Func<string, string, CancellationToken, Task<Stream>> getFieldDefinitions,
-        Func<string, string, CancellationToken, Task<Stream>> getVariableDefinitions,
-        Func<string, string, CancellationToken, Task<Stream>> getFormVoiceProfile,
-        Func<string, string, CancellationToken, Task<Stream>> getApplicationSelectionDialog,
-        Func<string, string, CancellationToken, Task<Stream>> getApplicationSelectionDialogProfile,
-        Func<CancellationToken, Task<Stream>> getCatalogSchema,
-        Func<CancellationToken, Task<Stream>> getFieldDefinitionsSchema,
-        Func<CancellationToken, Task<Stream>> getVariableDefinitionsSchema,
-        Func<CancellationToken, Task<Stream>> getFormVoiceProfileSchema,
-        Func<CancellationToken, Task<Stream>> getApplicationSelectionDialogSchema,
-        Func<CancellationToken, Task<Stream>> getApplicationSelectionDialogProfileSchema,
-        Func<CancellationToken, Task<Stream>> getFormSchema)
-    {
-        _getCatalog = getCatalog ?? throw new ArgumentNullException(nameof(getCatalog));
-        _getForm = getForm ?? throw new ArgumentNullException(nameof(getForm));
-        _getFieldDefinitions = getFieldDefinitions ?? throw new ArgumentNullException(nameof(getFieldDefinitions));
-        _getVariableDefinitions = getVariableDefinitions ?? throw new ArgumentNullException(nameof(getVariableDefinitions));
-        _getFormVoiceProfile = getFormVoiceProfile ?? throw new ArgumentNullException(nameof(getFormVoiceProfile));
-        _getApplicationSelectionDialog = getApplicationSelectionDialog ?? throw new ArgumentNullException(nameof(getApplicationSelectionDialog));
-        _getApplicationSelectionDialogProfile = getApplicationSelectionDialogProfile ?? throw new ArgumentNullException(nameof(getApplicationSelectionDialogProfile));
-        _getCatalogSchema = getCatalogSchema ?? throw new ArgumentNullException(nameof(getCatalogSchema));
-        _getFieldDefinitionsSchema = getFieldDefinitionsSchema ?? throw new ArgumentNullException(nameof(getFieldDefinitionsSchema));
-        _getVariableDefinitionsSchema = getVariableDefinitionsSchema ?? throw new ArgumentNullException(nameof(getVariableDefinitionsSchema));
-        _getFormVoiceProfileSchema = getFormVoiceProfileSchema ?? throw new ArgumentNullException(nameof(getFormVoiceProfileSchema));
-        _getApplicationSelectionDialogSchema = getApplicationSelectionDialogSchema ?? throw new ArgumentNullException(nameof(getApplicationSelectionDialogSchema));
-        _getApplicationSelectionDialogProfileSchema = getApplicationSelectionDialogProfileSchema ?? throw new ArgumentNullException(nameof(getApplicationSelectionDialogProfileSchema));
-        _getFormSchema = getFormSchema ?? throw new ArgumentNullException(nameof(getFormSchema));
+        var form = new FormEndpoints
+        {
+            GetForm = getForm,
+            GetFieldDefinitions = getFieldDefinitions,
+            GetVariableDefinitions = getVariableDefinitions,
+            GetFormVoiceProfile = getFormVoiceProfile ?? FormEndpoints.UnexpectedVoiceProfile,
+            GetFormVoiceProfileSchema = getFormVoiceProfile is null ? FormEndpoints.UnexpectedVoiceProfileSchema : UnexpectedSchema
+        };
+
+        return new DelegateContractsHttpMessageHandler(new CatalogEndpoints(), form);
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -133,32 +80,32 @@ internal sealed class DelegateContractsHttpMessageHandler : HttpMessageHandler
 
         if (segments is ["contracts", "forms-catalog"])
         {
-            return _getCatalog(cancellationToken);
+            return _catalog.GetCatalog(cancellationToken);
         }
 
         if (segments is ["contracts", "field-definitions", var fieldDefinitionsId, var catalogVersion])
         {
-            return _getFieldDefinitions(Decode(fieldDefinitionsId), Decode(catalogVersion), cancellationToken);
+            return _form.GetFieldDefinitions(Decode(fieldDefinitionsId), Decode(catalogVersion), cancellationToken);
         }
 
         if (segments is ["contracts", "variable-definitions", var variableDefinitionsId, var variableCatalogVersion])
         {
-            return _getVariableDefinitions(Decode(variableDefinitionsId), Decode(variableCatalogVersion), cancellationToken);
+            return _form.GetVariableDefinitions(Decode(variableDefinitionsId), Decode(variableCatalogVersion), cancellationToken);
         }
 
         if (segments is ["contracts", "form-voice-profiles", var formVoiceProfileId, var profileVersion])
         {
-            return _getFormVoiceProfile(Decode(formVoiceProfileId), Decode(profileVersion), cancellationToken);
+            return _form.GetFormVoiceProfile(Decode(formVoiceProfileId), Decode(profileVersion), cancellationToken);
         }
 
         if (segments is ["contracts", "application-selection-dialogs", var selectionDialogId, var modelVersion])
         {
-            return _getApplicationSelectionDialog(Decode(selectionDialogId), Decode(modelVersion), cancellationToken);
+            return _catalog.GetApplicationSelectionDialog(Decode(selectionDialogId), Decode(modelVersion), cancellationToken);
         }
 
         if (segments is ["contracts", "application-selection-dialog-profiles", var profileId, var selectionProfileVersion])
         {
-            return _getApplicationSelectionDialogProfile(Decode(profileId), Decode(selectionProfileVersion), cancellationToken);
+            return _catalog.GetApplicationSelectionDialogProfile(Decode(profileId), Decode(selectionProfileVersion), cancellationToken);
         }
 
         if (segments is ["contracts", "schemas", var schemaId])
@@ -168,7 +115,7 @@ internal sealed class DelegateContractsHttpMessageHandler : HttpMessageHandler
 
         if (segments is ["contracts", var applicationId, var formId, var contractVersion])
         {
-            return _getForm(Decode(applicationId), Decode(formId), Decode(contractVersion), cancellationToken);
+            return _form.GetForm(Decode(applicationId), Decode(formId), Decode(contractVersion), cancellationToken);
         }
 
         throw new InvalidOperationException($"Unsupported contracts API test path '{path}'.");
@@ -178,13 +125,13 @@ internal sealed class DelegateContractsHttpMessageHandler : HttpMessageHandler
     {
         return schemaId switch
         {
-            "forms-catalog" => _getCatalogSchema(cancellationToken),
-            "field-definitions" => _getFieldDefinitionsSchema(cancellationToken),
-            "variable-definitions" => _getVariableDefinitionsSchema(cancellationToken),
-            "form-voice-profile" => _getFormVoiceProfileSchema(cancellationToken),
-            "application-selection-dialog" => _getApplicationSelectionDialogSchema(cancellationToken),
-            "application-selection-dialog-profile" => _getApplicationSelectionDialogProfileSchema(cancellationToken),
-            "form-contract" => _getFormSchema(cancellationToken),
+            "forms-catalog" => _catalog.GetCatalogSchema(cancellationToken),
+            "field-definitions" => _form.GetFieldDefinitionsSchema(cancellationToken),
+            "variable-definitions" => _form.GetVariableDefinitionsSchema(cancellationToken),
+            "form-voice-profile" => _form.GetFormVoiceProfileSchema(cancellationToken),
+            "application-selection-dialog" => _catalog.GetApplicationSelectionDialogSchema(cancellationToken),
+            "application-selection-dialog-profile" => _catalog.GetApplicationSelectionDialogProfileSchema(cancellationToken),
+            "form-contract" => _form.GetFormSchema(cancellationToken),
             _ => throw new InvalidOperationException($"Unsupported contracts API schema test path '{schemaId}'.")
         };
     }
@@ -192,5 +139,50 @@ internal sealed class DelegateContractsHttpMessageHandler : HttpMessageHandler
     private static string Decode(string value)
     {
         return Uri.UnescapeDataString(value);
+    }
+
+    private static Task<Stream> UnexpectedSchema(CancellationToken cancellationToken)
+    {
+        throw new InvalidOperationException("Schema should not be requested.");
+    }
+
+    internal sealed class CatalogEndpoints
+    {
+        public Func<CancellationToken, Task<Stream>> GetCatalog { get; init; } =
+            _ => throw new InvalidOperationException("Catalog should not be requested.");
+        public Func<string, string, CancellationToken, Task<Stream>> GetApplicationSelectionDialog { get; init; } =
+            (_, _, _) => throw new InvalidOperationException("Selection dialog model should not be requested.");
+        public Func<string, string, CancellationToken, Task<Stream>> GetApplicationSelectionDialogProfile { get; init; } =
+            (_, _, _) => throw new InvalidOperationException("Selection dialog profile should not be requested.");
+
+        public Func<CancellationToken, Task<Stream>> GetCatalogSchema { get; init; } = UnexpectedSchema;
+        public Func<CancellationToken, Task<Stream>> GetApplicationSelectionDialogSchema { get; init; } = UnexpectedSchema;
+        public Func<CancellationToken, Task<Stream>> GetApplicationSelectionDialogProfileSchema { get; init; } = UnexpectedSchema;
+    }
+
+    internal sealed class FormEndpoints
+    {
+        public Func<string, string, string, CancellationToken, Task<Stream>> GetForm { get; init; } =
+            (_, _, _, _) => throw new InvalidOperationException("Form contract should not be requested.");
+        public Func<string, string, CancellationToken, Task<Stream>> GetFieldDefinitions { get; init; } =
+            (_, _, _) => throw new InvalidOperationException("Field catalog should not be requested.");
+        public Func<string, string, CancellationToken, Task<Stream>> GetVariableDefinitions { get; init; } =
+            (_, _, _) => throw new InvalidOperationException("Variable catalog should not be requested.");
+        public Func<string, string, CancellationToken, Task<Stream>> GetFormVoiceProfile { get; init; } = UnexpectedVoiceProfile;
+
+        public Func<CancellationToken, Task<Stream>> GetFormSchema { get; init; } = UnexpectedSchema;
+        public Func<CancellationToken, Task<Stream>> GetFieldDefinitionsSchema { get; init; } = UnexpectedSchema;
+        public Func<CancellationToken, Task<Stream>> GetVariableDefinitionsSchema { get; init; } = UnexpectedSchema;
+        public Func<CancellationToken, Task<Stream>> GetFormVoiceProfileSchema { get; init; } = UnexpectedVoiceProfileSchema;
+
+        public static Task<Stream> UnexpectedVoiceProfile(string profileId, string version, CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("Form voice profile should not be requested.");
+        }
+
+        public static Task<Stream> UnexpectedVoiceProfileSchema(CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("Form voice profile schema should not be requested.");
+        }
     }
 }

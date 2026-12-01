@@ -19,6 +19,11 @@ public sealed class CapturingLogger<T> : ILogger<T>
         Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
+        _entries.Add(new CapturingLogEntry(logLevel, CaptureValues(state)));
+    }
+
+    internal static IReadOnlyDictionary<string, object?> CaptureValues<TState>(TState state)
+    {
         if (state is not IEnumerable<KeyValuePair<string, object?>> values)
         {
             throw new InvalidOperationException("Expected structured log values.");
@@ -30,7 +35,7 @@ public sealed class CapturingLogger<T> : ILogger<T>
             captured[pair.Key] = pair.Value;
         }
 
-        _entries.Add(new CapturingLogEntry(logLevel, captured));
+        return captured;
     }
 }
 

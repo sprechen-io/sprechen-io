@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
-using System.Text.Json;
+using Moq;
 using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -11,7 +10,9 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 internal static class SpellingWorkflowTestFactory
 {
-    public static FormFieldSnapshot CreateField()
+    public static FormFieldSnapshot CreateField() => CreateField(InputMode.Spelling);
+
+    internal static FormFieldSnapshot CreateField(InputMode inputMode)
         => new(
             Identity: new FormFieldIdentitySnapshot(FieldId: "name", VariableId: "name", FieldGroupId: "main"),
             Presentation: new FormFieldPresentationSnapshot(
@@ -22,7 +23,7 @@ internal static class SpellingWorkflowTestFactory
                 Options: []),
             Interaction: new FormFieldInteractionSnapshot(
                 CodeStyle: false,
-                InputMode: InputMode.Spelling,
+                InputMode: inputMode,
                 Editability: EditabilityModes.UserEditable,
                 ValueTypeKind: ValueTypeKinds.String,
                 SpeakValueInConfirmation: true));
@@ -34,85 +35,36 @@ internal static class SpellingWorkflowTestFactory
     /// Erzeugt einen Kontext mit Aktivierungsformen für die Erkennung ausdrücklich aktivierter Befehle.
     /// </summary>
     public static FormVoiceCommandContext CreateContext(string isoCode, ImmutableArray<string> wakeWordActivationForms)
+        => CharacterWorkflowTestContext.Create(isoCode, wakeWordActivationForms);
+
+    public static SpellingBlockReadback CreateBlockReadback(
+        Mock<IFormVoiceCommandSpeechService> speech,
+        bool spellOutAllowed,
+        Func<string, string, string> render)
     {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            Description = new LocalizedText { ["de"] = "Teil 1" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
-
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: isoCode,
-                ApplicationId: "app",
-                FormId: "current",
-                WakeWordActivationForms: wakeWordActivationForms),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: CreateContract()),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        var privacy = CreateSpellOutPrivacy(spellOutAllowed);
+        var renderer = CreateRenderer(render);
+        return new SpellingBlockReadback(speech.Object, privacy.Object, renderer.Object);
     }
 
-    private static FormContract CreateContract()
-        => new()
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            StrictLocalization = false,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }
-                    ]
-                }
-            ]
-        };
+    public static Mock<IFormDialogPrivacyReadbackPolicy> CreateSpellOutPrivacy(bool spellOutAllowed)
+    {
+        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
+        privacy
+            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
+            .ReturnsAsync(spellOutAllowed);
+        return privacy;
+    }
+
+    public static Mock<IPhoneticSpellOutRenderer> CreateValueRenderer()
+        => CreateRenderer((value, _) => $"PHON[{value}]");
+
+    private static Mock<IPhoneticSpellOutRenderer> CreateRenderer(Func<string, string, string> render)
+    {
+        var renderer = new Mock<IPhoneticSpellOutRenderer>(MockBehavior.Loose);
+        renderer
+            .Setup(r => r.Render(It.IsAny<string>(), It.IsAny<string>()))
+            .Returns(render);
+        return renderer;
+    }
 }

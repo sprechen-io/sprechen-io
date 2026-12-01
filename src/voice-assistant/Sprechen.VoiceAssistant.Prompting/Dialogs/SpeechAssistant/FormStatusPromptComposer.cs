@@ -41,9 +41,33 @@ internal sealed class FormStatusPromptComposer
             && status.Navigation.CurrentFormIndex.HasValue
             && !string.IsNullOrWhiteSpace(status.Navigation.CurrentFormId);
 
-        return isMultiForm
-            ? ComposeMultiFormStatus(contract, status, isoCode, politenessLevel, progressText, fieldGroupText, formName, addressingPrefix)
-            : ComposeSingleFormStatus(contract, status, isoCode, politenessLevel, progressText, fieldGroupText, formName, addressingPrefix);
+        var templateParameters = new Dictionary<string, string?>
+        {
+            [FormPromptTemplateParameterNames.AddressingPrefix] = addressingPrefix,
+            [FormPromptTemplateParameterNames.FormName] = formName
+        };
+        var promptId = FormDialogPromptIds.FormStatusSingle;
+        if (isMultiForm)
+        {
+            promptId = FormDialogPromptIds.FormStatusMulti;
+            templateParameters[FormPromptTemplateParameterNames.FormPosition] = FormStatusPromptTextFormatter.FormatFormPosition(
+                contract,
+                isoCode,
+                status.Navigation.CurrentFormIndex!.Value,
+                status.Navigation.TotalForms!.Value,
+                politenessLevel);
+        }
+
+        templateParameters[FormPromptTemplateParameterNames.CurrentField] = FormStatusPromptTextFormatter.GetCurrentFieldText(contract, status, isoCode, politenessLevel);
+        templateParameters[FormPromptTemplateParameterNames.FieldGroupText] = fieldGroupText;
+        templateParameters[FormPromptTemplateParameterNames.ProgressText] = progressText;
+
+        return FormStatusPromptResolver.ResolveOrFallback(
+            contract,
+            promptId,
+            isoCode,
+            politenessLevel,
+            templateParameters);
     }
 
     public string ComposeStatusPrompt(
@@ -73,62 +97,6 @@ internal sealed class FormStatusPromptComposer
                 [FormPromptTemplateParameterNames.ProgressText] = progressText,
                 [FormPromptTemplateParameterNames.OpenRequiredCount] = status.OpenRequiredFieldCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 [FormPromptTemplateParameterNames.ValidationErrorCount] = status.ValidationErrorCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            });
-    }
-
-    private static string ComposeSingleFormStatus(
-        FormContract? contract,
-        FormStatusSnapshot status,
-        string isoCode,
-        PolitenessLevel politenessLevel,
-        string progressText,
-        string fieldGroupText,
-        string formName,
-        string addressingPrefix)
-        => FormStatusPromptResolver.ResolveOrFallback(
-            contract,
-            FormDialogPromptIds.FormStatusSingle,
-            isoCode,
-            politenessLevel,
-            new Dictionary<string, string?>
-            {
-                [FormPromptTemplateParameterNames.AddressingPrefix] = addressingPrefix,
-                [FormPromptTemplateParameterNames.FormName] = formName,
-                [FormPromptTemplateParameterNames.CurrentField] = FormStatusPromptTextFormatter.GetCurrentFieldText(contract, status, isoCode, politenessLevel),
-                [FormPromptTemplateParameterNames.FieldGroupText] = fieldGroupText,
-                [FormPromptTemplateParameterNames.ProgressText] = progressText
-            });
-
-    private static string ComposeMultiFormStatus(
-        FormContract? contract,
-        FormStatusSnapshot status,
-        string isoCode,
-        PolitenessLevel politenessLevel,
-        string progressText,
-        string fieldGroupText,
-        string formName,
-        string addressingPrefix)
-    {
-        var formPosition = FormStatusPromptTextFormatter.FormatFormPosition(
-            contract,
-            isoCode,
-            status.Navigation.CurrentFormIndex!.Value,
-            status.Navigation.TotalForms!.Value,
-            politenessLevel);
-
-        return FormStatusPromptResolver.ResolveOrFallback(
-            contract,
-            FormDialogPromptIds.FormStatusMulti,
-            isoCode,
-            politenessLevel,
-            new Dictionary<string, string?>
-            {
-                [FormPromptTemplateParameterNames.AddressingPrefix] = addressingPrefix,
-                [FormPromptTemplateParameterNames.FormName] = formName,
-                [FormPromptTemplateParameterNames.FormPosition] = formPosition,
-                [FormPromptTemplateParameterNames.CurrentField] = FormStatusPromptTextFormatter.GetCurrentFieldText(contract, status, isoCode, politenessLevel),
-                [FormPromptTemplateParameterNames.FieldGroupText] = fieldGroupText,
-                [FormPromptTemplateParameterNames.ProgressText] = progressText
             });
     }
 }

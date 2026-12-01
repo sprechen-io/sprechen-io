@@ -4,6 +4,7 @@ using Sprechen.Mda.Contracts.V1.Fields;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Variables;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Mda.Contracts.Tests.ReusableFieldDefinitionTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -39,15 +40,7 @@ public sealed class FormContractResolverTests
                     VariableDefinitionId = "sharedEmailVar"
                 }
             ],
-            Fields =
-            [
-                new FormFieldBindingDefinition
-                {
-                    FieldId = FieldId.From("localEmailField"),
-                    VariableId = VariableId.From("emailVar"),
-                    FieldDefinitionId = "sharedEmailField"
-                }
-            ],
+            Fields = [CreateSharedEmailBinding()],
             FieldGroups =
             [
                 new FieldGroupDefinition
@@ -62,39 +55,7 @@ public sealed class FormContractResolverTests
             ]
         };
 
-        var fieldCatalog = new FieldDefinitions
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            FieldDefinitionsId = "sample.shared.fields",
-            SupportedLanguages = ["de"],
-            StrictLocalization = false,
-            Definitions =
-            [
-                new ReusableFieldDefinition
-                {
-                    FieldDefinitionId = "sharedEmailField",
-                    Label = new LocalizedText { ["de"] = "E-Mail" },
-                    Editability = FieldEditability.UserEditable,
-                    FieldConstraints =
-                    [
-                        new ConstraintDefinition
-                        {
-                            ConstraintId = "required-email",
-                            Target = new ConstraintTargetRef
-                            {
-                                Kind = "field",
-                                FieldId = FieldId.From("sharedEmailField")
-                            },
-                            Severity = ConstraintSeverity.Error,
-                            Code = "E_REQUIRED",
-                            Message = new LocalizedText { ["de"] = "E-Mail ist erforderlich." },
-                            Kind = ConstraintKind.Required
-                        }
-                    ]
-                }
-            ]
-        };
+        var fieldCatalog = CreateCatalog(CreateSharedEmailField(), strictLocalization: false, "de");
 
         var variableCatalog = new VariableDefinitions
         {

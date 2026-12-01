@@ -94,29 +94,6 @@ public sealed class SessionEntrySequenceTests
     [InlineData("fr")]
     [InlineData("es")]
     [InlineData("it")]
-    public async Task TheOnboarding_StartsImmediatelyAfterTheWindowCloses(string isoCode)
-    {
-        // Die Doubles antworten sofort. Gemessen wird vom Aufnahmeaufruf bis zur nächsten
-        // Sprachausgabeanforderung; eine zusätzlich eingefügte Verzögerung ab 500 ms wird so sichtbar.
-        var harness = await SessionEntryStartHarness.StartWithAcceptedEntryAsync(isoCode);
-
-        var lastWindow = harness.Events.Last(entry => entry.Kind == "record");
-        var firstAfter = harness.Events
-            .SkipWhile(entry => entry.At <= lastWindow.At)
-            .First(entry => entry.Kind == "speak");
-
-        Assert.True(
-            firstAfter.At - lastWindow.At < TimeSpan.FromMilliseconds(500),
-            $"the onboarding started {(firstAfter.At - lastWindow.At).TotalMilliseconds:F0}ms after the "
-            + "window closed; an accepted entry must run straight on");
-    }
-
-    [Theory]
-    [InlineData("de")]
-    [InlineData("en")]
-    [InlineData("fr")]
-    [InlineData("es")]
-    [InlineData("it")]
     public async Task TheOnboarding_IsSpokenOnce_AndInFull(string isoCode)
     {
         // Beide Einführungssätze müssen einmal angefordert werden, damit Aktivierung

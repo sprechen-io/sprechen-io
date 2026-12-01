@@ -1,8 +1,7 @@
 using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -40,39 +39,7 @@ public sealed class FormVoiceCommandPromptTextResolverTests
     }
 
     private static FormContract CreateContract()
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = "prompt.main",
-                                Text = new LocalizedText { ["de"] = " Erster Prompt " }
-                            },
-                            new VoicePrompt
-                            {
-                                PromptId = "prompt.second",
-                                Text = new LocalizedText { ["de"] = "Zweiter Prompt" }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
-    }
+        => GermanFormTestBuilder.CreatePromptContract(
+            ("prompt.main", " Erster Prompt "),
+            ("prompt.second", "Zweiter Prompt"));
 }

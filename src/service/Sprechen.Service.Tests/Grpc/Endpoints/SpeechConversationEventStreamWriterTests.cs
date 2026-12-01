@@ -10,7 +10,7 @@ public sealed class SpeechConversationEventStreamWriterTests
     [Fact]
     public async Task WriteAsync_WhenEventsContainTranscriptCountsAndWritesMessages()
     {
-        var sut = new SpeechConversationEventStreamWriter(GrpcEndpointTestFactory.CreateDiagnosticsEmitter());
+        var sut = new SpeechConversationEventStreamWriter(GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter());
         var writer = new RecordingServerStreamWriter<SprechenProto.SpeechConversationEventMessage>();
 
         var result = await sut.WriteAsync(

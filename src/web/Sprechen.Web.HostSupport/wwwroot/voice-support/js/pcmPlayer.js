@@ -38,6 +38,10 @@
     // die Wiedergabe mit einzeln geplanten Audioquellen.
     let streamingSink = null;
     let streamingSinkAttempted = false;
+    let microSharpPlayback = false;
+    let pendingEnqueues = Promise.resolve();
+    let pendingEnqueueFailure = null;
+    let activeDrain = null;
     // Sitzungsweiter Grund für den gewählten Wiedergabepfad. Separat halten,
     // weil reset die Ereignisse der einzelnen Äußerung löscht.
     let streamingSinkStatus = "pending";
@@ -45,11 +49,7 @@
     let firstContentLeadMs = null;
     let firstContentCtxState = null;
     const resolveStreamingSinkFactory = () => globalThis.sprechenIoPlaybackSink?.createWorkletPlaybackSink;
-    const ensureStreamingSinkAsync = async () => {
-        if (streamingSink || streamingSinkAttempted) {
-            return streamingSink;
-        }
-        streamingSinkAttempted = true;
+    const createLegacyStreamingSink = async (rate) => {
         const factory = resolveStreamingSinkFactory();
         const moduleUrls = window.sprechenIoWeb?.pcmPlaybackWorkletUrls;
         if (!factory || !moduleUrls || moduleUrls.length === 0 || !audioCtx || !masterGainNode) {
@@ -59,19 +59,45 @@
             return null;
         }
         try {
-            streamingSink = await factory(audioCtx, masterGainNode, pcmSampleRate, moduleUrls);
+            const sink = await factory(audioCtx, masterGainNode, rate, moduleUrls);
+            streamingSinkStatus = "streaming";
+            return sink;
         }
         catch (error) {
             // Bei fehlgeschlagenem Worklet-Aufbau den geplanten Wiedergabepfad verwenden
             // und den Grund im Bericht festhalten.
-            streamingSink = null;
             streamingSinkStatus = "error";
             recordCtxStateEvent("streaming-sink-unavailable");
+            return null;
         }
-        if (streamingSink) {
-            streamingSinkStatus = "streaming";
+    };
+    const ensureStreamingSinkAsync = async () => {
+        if (streamingSink || streamingSinkAttempted) {
+            return streamingSink;
         }
+        streamingSinkAttempted = true;
+        const microSharpFactory = globalThis.sprechenIoMicroSharpPlayback?.createMicroSharpPlaybackSink;
+        if (microSharpFactory && audioCtx && masterGainNode && prefersMicroSharpPlayback()) {
+            try {
+                streamingSink = await microSharpFactory(audioCtx, masterGainNode, pcmSampleRate, ScheduledFirstContentLeadMs + remainingFirstContentWakeMs());
+                microSharpPlayback = true;
+                streamingSinkStatus = "microsharp";
+                return streamingSink;
+            }
+            catch {
+                recordCtxStateEvent("microsharp-sink-unavailable");
+            }
+        }
+        streamingSink = await createLegacyStreamingSink(pcmSampleRate);
         return streamingSink;
+    };
+    const prefersMicroSharpPlayback = () => {
+        try {
+            return window.localStorage.getItem("sprechenIo.audio.playbackTransport") === "microsharp";
+        }
+        catch {
+            return false;
+        }
     };
     const createPcmPlayerFailure = (errorCode, diagnosticDetail) => {
         const error = new Error(`${errorCode}: ${diagnosticDetail}`);
@@ -205,6 +231,7 @@
         const playbackPath = outputSilence?.playbackPath;
         const droppedFrames = outputSilence?.droppedFrames;
         const starvedQuanta = outputSilence?.starvedQuanta;
+        const underrunOutputFrames = outputSilence?.underrunOutputFrames;
         const onsetPeakDbfs = outputSilence?.onsetPeakDbfs;
         const onsetFrames = outputSilence?.onsetFrames;
         const report = {
@@ -214,7 +241,7 @@
             ...diagnosticIdentity(),
             writtenSeconds,
             playedOutSeconds,
-            underruns,
+            ...(typeof underruns === "number" ? { underruns } : {}),
             silentOutputWindows,
             maxContiguousSilentMs,
             outputSampleRate,
@@ -225,6 +252,7 @@
             firstContentCtxState,
             ...(typeof droppedFrames === "number" ? { droppedFrames } : {}),
             ...(typeof starvedQuanta === "number" ? { starvedQuanta } : {}),
+            ...(typeof underrunOutputFrames === "number" ? { underrunOutputFrames } : {}),
             ...(onsetPeakDbfs === null || typeof onsetPeakDbfs === "number" ? { onsetPeakDbfs } : {}),
             ...(typeof onsetFrames === "number" ? { onsetFrames } : {}),
             drainOutcome,
@@ -306,6 +334,16 @@
     let audioCtx = null;
     let masterGainNode = null;
     let pcmSampleRate = 24000;
+    let scheduledInputRate = null;
+    let scheduledGeneration = 0;
+    // A later init may prepare the next utterance while the current one still owns its DSP.
+    const playbackSampleRate = () => scheduledInputRate ?? pcmSampleRate;
+    const bindScheduledInputRate = (rate) => {
+        if (scheduledInputRate === null) {
+            streamingSink?.bindInputRate(rate);
+            scheduledInputRate = rate;
+        }
+    };
     let volume = DefaultVolume;
     // Verstärkungsfaktor vor der Begrenzung und vor der Benutzerlautstärke.
     // Er wird über setMakeup eingestellt.
@@ -325,6 +363,7 @@
     let scheduledFirstUtteranceWakeMs = tryReadScheduledFirstUtteranceWakeMs();
     let scheduledAnalyserNode = null;
     let scheduledCtxInitPromise = null;
+    let playbackOutputInitPromise = null;
     let scheduledDsp = null;
     let scheduledDspRate = 0;
     let scheduledSources = [];
@@ -587,6 +626,22 @@
         }).catch(() => { });
         return promise;
     };
+    const ensurePlaybackOutputAsync = () => {
+        if (playbackOutputInitPromise) {
+            return playbackOutputInitPromise;
+        }
+        if (scheduledContextReady() && streamingSinkAttempted) {
+            return Promise.resolve(streamingSink);
+        }
+        const initialization = ensureScheduledContextAsync().then(ensureStreamingSinkAsync);
+        playbackOutputInitPromise = initialization;
+        const clearInitialization = () => {
+            playbackOutputInitPromise = null;
+        };
+        // Clear only once the shared promise settles and earlier enqueues are ready to resume.
+        void initialization.then(clearInitialization, clearInitialization);
+        return initialization;
+    };
     // Keep-alive-Quelle und optionalen Analyser einmal pro Kontext einrichten.
     // Scheitert die benötigte Quelle, den Fehler melden, damit ein späterer Aufruf erneut versuchen kann.
     const ensureScheduledKeepAlive = () => {
@@ -645,11 +700,12 @@
         }
     };
     const ensureScheduledDsp = () => {
-        if (!scheduledDsp || scheduledDspRate !== pcmSampleRate) {
+        const rate = playbackSampleRate();
+        if (!scheduledDsp || scheduledDspRate !== rate) {
             const DspProcessor = resolveOfflineDsp().MakeupLimiterProcessor;
             try {
-                scheduledDsp = new DspProcessor(pcmSampleRate, { makeup });
-                scheduledDspRate = pcmSampleRate;
+                scheduledDsp = new DspProcessor(rate, { makeup });
+                scheduledDspRate = rate;
             }
             catch (error) {
                 scheduledDsp = null;
@@ -711,7 +767,7 @@
         let audioBuffer;
         let source;
         try {
-            audioBuffer = ctx.createBuffer(1, processed.length, pcmSampleRate);
+            audioBuffer = ctx.createBuffer(1, processed.length, playbackSampleRate());
             audioBuffer.getChannelData(0).set(processed);
             source = ctx.createBufferSource();
             source.buffer = audioBuffer;
@@ -742,8 +798,9 @@
             const leadingSilenceMs = scheduledLeadingSilenceMs;
             if (leadingSilenceMs > 0) {
                 try {
-                    const leadingSilenceFrames = Math.max(1, Math.round((leadingSilenceMs / 1000) * pcmSampleRate));
-                    const leadingSilenceBuffer = ctx.createBuffer(1, leadingSilenceFrames, pcmSampleRate);
+                    const rate = playbackSampleRate();
+                    const leadingSilenceFrames = Math.max(1, Math.round((leadingSilenceMs / 1000) * rate));
+                    const leadingSilenceBuffer = ctx.createBuffer(1, leadingSilenceFrames, rate);
                     leadingSilenceSource = ctx.createBufferSource();
                     leadingSilenceSource.buffer = leadingSilenceBuffer;
                     leadingSilenceSource.connect(gain);
@@ -755,7 +812,7 @@
                         }
                     };
                     leadingSilenceStartAttempted = true;
-                    leadingSilenceSource.start(contentStart - leadingSilenceFrames / pcmSampleRate);
+                    leadingSilenceSource.start(contentStart - leadingSilenceFrames / rate);
                 }
                 catch (error) {
                     if (leadingSilenceSource) {
@@ -867,10 +924,44 @@
             frames[frames.length - fadeLength + index] *= weight;
         }
     };
-    const processAndScheduleChunk = (buffer) => {
-        if (buffer.byteLength < 2) {
-            return;
+    const writeStreamingFrames = async (frames, rate, generation, onAccepted) => {
+        const sink = streamingSink;
+        if (!sink) {
+            return false;
         }
+        try {
+            await sink.write(Float32Array.from(frames), microSharpPlayback ? onAccepted : undefined);
+        }
+        catch (error) {
+            if (!microSharpPlayback || !(error instanceof Error) || error.name !== "MicroSharpPlaybackStartupError") {
+                throw error;
+            }
+            if (generation !== scheduledGeneration) {
+                return true;
+            }
+            sink.dispose();
+            const fallback = await createLegacyStreamingSink(rate);
+            if (generation !== scheduledGeneration) {
+                fallback?.dispose();
+                return true;
+            }
+            streamingSink = fallback;
+            microSharpPlayback = false;
+            recordCtxStateEvent("microsharp-sink-unavailable");
+            if (!fallback) {
+                return false;
+            }
+            fallback.clear(sink.routeLeadMs);
+            fallback.bindInputRate(rate);
+            await fallback.write(Float32Array.from(frames));
+        }
+        return true;
+    };
+    const processAndScheduleChunk = async (buffer, rate, generation, onAccepted) => {
+        if (scheduledInputRate !== null && scheduledInputRate !== rate) {
+            throw createPcmPlayerFailure("PCM_PLAYER_SAMPLE_RATE_CHANGED", "The PCM sample rate changed within an utterance.");
+        }
+        bindScheduledInputRate(rate);
         const dsp = ensureScheduledDsp();
         const dspNamespace = resolveOfflineDsp();
         const decoded = decodeInt16ToFloat(buffer);
@@ -881,19 +972,24 @@
             if (processed.length === 0) {
                 return;
             }
-            if (!streamingSink) {
+            const streamed = await writeStreamingFrames(processed, rate, generation, onAccepted);
+            if (generation !== scheduledGeneration) {
+                return;
+            }
+            if (!streamed) {
                 // Nur einzeln geplante Puffer ausblenden. Der fortlaufende Worklet-Strom
                 // braucht an internen Blockgrenzen keinen künstlichen Übergang zu null.
                 fadeBufferEndToZero(processed);
             }
-            scan = dspNamespace.scanSilentOutput(processed, ScheduledSilenceScanQuantumFrames, pcmSampleRate);
-            if (streamingSink) {
+            scan = dspNamespace.scanSilentOutput(processed, ScheduledSilenceScanQuantumFrames, rate);
+            if (streamed) {
                 // Stillewerte auch für den Streamingpfad sammeln, bevor der Puffer weitergegeben wird.
                 scheduledSilentOutputWindows += scan.silentOutputWindows;
                 scheduledMaxContiguousSilentMs = Math.max(scheduledMaxContiguousSilentMs, scan.maxContiguousSilentMs);
                 measureUtteranceOnset(processed);
-                // Eine Kopie übergeben, da postMessage den übertragenen Puffer vom Hauptthread trennt.
-                streamingSink.write(Float32Array.from(processed));
+                if (!microSharpPlayback) {
+                    await onAccepted?.();
+                }
                 return;
             }
         }
@@ -906,6 +1002,7 @@
         if (scan.maxContiguousSilentMs > scheduledMaxContiguousSilentMs) {
             scheduledMaxContiguousSilentMs = scan.maxContiguousSilentMs;
         }
+        await onAccepted?.();
     };
     const resetScheduledUtteranceState = () => {
         scheduledCursorArmed = false;
@@ -958,8 +1055,9 @@
         const contextRate = audioCtx && typeof audioCtx.sampleRate === "number" && audioCtx.sampleRate > 0
             ? audioCtx.sampleRate
             : 0;
-        const writtenFramesAtContextRate = contextRate > 0 && pcmSampleRate > 0
-            ? (sink.writtenFrames / pcmSampleRate) * contextRate
+        const rate = playbackSampleRate();
+        const writtenFramesAtContextRate = contextRate > 0 && rate > 0
+            ? (sink.writtenFrames / rate) * contextRate
             : 0;
         emitPlaybackReport(writtenFramesAtContextRate, sink.playedFrames, sink.underruns, drainOutcome, {
             keepAlive: scheduledKeepAliveSource ? "on" : "off",
@@ -969,6 +1067,7 @@
             playbackPath: "streaming",
             droppedFrames: sink.droppedFrames,
             starvedQuanta: sink.starvedQuanta,
+            underrunOutputFrames: sink.underrunOutputFrames,
             onsetPeakDbfs: onsetFramesSeen > 0
                 ? Math.round(20 * Math.log10(Math.max(onsetPeak, 1e-6)) * 10) / 10
                 : null,
@@ -999,8 +1098,7 @@
             pcmSampleRate = sampleRate;
         }
         ensureScheduledDsp();
-        await ensureScheduledContextAsync();
-        await ensureStreamingSinkAsync();
+        await ensurePlaybackOutputAsync();
         if (scheduledKeepAlivePrimingRequested) {
             ensureScheduledKeepAlive();
         }
@@ -1013,6 +1111,11 @@
         firstContentCtxState = null;
         recordCtxStateEvent("reset");
         stopAllScheduledSources();
+        scheduledGeneration++;
+        activeDrain = null;
+        pendingEnqueues = Promise.resolve();
+        pendingEnqueueFailure = null;
+        scheduledInputRate = null;
         if (streamingSink) {
             // Verbleibenden Aufwachvorlauf an das Worklet übergeben und für diese Aktivierung als verwendet markieren.
             const streamingLeadMs = ScheduledFirstContentLeadMs + remainingFirstContentWakeMs();
@@ -1041,32 +1144,46 @@
             await ensureScheduledContextRunningAsync(ctx, "reset");
         }
     };
-    const scheduledEnqueue = (pcm16leBytes) => {
+    const scheduledEnqueue = async (pcm16leBytes, observer) => {
         const buffer = toPcmArrayBuffer(pcm16leBytes);
-        if (!buffer) {
-            return Promise.resolve();
+        if (!buffer || buffer.byteLength < 2) {
+            return;
         }
-        if (scheduledContextReady()) {
-            try {
-                if (scheduledKeepAlivePrimingRequested) {
-                    ensureScheduledKeepAlive();
-                }
-                processAndScheduleChunk(buffer);
-                return Promise.resolve();
+        const rate = pcmSampleRate;
+        const generation = scheduledGeneration;
+        const onAccepted = observer ? () => observer.invokeMethodAsync("OnAccepted") : undefined;
+        const queued = pendingEnqueues.then(async () => {
+            if (generation !== scheduledGeneration) {
+                return;
             }
-            catch (error) {
-                return Promise.reject(error);
+            await ensurePlaybackOutputAsync();
+            if (generation !== scheduledGeneration) {
+                return;
             }
-        }
-        return ensureScheduledContextAsync().then(() => {
             if (scheduledKeepAlivePrimingRequested) {
                 ensureScheduledKeepAlive();
             }
-            processAndScheduleChunk(buffer);
+            await processAndScheduleChunk(buffer, rate, generation, onAccepted);
         });
+        pendingEnqueues = queued.catch(error => {
+            if (generation === scheduledGeneration) {
+                pendingEnqueueFailure ?? (pendingEnqueueFailure = { error });
+            }
+        });
+        await queued;
     };
-    const scheduledDrain = async () => {
-        await ensureScheduledContextAsync();
+    const drainCurrentGeneration = async (generation, onAccepted) => {
+        await (playbackOutputInitPromise ?? ensureScheduledContextAsync());
+        if (generation !== scheduledGeneration) {
+            return;
+        }
+        await pendingEnqueues;
+        if (generation !== scheduledGeneration) {
+            return;
+        }
+        if (pendingEnqueueFailure) {
+            throw pendingEnqueueFailure.error;
+        }
         if (!audioCtx || audioCtx.state === "closed" || !masterGainNode) {
             throw createPcmPlayerFailure("PCM_PLAYER_GRAPH_INIT_FAILED", "The playback output graph is unavailable during drain.");
         }
@@ -1074,15 +1191,13 @@
             noteContextNotRunning(audioCtx.state);
             throw createPcmPlayerFailure("AUDIO_CONTEXT_SUSPENDED", `AudioContext state is "${audioCtx.state}"; playback cannot drain.`);
         }
-        if (scheduledDrainPromise) {
-            return scheduledDrainPromise;
-        }
         // Noch im Look-ahead-Puffer zurückgehaltene Samples ausgeben.
         // Dafür braucht auch der Streamingpfad einen Abschluss, obwohl er keine Quellen plant.
-        if (scheduledDsp && (scheduledCursorArmed || streamingSink)) {
+        if (scheduledDsp && scheduledInputRate !== null) {
             let tail;
             try {
-                tail = scheduledDsp.flush();
+                bindScheduledInputRate(pcmSampleRate);
+                tail = ensureScheduledDsp().flush();
             }
             catch (error) {
                 const detail = error instanceof Error ? error.message : "DSP flush failed";
@@ -1092,23 +1207,36 @@
                 if (streamingSink) {
                     // Am Ende des gesamten Audiostroms auch den letzten Rest auf null ausblenden.
                     fadeBufferEndToZero(tail);
-                    streamingSink.write(Float32Array.from(tail));
+                    const streamed = await writeStreamingFrames(tail, playbackSampleRate(), generation, onAccepted);
+                    if (generation !== scheduledGeneration) {
+                        return;
+                    }
+                    if (!streamed) {
+                        scheduleProcessedBuffer(tail);
+                    }
+                    if (!microSharpPlayback) {
+                        await onAccepted();
+                    }
                 }
                 else {
                     fadeBufferEndToZero(tail);
                     scheduleProcessedBuffer(tail);
+                    await onAccepted();
+                }
+                if (generation !== scheduledGeneration) {
+                    return;
                 }
             }
         }
         if (streamingSink) {
-            const outstandingMs = Math.max(0, ((streamingSink.writtenFrames / Math.max(pcmSampleRate, 1))
+            const outstandingMs = Math.max(0, ((streamingSink.writtenFrames / Math.max(playbackSampleRate(), 1))
                 - (streamingSink.playedFrames / Math.max(audioCtx.sampleRate, 1))) * 1000);
             drainStartMs = nowMs();
             // Neben der verbleibenden Audiodauer den bereits zugewiesenen Vorlauf einrechnen.
             // Eine erneute Berechnung der Aufwachfrist könnte nach ihrer Verwendung null liefern.
             const routeLeadBudgetMs = streamingSink.routeLeadMs;
             const outcome = await streamingSink.endOfStream(outstandingMs + routeLeadBudgetMs + ScheduledDrainWatchdogMarginMs);
-            if (outcome === "cancelled") {
+            if (generation !== scheduledGeneration || outcome === "cancelled") {
                 // Eine durch Unterbrechung beendete Ausgabe nicht als vollständig abgespielte
                 // oder durch Zeitablauf verkürzte Äußerung melden.
                 return;
@@ -1135,12 +1263,50 @@
         maybeCompleteScheduledDrain();
         return promise;
     };
+    const scheduledDrain = (observer) => {
+        if (activeDrain) {
+            return activeDrain(observer);
+        }
+        let accepted = false;
+        const observers = new Map();
+        const notify = (listener) => {
+            const notification = Promise.resolve().then(() => listener.invokeMethodAsync("OnAccepted"));
+            observers.set(listener, notification);
+            return notification;
+        };
+        const onAccepted = async () => {
+            if (!accepted) {
+                accepted = true;
+                await Promise.allSettled(Array.from(observers.keys(), notify));
+            }
+        };
+        const completion = drainCurrentGeneration(scheduledGeneration, onAccepted).finally(() => {
+            if (activeDrain === join) {
+                activeDrain = null;
+            }
+        });
+        const join = async (listener) => {
+            if (listener && !observers.has(listener)) {
+                if (accepted) {
+                    await Promise.all([completion, notify(listener)]);
+                    return;
+                }
+                observers.set(listener, null);
+            }
+            await completion;
+            if (listener) {
+                await observers.get(listener);
+            }
+        };
+        activeDrain = join;
+        return join(observer);
+    };
     window.pcmPlayer = {
         warmup: () => invokePcmPlayerOperation(scheduledWarmup),
         init: (sampleRate) => invokePcmPlayerOperation(() => scheduledInit(sampleRate)),
         reset: () => invokePcmPlayerOperation(scheduledReset),
-        drain: () => invokePcmPlayerOperation(scheduledDrain),
-        enqueue: (pcm16leBytes) => invokePcmPlayerOperation(() => scheduledEnqueue(pcm16leBytes)),
+        drain: (observer) => invokePcmPlayerOperation(() => scheduledDrain(observer)),
+        enqueue: (pcm16leBytes, observer) => invokePcmPlayerOperation(() => scheduledEnqueue(pcm16leBytes, observer)),
         getVolume,
         setVolume,
         getMakeup,

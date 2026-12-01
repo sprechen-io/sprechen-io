@@ -3,7 +3,6 @@ using Sprechen.Contracts.FormSurfaces;
 using Sprechen.Forms.Pages;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
 using Sprechen.Web.FormSurfaces;
-using Sprechen.Forms.Services;
 using Microsoft.Extensions.Options;
 using Sprechen.EvaluationTelemetry.Api;
 using Sprechen.EvaluationTelemetry.Ingestion;
@@ -49,33 +48,7 @@ internal static class HostExtensions
             httpClient.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower;
         });
 
-        builder.Services.AddScoped<IFormsCatalogDataClient, FormsCatalogDataClient>();
-        builder.Services.AddScoped<IMdaFormContractDataClient, MdaFormContractDataClient>();
-        builder.Services.AddScoped<FormsCatalogLoader>();
-        builder.Services.AddScoped<IndexPageFormsEndpoint>();
-        builder.Services.AddScoped(serviceProvider => new IndexPageRuntime(
-            serviceProvider.GetRequiredService<IndexPageWorkflow>(),
-            serviceProvider.GetRequiredService<IndexPageFormsEndpoint>()));
-        builder.Services.AddScoped<IndexPageSelectedFormLoader>();
-        builder.Services.AddScoped<IndexPageWorkflow>();
-        builder.Services.AddSingleton<FormsNavigationManifestJsonBuilder>();
-        builder.Services.AddSingleton<FormsNavigationManifestProjector>();
-        builder.Services.AddSingleton<FormsPageAcceptedLanguageHeaderResolver>();
-        builder.Services.AddSingleton<FormsPageBrowserLanguageResolver>();
-        builder.Services.AddSingleton<FormsPageCatalogLanguageFallbackResolver>();
-        builder.Services.AddSingleton<FormsPageLanguageAvailabilityResolver>();
-        builder.Services.AddSingleton<FormsPageLanguageCodeNormalizer>();
-        builder.Services.AddSingleton<FormsPageLanguageResolver>();
-        builder.Services.AddSingleton<IndexPageApplicationOptionsResolver>();
-        builder.Services.AddSingleton<IndexPageFormContractTextResolver>();
-        builder.Services.AddSingleton<IndexPageFormOptionResolver>();
-        builder.Services.AddSingleton<IndexPageFormsEndpointProjection>();
-        builder.Services.AddSingleton<IndexPageRequestReader>();
-        builder.Services.AddSingleton<IndexPageSelectedApplicationResolver>();
-        builder.Services.AddSingleton<IndexPageSelectedFormLoadErrorMapper>();
-        builder.Services.AddSingleton<IndexPageSelectedFormProjectionBuilder>();
-        builder.Services.AddSingleton<IndexPageSelectedFormResolver>();
-        builder.Services.AddSingleton<IndexPageSelectionResolver>();
+        builder.Services.AddFormsIndexPage();
         builder.Services.AddSingleton<UmfrageStudyLinkRewriter>();
         builder.Services.AddSingleton<IFormSurfaceDefinitionBuilder, FormSurfaceDefinitionBuilder>();
         builder.Services.AddSingleton<IFormSurfacePresenter, FormSurfacePresenter>();

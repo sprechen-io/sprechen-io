@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 using Sprechen.Service.Application.Cqrs.SpeechTranscription;
+using static Sprechen.Service.Application.Tests.SpeechRecognitionCommandTestFixture;
 
 namespace Sprechen.Service.Application.Tests;
 
@@ -10,15 +11,8 @@ public sealed class TranscribeSpeechCommandHandlerTests
     [Fact]
     public async Task HandleAsync_WhenProviderReturnsTranscriptReturnsTypedResult()
     {
-        var speechToText = new Mock<ISpeechToTextService>(MockBehavior.Strict);
-        speechToText
-            .Setup(service => service.TranscribeStreamingAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de"))
-            .ReturnsAsync(new SpeechTranscript("hallo welt", 92));
-        var handler = new TranscribeSpeechCommandHandler(speechToText.Object, NullLogger<TranscribeSpeechCommandHandler>.Instance);
+        var speechToText = ProviderReturning(new SpeechTranscript("hallo welt", 92));
+        var handler = CreateHandler(speechToText.Object);
 
         var result = await handler.HandleAsync(new TranscribeSpeechCommand(EmptyChunks(), AudioMimeType.Pcm, "de"), CancellationToken.None);
 
@@ -31,15 +25,8 @@ public sealed class TranscribeSpeechCommandHandlerTests
     [Fact]
     public async Task HandleAsync_WhenProviderReturnsEmptyTranscriptFlagsResultAsEmpty()
     {
-        var speechToText = new Mock<ISpeechToTextService>(MockBehavior.Strict);
-        speechToText
-            .Setup(service => service.TranscribeStreamingAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de"))
-            .ReturnsAsync(new SpeechTranscript(string.Empty, null));
-        var handler = new TranscribeSpeechCommandHandler(speechToText.Object, NullLogger<TranscribeSpeechCommandHandler>.Instance);
+        var speechToText = ProviderReturning(new SpeechTranscript(string.Empty, null));
+        var handler = CreateHandler(speechToText.Object);
 
         var result = await handler.HandleAsync(new TranscribeSpeechCommand(EmptyChunks(), AudioMimeType.Pcm, "de"), CancellationToken.None);
 
@@ -52,7 +39,7 @@ public sealed class TranscribeSpeechCommandHandlerTests
     public async Task HandleAsync_WhenLanguageCodeIsBlankThrows()
     {
         var speechToText = new Mock<ISpeechToTextService>(MockBehavior.Strict);
-        var handler = new TranscribeSpeechCommandHandler(speechToText.Object, NullLogger<TranscribeSpeechCommandHandler>.Instance);
+        var handler = CreateHandler(speechToText.Object);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             handler.HandleAsync(new TranscribeSpeechCommand(EmptyChunks(), AudioMimeType.Pcm, "  "), CancellationToken.None));
@@ -68,6 +55,20 @@ public sealed class TranscribeSpeechCommandHandlerTests
     public async Task HandleAsync_WhenCommandCarriesClientCorrelationId_ForwardsItToTheProvider()
     {
         // Die Korrelationskennung muss vom Kommando unverändert an den Transkriptionsdienst weitergegeben werden.
+        const string correlationId = "turn-9f8e7d6c";
+        var speechToText = ProviderReturning(new SpeechTranscript("hallo welt", 92), correlationId);
+        var handler = CreateHandler(speechToText.Object);
+
+        var result = await handler.HandleAsync(
+            new TranscribeSpeechCommand(EmptyChunks(), AudioMimeType.Pcm, "de", ClientCorrelationId: correlationId),
+            CancellationToken.None);
+
+        Assert.False(result.IsEmpty);
+        speechToText.VerifyAll();
+    }
+
+    private static Mock<ISpeechToTextService> ProviderReturning(SpeechTranscript transcript, string? correlationId = null)
+    {
         var speechToText = new Mock<ISpeechToTextService>(MockBehavior.Strict);
         speechToText
             .Setup(service => service.TranscribeStreamingAsync(
@@ -77,21 +78,12 @@ public sealed class TranscribeSpeechCommandHandlerTests
                 "de",
                 RecognitionProfile.Conversational,
                 null,
-                "turn-9f8e7d6c"))
-            .ReturnsAsync(new SpeechTranscript("hallo welt", 92));
-        var handler = new TranscribeSpeechCommandHandler(speechToText.Object, NullLogger<TranscribeSpeechCommandHandler>.Instance);
-
-        var result = await handler.HandleAsync(
-            new TranscribeSpeechCommand(EmptyChunks(), AudioMimeType.Pcm, "de", ClientCorrelationId: "turn-9f8e7d6c"),
-            CancellationToken.None);
-
-        Assert.False(result.IsEmpty);
-        speechToText.VerifyAll();
+                correlationId,
+                false))
+            .ReturnsAsync(transcript);
+        return speechToText;
     }
 
-    private static async IAsyncEnumerable<byte[]> EmptyChunks()
-    {
-        await Task.Yield();
-        yield break;
-    }
+    private static TranscribeSpeechCommandHandler CreateHandler(ISpeechToTextService speechToText) =>
+        new(speechToText, NullLogger<TranscribeSpeechCommandHandler>.Instance);
 }

@@ -1,0 +1,69 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using Sprechen.Mda.Contracts.V1;
+using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.FormContracts;
+using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Speech.TestDoubles;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
+
+internal static class FormVoiceCommandTestForm
+{
+    internal static FormVoiceCommandSelectionContext CreateSelection(
+        string valueTypeJson = """{"kind":"string"}""",
+        PrivacyClass? privacyClass = null,
+        SensitiveDataPolicy? sensitiveDataPolicy = null)
+    {
+        var form = new FormDescriptor
+        {
+            FormId = FormId.From("form"),
+            DisplayName = new LocalizedText { ["de"] = "Formular" },
+            Description = new LocalizedText { ["de"] = "Formular" },
+            LatestContractVersion = "1",
+            AvailableContractVersions = ["1"]
+        };
+
+        var application = new ApplicationDescriptor
+        {
+            ApplicationId = "app",
+            DisplayName = new LocalizedText { ["de"] = "Anwendung" },
+            Description = new LocalizedText { ["de"] = "Anwendung" },
+            SupportedLanguages = ["de"],
+            DefaultLanguage = "de",
+            Forms = [form]
+        };
+
+        return new FormVoiceCommandSelectionContext(
+            VoiceSettings: new VoiceDialogSettings(),
+            Application: application,
+            CompletedFormIds: ImmutableHashSet<string>.Empty.WithComparer(StringComparer.OrdinalIgnoreCase),
+            Form: form,
+            Contract: CreateContract(valueTypeJson, privacyClass, sensitiveDataPolicy));
+    }
+
+    private static FormContract CreateContract(
+        string valueTypeJson,
+        PrivacyClass? privacyClass,
+        SensitiveDataPolicy? sensitiveDataPolicy)
+    {
+        return GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            displayName: new LocalizedText { ["de"] = "Formular" },
+            defaultLanguage: "de",
+            variables:
+            [
+                new VariableDefinition
+                {
+                    VariableId = VariableId.From("name"),
+                    Name = "name",
+                    PrivacyClass = privacyClass,
+                    SensitiveDataPolicy = sensitiveDataPolicy,
+                    ValueType = JsonDocument.Parse(valueTypeJson).RootElement
+                }
+            ],
+            fields: [GermanFormTestBuilder.CreateField("name", "name", "Name", FieldEditability.UserEditable)],
+            fieldGroups: [GermanFormTestBuilder.CreateGroup("main", "Hauptteil", "name")]);
+    }
+}

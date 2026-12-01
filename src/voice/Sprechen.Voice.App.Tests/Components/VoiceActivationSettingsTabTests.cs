@@ -1,5 +1,6 @@
 using Bunit;
 using Moq;
+using Sprechen.Speech.TestDoubles;
 using Sprechen.Web.SpeechComponents;
 using Sprechen.Voice.App.Tests.TestDoubles;
 
@@ -10,14 +11,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
     [Fact]
     public void WhenLoaded_RendersDefaultWakeWords()
     {
-        var userLanguageState = new UserLanguageState();
-        var settings = new InMemoryVoiceActivationSettings();
-
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
-
-        var cut = Render<VoiceActivationSettingsTab>();
+        var (cut, _) = RenderWithDefaultWakeWordSettings();
 
         cut.WaitForAssertion(() =>
         {
@@ -25,8 +19,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
 
             Assert.Equal(["okay alex", "hey alex"], items);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Contains("okay alex", editorValue, StringComparison.Ordinal);
         });
     }
@@ -34,30 +27,18 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
     [Fact]
     public void SaveAsync_WhenEditorContainsActivationForms_PersistsOverride()
     {
-        var userLanguageState = new UserLanguageState();
-        var settings = new InMemoryVoiceActivationSettings();
+        var (cut, settings) = RenderWithDefaultWakeWordSettings();
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
+        WaitForSettingsToLoad(cut);
 
-        var cut = Render<VoiceActivationSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading...", cut.Markup, StringComparison.Ordinal);
-        });
-
-        cut.Find("#wakewords-editor").Input("  Nova \n nova \n");
-        cut.Find("#wakewords-save").Click();
+        SaveWakeWordOverride(cut, "  Nova \n nova \n");
 
         cut.WaitForAssertion(() =>
         {
             var overrideWords = settings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
             Assert.Equal(["Nova"], overrideWords);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Equal("Nova", editorValue.Trim());
             Assert.Contains("Wake word override saved.", cut.Markup, StringComparison.Ordinal);
         });
@@ -66,22 +47,11 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
     [Fact]
     public void ResetAsync_WhenInvoked_ClearsOverrideAndRestoresDefaults()
     {
-        var userLanguageState = new UserLanguageState();
-        var settings = new InMemoryVoiceActivationSettings();
+        var (cut, settings) = RenderWithDefaultWakeWordSettings();
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
+        WaitForSettingsToLoad(cut);
 
-        var cut = Render<VoiceActivationSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading...", cut.Markup, StringComparison.Ordinal);
-        });
-
-        cut.Find("#wakewords-editor").Input("Nova");
-        cut.Find("#wakewords-save").Click();
+        SaveWakeWordOverride(cut, "Nova");
 
         cut.Find("#wakewords-reset").Click();
 
@@ -90,8 +60,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
             var overrideWords = settings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
             Assert.Empty(overrideWords);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Contains("okay alex", editorValue, StringComparison.Ordinal);
             Assert.Contains("Wake word override reset to modeled defaults.", cut.Markup, StringComparison.Ordinal);
         });
@@ -107,19 +76,11 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         voiceSettings.Setup(settings => settings.SetWakeWordActivationFormsOverrideAsync(It.IsAny<string[]>(), It.IsAny<CancellationToken>()))
             .Returns(ValueTask.FromException(new InvalidOperationException("boom")));
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, voiceSettings.Object));
+        var cut = RenderWithWakeWordSettings(userLanguageState, voiceSettings.Object);
 
-        var cut = Render<VoiceActivationSettingsTab>();
+        WaitForSettingsToLoad(cut);
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading...", cut.Markup, StringComparison.Ordinal);
-        });
-
-        cut.Find("#wakewords-editor").Input("Nova");
-        cut.Find("#wakewords-save").Click();
+        SaveWakeWordOverride(cut, "Nova");
 
         cut.WaitForAssertion(() =>
         {
@@ -143,17 +104,9 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
                     .ConfigureAwait(false);
             };
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(
-            CreateWorkflow(userLanguageState, voiceActivationSettings, runSpeechSetupAsync));
+        var cut = RenderWithWakeWordSettings(userLanguageState, voiceActivationSettings, runSpeechSetupAsync);
 
-        var cut = Render<VoiceActivationSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.DoesNotContain("Loading...", cut.Markup, StringComparison.Ordinal);
-        });
+        WaitForSettingsToLoad(cut);
 
         cut.Find("#wakewords-speech-setup").Click();
 
@@ -162,8 +115,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
             var overrideWords = voiceActivationSettings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
             Assert.Equal(["alpha", "beta"], overrideWords);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Contains("alpha", editorValue, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("beta", editorValue, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Speech-guided wake word review finished.", cut.Markup, StringComparison.Ordinal);
@@ -177,11 +129,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         userLanguageState.SetSelectedIsoCode("en");
         var settings = new InMemoryVoiceActivationSettings();
 
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
-        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
-        Services.AddSingleton<IWakeWordSettingsWorkflow>(CreateWorkflow(userLanguageState, settings));
-
-        var cut = Render<VoiceActivationSettingsTab>();
+        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
 
         cut.WaitForAssertion(() =>
         {
@@ -192,14 +140,43 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
         });
     }
 
-    private static IWakeWordSettingsWorkflow CreateWorkflow(
+    private (IRenderedComponent<VoiceActivationSettingsTab> Component, InMemoryVoiceActivationSettings Settings)
+        RenderWithDefaultWakeWordSettings()
+    {
+        var userLanguageState = new UserLanguageState();
+        var settings = new InMemoryVoiceActivationSettings();
+        return (RenderWithWakeWordSettings(userLanguageState, settings), settings);
+    }
+
+    private static void SaveWakeWordOverride(IRenderedComponent<VoiceActivationSettingsTab> cut, string value)
+    {
+        cut.Find("#wakewords-editor").Input(value);
+        cut.Find("#wakewords-save").Click();
+    }
+
+    private static string ReadWakeWordEditor(IRenderedComponent<VoiceActivationSettingsTab> cut)
+    {
+        var editor = cut.Find("#wakewords-editor");
+        return editor.GetAttribute("value") ?? editor.TextContent;
+    }
+
+    private static void WaitForSettingsToLoad(IRenderedComponent<VoiceActivationSettingsTab> cut)
+    {
+        cut.WaitForAssertion(() =>
+        {
+            Assert.DoesNotContain("Loading...", cut.Markup, StringComparison.Ordinal);
+        });
+    }
+
+    private IRenderedComponent<VoiceActivationSettingsTab> RenderWithWakeWordSettings(
         IUserLanguageState userLanguageState,
         IVoiceActivationSettings voiceActivationSettings,
         Func<string, CancellationToken, ValueTask>? runSpeechSetupAsync = null)
     {
-        return new InMemoryWakeWordSettingsWorkflow(
-            userLanguageState,
-            voiceActivationSettings,
-            runSpeechSetupAsync);
+        Services.AddSingleton<IUserLanguageState>(userLanguageState);
+        Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
+        Services.AddSingleton<IWakeWordSettingsWorkflow>(
+            new InMemoryWakeWordSettingsWorkflow(userLanguageState, voiceActivationSettings, runSpeechSetupAsync));
+        return Render<VoiceActivationSettingsTab>();
     }
 }

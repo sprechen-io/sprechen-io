@@ -10,7 +10,7 @@ public sealed class SpeechAssistantLanguageInitializerTests
         var userLanguageState = new UserLanguageState();
         userLanguageState.SetSelectedIsoCode("de");
         var workflow = CreateSettingsWorkflow(userLanguageState, "de");
-        var initializer = new SpeechAssistantLanguageInitializer(CreateSetupServices(userLanguageState, workflow.Object));
+        var initializer = new SpeechAssistantLanguageInitializer(userLanguageState, workflow.Object);
 
         var selectedIsoCode = await initializer.InitializeAsync(CancellationToken.None);
 
@@ -24,27 +24,13 @@ public sealed class SpeechAssistantLanguageInitializerTests
         var userLanguageState = new UserLanguageState();
         var expectedIsoCode = VoiceInterfaceModelCatalog.DefaultLanguage;
         var workflow = CreateSettingsWorkflow(userLanguageState, expectedIsoCode);
-        var initializer = new SpeechAssistantLanguageInitializer(CreateSetupServices(userLanguageState, workflow.Object));
+        var initializer = new SpeechAssistantLanguageInitializer(userLanguageState, workflow.Object);
 
         var selectedIsoCode = await initializer.InitializeAsync(CancellationToken.None);
 
         Assert.Equal(expectedIsoCode, selectedIsoCode);
         Assert.Equal(expectedIsoCode, userLanguageState.SelectedIsoCode);
         workflow.Verify(w => w.SaveSelectedLanguageAsync(expectedIsoCode, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    private static SpeechAssistantSetupDependencies CreateSetupServices(
-        IUserLanguageState userLanguageState,
-        IUserLanguageSettingsWorkflow userLanguageSettingsWorkflow)
-    {
-        return new SpeechAssistantSetupDependencies(
-            userLanguageState,
-            userLanguageSettingsWorkflow,
-            Mock.Of<IWakeWordProvider>(),
-            Mock.Of<IAcousticWakeWordDetectorConfigurationResolver>(),
-            Mock.Of<IFormsCatalogDataClient>(),
-            Mock.Of<ISessionEntryCancelVocabulary>(),
-            new StudyTelemetryContext(), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
     }
 
     private static Mock<IUserLanguageSettingsWorkflow> CreateSettingsWorkflow(

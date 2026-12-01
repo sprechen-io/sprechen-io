@@ -10,39 +10,36 @@ public sealed class FormTranscriptApplicatorTests
     [Fact]
     public async Task TryApplyTranscript_WhenTranscriptBlank_DoesNotCaptureOrMutate()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateRequiredContract(), "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter();
 
-        var result = interpreter.TranscriptApplicationService.TryApplyTranscript(" ");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyTranscript(" ");
 
         Assert.False(result.ValueCaptured);
         Assert.Empty(result.Violations);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
     [Fact]
     public async Task TryApplyTranscript_WhenCaptureSucceeds_StoresCanonicalValue()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(CreateRequiredContract(), "de", ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter();
 
-        var result = interpreter.TranscriptApplicationService.TryApplyTranscript("Max");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyTranscript("Max");
 
         Assert.True(result.ValueCaptured);
         Assert.Empty(result.Violations);
-        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        Assert.Equal("Max", (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["name"]);
     }
 
     [Fact]
     public async Task TryApplyComposedValue_WhenTextField_CommitsComposedValue()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"string"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter("""{"kind":"string"}""");
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("Max");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("Max");
 
         Assert.True(result.ValueCaptured);
-        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        Assert.Equal("Max", (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["name"]);
     }
 
     [Fact]
@@ -50,85 +47,47 @@ public sealed class FormTranscriptApplicatorTests
     {
         // Auch ein zusammengesetzter Buchstabier- oder Ziffernwert muss zum Feldtyp passen.
         // „vielleicht“ darf hier nicht als boolescher Wert gespeichert werden.
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"boolean"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter("""{"kind":"boolean"}""");
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("vielleicht");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("vielleicht");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
     [Fact]
     public async Task TryApplyComposedValue_WhenNumberFieldAndNonNumericValue_DoesNotCapture()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"integer"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter("""{"kind":"integer"}""");
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("abc");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("abc");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
     [Fact]
     public async Task TryApplyComposedValue_WhenDateFieldAndNonDateValue_DoesNotCapture()
     {
-        var interpreter = new FormInterpreterRuntimeOwner(
-            CreateRequiredContract("""{"kind":"date"}"""),
-            "de",
-            ImmutableDictionary<string, string>.Empty);
+        var interpreter = CreateInterpreter("""{"kind":"date"}""");
 
-        var result = interpreter.TranscriptApplicationService.TryApplyComposedValue("bald");
+        var result = interpreter.Composition.TranscriptApplicationService.TryApplyComposedValue("bald");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync());
     }
 
-    private static FormContract CreateRequiredContract(string valueTypeJson = """{"kind":"string"}""")
+    private static FormInterpreterRuntimeOwner CreateInterpreter(string valueTypeJson = """{"kind":"string"}""") =>
+        new(CreateRequiredContract(valueTypeJson), "de", ImmutableDictionary<string, string>.Empty);
+
+    private static FormContract CreateRequiredContract(string valueTypeJson)
     {
-        var stringValueType = JsonDocument.Parse(valueTypeJson).RootElement;
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("test"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("root"),
-            StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = stringValueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("root"),
-                    Title = new LocalizedText { ["de"] = "Root" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nameField") }]
-                }
-            ]
-        };
+        var valueType = JsonDocument.Parse(valueTypeJson).RootElement;
+        return GermanMainFormTestContract.CreateSingleField(
+            applicationId: "test",
+            formId: FormId.From("test"),
+            variable: GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", valueType),
+            field: GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable),
+            entryGroup: GermanFormTestBuilder.CreateGroup("root", "Root", "nameField"));
     }
 }

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Telemetry;
 
@@ -81,9 +80,8 @@ public sealed class OperationalProbeCaptureTests
         if (!bound) probe.Request();
         var store = new InMemoryEvaluationTelemetryOutboxStore();
         var transport = new RecordingEvaluationTelemetryDeliveryTransport();
-        using var outbox = EvaluationTelemetryTestOutboxFactory.Create(participant,
-            new CapturingLogger<EvaluationTelemetryImpl>(), store, transport,
-            options: new EvaluationTelemetryOptions { RequireStudyContext = false }, operationalProbeSession: probe);
+        using var outbox = EvaluationTelemetryTestOutboxFactory.CreateForProbe(
+            participant, probe, store, transport, new EvaluationTelemetryOptions { RequireStudyContext = false });
         var emitter = new EvaluationTelemetryEnvelopeEmitter(participant, outbox, probe);
         emitter.EmitOutsideSession(TelemetryEventNames.NoSpeechDetected, new Dictionary<string, object?>());
         Assert.Empty(store.Checkpoints);
@@ -100,8 +98,7 @@ public sealed class OperationalProbeCaptureTests
         var priorProbe = provenance == "operational_probe" ? BoundProbe("probe-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa") : new OperationalProbeSession();
         var priorParticipant = new StudyTelemetryContext();
         priorParticipant.SetStudyContext(provenance == "participant" ? "xyz001" : null);
-        using (var prior = EvaluationTelemetryTestOutboxFactory.Create(priorParticipant,
-            new CapturingLogger<EvaluationTelemetryImpl>(), store, operationalProbeSession: priorProbe))
+        using (var prior = EvaluationTelemetryTestOutboxFactory.CreateForProbe(priorParticipant, priorProbe, store))
         {
             var emitter = new EvaluationTelemetryEnvelopeEmitter(priorParticipant, prior, priorProbe);
             await emitter.StartTaskAsync(Session(), CancellationToken.None);
@@ -236,6 +233,5 @@ public sealed class OperationalProbeCaptureTests
 
     private static EvaluationTelemetryTaskOutbox CreateOutbox(StudyTelemetryContext participant,
         OperationalProbeSession probe, InMemoryEvaluationTelemetryOutboxStore store, RecordingEvaluationTelemetryDeliveryTransport transport)
-        => EvaluationTelemetryTestOutboxFactory.Create(participant, new CapturingLogger<EvaluationTelemetryImpl>(),
-            store, transport, options: new EvaluationTelemetryOptions(), operationalProbeSession: probe);
+        => EvaluationTelemetryTestOutboxFactory.CreateForProbe(participant, probe, store, transport, new EvaluationTelemetryOptions());
 }

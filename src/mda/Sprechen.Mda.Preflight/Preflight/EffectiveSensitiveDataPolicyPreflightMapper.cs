@@ -8,69 +8,49 @@ namespace Sprechen.Mda.Contracts.V1.Preflight;
 /// </summary>
 internal static class EffectiveSensitiveDataPolicyPreflightMapper
 {
+    internal readonly record struct IssueTarget(string Code, string Id, string VariablePath, string Subject);
+
     public static bool TryAddResolvedOrIssue(
         EffectiveSensitiveDataPolicyResolver resolver,
         PrivacyClass? privacyClass,
         SensitiveDataPolicy? authoredPolicy,
         List<PreflightIssue> errors,
-        string issueCode,
-        string id,
-        string privacyClassPath,
-        string voiceInputPath,
-        string readbackPath,
-        string silentFallbackPath,
-        string subject)
+        IssueTarget target)
     {
         if (resolver.TryResolve(privacyClass, authoredPolicy, out _, out var failure))
         {
             return true;
         }
 
-        AddFailure(
-            errors,
-            failure,
-            issueCode,
-            id,
-            privacyClassPath,
-            voiceInputPath,
-            readbackPath,
-            silentFallbackPath,
-            subject,
-            authoredPolicy);
+        AddFailure(errors, failure, target, authoredPolicy);
         return false;
     }
 
     public static void AddFailure(
         List<PreflightIssue> errors,
         EffectiveSensitiveDataPolicyFailure failure,
-        string issueCode,
-        string id,
-        string privacyClassPath,
-        string voiceInputPath,
-        string readbackPath,
-        string silentFallbackPath,
-        string subject,
-        SensitiveDataPolicy? authoredPolicy = null)
+        IssueTarget target,
+        SensitiveDataPolicy? authoredPolicy)
     {
-        var message = Describe(failure, subject, authoredPolicy);
-        var resolvedPath = failure switch
+        var message = Describe(failure, target.Subject, authoredPolicy);
+        var propertyPath = failure switch
         {
-            EffectiveSensitiveDataPolicyFailure.UnknownPrivacyClass => privacyClassPath,
+            EffectiveSensitiveDataPolicyFailure.UnknownPrivacyClass => "privacyClass",
             EffectiveSensitiveDataPolicyFailure.BlankVoiceInputPolicy
                 or EffectiveSensitiveDataPolicyFailure.UnsupportedVoiceInputPolicy
-                or EffectiveSensitiveDataPolicyFailure.SecretVoiceInputNotForbidden => voiceInputPath,
+                or EffectiveSensitiveDataPolicyFailure.SecretVoiceInputNotForbidden => "sensitiveDataPolicy.voiceInputPolicy",
             EffectiveSensitiveDataPolicyFailure.BlankReadbackPolicy
                 or EffectiveSensitiveDataPolicyFailure.UnsupportedReadbackPolicy
                 or EffectiveSensitiveDataPolicyFailure.SecretReadbackNotNever
-                or EffectiveSensitiveDataPolicyFailure.SensitiveReadbackAlways => readbackPath,
-            _ => silentFallbackPath
+                or EffectiveSensitiveDataPolicyFailure.SensitiveReadbackAlways => "sensitiveDataPolicy.readbackPolicy",
+            _ => "sensitiveDataPolicy.silentInputFallback"
         };
 
         errors.Add(new PreflightIssue(
-            Code: issueCode,
+            Code: target.Code,
             Message: message,
-            Path: resolvedPath,
-            Id: id));
+            Path: $"{target.VariablePath}.{propertyPath}",
+            Id: target.Id));
     }
 
     private static string Describe(

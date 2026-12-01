@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Sprechen.Speech.App.BrowserInfrastructure.Services;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 
@@ -64,22 +63,10 @@ public sealed class CaptureDiagnosticsPayloadShapeTests
     [Fact]
     public async Task WithoutAWindow_ThePayloadCarriesTheDocumentedDefaults()
     {
-        var handler = new CountingHttpMessageHandler();
-        var reporter = CreateReporter(handler, new FixedDiagnosticOperatingMode());
+        using var delivery = new CaptureDiagnosticsHttpFixture(diagnosticsAdmitted: true);
 
-        await reporter.ReportAsync(
-            new CaptureDiagnosticsReport(
-                CaptureSeq: 7,
-                Outcome: "no_speech",
-                ArmedToOutcomeMs: 1234.56d,
-                CaptureMode: "ShortConfirmation",
-                StartContext: "CleanListening",
-                CapturedChunks: 3,
-                PeakAmplitude: 512),
-            CancellationToken.None);
+        var payload = await delivery.SendAndReadPayloadAsync(ReportWithoutWindow("no_speech"));
 
-        Assert.NotNull(handler.LastBody);
-        var payload = JsonDocument.Parse(handler.LastBody!).RootElement;
         AssertKeys(payload, KeysInEveryMode);
         Assert.Equal("0", Raw(payload, "observedFrames"));
         Assert.Equal("false", Raw(payload, "startCursorHandedOff"));
@@ -123,33 +110,29 @@ public sealed class CaptureDiagnosticsPayloadShapeTests
     private static string Raw(JsonElement payload, string name)
         => payload.GetProperty(name).GetRawText();
 
-    private static ICaptureDiagnosticsReporter CreateReporter(
-        CountingHttpMessageHandler handler,
-        IDiagnosticOperatingMode operatingMode)
-        => new HttpCaptureDiagnosticsReporter(
-            new HttpClient(handler) { BaseAddress = new Uri("https://localhost/") },
-            new InMemoryBrowserDebugConsole { DiagnosticsAdmitted = true },
-            operatingMode,
-            trackProcessing: null);
-
     private static async Task<JsonElement> SendAsync(string outcome, bool diagnostic)
     {
-        var handler = new CountingHttpMessageHandler();
         var mode = new FixedDiagnosticOperatingMode
         {
             IsDiagnostic = diagnostic,
             SessionId = "session-9",
             ClientCorrelationId = "cid-9",
         };
-        var reporter = CreateReporter(handler, mode);
+        using var delivery = new CaptureDiagnosticsHttpFixture(diagnosticsAdmitted: true, mode);
 
-        await reporter.ReportAsync(ReportFor(outcome), CancellationToken.None);
+        var report = ReportWithoutWindow(outcome) with
+        {
+            FaultKind = outcome == "failed" ? "TimeoutException" : null,
+            Window = new CaptureWindowObservation(9, true, 640),
+            EstimatedFloor = 42,
+            AppliedOnsetThreshold = 96,
+            TurnId = "turn-7",
+        };
 
-        Assert.NotNull(handler.LastBody);
-        return JsonDocument.Parse(handler.LastBody!).RootElement.Clone();
+        return await delivery.SendAndReadPayloadAsync(report);
     }
 
-    private static CaptureDiagnosticsReport ReportFor(string outcome)
+    private static CaptureDiagnosticsReport ReportWithoutWindow(string outcome)
         => new(
             CaptureSeq: 7,
             Outcome: outcome,
@@ -157,10 +140,5 @@ public sealed class CaptureDiagnosticsPayloadShapeTests
             CaptureMode: "ShortConfirmation",
             StartContext: "CleanListening",
             CapturedChunks: 3,
-            PeakAmplitude: 512,
-            FaultKind: outcome == "failed" ? "TimeoutException" : null,
-            Window: new CaptureWindowObservation(9, true, 640),
-            EstimatedFloor: 42,
-            AppliedOnsetThreshold: 96,
-            TurnId: "turn-7");
+            PeakAmplitude: 512);
 }

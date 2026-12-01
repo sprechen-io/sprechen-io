@@ -9,27 +9,18 @@ namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 /// </summary>
 internal sealed class FormFieldVisibilityPolicy
 {
-    private readonly IReadOnlyDictionary<FieldGroupId, bool> _fieldGroupVisibleById;
-    private readonly IReadOnlyDictionary<FieldId, bool> _fieldVisibleById;
-    private readonly IReadOnlyDictionary<FieldId, bool> _fieldEnabledById;
-    private readonly IReadOnlyDictionary<FieldId, bool> _fieldReadOnlyById;
+    private readonly FormMutableStateStore _state;
     private readonly ImmutableDictionary<FieldGroupId, string?> _parentFieldGroupById;
     private readonly ImmutableDictionary<FieldId, string> _fieldToFieldGroupId;
     private readonly ImmutableDictionary<FieldId, FieldDefinition> _fieldsById;
 
     public FormFieldVisibilityPolicy(
-        IReadOnlyDictionary<FieldGroupId, bool> fieldGroupVisibleById,
-        IReadOnlyDictionary<FieldId, bool> fieldVisibleById,
-        IReadOnlyDictionary<FieldId, bool> fieldEnabledById,
-        IReadOnlyDictionary<FieldId, bool> fieldReadOnlyById,
+        FormMutableStateStore state,
         ImmutableDictionary<FieldGroupId, string?> parentFieldGroupById,
         ImmutableDictionary<FieldId, string> fieldToFieldGroupId,
         ImmutableDictionary<FieldId, FieldDefinition> fieldsById)
     {
-        _fieldGroupVisibleById = fieldGroupVisibleById ?? throw new ArgumentNullException(nameof(fieldGroupVisibleById));
-        _fieldVisibleById = fieldVisibleById ?? throw new ArgumentNullException(nameof(fieldVisibleById));
-        _fieldEnabledById = fieldEnabledById ?? throw new ArgumentNullException(nameof(fieldEnabledById));
-        _fieldReadOnlyById = fieldReadOnlyById ?? throw new ArgumentNullException(nameof(fieldReadOnlyById));
+        _state = state ?? throw new ArgumentNullException(nameof(state));
         _parentFieldGroupById = parentFieldGroupById ?? throw new ArgumentNullException(nameof(parentFieldGroupById));
         _fieldToFieldGroupId = fieldToFieldGroupId ?? throw new ArgumentNullException(nameof(fieldToFieldGroupId));
         _fieldsById = fieldsById ?? throw new ArgumentNullException(nameof(fieldsById));
@@ -49,12 +40,12 @@ internal sealed class FormFieldVisibilityPolicy
 
         var typedFieldId = FieldId.From(fieldId);
 
-        if (_fieldEnabledById.TryGetValue(typedFieldId, out var enabled) && !enabled)
+        if (!_state.IsFieldEnabled(typedFieldId))
         {
             return false;
         }
 
-        if (_fieldReadOnlyById.TryGetValue(typedFieldId, out var readOnly) && readOnly)
+        if (_state.IsFieldReadOnly(typedFieldId))
         {
             return false;
         }
@@ -106,7 +97,7 @@ internal sealed class FormFieldVisibilityPolicy
     {
         var typedFieldId = FieldId.From(fieldId);
 
-        if (_fieldVisibleById.TryGetValue(typedFieldId, out var visible) && !visible)
+        if (!_state.IsFieldVisible(typedFieldId))
         {
             return false;
         }
@@ -126,7 +117,7 @@ internal sealed class FormFieldVisibilityPolicy
 
         while (visited.Add(current))
         {
-            if (_fieldGroupVisibleById.TryGetValue(FieldGroupId.From(current), out var visible) && !visible)
+            if (!_state.IsFieldGroupVisible(FieldGroupId.From(current)))
             {
                 return false;
             }

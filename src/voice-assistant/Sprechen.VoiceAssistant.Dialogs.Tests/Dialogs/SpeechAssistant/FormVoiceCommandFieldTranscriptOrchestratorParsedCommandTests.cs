@@ -1,0 +1,118 @@
+using Moq;
+using Sprechen.Mda.Contracts.V1.Catalog;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptOrchestratorTestFactory;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestField;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldTranscriptTestCapture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
+
+[Collection(nameof(FormVoiceCommandFieldTranscriptOrchestratorCaptureTests))]
+public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTests
+{
+    [Fact]
+    public async Task OrchestrateAsync_WhenCommandPrefixAndKnownCommand_ReturnsCommandResult()
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
+        var speechService = CreateSpeechServiceWithFieldTranscript("kommando weiter");
+
+        var expectedDialogResult = CreateBackToSelectionResult();
+        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
+        SetupNextCommand(router, expectedDialogResult);
+
+        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
+
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-2");
+        var session = turn.Session;
+        var field = turn.Field;
+
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
+
+        Assert.True(result.HasFinalResult);
+        Assert.Same(expectedDialogResult, result.FinalResult!.DialogResult);
+        telemetry.Verify(t => t.TrackGlobalCommand(session, GlobalCommandIds.Next), Times.Once);
+        telemetry.Verify(t => t.TrackAmbiguityResolved(
+            session,
+            "input_vs_command",
+            "context_default",
+            CommandSignalClass.Clear,
+            "accepted",
+            field.FieldId,
+            GlobalCommandIds.Next), Times.Once);
+        router.VerifyAll();
+    }
+
+    [Fact]
+    public async Task OrchestrateAsync_WhenFormerInputPrefixWordIsSpoken_ReturnsTranscriptForApplyVerbatim()
+    {
+        var (result, router) = await RunVoiceTranscriptWithoutRouterSetupAsync("eingabe max mustermann", "session-3");
+
+        Assert.False(result.HasFinalResult);
+        Assert.Equal("eingabe max mustermann", result.RequiredTranscriptForApply);
+        Assert.NotNull(result.AmbiguityTelemetry);
+        Assert.Equal(CommandSignalClass.NoCommand, result.AmbiguityTelemetry.Value.CommandSignalClass);
+        Assert.Equal("context_default", result.AmbiguityTelemetry.Value.ResolutionStrategy);
+        router.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task OrchestrateAsync_WhenEditValueCommandIsCaptured_UsesTheCorrectionPath()
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
+        var speechService = CreateSpeechServiceWithFieldTranscript("korrigieren");
+        speechService
+            .Setup(s => s.SpeakSafeAsync(
+                FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt("de"),
+                "de",
+                It.IsAny<VoiceDialogSettings>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
+        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
+
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, "session-edit");
+
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Prompting));
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Listening));
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Interpreting));
+        telemetry.Setup(t => t.TrackRepairAttempt(turn.Session, turn.Field.FieldId, FormVoiceCommandFieldErrorCodes.ManualCorrection));
+        telemetry.Setup(t => t.TrackStateEntry(turn.Session, DialogStates.Prompting));
+
+        var result = await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice);
+
+        Assert.True(result.HasFinalResult);
+        Assert.True(result.FinalResult!.ShouldContinue);
+        Assert.Equal(DialogMicroStateIds.Prompting, turn.StateTracker.CurrentMicroState);
+        telemetry.VerifyAll();
+        router.VerifyNoOtherCalls();
+        speechService.VerifyAll();
+    }
+
+    [Fact]
+    public async Task OrchestrateAsync_WhenRepeatIsEmbeddedInFlowingText_ClassifiesAsNoCommand()
+    {
+        var (result, router) = await RunVoiceTranscriptWithoutRouterSetupAsync("meine adresse ist wiederholen strasse 1", "session-4");
+
+        Assert.False(result.HasFinalResult);
+        Assert.Equal("meine adresse ist wiederholen strasse 1", result.RequiredTranscriptForApply);
+        Assert.NotNull(result.AmbiguityTelemetry);
+        Assert.Equal(CommandSignalClass.NoCommand, result.AmbiguityTelemetry.Value.CommandSignalClass);
+        Assert.Equal("context_default", result.AmbiguityTelemetry.Value.ResolutionStrategy);
+        Assert.Null(result.AmbiguityTelemetry.Value.CommandId);
+
+        router.VerifyNoOtherCalls();
+    }
+
+    private static async Task<(FormVoiceCommandFieldOrchestrationResult Result, Mock<IFormVoiceCommandGlobalCommandRouter> Router)>
+        RunVoiceTranscriptWithoutRouterSetupAsync(string transcript, string sessionId)
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
+        var speechService = CreateSpeechServiceWithFieldTranscript(transcript);
+        var router = new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict);
+        var orchestrator = CreateOrchestrator(telemetry.Object, speechService.Object, router.Object);
+        var turn = await CreateMinimalFieldTurnAsync(telemetry.Object, sessionId);
+        return (await RunFieldTurnAsync(orchestrator, turn, InputMode.Voice), router);
+    }
+}

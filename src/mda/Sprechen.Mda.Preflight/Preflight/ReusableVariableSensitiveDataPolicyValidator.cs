@@ -18,12 +18,10 @@ internal sealed class ReusableVariableSensitiveDataPolicyValidator
             definition.PrivacyClass,
             definition.SensitiveDataPolicy,
             errors,
-            PreflightCodes.ErrorSettingsInvalid,
-            definition.VariableDefinitionId,
-            $"$.definitions[{definitionIndex}].privacyClass",
-            $"$.definitions[{definitionIndex}].sensitiveDataPolicy.voiceInputPolicy",
-            $"$.definitions[{definitionIndex}].sensitiveDataPolicy.readbackPolicy",
-            $"$.definitions[{definitionIndex}].sensitiveDataPolicy.silentInputFallback",
-            $"Reusable variable '{definition.VariableDefinitionId}'");
+            new EffectiveSensitiveDataPolicyPreflightMapper.IssueTarget(
+                Code: PreflightCodes.ErrorSettingsInvalid,
+                Id: definition.VariableDefinitionId,
+                VariablePath: $"$.definitions[{definitionIndex}]",
+                Subject: $"Reusable variable '{definition.VariableDefinitionId}'"));
     }
 }

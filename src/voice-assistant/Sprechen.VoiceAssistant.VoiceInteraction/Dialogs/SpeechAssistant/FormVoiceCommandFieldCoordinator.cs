@@ -95,8 +95,7 @@ internal sealed class FormVoiceCommandFieldCoordinator
                         field,
                         session,
                         stateTracker,
-                        autoHelp,
-                        escalation,
+                        new FormVoiceCommandFieldFeedback(autoHelp, escalation),
                         (IFormDialogPrivacyReadbackPolicy)runtime),
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -142,78 +141,85 @@ internal sealed class FormVoiceCommandFieldCoordinator
     {
         while (true)
         {
-            if (await runtime.GetFocusedFieldIdAsync().ConfigureAwait(false) is null)
+            if (await runtime.GetFocusedFieldIdAsync().ConfigureAwait(false) is not null)
             {
-                // Ohne fokussiertes Feld je nach Fortsetzungsmodus den Abschlussdialog oder
-                // den Absendeversuch anfordern.
-                if (sessionContext.VoiceSettings.GetAutoAdvanceAfterCommit())
-                {
-                    var closingResult = await _closingReviewTurnFlow.RunAsync(
-                            sessionContext,
-                            runtime,
-                            session,
-                            stateTracker,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-
-                    if (closingResult.Terminal is not null)
-                    {
-                        return new FocusResolution(
-                            Field: null,
-                            Terminal: ResolveTerminalResult(closingResult.Terminal));
-                    }
-
-                    await _surfacePublisher.TryPublishActiveAsync(publication, sessionContext, runtime, formProjection)
-                        .ConfigureAwait(false);
-                    continue;
-                }
-
-                var submission = await _submissionService.TrySubmitAsync(
-                        runtime,
-                        sessionContext.Contract,
-                        session,
-                        sessionContext.IsoCode,
-                        sessionContext.VoiceSettings,
-                        stateTracker,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-                switch (submission)
-                {
-                    case FormSubmissionResult.Submitted:
-                        stateTracker.RecordSubmitted();
-                        return new FocusResolution(
-                            Field: null,
-                            Terminal: new FormVoiceCommandSessionRunResult(
-                                EvaluationOutcome.Submitted, DialogResult: null, FormSurfaceStage.Submitted));
-
-                    case FormSubmissionResult.BlockedUnresolvable:
-                        // Nach nicht auflösbarer Absendeablehnung zuerst einen weiteren Feldfokus
-                        // versuchen. Ohne erreichbares Ziel bleibt das Abbruchergebnis.
-                        if (await runtime.TryMoveFocusNextAsync().ConfigureAwait(false)
-                            || await runtime.TryMoveFocusBackAsync().ConfigureAwait(false))
-                        {
-                            var recoveryField = await runtime.GetFocusedFieldAsync().ConfigureAwait(false);
-                            if (recoveryField is not null)
-                            {
-                                return new FocusResolution(recoveryField, Terminal: null);
-                            }
-                        }
-
-                        return new FocusResolution(
-                            Field: null,
-                            Terminal: FormVoiceCommandSessionRunResult.Abandoned());
-
-                    default:
-                        await _surfacePublisher.TryPublishActiveAsync(publication, sessionContext, runtime, formProjection)
-                            .ConfigureAwait(false);
-                        continue;
-                }
+                var field = await runtime.GetFocusedFieldAsync().ConfigureAwait(false);
+                return new FocusResolution(field, Terminal: null);
             }
 
-            var field = await runtime.GetFocusedFieldAsync().ConfigureAwait(false);
-            return new FocusResolution(field, Terminal: null);
+            var completion = sessionContext.VoiceSettings.GetAutoAdvanceAfterCommit()
+                ? await ReviewCompletedFieldsAsync(sessionContext, runtime, session, stateTracker, cancellationToken)
+                    .ConfigureAwait(false)
+                : await SubmitCompletedFormAsync(sessionContext, runtime, session, stateTracker, cancellationToken)
+                    .ConfigureAwait(false);
+            if (completion is not null)
+            {
+                return completion;
+            }
+
+            await _surfacePublisher.TryPublishActiveAsync(publication, sessionContext, runtime, formProjection)
+                .ConfigureAwait(false);
         }
+    }
+
+    private async Task<FocusResolution?> ReviewCompletedFieldsAsync(
+        FormVoiceCommandContext sessionContext,
+        IFormDialogRuntime runtime,
+        EvaluationSession session,
+        FormVoiceCommandStateTracker stateTracker,
+        CancellationToken cancellationToken)
+    {
+        var closingResult = await _closingReviewTurnFlow.RunAsync(
+                sessionContext,
+                runtime,
+                session,
+                stateTracker,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return closingResult.Terminal is { } terminal
+            ? new FocusResolution(Field: null, Terminal: ResolveTerminalResult(terminal))
+            : null;
+    }
+
+    private async Task<FocusResolution?> SubmitCompletedFormAsync(
+        FormVoiceCommandContext sessionContext,
+        IFormDialogRuntime runtime,
+        EvaluationSession session,
+        FormVoiceCommandStateTracker stateTracker,
+        CancellationToken cancellationToken)
+    {
+        var submission = await _submissionService.TrySubmitAsync(
+                runtime,
+                sessionContext.Contract,
+                session,
+                sessionContext.IsoCode,
+                sessionContext.VoiceSettings,
+                stateTracker,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (submission == FormSubmissionResult.Submitted)
+        {
+            stateTracker.RecordSubmitted();
+            return new FocusResolution(
+                Field: null,
+                Terminal: new FormVoiceCommandSessionRunResult(
+                    EvaluationOutcome.Submitted, DialogResult: null, FormSurfaceStage.Submitted));
+        }
+
+        if (submission != FormSubmissionResult.BlockedUnresolvable)
+        {
+            return null;
+        }
+
+        // Nach nicht auflösbarer Absendeablehnung zuerst einen weiteren Feldfokus versuchen.
+        var moved = await runtime.TryMoveFocusNextAsync().ConfigureAwait(false)
+            || await runtime.TryMoveFocusBackAsync().ConfigureAwait(false);
+        var recoveryField = moved ? await runtime.GetFocusedFieldAsync().ConfigureAwait(false) : null;
+        return recoveryField is not null
+            ? new FocusResolution(recoveryField, Terminal: null)
+            : new FocusResolution(Field: null, Terminal: FormVoiceCommandSessionRunResult.Abandoned());
     }
 
     private FormVoiceCommandSessionRunResult? ResolveTerminalResult(FormVoiceCommandFieldHandlingResult handlingResult)

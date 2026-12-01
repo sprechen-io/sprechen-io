@@ -1,5 +1,3 @@
-using Moq;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -164,33 +162,11 @@ public sealed class SpellingBlockReadbackTests
 
     private static SpellingBlockReadback CreateRateCapturingReadback(List<double> rates)
     {
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((_, _, voiceSettings, _) =>
-            {
-                rates.Add(voiceSettings.GetSpeechRate());
-                return Task.CompletedTask;
-            });
-
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy
-            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
-            .ReturnsAsync(true);
-
-        var renderer = new Mock<IPhoneticSpellOutRenderer>(MockBehavior.Loose);
-        renderer
-            .Setup(r => r.Render(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns<string, string>((value, iso) => $"PHON[{value}|{iso}]");
-
-        return new SpellingBlockReadback(
-            speech.Object,
-            privacy.Object,
-            renderer.Object);
+        var speech = CharacterWorkflowTestSpeech.CreateRecording((_, settings) => rates.Add(settings.GetSpeechRate()));
+        return SpellingWorkflowTestFactory.CreateBlockReadback(
+            speech,
+            spellOutAllowed: true,
+            (value, iso) => $"PHON[{value}|{iso}]");
     }
 
     private static SpellingBlockReadback CreateReadback(
@@ -201,36 +177,14 @@ public sealed class SpellingBlockReadbackTests
         string? lastIso = null;
         capturedIso = () => lastIso;
 
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) =>
-            {
-                spoken.Add(text);
-                return Task.CompletedTask;
-            });
-
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy
-            .Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>()))
-            .ReturnsAsync(spellOutAllowed);
-
-        var renderer = new Mock<IPhoneticSpellOutRenderer>(MockBehavior.Loose);
-        renderer
-            .Setup(r => r.Render(It.IsAny<string>(), It.IsAny<string>()))
-            .Returns<string, string>((value, iso) =>
+        var speech = CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text));
+        return SpellingWorkflowTestFactory.CreateBlockReadback(
+            speech,
+            spellOutAllowed,
+            (value, iso) =>
             {
                 lastIso = iso;
                 return $"PHON[{value}|{iso}]";
             });
-
-        return new SpellingBlockReadback(
-            speech.Object,
-            privacy.Object,
-            renderer.Object);
     }
 }

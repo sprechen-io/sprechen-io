@@ -12,12 +12,7 @@ internal sealed class SpeechCaptureClient : ISpeechCaptureClient, IModeAwareSpee
     private readonly SpeechCaptureSilenceDebounceResolver _silenceDebounceResolver;
     private readonly SpeechCaptureLocalSessionLifecycle _localSessionLifecycle;
     private readonly SpeechCaptureActiveCaptureCoordinator _activeCaptureCoordinator;
-    private readonly TimeSpan _shutdownTimeout;
-    private readonly object _captureSync = new();
-    private readonly HashSet<Task> _captureFences = [];
-    private readonly CancellationTokenSource _shutdown = new();
-    private Task? _disposeTask;
-    private bool _disposed;
+    private readonly SpeechCaptureRecordingLifetime _recordingLifetime;
 
     public SpeechCaptureClient(
         AssistantPlaybackCoordinator playbackCoordinator,
@@ -31,18 +26,18 @@ internal sealed class SpeechCaptureClient : ISpeechCaptureClient, IModeAwareSpee
         _localSessionLifecycle = localSessionLifecycle ?? throw new ArgumentNullException(nameof(localSessionLifecycle));
         _activeCaptureCoordinator = activeCaptureCoordinator ?? throw new ArgumentNullException(nameof(activeCaptureCoordinator));
         ArgumentNullException.ThrowIfNull(captureOptions);
-        _shutdownTimeout = CaptureShutdownFence.ResolveTimeout(captureOptions.Value.ShutdownTimeout);
+        _recordingLifetime = new SpeechCaptureRecordingLifetime(captureOptions.Value.ShutdownTimeout);
     }
 
     public Task RequestMicrophoneAccessAsync(CancellationToken cancellationToken)
     {
-        ThrowIfDisposed();
+        _recordingLifetime.ThrowIfDisposed();
         return _localSessionLifecycle.RequestMicrophoneAccessAsync(cancellationToken);
     }
 
     public async Task EnsureCaptureSessionReadyAsync(CancellationToken cancellationToken)
     {
-        ThrowIfDisposed();
+        _recordingLifetime.ThrowIfDisposed();
 
         await RequestMicrophoneAccessAsync(cancellationToken).ConfigureAwait(false);
         await using var ignored = await _localSessionLifecycle.AcquireAsync(cancellationToken).ConfigureAwait(false);
@@ -54,7 +49,7 @@ internal sealed class SpeechCaptureClient : ISpeechCaptureClient, IModeAwareSpee
 
     public SampleCursor? SnapshotLiveCaptureCursor()
     {
-        ThrowIfDisposed();
+        _recordingLifetime.ThrowIfDisposed();
         return _activeCaptureCoordinator.OpenLiveCaptureCursor();
     }
 
@@ -78,74 +73,15 @@ internal sealed class SpeechCaptureClient : ISpeechCaptureClient, IModeAwareSpee
         => StartOwnedRecord(captureMode, initialSilenceTimeout, startCursor, cancellationToken);
 
     public ValueTask DisposeAsync()
-    {
-        lock (_captureSync)
-        {
-            return new ValueTask(_disposeTask ??= DisposeCoreAsync());
-        }
-    }
-
-    private async Task DisposeCoreAsync()
-    {
-        _shutdown.Cancel();
-
-        Task[] captures;
-        lock (_captureSync)
-        {
-            _disposed = true;
-            captures = _captureFences.ToArray();
-        }
-
-        try
-        {
-            await _localSessionLifecycle.ShutdownAsync().ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // Fehler beim Sitzungsabbau dürfen das Warten auf laufende Aufnahmen nicht überspringen.
-        }
-
-        await CaptureShutdownFence.JoinAsync(captures, _shutdownTimeout).ConfigureAwait(false);
-    }
+        => _recordingLifetime.DisposeAsync(_localSessionLifecycle);
 
     private Task<CapturedSpeechAudio> StartOwnedRecord(
         SpeechCaptureMode captureMode,
         TimeSpan? initialSilenceTimeout,
         SampleCursor? startCursor,
         CancellationToken cancellationToken)
-    {
-        lock (_captureSync)
-        {
-            ThrowIfDisposed();
-            var capture = RecordAsyncCoreAsync(
-                captureMode,
-                initialSilenceTimeout,
-                startCursor,
-                cancellationToken);
-            _captureFences.Add(capture);
-            _ = RemoveCaptureFenceAsync(capture);
-            return capture;
-        }
-    }
-
-    private async Task RemoveCaptureFenceAsync(Task<CapturedSpeechAudio> capture)
-    {
-        try
-        {
-            await capture.ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // Der Aufrufer erhält das Ergebnis über die ursprüngliche Task.
-        }
-        finally
-        {
-            lock (_captureSync)
-            {
-                _captureFences.Remove(capture);
-            }
-        }
-    }
+        => _recordingLifetime.StartRecord(
+            () => RecordAsyncCoreAsync(captureMode, initialSilenceTimeout, startCursor, cancellationToken));
 
     private async Task<CapturedSpeechAudio> RecordAsyncCoreAsync(
         SpeechCaptureMode captureMode,
@@ -153,7 +89,7 @@ internal sealed class SpeechCaptureClient : ISpeechCaptureClient, IModeAwareSpee
         SampleCursor? startCursor,
         CancellationToken cancellationToken)
     {
-        ThrowIfDisposed();
+        _recordingLifetime.ThrowIfDisposed();
 
         var admission = _activeCaptureCoordinator.AdmitCaptureAttempt();
         using var admittedCapture = CancellationTokenSource.CreateLinkedTokenSource(
@@ -176,38 +112,29 @@ internal sealed class SpeechCaptureClient : ISpeechCaptureClient, IModeAwareSpee
             // Ein expliziter Cursor hat Vorrang. Andernfalls kann der Koordinator nach
             // Wiedergabe einen früheren Cursor liefern, damit Audio aus der Abklingzeit erhalten bleibt.
             var effectiveStartCursor = startCursor ?? resolution.PlaybackSettleLookbackCursor;
+            var settings = new CaptureAttemptSettings(
+                sessionLease.MimeType,
+                silenceDebounceMs,
+                resolution.Context,
+                behavior,
+                initialSilenceTimeout,
+                effectiveStartCursor);
 
             return await _activeCaptureCoordinator
-                .CaptureAdmittedAsync(
-                    admission,
-                    sessionLease.MimeType,
-                    silenceDebounceMs,
-                    resolution.Context,
-                    behavior,
-                    initialSilenceTimeout,
-                    effectiveStartCursor,
-                    operationToken)
+                .CaptureAdmittedAsync(admission, settings, operationToken)
                 .ConfigureAwait(false);
         }
         catch (SpeechCaptureStreamStalledException)
         {
             // Ein stehengebliebener Browser-Strom kann lokal noch als erworben gelten.
             // Die Sitzung vor einem erneuten Versuch beenden, damit dieser das Mikrofon neu erwirbt.
-            await _localSessionLifecycle.StopAsync(_shutdown.Token).ConfigureAwait(false);
+            await _localSessionLifecycle.StopAsync(_recordingLifetime.ShutdownToken).ConfigureAwait(false);
             throw;
         }
         catch (OperationCanceledException) when (admission.TerminalCancellation.IsCancellationRequested)
         {
             _activeCaptureCoordinator.ThrowIfCaptureAdmissionInvalid(admission);
             throw;
-        }
-    }
-
-    private void ThrowIfDisposed()
-    {
-        if (_disposed)
-        {
-            throw new ObjectDisposedException(nameof(SpeechCaptureClient));
         }
     }
 }

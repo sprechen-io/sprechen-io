@@ -40,6 +40,9 @@ internal sealed class StudyDirectEntry
         return probeContext;
     }
 
+    internal bool RequiresBinding(OperationalProbeContext? probeContext)
+        => !string.IsNullOrWhiteSpace(_studyTelemetryContext.ParticipantId) || probeContext is not null;
+
     public async Task<StudyBindResult?> TryBindAsync(
         bool requiresStudyBinding,
         OperationalProbeContext? probeContext,

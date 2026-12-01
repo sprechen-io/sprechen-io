@@ -8,34 +8,22 @@ namespace Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant
 /// </summary>
 internal sealed record FormSelectionDialogSession
 {
+    private readonly FormsCatalogDialogPromptRuntime _promptRuntime;
+
     public FormSelectionDialogSession(
         FormsCatalog catalog,
         List<FormInfo> forms,
-        CatalogPromptContext promptContext,
-        SelectionDialogInteractionSettings interactionSettings,
-        PolitenessLevel politenessLevel,
-        string isoCode,
-        int noInputTimeoutMs,
-        int maxRetries,
+        FormsCatalogDialogPromptRuntime promptRuntime,
         FormSelectionTransitionContext transitionContext)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(forms);
-        ArgumentNullException.ThrowIfNull(promptContext);
-        ArgumentNullException.ThrowIfNull(interactionSettings);
-        ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
-        ArgumentOutOfRangeException.ThrowIfNegative(noInputTimeoutMs);
-        ArgumentOutOfRangeException.ThrowIfNegative(maxRetries);
+        ArgumentNullException.ThrowIfNull(promptRuntime);
         ArgumentNullException.ThrowIfNull(transitionContext);
 
         Catalog = catalog;
         Forms = forms;
-        PromptContext = promptContext;
-        InteractionSettings = interactionSettings;
-        PolitenessLevel = politenessLevel;
-        IsoCode = isoCode;
-        NoInputTimeoutMs = noInputTimeoutMs;
-        MaxRetries = maxRetries;
+        _promptRuntime = promptRuntime;
         TransitionContext = transitionContext;
     }
 
@@ -43,17 +31,17 @@ internal sealed record FormSelectionDialogSession
 
     public List<FormInfo> Forms { get; }
 
-    public CatalogPromptContext PromptContext { get; }
+    public CatalogPromptContext PromptContext => _promptRuntime.PromptContext;
 
-    public SelectionDialogInteractionSettings InteractionSettings { get; }
+    public SelectionDialogInteractionSettings InteractionSettings => _promptRuntime.InteractionSettings;
 
-    public PolitenessLevel PolitenessLevel { get; }
+    public PolitenessLevel PolitenessLevel => _promptRuntime.PolitenessLevel;
 
-    public string IsoCode { get; }
+    public string IsoCode => _promptRuntime.IsoCode;
 
-    public int NoInputTimeoutMs { get; }
+    public int NoInputTimeoutMs => _promptRuntime.NoInputTimeoutMs;
 
-    public int MaxRetries { get; }
+    public int MaxRetries => _promptRuntime.MaxRetries;
 
     public FormSelectionTransitionContext TransitionContext { get; }
 }

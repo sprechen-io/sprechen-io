@@ -35,6 +35,38 @@ internal readonly record struct CharacterAccumulationTurnCapture
     public int? SttConfidencePercent { get; }
 
     /// <summary>
+    /// Wertet eine Folgeaufnahme aus und meldet ihre Konfidenz vor der Einordnung an den Aufrufer.
+    /// </summary>
+    internal static async Task<CharacterAccumulationTurnCapture> ClassifyAsync(
+        Func<Task<SpeechCaptureResult>> capture,
+        Action<int?> recordConfidence)
+    {
+        try
+        {
+            var result = await capture().ConfigureAwait(false);
+            recordConfidence(result.SttConfidencePercent);
+
+            // Ein gemeldeter Aufnahmefehler hat Vorrang vor der Prüfung auf Stille.
+            if (!string.IsNullOrWhiteSpace(result.FailureCode))
+            {
+                return RecognizerUnavailable;
+            }
+
+            return string.IsNullOrWhiteSpace(result.Transcript)
+                ? Silence
+                : Transcribed(result.Transcript);
+        }
+        catch (NoSpeechDetectedException)
+        {
+            return Silence;
+        }
+        catch (Exception ex) when (RecoverableCaptureFault.IsTransientCaptureFault(ex))
+        {
+            return RecognizerUnavailable;
+        }
+    }
+
+    /// <summary>
     /// Erzeugt ein Transkriptergebnis aus nichtleerem Text ohne Angabe der Erkennungssicherheit.
     /// </summary>
     public static CharacterAccumulationTurnCapture Transcribed(string transcript)

@@ -14,60 +14,20 @@ internal sealed class ActiveCaptureTerminalSignal
     }
 
     internal void FailActiveCapture(Exception exception)
-    {
-        ArgumentNullException.ThrowIfNull(exception);
-
-        _slotStore.FailActiveOrPendingAttempt(exception)?.TryFail(exception);
-    }
+        => _slotStore.ApplyTerminal(CaptureAttemptTerminal.Failure(exception));
 
     internal void CancelActiveCapture(CaptureCancellationKind kind, CancellationToken cancellationToken)
     {
-        var activeSlot = _slotStore.CancelActiveOrPendingAttempt(kind, cancellationToken);
-
-        if (activeSlot is null)
-        {
-            return;
-        }
-
-        CompleteCancellation(activeSlot, kind, cancellationToken);
+        _slotStore.ApplyTerminal(CaptureAttemptTerminal.Cancellation(kind, cancellationToken));
     }
 
     internal void CancelSlot(ActiveCaptureSlot activeSlot, CancellationToken cancellationToken)
     {
-        var canceledSlot = _slotStore.Clear(activeSlot);
-
-        canceledSlot?.TryCancel(cancellationToken);
+        _slotStore.Clear(activeSlot)?.TryCancel(cancellationToken);
     }
 
     internal void DisposeActiveCapture()
     {
         _slotStore.Clear()?.Dispose();
-    }
-
-    private static void CompleteCancellation(
-        ActiveCaptureSlot activeSlot,
-        CaptureCancellationKind kind,
-        CancellationToken cancellationToken)
-    {
-        if (kind == CaptureCancellationKind.Paused)
-        {
-            activeSlot.TryFail(new VoiceInputPausedException());
-            return;
-        }
-
-        if (kind != CaptureCancellationKind.Drain)
-        {
-            activeSlot.TryCancel(cancellationToken);
-            return;
-        }
-
-        var partial = activeSlot.FlushPartial();
-        if (partial is not null)
-        {
-            activeSlot.TryComplete(partial);
-            return;
-        }
-
-        activeSlot.TryCancel(cancellationToken);
     }
 }

@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using Sprechen.Speech.App.Contracts.Services;
 
 namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 
@@ -11,7 +10,12 @@ namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 internal sealed partial class EvaluationTelemetryTaskOutbox
 {
     private void StartTaskOwner(EvaluationTelemetryTaskOwner owner)
-        => _ = RunTaskOwnerAsync(owner);
+    {
+        if (owner.TryStartPump())
+        {
+            _ = RunTaskOwnerAsync(owner);
+        }
+    }
 
     private async Task RunTaskOwnerAsync(EvaluationTelemetryTaskOwner owner)
     {
@@ -20,30 +24,18 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         {
             while (!_shutdown.IsCancellationRequested)
             {
-                if (!TryTakeNextWorkUnderGate(
-                        owner,
-                        out var pendingEvent,
-                        out var checkpointSignal,
-                        out var appendedTerminalEvent,
-                        out var acceptance,
-                        out var cleanupCommitted,
-                        out var takeFailure))
+                var work = _state.TakeNextTaskWork(owner, CanRestoreIdentity);
+                if (work.AppendedTerminalEvent is not null)
                 {
-                    completionFailure = takeFailure;
-                    return;
+                    LogEnqueued(work.AppendedTerminalEvent);
                 }
 
-                if (appendedTerminalEvent is not null)
+                if (work.Acceptance is not null)
                 {
-                    LogEnqueued(appendedTerminalEvent);
+                    owner.TerminalAcceptance.TrySetResult(work.Acceptance);
                 }
 
-                if (acceptance is not null)
-                {
-                    owner.TerminalAcceptance.TrySetResult(acceptance);
-                }
-
-                if (cleanupCommitted)
+                if (work.CleanupCommitted)
                 {
                     if (await TryClearCommittedAsync(owner).ConfigureAwait(false))
                     {
@@ -53,26 +45,34 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                     continue;
                 }
 
-                if (checkpointSignal is not null)
+                if (work.CheckpointSignal is not null)
                 {
-                    await checkpointSignal.WaitAsync(_shutdown.Token).ConfigureAwait(false);
+                    await work.CheckpointSignal.WaitAsync(_shutdown.Token).ConfigureAwait(false);
                     continue;
                 }
 
-                var result = await DeliverAsync(pendingEvent!).ConfigureAwait(false);
+                if (work.PendingEvent is not { } pendingEvent)
+                {
+                    completionFailure = work.Failure;
+                    return;
+                }
+
+                var result = await DeliverAsync(pendingEvent).ConfigureAwait(false);
                 if (result.Status == EvaluationTelemetryDeliveryStatus.TransientFailure)
                 {
-                    await _retryDelay.WaitAsync(
-                        pendingEvent!.DeliveryAttempts,
+                    await _infrastructure.RetryDelay.WaitAsync(
+                        pendingEvent.DeliveryAttempts,
                         result.RetryAfter,
                         _shutdown.Token).ConfigureAwait(false);
                     continue;
                 }
 
-                if (!TryApplyDeliveryOutcomeUnderGate(
+                if (!_state.TryApplyDeliveryOutcome(
                         owner,
-                        pendingEvent!,
+                        pendingEvent,
                         result,
+                        CanRestoreIdentity,
+                        _infrastructure.Logger,
                         out var terminalEvent,
                         out var deliveryFailure))
                 {
@@ -92,7 +92,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         catch (Exception exception)
         {
             completionFailure = exception;
-            _logger.LogError(
+            _infrastructure.Logger.LogError(
                 exception,
                 "Evaluation identity owner {LeaseKey} stopped; its persisted events remain quarantined.",
                 owner.LeaseKey);
@@ -116,16 +116,14 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             completionFailure ??= exception;
         }
 
-        lock (_gate)
-        {
-            if (_taskOwners.TryGetValue(owner.LeaseKey, out var currentOwner)
-                && ReferenceEquals(currentOwner, owner))
-            {
-                _taskOwners.Remove(owner.LeaseKey);
-            }
-        }
+        _state.UnregisterTaskOwner(owner);
 
-        if (completionFailure is not null)
+        if (owner.CheckpointCleared)
+        {
+            // A release exception cannot undo the durable commit.
+            owner.LocalCommit.TrySetResult();
+        }
+        else if (completionFailure is not null)
         {
             owner.TerminalAcceptance.TrySetException(completionFailure);
             owner.LocalCommit.TrySetException(completionFailure);
@@ -136,24 +134,16 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
     {
         try
         {
-            lock (_gate)
-            {
-                _store.Delete(owner.StorageKey);
-                _checkpoints.Remove(owner.StorageKey);
-                _checkpointSignals.Remove(owner.StorageKey);
-                _eventFactory.ForgetClientOffsetClock(owner.SessionId);
-            }
-
-            owner.LocalCommit.TrySetResult();
+            _state.ClearCommittedCheckpoint(owner);
             return true;
         }
         catch (Exception exception) when (exception is IOException or InvalidOperationException)
         {
-            _logger.LogWarning(
+            _infrastructure.Logger.LogWarning(
                 exception,
                 "Committed evaluation checkpoint {StorageKey} could not be cleared; cleanup will retry under the identity lease.",
                 owner.StorageKey);
-            await _retryDelay.WaitAsync(1, retryAfter: null, cancellationToken: _shutdown.Token).ConfigureAwait(false);
+            await _infrastructure.RetryDelay.WaitAsync(1, retryAfter: null, cancellationToken: _shutdown.Token).ConfigureAwait(false);
             return false;
         }
     }
@@ -163,7 +153,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
     {
         try
         {
-            return await _transport.DeliverAsync(pendingEvent.Body, _shutdown.Token).ConfigureAwait(false);
+            return await _infrastructure.Transport.DeliverAsync(pendingEvent.Body, _shutdown.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_shutdown.IsCancellationRequested)
         {
@@ -171,7 +161,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         }
         catch (Exception exception)
         {
-            _logger.LogWarning(
+            _infrastructure.Logger.LogWarning(
                 exception,
                 "Evaluation delivery attempt for {EventId} failed before an acknowledgement.",
                 pendingEvent.EventId);

@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Sprechen.Contracts.Services;
-using Sprechen.Contracts.Services.Loading;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Xunit;
+using static Sprechen.Contracts.Tests.EmbeddedContractsArtifacts;
 
 namespace Sprechen.Contracts.Tests.Services;
 
@@ -115,23 +115,9 @@ public sealed class MdaContractsStoreTests
     [Fact]
     public void ArtifactIndex_WhenLookupArgumentsHaveWhitespace_UsesCanonicalArtifactKeys()
     {
-        var index = new MdaContractsStoreArtifactIndex(CreateBundle());
+        var index = new MdaContractsStoreArtifactIndex(LoadBundle());
 
         Assert.True(index.TryGetFormContract(" sample.simple ", " two-groups ", " 1 ", out var artifact));
         Assert.NotEmpty(artifact.Content);
-    }
-
-    private static MdaContractsStore CreateStore()
-    {
-        return new MdaContractsStore(CreateBundle());
-    }
-
-    private static MdaContractsBundle CreateBundle()
-    {
-        var artifactReader = new MdaArtifactReader();
-        var schemas = new MdaSchemaBundleFactory(artifactReader).Create();
-        var references = new MdaReferenceArtifactLoader(artifactReader).Load(schemas);
-
-        return new MdaContractsBundleConsistencyValidator().Validate(schemas, references);
     }
 }

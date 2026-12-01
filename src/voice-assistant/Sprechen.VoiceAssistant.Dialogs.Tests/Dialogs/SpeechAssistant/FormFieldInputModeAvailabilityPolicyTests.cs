@@ -1,12 +1,13 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.FormPrivacy;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormFieldInputModeTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(FormFieldInputModeAvailabilityPolicyTests))]
 public sealed class FormFieldInputModeAvailabilityPolicyTests
 {
     public static TheoryData<string, bool, InputMode, string, string?> BaseMatrix
@@ -111,6 +112,54 @@ public sealed class FormFieldInputModeAvailabilityPolicyTests
         Assert.Equal(FormFieldInputModeUnavailabilityReason.UnsupportedForFieldType, availability.UnavailabilityReason);
     }
 
+    [Fact]
+    public void Evaluate_WhenPreferredInputModesListAnUnsupportedMode_DoesNotGrantPermission()
+    {
+        var variable = CreateVariable(ValueTypeJson("boolean"));
+        var policy = CreateAvailability(variable);
+        var field = CreateField(preferredInputModes: [InputModes.Spelling]);
+
+        var availability = policy.Evaluate(field, variable, InputMode.Spelling);
+
+        Assert.Equal(FormFieldInputModeAvailabilityStatus.Unavailable, availability.Status);
+        Assert.Equal(FormFieldInputModeUnavailabilityReason.UnsupportedForFieldType, availability.UnavailabilityReason);
+    }
+
+    [Fact]
+    public void Evaluate_WhenFieldIsNull_Throws()
+    {
+        var variable = CreateVariable(ValueTypeJson("string"));
+        var policy = CreateAvailability(variable);
+
+        Assert.Throws<ArgumentNullException>(
+            () => { _ = policy.Evaluate(field: null!, variable, InputMode.Voice); });
+    }
+
+    [Fact]
+    public void Evaluate_WhenVariableIsNull_Throws()
+    {
+        var policy = CreateAvailability(CreateVariable(ValueTypeJson("string")));
+
+        Assert.Throws<ArgumentNullException>(
+            () => { _ = policy.Evaluate(CreateField(), variable: null!, InputMode.Voice); });
+    }
+
+    private static IEnumerable<(string ValueTypeKind, bool CodeStyle)> EffectiveTypeShapes()
+    {
+        yield return ("string", false);
+        yield return ("string", true);
+        yield return ("integer", false);
+        yield return ("boolean", false);
+        yield return ("date", false);
+        yield return ("time", false);
+        yield return ("enum", false);
+        yield return ("set", false);
+    }
+}
+
+[Collection(nameof(FormFieldInputModeAvailabilityPolicyTests))]
+public sealed class FormFieldInputModeAccessTests
+{
     [Theory]
     [InlineData(InputMode.Voice)]
     [InlineData(InputMode.Keyboard)]
@@ -266,39 +315,11 @@ public sealed class FormFieldInputModeAvailabilityPolicyTests
         Assert.Equal(FormFieldInputModeAvailabilityStatus.Available, availability.Status);
         Assert.Null(availability.UnavailabilityReason);
     }
+}
 
-    [Fact]
-    public void Evaluate_WhenPreferredInputModesListAnUnsupportedMode_DoesNotGrantPermission()
-    {
-        var variable = CreateVariable(ValueTypeJson("boolean"));
-        var policy = CreateAvailability(variable);
-        var field = CreateField(preferredInputModes: [InputModes.Spelling]);
-
-        var availability = policy.Evaluate(field, variable, InputMode.Spelling);
-
-        Assert.Equal(FormFieldInputModeAvailabilityStatus.Unavailable, availability.Status);
-        Assert.Equal(FormFieldInputModeUnavailabilityReason.UnsupportedForFieldType, availability.UnavailabilityReason);
-    }
-
-    [Fact]
-    public void Evaluate_WhenFieldIsNull_Throws()
-    {
-        var variable = CreateVariable(ValueTypeJson("string"));
-        var policy = CreateAvailability(variable);
-
-        Assert.Throws<ArgumentNullException>(
-            () => { _ = policy.Evaluate(field: null!, variable, InputMode.Voice); });
-    }
-
-    [Fact]
-    public void Evaluate_WhenVariableIsNull_Throws()
-    {
-        var policy = CreateAvailability(CreateVariable(ValueTypeJson("string")));
-
-        Assert.Throws<ArgumentNullException>(
-            () => { _ = policy.Evaluate(CreateField(), variable: null!, InputMode.Voice); });
-    }
-
+[Collection(nameof(FormFieldInputModeAvailabilityPolicyTests))]
+public sealed class FormFieldInputModeResolutionTests
+{
     [Fact]
     public void ResolveInputMode_WhenFirstPreferredModeIsTypeIncompatible_SkipsToTheNextAvailable()
     {
@@ -370,28 +391,19 @@ public sealed class FormFieldInputModeAvailabilityPolicyTests
 
         Assert.Equal(InputMode.Voice, resolved);
     }
+}
 
-    private static FormFieldInputModeAvailabilityPolicy CreateAvailability(
+internal static class FormFieldInputModeTestData
+{
+    internal static FormFieldInputModeAvailabilityPolicy CreateAvailability(
         VariableDefinition variable,
         FormMutableStateStore? store = null)
         => new(store ?? FormMutableStateStoreTestFactory.Create(), FormPrivacyTestFixture.ResolvePolicies([variable]));
 
-    private static IEnumerable<(string ValueTypeKind, bool CodeStyle)> EffectiveTypeShapes()
-    {
-        yield return ("string", false);
-        yield return ("string", true);
-        yield return ("integer", false);
-        yield return ("boolean", false);
-        yield return ("date", false);
-        yield return ("time", false);
-        yield return ("enum", false);
-        yield return ("set", false);
-    }
-
-    private static string ValueTypeJson(string valueTypeKind)
+    internal static string ValueTypeJson(string valueTypeKind)
         => $$"""{"kind":"{{valueTypeKind}}"}""";
 
-    private static FieldDefinition CreateField(
+    internal static FieldDefinition CreateField(
         string fieldId = "field",
         bool codeStyle = false,
         FieldEditability editability = FieldEditability.UserEditable,
@@ -406,7 +418,7 @@ public sealed class FormFieldInputModeAvailabilityPolicyTests
             PreferredInputModes = preferredInputModes?.ToList()
         };
 
-    private static VariableDefinition CreateVariable(
+    internal static VariableDefinition CreateVariable(
         string valueTypeJson,
         PrivacyClass? privacyClass = null,
         SensitiveDataPolicy? sensitiveDataPolicy = null)

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
-    <PackageReference Include="bunit" Version="2.7.2" />
+    <PackageReference Include="bunit" Version="2.15.2" />
     <PackageReference Include="coverlet.collector" Version="10.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -60,6 +60,10 @@
     <EmbeddedResource Include="..\..\model\informationsmodell\reference-contracts\contract-rule-evaluation\contract-rule-evaluation.reference.json" LogicalName="ReferenceTables.contract-rule-evaluation.reference.json" />
     <EmbeddedResource Include="..\..\model\evaluationsmodell\reference-contracts\canonical-transitions\canonical-transition-projection.reference.json" LogicalName="ReferenceTables.canonical-transition-projection.reference.json" />
     <EmbeddedResource Include="..\..\model\evaluationsmodell\reference-contracts\task-card-comparison\task-card-comparison-key.reference.json" LogicalName="ReferenceTables.task-card-comparison-key.reference.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\_shared\TestDoubles\CatalogIntentParserFixtures.cs" Link="TestDoubles\CatalogIntentParserFixtures.cs" />
   </ItemGroup>
 
 </Project>

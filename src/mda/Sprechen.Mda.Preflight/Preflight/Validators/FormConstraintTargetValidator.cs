@@ -78,7 +78,7 @@ internal static class FormConstraintTargetValidator
         List<PreflightIssue> errors,
         string constraintId)
     {
-        if (!string.IsNullOrWhiteSpace(fieldId) && fieldsById.ContainsKey(fieldId))
+        if (HasTarget(fieldId, fieldsById))
         {
             return;
         }
@@ -97,7 +97,7 @@ internal static class FormConstraintTargetValidator
         List<PreflightIssue> errors,
         string constraintId)
     {
-        if (!string.IsNullOrWhiteSpace(variableId) && variablesById.ContainsKey(variableId))
+        if (HasTarget(variableId, variablesById))
         {
             return;
         }
@@ -116,7 +116,7 @@ internal static class FormConstraintTargetValidator
         List<PreflightIssue> errors)
     {
         var fieldId = PreflightJsonValueReader.TryGetString(target, "fieldId");
-        if (!string.IsNullOrWhiteSpace(fieldId) && fieldsById.ContainsKey(fieldId))
+        if (HasTarget(fieldId, fieldsById))
         {
             return;
         }
@@ -135,7 +135,7 @@ internal static class FormConstraintTargetValidator
         List<PreflightIssue> errors)
     {
         var variableId = PreflightJsonValueReader.TryGetString(target, "variableId");
-        if (!string.IsNullOrWhiteSpace(variableId) && variablesById.ContainsKey(variableId))
+        if (HasTarget(variableId, variablesById))
         {
             return;
         }
@@ -146,4 +146,7 @@ internal static class FormConstraintTargetValidator
             Path: $"{path}.target.variableId",
             Id: variableId));
     }
+
+    private static bool HasTarget<TDefinition>(string? id, IReadOnlyDictionary<string, TDefinition> definitionsById)
+        => !string.IsNullOrWhiteSpace(id) && definitionsById.ContainsKey(id);
 }

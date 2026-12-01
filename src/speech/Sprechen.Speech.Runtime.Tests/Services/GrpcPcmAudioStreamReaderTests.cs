@@ -1,6 +1,6 @@
 using Google.Protobuf;
 using Sprechen.Proto;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Tests.TestDoubles;
 using Xunit;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
@@ -26,7 +26,7 @@ public sealed class GrpcPcmAudioStreamReaderTests
             }
         };
 
-        var stream = new SequenceAsyncStreamReader<AudioResponse>(responses);
+        var stream = SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(responses);
         var reader = new GrpcPcmAudioStreamReader();
 
         var result = new List<(byte[] bytes, int sampleRateHz)>();
@@ -54,7 +54,7 @@ public sealed class GrpcPcmAudioStreamReaderTests
             }
         };
 
-        var stream = new SequenceAsyncStreamReader<AudioResponse>(responses);
+        var stream = SequenceAsyncStreamReader<AudioResponse>.RespectingCancellation(responses);
         var reader = new GrpcPcmAudioStreamReader();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>

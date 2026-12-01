@@ -1,14 +1,6 @@
-using System.Collections.Immutable;
-using System.Text.Json;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -26,69 +18,22 @@ public sealed class FormVoiceCommandConfirmationReaskDialogTests
         var spoken = new List<string>();
         var speechClient = new ScriptedSpeechInputClient();
         // Erste Antwort: Stille (kein Sprachbeginn im Fenster); zweite Antwort: das Annahmewort.
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
-        await speechClient.EnqueueRecordStepAsync(
+        await speechClient.Script.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await speechClient.Script.EnqueueRecordStepAsync(
             _ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()])));
-        speechClient.EnqueueTranscript("übernehmen", confidencePercent: 99);
+        speechClient.Script.EnqueueTranscript("übernehmen", confidencePercent: 99);
 
         await using var recognitionWorker = new SpeechRecognitionWorker(speechClient);
-        var speechService = new FormVoiceCommandSpeechService(
-            Mock.Of<IEvaluationSessionTelemetry>(),
-            Mock.Of<ISpeechCaptureRecordingIndicator>(),
-            Mock.Of<ISpeechBargeInSignals>(),
+        var speechService = FormVoiceCommandSpeechServiceTestFactory.CreateWithScriptedInput(
+            speechClient,
             recognitionWorker,
-            new RecordingTextToSpeechPlayer(spoken.Add),
-            new FormVoiceCommandRecordingService(speechClient, speechClient),
-            NullLogger<FormVoiceCommandSpeechService>.Instance);
+            new RecordingTextToSpeechPlayer(spoken.Add));
 
-        var contract = CreateContract();
-        var context = CreateContext(contract);
+        var contract = FormVoiceCommandConfirmationReaskDialogModel.CreateContract();
+        var context = FormVoiceCommandConfirmationReaskDialogModel.CreateContext(contract);
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var renderer = new PhoneticSpellOutRenderer(EmbeddedFormTranscriptLexiconProvider.Instance);
-        var parser = new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
-        var commandExecutionService = new FormVoiceCommandGlobalCommandExecutionService(
-            telemetry.Object,
-            new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict).Object);
-        var handler = new FormVoiceCommandConfirmationHandler(
-            new FormVoiceCommandConfirmationValuePresenter(speechService, renderer),
-            new FormVoiceCommandConfirmationDecisionService(
-                new FormVoiceCommandConfirmationTranscriptCapture(speechService),
-                new FormVoiceCommandConfirmationTranscriptInterpreter(new FormVoiceCommandConfirmationCommandDecisionMapper(), parser),
-                new FormVoiceCommandConfirmationMissingDecisionPolicy()),
-            new FormVoiceCommandConfirmationRepairActionFlow(telemetry.Object, speechService, commandExecutionService),
-            new FormVoiceCommandConfirmedFieldCompletionFlow(
-                speechService,
-                Mock.Of<IEarconPlayer>(),
-                new FormClosingReviewTurnFlow(speechService, commandExecutionService)),
-            new FormVoiceCommandFieldErrorHandlingService(telemetry.Object, speechService, new FormVoiceCommandSpokenOutputReplayBuffer(), new CaptureReplayPolicy()));
-
-        var session = new EvaluationSession("reask-session", EvaluationChannel.Voice, "app", "app/current");
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            context.IsoCode,
-            ImmutableDictionary.CreateRange(StringComparer.OrdinalIgnoreCase, [new KeyValuePair<string, string>("name", "max")]));
-        var field = await interpreter.GetFocusedFieldAsync();
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-        stateTracker.BeginListening();
-        stateTracker.BeginInterpretation();
-        stateTracker.BeginValidation();
-        var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose);
-        privacy.Setup(p => p.IsSpellOutAllowedInConfirmationAsync(It.IsAny<string>())).ReturnsAsync(true);
-        var turnContext = new FormVoiceCommandFieldTurnContext(
-            context,
-            interpreter,
-            field,
-            session,
-            stateTracker,
-            new FormVoiceCommandAutoHelpTracker(
-                context.VoiceSettings,
-                Mock.Of<IFormVoiceCommandPromptService>(),
-                Mock.Of<IFormVoiceCommandDialogStateTracker>(),
-                interpreter,
-                context.IsoCode),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            privacy.Object);
+        var handler = CreateHandler(speechService, telemetry.Object);
+        var turnContext = await FormVoiceCommandConfirmationReaskDialogTurn.CreateAsync(contract, context, telemetry.Object);
 
         var result = await handler.HandleAsync(
             turnContext,
@@ -107,83 +52,23 @@ public sealed class FormVoiceCommandConfirmationReaskDialogTests
         Assert.Equal(2, speechClient.RecordCallCount);
     }
 
-    private static FormVoiceCommandContext CreateContext(FormContract contract)
+    private static FormVoiceCommandConfirmationHandler CreateHandler(
+        IFormVoiceCommandSpeechService speechService,
+        IEvaluationTelemetry telemetry)
     {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            Description = new LocalizedText { ["de"] = "Teil 1" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "current",
-                WakeWordActivationForms: ["okay alex"]),
-            Selection: new FormVoiceCommandSelectionContext(
-                // Ohne automatisches Fortschreiten folgt die Fortsetzungsansage; die
-                // kurze Stillefrist begrenzt zusätzlich das Aufnahmefenster im Test.
-                VoiceSettings: new VoiceDialogSettings { MaxRetries = 0, NoInputTimeoutMs = 100, AutoAdvanceAfterCommit = false },
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        var renderer = FormFieldAccumulationTestFactory.CreateRenderer();
+        var parser = FormFieldAccumulationTestFactory.CreateParser();
+        var commandExecutionService = new FormVoiceCommandGlobalCommandExecutionService(
+            telemetry,
+            new Mock<IFormVoiceCommandGlobalCommandRouter>(MockBehavior.Strict).Object);
+        return new FormVoiceCommandConfirmationHandler(
+            new FormVoiceCommandConfirmationValuePresenter(speechService, renderer),
+            FormVoiceCommandFieldConfirmationTestFactory.CreateDecisionService(speechService, parser),
+            new FormVoiceCommandConfirmationRepairActionFlow(telemetry, speechService, commandExecutionService),
+            new FormVoiceCommandConfirmedFieldCompletionFlow(
+                speechService,
+                Mock.Of<IEarconPlayer>(),
+                new FormClosingReviewTurnFlow(speechService, commandExecutionService)),
+            new FormVoiceCommandFieldErrorHandlingService(telemetry, speechService, new FormVoiceCommandSpokenOutputReplayBuffer(), new CaptureReplayPolicy()));
     }
-
-    private static FormContract CreateContract()
-        => new()
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            StrictLocalization = false,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }]
-                }
-            ]
-        };
 }

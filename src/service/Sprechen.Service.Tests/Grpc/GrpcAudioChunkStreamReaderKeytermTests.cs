@@ -1,8 +1,8 @@
 using Google.Protobuf;
 using Grpc.Core;
-using Sprechen.Proto.Transport;
 using Sprechen.Service.Abstractions;
 using Sprechen.Service.Grpc;
+using Sprechen.Tests.TestDoubles;
 using Xunit;
 using SprechenProto = Sprechen.Proto;
 
@@ -18,9 +18,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
         chunk.KeytermComposition = SprechenProto.KeytermComposition.WithoutServerBase;
         chunk.Keyterms.AddRange(Enumerable.Range(0, SpeechKeytermPolicy.MaximumCountWithoutServerBase)
             .Select(index => $"term{index}"));
-        var stream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]);
-
-        var start = await new GrpcAudioChunkStreamReader().ReadStartAsync(stream, CancellationToken.None);
+        var start = await ReadStartAsync(chunk);
 
         Assert.NotNull(start.Keyterms);
         Assert.Equal(KeytermComposition.WithoutServerBase, start.Keyterms!.Composition);
@@ -38,10 +36,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
         var chunk = CreateStartChunk();
         chunk.Keyterms.AddRange(Enumerable.Range(0, SpeechKeytermPolicy.MaximumCount + 5)
             .Select(index => $"term{index}"));
-        var stream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]);
-
-        await Assert.ThrowsAsync<RpcException>(
-            () => new GrpcAudioChunkStreamReader().ReadStartAsync(stream, CancellationToken.None));
+        await Assert.ThrowsAsync<RpcException>(() => ReadStartAsync(chunk));
     }
 
     [Fact]
@@ -49,9 +44,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
     {
         var chunk = CreateStartChunk();
         chunk.KeytermComposition = SprechenProto.KeytermComposition.WithoutServerBase;
-        var stream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]);
-
-        var start = await new GrpcAudioChunkStreamReader().ReadStartAsync(stream, CancellationToken.None);
+        var start = await ReadStartAsync(chunk);
 
         // Eine leere Liste ohne Servervokabular bleibt von fehlenden Erkennungshinweisen unterscheidbar.
         Assert.NotNull(start.Keyterms);
@@ -62,9 +55,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
     [Fact]
     public async Task ReadStartAsync_NoKeytermsAndNoComposition_LeavesTheRequestUnbiased()
     {
-        var stream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([CreateStartChunk()]);
-
-        var start = await new GrpcAudioChunkStreamReader().ReadStartAsync(stream, CancellationToken.None);
+        var start = await ReadStartAsync(CreateStartChunk());
 
         Assert.Null(start.Keyterms);
     }
@@ -75,9 +66,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
         var chunk = CreateStartChunk();
         chunk.Keyterms.Add("  Einfaches Beispiel  ");
         chunk.Keyterms.Add("Komplexes Beispiel");
-        var stream = new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]);
-
-        var start = await new GrpcAudioChunkStreamReader().ReadStartAsync(stream, CancellationToken.None);
+        var start = await ReadStartAsync(chunk);
 
         Assert.NotNull(start.Keyterms);
         Assert.Equal(["Einfaches Beispiel", "Komplexes Beispiel"], start.Keyterms!.Terms);
@@ -92,12 +81,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
         chunk.Keyterms.Add(Enumerable.Range(0, SpeechKeytermPolicy.MaximumCount + 1)
             .Select(index => $"term-{index}"));
 
-        var exception = await Assert.ThrowsAsync<RpcException>(() =>
-            new GrpcAudioChunkStreamReader().ReadStartAsync(
-                new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]),
-                CancellationToken.None));
-
-        AssertInvalidKeyterms(exception);
+        await AssertInvalidKeytermsAsync(chunk);
     }
 
     [Theory]
@@ -108,12 +92,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
         var chunk = CreateStartChunk();
         chunk.Keyterms.Add(keyterm);
 
-        var exception = await Assert.ThrowsAsync<RpcException>(() =>
-            new GrpcAudioChunkStreamReader().ReadStartAsync(
-                new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]),
-                CancellationToken.None));
-
-        AssertInvalidKeyterms(exception);
+        await AssertInvalidKeytermsAsync(chunk);
     }
 
     [Fact]
@@ -122,12 +101,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
         var chunk = CreateStartChunk();
         chunk.Keyterms.Add(new string('x', SpeechKeytermPolicy.MaximumTermLength + 1));
 
-        var exception = await Assert.ThrowsAsync<RpcException>(() =>
-            new GrpcAudioChunkStreamReader().ReadStartAsync(
-                new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]),
-                CancellationToken.None));
-
-        AssertInvalidKeyterms(exception);
+        await AssertInvalidKeytermsAsync(chunk);
     }
 
     [Fact]
@@ -136,12 +110,7 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
         var chunk = CreateStartChunk();
         chunk.Keyterms.Add(Enumerable.Range(0, 5).Select(index => $"{index}-{new string('x', 118)}"));
 
-        var exception = await Assert.ThrowsAsync<RpcException>(() =>
-            new GrpcAudioChunkStreamReader().ReadStartAsync(
-                new SequenceAsyncStreamReader<SprechenProto.AudioChunk>([chunk]),
-                CancellationToken.None));
-
-        AssertInvalidKeyterms(exception);
+        await AssertInvalidKeytermsAsync(chunk);
     }
 
     private static SprechenProto.AudioChunk CreateStartChunk()
@@ -152,10 +121,17 @@ public sealed class GrpcAudioChunkStreamReaderKeytermTests
             LanguageCode = "de"
         };
 
-    private static void AssertInvalidKeyterms(RpcException exception)
+    private static Task<GrpcAudioChunkStreamStart> ReadStartAsync(SprechenProto.AudioChunk chunk)
     {
+        var stream = SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation([chunk]);
+        return new GrpcAudioChunkStreamReader().ReadStartAsync(stream, CancellationToken.None);
+    }
+
+    private static async Task AssertInvalidKeytermsAsync(SprechenProto.AudioChunk chunk)
+    {
+        var exception = await Assert.ThrowsAsync<RpcException>(() => ReadStartAsync(chunk));
+
         Assert.Equal(StatusCode.InvalidArgument, exception.StatusCode);
-        Assert.True(SprechenGrpcErrorMetadata.TryGetErrorCode(exception, out var errorCode));
-        Assert.Equal(SprechenProto.SprechenErrorCode.SpeechKeytermsInvalid, errorCode);
+        SpeechGrpcErrorAssertions.AssertErrorCode(exception, SprechenProto.SprechenErrorCode.SpeechKeytermsInvalid);
     }
 }

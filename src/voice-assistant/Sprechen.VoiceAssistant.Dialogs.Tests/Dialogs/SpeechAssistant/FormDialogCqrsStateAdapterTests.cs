@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
@@ -15,7 +14,7 @@ public sealed class FormDialogCqrsStateAdapterTests
     public async Task EditableState_SetValue_UpdatesInterpreterValueStore()
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), requestedIsoCode: "de", ImmutableDictionary<string, string>.Empty);
-        var adapter = new FormDialogCqrsStateAdapter(interpreter.CqrsProjection);
+        var adapter = new FormDialogCqrsStateAdapter(interpreter.Composition.Services.CqrsProjectionService);
         var editableState = (IEditableFormState)adapter;
 
         Assert.True(editableState.IsFieldKnown(FieldId.From("field1")));
@@ -25,14 +24,14 @@ public sealed class FormDialogCqrsStateAdapterTests
         editableState.SetValue(VariableId.From("value1"), "Max");
 
         Assert.Equal("Max", editableState.GetCurrentValue(VariableId.From("value1")));
-        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["value1"]);
+        Assert.Equal("Max", (await ((IFormDialogTrustedValueState)interpreter).GetValuesSnapshotAsync())["value1"]);
     }
 
     [Fact]
     public void NavigationState_ReflectsInterpreterFocusAndFieldGroups()
     {
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), requestedIsoCode: "de", ImmutableDictionary<string, string>.Empty);
-        var adapter = new FormDialogCqrsStateAdapter(interpreter.CqrsProjection);
+        var adapter = new FormDialogCqrsStateAdapter(interpreter.Composition.Services.CqrsProjectionService);
         var navigationState = (INavigableFormState)adapter;
         var fieldGroupState = (IFieldGroupNavigableFormState)adapter;
 
@@ -55,7 +54,7 @@ public sealed class FormDialogCqrsStateAdapterTests
         var initialValues = ImmutableDictionary.Create<string, string>()
             .Add("value1", "Alice");
         var interpreter = new FormInterpreterRuntimeOwner(CreateContract(), requestedIsoCode: "de", initialValues);
-        var adapter = new FormDialogCqrsStateAdapter(interpreter.CqrsProjection);
+        var adapter = new FormDialogCqrsStateAdapter(interpreter.Composition.Services.CqrsProjectionService);
         var statusState = (IReadableFormStatus)adapter;
         var summaryState = (IReadableFormSummary)adapter;
 
@@ -76,7 +75,9 @@ public sealed class FormDialogCqrsStateAdapterTests
 
     private static FormContract CreateContract()
     {
-        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
+        var stringFields = new GermanStringFieldFactory();
+        var first = stringFields.Create(FieldId.From("field1"), VariableId.From("value1"), "Erstes Feld");
+        var second = stringFields.Create(FieldId.From("field2"), VariableId.From("value2"), "Zweites Feld");
 
         return new FormContract
         {
@@ -87,38 +88,8 @@ public sealed class FormDialogCqrsStateAdapterTests
             SupportedLanguages = ["de"],
             EntryFieldGroupId = FieldGroupId.From("root"),
             StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("value1"),
-                    Name = "value1",
-                    ValueType = stringValueType
-                },
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("value2"),
-                    Name = "value2",
-                    ValueType = stringValueType
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("field1"),
-                    VariableId = VariableId.From("value1"),
-                    Label = new LocalizedText { ["de"] = "Erstes Feld" },
-                    Editability = FieldEditability.UserEditable
-                },
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("field2"),
-                    VariableId = VariableId.From("value2"),
-                    Label = new LocalizedText { ["de"] = "Zweites Feld" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
+            Variables = [first.Variable, second.Variable],
+            Fields = [first.Field, second.Field],
             FieldGroups =
             [
                 new FieldGroupDefinition
@@ -131,15 +102,7 @@ public sealed class FormDialogCqrsStateAdapterTests
                         new FieldGroupMember { Kind = MemberKinds.FieldGroup, FieldGroupId = FieldGroupId.From("section2") }
                     ]
                 },
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("section2"),
-                    Title = new LocalizedText { ["de"] = "Unterbereich" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("field2") }
-                    ]
-                }
+                GermanFormTestBuilder.CreateGroup("section2", "Unterbereich", "field2")
             ]
         };
     }

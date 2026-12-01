@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sprechen.Forms.TypeScriptCodegen;
@@ -5,10 +6,27 @@ using Sprechen.Forms.TypeScriptCodegen;
 namespace Sprechen.Forms.Tests.TypeScriptCodegen;
 
 /// <summary>
-/// Prüft die Ablehnung unbekannter Schema-Schlüsselwörter und fehlerhafter Operanden.
+/// Prüft die erzeugten Schemata und die Ablehnung unbekannter Schlüsselwörter und fehlerhafter Operanden.
 /// </summary>
 public sealed class TelemetryCheckpointSchemaSyncTests
 {
+    [Fact]
+    public void GeneratedCheckpointSchemas_MatchTrackedOutput()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null
+               && !Directory.Exists(Path.Combine(directory.FullName, "src", "model", "evaluationsmodell", "schemas")))
+        {
+            directory = directory.Parent;
+        }
+
+        var repositoryRoot = directory?.FullName
+            ?? throw new InvalidOperationException("The repository containing the telemetry schema sources was not found.");
+        var outputPath = Path.Combine(repositoryRoot, TelemetryCheckpointSchemaGenerator.OutputRelativePath);
+        var generatedBytes = Encoding.UTF8.GetBytes(TelemetryCheckpointSchemaGenerator.GenerateText(repositoryRoot));
+
+        Assert.Equal(File.ReadAllBytes(outputPath), generatedBytes);
+    }
 
     [Theory]
     [InlineData("dependentRequired")]

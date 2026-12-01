@@ -1,8 +1,7 @@
 using System.Text.Json;
-using Sprechen.Contracts.Services;
-using Sprechen.Contracts.Services.Loading;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Xunit;
+using static Sprechen.Contracts.Tests.EmbeddedContractsArtifacts;
 
 namespace Sprechen.Contracts.Tests.Services;
 
@@ -40,15 +39,5 @@ public sealed class ComposedFormsCatalogAsciiGuardTests
         Assert.Equal("two-groups", Assert.Single(simple.Forms).FormId);
         var complex = Assert.Single(catalog.Applications, app => app.ApplicationId == "sample.complex");
         Assert.Equal("full-coverage", Assert.Single(complex.Forms).FormId);
-    }
-
-    private static MdaContractsStore CreateStore()
-    {
-        var artifactReader = new MdaArtifactReader();
-        var schemas = new MdaSchemaBundleFactory(artifactReader).Create();
-        var references = new MdaReferenceArtifactLoader(artifactReader).Load(schemas);
-        var bundle = new MdaContractsBundleConsistencyValidator().Validate(schemas, references);
-
-        return new MdaContractsStore(bundle);
     }
 }

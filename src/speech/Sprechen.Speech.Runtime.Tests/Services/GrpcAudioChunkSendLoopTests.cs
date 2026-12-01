@@ -1,34 +1,65 @@
+using Google.Protobuf;
 using Grpc.Core;
 using Sprechen.Proto;
 using Moq;
+using AppKeytermComposition = Sprechen.Speech.App.Contracts.Services.KeytermComposition;
+using AppRecognitionProfile = Sprechen.Speech.App.Contracts.Services.RecognitionProfile;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
 public sealed class GrpcAudioChunkSendLoopTests
 {
-    [Fact]
-    public async Task WriteAsync_WithCapturedChunks_SendsLanguageCodeOnlyOnFirstNonEmptyChunk()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WriteAsync_SendsFirstChunkOptionsOnFirstNonEmptyChunk(bool streamChunks)
     {
         List<AudioChunk> messages = [];
+        using var cancellation = new CancellationTokenSource();
         var stream = new Mock<IClientStreamWriter<AudioChunk>>(MockBehavior.Strict);
         stream.SetupProperty(item => item.WriteOptions);
-        stream.Setup(item => item.WriteAsync(It.IsAny<AudioChunk>(), It.IsAny<CancellationToken>()))
+        stream.Setup(item => item.WriteAsync(It.IsAny<AudioChunk>(), cancellation.Token))
             .Callback<AudioChunk, CancellationToken>((chunk, _) => messages.Add(chunk))
             .Returns(Task.CompletedTask);
         stream.Setup(item => item.CompleteAsync()).Returns(Task.CompletedTask);
 
-        await new GrpcAudioChunkSendLoop().WriteAsync(
-            [[], [1, 2], [3]],
-            stream.Object,
+        IReadOnlyList<byte[]> chunks = [[], [1, 2], [], [3]];
+        var options = new GrpcAudioChunkSendLoop.RequestOptions(
             SpeechAudioMimeType.Pcm,
-            CancellationToken.None,
-            " de ");
+            " de ",
+            AppRecognitionProfile.Spelling,
+            new SpeechKeyterms(["Berlin"], AppKeytermComposition.WithoutServerBase),
+            IsDiagnostic: true);
+        var sendLoop = new GrpcAudioChunkSendLoop();
+        await (streamChunks
+            ? sendLoop.WriteAsync(chunks.ToAsyncEnumerable(), stream.Object, options, cancellation.Token)
+            : sendLoop.WriteAsync(chunks, stream.Object, options, cancellation.Token));
 
-        Assert.Equal(2, messages.Count);
-        Assert.Equal("de", messages[0].LanguageCode);
-        Assert.True(string.IsNullOrWhiteSpace(messages[1].LanguageCode));
-        Assert.Equal([1, 2], messages[0].Data.ToByteArray());
-        Assert.Equal([3], messages[1].Data.ToByteArray());
+        Assert.Collection(
+            messages,
+            first =>
+            {
+                var expected = new AudioChunk
+                {
+                    Data = ByteString.CopyFrom([1, 2]),
+                    MimeType = AudioMimeType.AudioPcm,
+                    LanguageCode = "de",
+                    RecognitionProfile = Sprechen.Proto.RecognitionProfile.Spelling,
+                    Keyterms = { "Berlin" },
+                    KeytermComposition = Sprechen.Proto.KeytermComposition.WithoutServerBase,
+                    DiagnosticSession = true
+                };
+                Assert.Equal(expected.ToByteArray(), first.ToByteArray());
+            },
+            second =>
+            {
+                var expected = new AudioChunk
+                {
+                    Data = ByteString.CopyFrom([3]),
+                    MimeType = AudioMimeType.AudioPcm
+                };
+                Assert.Equal(expected.ToByteArray(), second.ToByteArray());
+            });
         stream.Verify(item => item.CompleteAsync(), Times.Once);
     }
 
@@ -44,9 +75,8 @@ public sealed class GrpcAudioChunkSendLoopTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => new GrpcAudioChunkSendLoop().WriteAsync(
             [[1]],
             stream.Object,
-            SpeechAudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode: null));
+            new GrpcAudioChunkSendLoop.RequestOptions(SpeechAudioMimeType.Pcm),
+            CancellationToken.None));
 
         stream.Verify(item => item.CompleteAsync(), Times.Once);
     }

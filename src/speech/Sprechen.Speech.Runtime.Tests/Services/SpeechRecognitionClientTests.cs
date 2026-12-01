@@ -26,22 +26,9 @@ public sealed class SpeechRecognitionClientTests
             () => rpcException.Trailers,
             () => { });
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToText(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
-            .Callback<Metadata?, DateTime?, CancellationToken>((headers, _, _) => capturedHeaders = headers)
-            .Returns(call);
+        var (grpcClient, trace, browserDebugConsole, _) = await CreateClientWithTraceAsync(call, headers => capturedHeaders = headers);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
-
-        var sut = new SpeechRecognitionClient(grpcClient.Object, trace);
+        var sut = new SpeechRecognitionClient(grpcClient, trace);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }]);
 
         var exception = await Assert.ThrowsAsync<SpeechErrorException>(() => sut.SpeechToTextAsync(utterance, "de", Sprechen.Speech.App.Contracts.Services.RecognitionProfile.Conversational, CancellationToken.None));
@@ -65,29 +52,11 @@ public sealed class SpeechRecognitionClientTests
     public async Task SpeechToTextAsync_WhenTranscriptIsMissing_ReturnsEmptyTranscript()
     {
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var call = new AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript>(
-            requestWriter,
-            Task.FromResult(new ProtoSpeechTranscript()),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var call = CreateSuccessfulCall(requestWriter, new ProtoSpeechTranscript());
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToText(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(call);
+        var (grpcClient, trace, browserDebugConsole, _) = await CreateClientWithTraceAsync(call);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
-
-        var sut = new SpeechRecognitionClient(grpcClient.Object, trace);
+        var sut = new SpeechRecognitionClient(grpcClient, trace);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }]);
 
         var transcript = await sut.SpeechToTextAsync(utterance, "de", Sprechen.Speech.App.Contracts.Services.RecognitionProfile.Conversational, CancellationToken.None);
@@ -106,27 +75,10 @@ public sealed class SpeechRecognitionClientTests
     {
         const string PrivateTranscript = "DE89 3704 0044 0532 0130 00";
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var call = new AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript>(
-            requestWriter,
-            Task.FromResult(new ProtoSpeechTranscript { Text = PrivateTranscript, Confidence = 97 }),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var call = CreateSuccessfulCall(requestWriter, new ProtoSpeechTranscript { Text = PrivateTranscript, Confidence = 97 });
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToText(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(call);
-
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var logger = new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>();
-        var trace = new BrowserDebugConsoleSpeechClientTrace(browserDebugConsole, logger);
-        var sut = new SpeechRecognitionClient(grpcClient.Object, trace);
+        var (grpcClient, trace, browserDebugConsole, logger) = await CreateClientWithTraceAsync(call);
+        var sut = new SpeechRecognitionClient(grpcClient, trace);
 
         var transcript = await sut.SpeechToTextAsync(
             new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }]),
@@ -149,30 +101,11 @@ public sealed class SpeechRecognitionClientTests
         // Die TurnId als Korrelationskennung übernehmen, damit Aufnahmebericht und Erkennungsanfrage zugeordnet werden können.
         Metadata? capturedHeaders = null;
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var call = new AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript>(
-            requestWriter,
-            Task.FromResult(new ProtoSpeechTranscript()),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var call = CreateSuccessfulCall(requestWriter, new ProtoSpeechTranscript());
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToText(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
-            .Callback<Metadata?, DateTime?, CancellationToken>((headers, _, _) => capturedHeaders = headers)
-            .Returns(call);
+        var (grpcClient, trace, _, _) = await CreateClientWithTraceAsync(call, headers => capturedHeaders = headers);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
-
-        var sut = new SpeechRecognitionClient(grpcClient.Object, trace);
+        var sut = new SpeechRecognitionClient(grpcClient, trace);
         var turnId = Guid.NewGuid().ToString("N");
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }], turnId);
 
@@ -187,30 +120,11 @@ public sealed class SpeechRecognitionClientTests
     {
         Metadata? capturedHeaders = null;
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var call = new AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript>(
-            requestWriter,
-            Task.FromResult(new ProtoSpeechTranscript()),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var call = CreateSuccessfulCall(requestWriter, new ProtoSpeechTranscript());
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToText(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
-            .Callback<Metadata?, DateTime?, CancellationToken>((headers, _, _) => capturedHeaders = headers)
-            .Returns(call);
+        var (grpcClient, trace, _, _) = await CreateClientWithTraceAsync(call, headers => capturedHeaders = headers);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
-
-        var sut = new SpeechRecognitionClient(grpcClient.Object, trace);
+        var sut = new SpeechRecognitionClient(grpcClient, trace);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }]);
 
         await sut.SpeechToTextAsync(utterance, "de", Sprechen.Speech.App.Contracts.Services.RecognitionProfile.Conversational, CancellationToken.None);
@@ -223,30 +137,12 @@ public sealed class SpeechRecognitionClientTests
     public async Task SpeechToTextAsync_WhenSessionIsDiagnostic_MarksOnlyTheFirstChunk()
     {
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var call = new AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript>(
-            requestWriter,
-            Task.FromResult(new ProtoSpeechTranscript()),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var call = CreateSuccessfulCall(requestWriter, new ProtoSpeechTranscript());
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToText(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(call);
-
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
+        var (grpcClient, trace, _, _) = await CreateClientWithTraceAsync(call);
 
         var operatingMode = new FixedDiagnosticOperatingMode { IsDiagnostic = true };
-        var sut = new SpeechRecognitionClient(grpcClient.Object, trace, diagnosticOperatingMode: operatingMode);
+        var sut = new SpeechRecognitionClient(grpcClient, trace, diagnosticOperatingMode: operatingMode);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }, new byte[] { 4, 5, 6 }]);
 
         await sut.SpeechToTextAsync(utterance, "de", Sprechen.Speech.App.Contracts.Services.RecognitionProfile.Conversational, CancellationToken.None);
@@ -260,34 +156,54 @@ public sealed class SpeechRecognitionClientTests
     public async Task SpeechToTextAsync_WithoutDiagnosticMode_LeavesEveryChunkUnmarked()
     {
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var call = new AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript>(
-            requestWriter,
-            Task.FromResult(new ProtoSpeechTranscript()),
-            Task.FromResult(new Metadata()),
-            () => Status.DefaultSuccess,
-            () => new Metadata(),
-            () => { });
+        var call = CreateSuccessfulCall(requestWriter, new ProtoSpeechTranscript());
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
-        grpcClient
-            .Setup(client => client.SpeechToText(
-                It.IsAny<Metadata>(),
-                It.IsAny<DateTime?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(call);
+        var (grpcClient, trace, _, _) = await CreateClientWithTraceAsync(call);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-        var trace = new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
-
-        var sut = new SpeechRecognitionClient(grpcClient.Object, trace);
+        var sut = new SpeechRecognitionClient(grpcClient, trace);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2, 3 }, new byte[] { 4, 5, 6 }]);
 
         await sut.SpeechToTextAsync(utterance, "de", Sprechen.Speech.App.Contracts.Services.RecognitionProfile.Conversational, CancellationToken.None);
 
         Assert.Equal(2, requestWriter.Messages.Count);
         Assert.All(requestWriter.Messages, message => Assert.False(message.DiagnosticSession));
+    }
+
+    private static AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript> CreateSuccessfulCall(
+        CollectingClientStreamWriter<AudioChunk> requestWriter,
+        ProtoSpeechTranscript reply)
+        => new(
+            requestWriter,
+            Task.FromResult(reply),
+            Task.FromResult(new Metadata()),
+            () => Status.DefaultSuccess,
+            () => new Metadata(),
+            () => { });
+
+    private static async Task<(
+        SpeechGrpcClient GrpcClient,
+        BrowserDebugConsoleSpeechClientTrace Trace,
+        InMemoryBrowserDebugConsole DebugConsole,
+        RecordingLogger<BrowserDebugConsoleSpeechClientTrace> Logger)> CreateClientWithTraceAsync(
+        AsyncClientStreamingCall<AudioChunk, ProtoSpeechTranscript> call,
+        Action<Metadata?>? captureHeaders = null)
+    {
+        var grpcClient = new SpeechGrpcClientTestTransport().Client;
+        var speechToText = grpcClient.Setup(client => client.SpeechToText(
+            It.IsAny<Metadata>(),
+            It.IsAny<DateTime?>(),
+            It.IsAny<CancellationToken>()));
+        if (captureHeaders is not null)
+        {
+            speechToText.Callback<Metadata?, DateTime?, CancellationToken>((headers, _, _) => captureHeaders(headers));
+        }
+
+        speechToText.Returns(call);
+
+        var browserDebugConsole = new InMemoryBrowserDebugConsole();
+        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var logger = new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>();
+        var trace = new BrowserDebugConsoleSpeechClientTrace(browserDebugConsole, logger);
+        return (grpcClient.Object, trace, browserDebugConsole, logger);
     }
 }

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.VoiceCommands;
 
 namespace Sprechen.Mda.Contracts.Tests.Schema;
@@ -35,43 +34,55 @@ public sealed class VoiceCommandCategoryCatalogDriftTests
     }
 
     public static IEnumerable<object[]> ExpectedCategories() =>
-        new List<object[]>
-        {
-            new object[] { "next", VoiceCommandCategory.Navigation },
-            new object[] { "back", VoiceCommandCategory.Navigation },
-            new object[] { "jumpTo", VoiceCommandCategory.Navigation },
-            new object[] { "nextError", VoiceCommandCategory.Navigation },
-            new object[] { "nextOpenRequiredField", VoiceCommandCategory.Navigation },
-            new object[] { "repeat", VoiceCommandCategory.Monitoring },
-            new object[] { "status", VoiceCommandCategory.Monitoring },
-            new object[] { "summary", VoiceCommandCategory.Monitoring },
-            new object[] { "formStatus", VoiceCommandCategory.Monitoring },
-            new object[] { "help", VoiceCommandCategory.Discovery },
-            new object[] { "formList", VoiceCommandCategory.Discovery },
-            new object[] { "fieldGroupList", VoiceCommandCategory.Discovery },
-            new object[] { "fieldList", VoiceCommandCategory.Discovery },
-            new object[] { "commandList", VoiceCommandCategory.Discovery },
-            new object[] { "inputModeSpelling", VoiceCommandCategory.InputMode },
-            new object[] { "inputModeVoice", VoiceCommandCategory.InputMode },
-            new object[] { "inputModeDigits", VoiceCommandCategory.InputMode },
-            new object[] { "inputModeKeyboard", VoiceCommandCategory.InputMode },
-            new object[] { "inputModeLiteral", VoiceCommandCategory.InputMode },
-            new object[] { "inputModeLiteralOff", VoiceCommandCategory.InputMode },
-            new object[] { "digitsDeleteLastDigit", VoiceCommandCategory.InputMode },
-            new object[] { "digitsDeleteLastBlock", VoiceCommandCategory.InputMode },
-            new object[] { "digitsRepeatLastBlock", VoiceCommandCategory.InputMode },
-            new object[] { "digitsRedictateLastBlock", VoiceCommandCategory.InputMode },
-            new object[] { "submit", VoiceCommandCategory.Control },
-            new object[] { "cancel", VoiceCommandCategory.Control },
-            new object[] { "editValue", VoiceCommandCategory.Control },
-            new object[] { "acceptValue", VoiceCommandCategory.Control },
-            new object[] { "switchForm", VoiceCommandCategory.Control },
-            new object[] { "backToFormSelection", VoiceCommandCategory.Control },
-            new object[] { "backToAppSelection", VoiceCommandCategory.Control },
-            new object[] { "changeLanguage", VoiceCommandCategory.Control },
-            new object[] { "changePoliteness", VoiceCommandCategory.Control },
-            new object[] { "openApplications", VoiceCommandCategory.Control },
-            new object[] { "allowBargeInOn", VoiceCommandCategory.Control },
-            new object[] { "allowBargeInOff", VoiceCommandCategory.Control },
-        };
+    [
+        ..CategoryRows(
+            VoiceCommandCategory.Navigation,
+            "next",
+            "back",
+            "jumpTo",
+            "nextError",
+            "nextOpenRequiredField"),
+        ..CategoryRows(
+            VoiceCommandCategory.Monitoring,
+            "repeat",
+            "status",
+            "summary",
+            "formStatus"),
+        ..CategoryRows(
+            VoiceCommandCategory.Discovery,
+            "help",
+            "formList",
+            "fieldGroupList",
+            "fieldList",
+            "commandList"),
+        ..CategoryRows(
+            VoiceCommandCategory.InputMode,
+            "inputModeSpelling",
+            "inputModeVoice",
+            "inputModeDigits",
+            "inputModeKeyboard",
+            "inputModeLiteral",
+            "inputModeLiteralOff",
+            "digitsDeleteLastDigit",
+            "digitsDeleteLastBlock",
+            "digitsRepeatLastBlock",
+            "digitsRedictateLastBlock"),
+        ..CategoryRows(
+            VoiceCommandCategory.Control,
+            "submit",
+            "cancel",
+            "editValue",
+            "acceptValue",
+            "switchForm",
+            "backToFormSelection",
+            "backToAppSelection",
+            "changeLanguage",
+            "changePoliteness",
+            "openApplications",
+            "allowBargeInOn",
+            "allowBargeInOff"),
+    ];
+
+    private static IEnumerable<object[]> CategoryRows(VoiceCommandCategory category, params string[] commandIds) =>
+        commandIds.Select(commandId => new object[] { commandId, category });
 }

@@ -1,31 +1,10 @@
+using static Sprechen.Speech.Runtime.Tests.Services.WakeWordPhraseTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
-public sealed class WakeWordPhraseOwnerTests
+[Collection(nameof(WakeWordPhraseOwnerTestCollection))]
+public sealed class WakeWordPhraseMatchingTests
 {
-    private static readonly WakeWordInventory VariantInventory = new(
-        ["Okay"],
-        ["Ok", "OK"]);
-    private static readonly WakeWordInventory AlexInventory = new(
-        ["Okay Alex", "Hey Alex"],
-        ["Ok Alex"]);
-    private static readonly WakeWordActivationFormCodec ActivationForms = new();
-    private static readonly WakeWordCommandTextExtractor CommandTextExtractor = new();
-
-    public static IEnumerable<object[]> ModeledActivationOnlySequenceCases()
-    {
-        var isoCodes = new[] { "de", "en", "fr", "es", "it" };
-        var sequenceKinds = new[] { "single", "canonical-pair", "recognition-pair" };
-
-        foreach (var isoCode in isoCodes)
-        {
-            foreach (var sequenceKind in sequenceKinds)
-            {
-                yield return [isoCode, sequenceKind];
-            }
-        }
-    }
-
     [Fact]
     public void ContainsWakeWord_WhenTranscriptContainsModeledActivationForm_ReturnsTrue()
     {
@@ -48,26 +27,6 @@ public sealed class WakeWordPhraseOwnerTests
         var result = CommandTextExtractor.ContainsWakeWord("Luma", ["Okay"]);
 
         Assert.False(result);
-    }
-
-    [Fact]
-    public void NormalizeWakeWordActivationForms_DeduplicatesAndTrims()
-    {
-        var activationForms = ActivationForms.Normalize(["Okay", " okay ", "OKAY"]);
-
-        Assert.Single(activationForms);
-        Assert.Equal("Okay", activationForms[0], StringComparer.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void ParseWakeWordActivationForms_WhenDelimited_ReturnsNormalizedActivationForms()
-    {
-        var activationForms = ActivationForms.Parse("Okay, Nova; Echo");
-
-        Assert.Equal(3, activationForms.Length);
-        Assert.Contains("Okay", activationForms);
-        Assert.Contains("Nova", activationForms);
-        Assert.Contains("Echo", activationForms);
     }
 
     [Fact]
@@ -120,6 +79,57 @@ public sealed class WakeWordPhraseOwnerTests
 
         Assert.False(success);
         Assert.Equal(string.Empty, commandText);
+    }
+}
+
+[Collection(nameof(WakeWordPhraseOwnerTestCollection))]
+public sealed class WakeWordActivationFormCodecTests
+{
+    private static readonly WakeWordActivationFormCodec ActivationForms = new();
+
+    [Fact]
+    public void NormalizeWakeWordActivationForms_DeduplicatesAndTrims()
+    {
+        var activationForms = ActivationForms.Normalize(["Okay", " okay ", "OKAY"]);
+
+        Assert.Single(activationForms);
+        Assert.Equal("Okay", activationForms[0], StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ParseWakeWordActivationForms_WhenDelimited_ReturnsNormalizedActivationForms()
+    {
+        var activationForms = ActivationForms.Parse("Okay, Nova; Echo");
+
+        Assert.Equal(3, activationForms.Length);
+        Assert.Contains("Okay", activationForms);
+        Assert.Contains("Nova", activationForms);
+        Assert.Contains("Echo", activationForms);
+    }
+}
+
+[Collection(nameof(WakeWordPhraseOwnerTestCollection))]
+public sealed class WakeWordInventoryCommandExtractionTests
+{
+    private static readonly WakeWordInventory VariantInventory = new(
+        ["Okay"],
+        ["Ok", "OK"]);
+    private static readonly WakeWordInventory AlexInventory = new(
+        ["Okay Alex", "Hey Alex"],
+        ["Ok Alex"]);
+
+    public static IEnumerable<object[]> ModeledActivationOnlySequenceCases()
+    {
+        var isoCodes = new[] { "de", "en", "fr", "es", "it" };
+        var sequenceKinds = new[] { "single", "canonical-pair", "recognition-pair" };
+
+        foreach (var isoCode in isoCodes)
+        {
+            foreach (var sequenceKind in sequenceKinds)
+            {
+                yield return [isoCode, sequenceKind];
+            }
+        }
     }
 
     [Theory]
@@ -281,3 +291,11 @@ public sealed class WakeWordPhraseOwnerTests
         Assert.Equal(string.Empty, commandText);
     }
 }
+
+internal static class WakeWordPhraseTestFixture
+{
+    internal static readonly WakeWordCommandTextExtractor CommandTextExtractor = new();
+}
+
+[CollectionDefinition(nameof(WakeWordPhraseOwnerTestCollection))]
+public sealed class WakeWordPhraseOwnerTestCollection;

@@ -29,9 +29,9 @@ public sealed class OptionsSelectionValidatorTests
     [Fact]
     public void Validate_TtsEndpoint_DefaultsToEuHost()
     {
-        var validator = CreateValidator(CreateSupportedLanguages("de", "de", "en"));
+        var validator = CreateValidator();
 
-        var result = validator.Validate(name: null, CreateValidOptions(CreateDefaultTtsModels()));
+        var result = validator.Validate(name: null, CreateValidOptions());
 
         Assert.False(result.Failed, string.Join("; ", result.Failures ?? Array.Empty<string>()));
     }
@@ -39,9 +39,9 @@ public sealed class OptionsSelectionValidatorTests
     [Fact]
     public void Validate_TtsEndpoint_NonEuHostRejectedWithoutOptOut()
     {
-        var validator = CreateValidator(CreateSupportedLanguages("de", "de", "en"));
+        var validator = CreateValidator();
 
-        var options = CreateValidOptionsWithTtsEndpoint(
+        var options = CreateValidOptions(
             ttsEndpoint: "https://api.deepgram.com/",
             ttsAllowNonEuEndpoint: false);
 
@@ -56,9 +56,9 @@ public sealed class OptionsSelectionValidatorTests
     [Fact]
     public void Validate_TtsEndpoint_NonEuHostAcceptedWithExplicitOptOut()
     {
-        var validator = CreateValidator(CreateSupportedLanguages("de", "de", "en"));
+        var validator = CreateValidator();
 
-        var options = CreateValidOptionsWithTtsEndpoint(
+        var options = CreateValidOptions(
             ttsEndpoint: "https://api.deepgram.com/",
             ttsAllowNonEuEndpoint: true);
 
@@ -70,9 +70,9 @@ public sealed class OptionsSelectionValidatorTests
     [Fact]
     public void Validate_TtsEndpoint_OptOutWithInvalidHostStillFails()
     {
-        var validator = CreateValidator(CreateSupportedLanguages("de", "de", "en"));
+        var validator = CreateValidator();
 
-        var options = CreateValidOptionsWithTtsEndpoint(
+        var options = CreateValidOptions(
             ttsEndpoint: "https://example.com/",
             ttsAllowNonEuEndpoint: true);
 
@@ -82,26 +82,12 @@ public sealed class OptionsSelectionValidatorTests
         Assert.Contains(result.Failures, failure => failure.Contains("TtsEndpoint", StringComparison.Ordinal));
     }
 
-    private static DeepgramOptions CreateValidOptionsWithTtsEndpoint(
-        string ttsEndpoint,
-        bool ttsAllowNonEuEndpoint)
-    {
-        return new DeepgramOptions
-        {
-            ApiKey = "k",
-            Endpoint = "https://api.eu.deepgram.com/",
-            TtsEndpoint = ttsEndpoint,
-            TtsAllowNonEuEndpoint = ttsAllowNonEuEndpoint,
-            TtsModels = CreateDefaultTtsModels()
-        };
-    }
-
     [Fact]
     public void Validate_WhenDeepgramTtsSelectedAndModelMissingForSupportedLanguage_Fails()
     {
-        var validator = CreateValidator(CreateSupportedLanguages("de", "de", "en"));
+        var validator = CreateValidator();
 
-        var options = CreateValidOptions(new Dictionary<string, string>
+        var options = CreateValidOptions(ttsModels: new Dictionary<string, string>
         {
             ["de"] = "aura-2-aurelia-de"
         });
@@ -113,10 +99,11 @@ public sealed class OptionsSelectionValidatorTests
     }
 
     private static OptionsSelectionValidator CreateValidator(
-        SupportedLanguagesOptions supportedLanguagesOptions)
+        SupportedLanguagesOptions? supportedLanguagesOptions = null)
     {
         return new OptionsSelectionValidator(
-            Microsoft.Extensions.Options.Options.Create(supportedLanguagesOptions));
+            Microsoft.Extensions.Options.Options.Create(
+                supportedLanguagesOptions ?? CreateSupportedLanguages("de", "de", "en")));
     }
 
     private static SupportedLanguagesOptions CreateSupportedLanguages(string defaultIsoCode, params string[] isoCodes)
@@ -128,14 +115,18 @@ public sealed class OptionsSelectionValidatorTests
         };
     }
 
-    private static DeepgramOptions CreateValidOptions(IReadOnlyDictionary<string, string> ttsModels)
+    private static DeepgramOptions CreateValidOptions(
+        string ttsEndpoint = "https://api.eu.deepgram.com/",
+        bool ttsAllowNonEuEndpoint = false,
+        IReadOnlyDictionary<string, string>? ttsModels = null)
     {
         return new DeepgramOptions
         {
             ApiKey = "k",
             Endpoint = "https://api.eu.deepgram.com/",
-            TtsEndpoint = "https://api.eu.deepgram.com/",
-            TtsModels = ttsModels
+            TtsEndpoint = ttsEndpoint,
+            TtsAllowNonEuEndpoint = ttsAllowNonEuEndpoint,
+            TtsModels = ttsModels ?? CreateDefaultTtsModels()
         };
     }
 

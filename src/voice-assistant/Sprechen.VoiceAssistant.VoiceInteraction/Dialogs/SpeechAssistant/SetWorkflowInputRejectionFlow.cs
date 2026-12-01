@@ -14,20 +14,15 @@ internal sealed class SetWorkflowInputRejectionFlow
     }
 
     public Task HandleAsync(
-        FormVoiceCommandContext context,
-        FormFieldSnapshot field,
-        EvaluationSession session,
-        FormVoiceCommandStateTracker stateTracker,
-        FormVoiceCommandUnrecognizedInputEscalationPolicy escalation,
+        CharacterAccumulationContext context,
         string rejectedTranscript,
         CancellationToken cancellationToken)
         => _announcer.AnnounceAsync(
-            context,
-            field,
-            session,
-            stateTracker,
-            escalation,
-            rejectedTranscript,
-            SetWorkflowRepairEventCodes.UnrecognizedSelection,
+            context.Context,
+            context.Field,
+            context.Session,
+            context.StateTracker,
+            context.Escalation,
+            new WorkflowRejectedInput(rejectedTranscript, SetWorkflowRepairEventCodes.UnrecognizedSelection),
             cancellationToken);
 }

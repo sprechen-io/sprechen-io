@@ -3,17 +3,17 @@ using System.Collections.Concurrent;
 namespace Sprechen.VoiceAssistant.EvaluationTelemetry;
 
 /// <summary>
-/// Merkt Formularbeobachtungen und Aufnahmeversuche je Sitzung im Arbeitsspeicher,
+/// Merkt Formularbeobachtungen je Sitzung im Arbeitsspeicher,
 /// damit Folgeereignisse ihren vorherigen Fokus, Status und Fehlerbezug kennen.
 /// </summary>
-internal sealed class EvaluationTelemetrySessionStateStore
+internal sealed class EvaluationTelemetrySessionStateStore(EvaluationTelemetryListeningAttempts listeningAttempts)
 {
+    private readonly EvaluationTelemetryListeningAttempts _listeningAttempts =
+        listeningAttempts ?? throw new ArgumentNullException(nameof(listeningAttempts));
     private readonly ConcurrentDictionary<string, EvaluationDetailedFormStatus> _lastFieldAndGroupStatusBySession = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, EvaluationTelemetryErrorState>> _activeValidationErrorsBySession = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, string> _lastFocusedFieldBySession = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, EvaluationStatusNavigationSnapshot> _lastNavigationBySession = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, int> _listeningAttemptNumbersBySession = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, int> _currentListeningAttemptBySession = new(StringComparer.Ordinal);
 
     public void ClearSession(string sessionId)
     {
@@ -23,8 +23,7 @@ internal sealed class EvaluationTelemetrySessionStateStore
         _activeValidationErrorsBySession.TryRemove(sessionId, out _);
         _lastFocusedFieldBySession.TryRemove(sessionId, out _);
         _lastNavigationBySession.TryRemove(sessionId, out _);
-        _listeningAttemptNumbersBySession.TryRemove(sessionId, out _);
-        _currentListeningAttemptBySession.TryRemove(sessionId, out _);
+        _listeningAttempts.ResetListeningAttempts(sessionId);
     }
 
     public bool TryUpdateFocusedField(string sessionId, string fieldId)
@@ -38,7 +37,7 @@ internal sealed class EvaluationTelemetrySessionStateStore
         }
 
         _lastFocusedFieldBySession[sessionId] = fieldId;
-        ResetListeningAttempts(sessionId);
+        _listeningAttempts.ResetListeningAttempts(sessionId);
         return true;
     }
 
@@ -117,41 +116,6 @@ internal sealed class EvaluationTelemetrySessionStateStore
         }
 
         return removedErrors;
-    }
-
-    public int RecordListeningStarted(string sessionId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
-
-        var attemptNumber = _listeningAttemptNumbersBySession.AddOrUpdate(
-            sessionId,
-            1,
-            static (_, current) => current == int.MaxValue ? int.MaxValue : current + 1);
-        _currentListeningAttemptBySession[sessionId] = attemptNumber;
-        return attemptNumber;
-    }
-
-    public bool TryConsumeListeningAttempt(
-        string sessionId,
-        out int attemptNumber)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
-
-        if (!_currentListeningAttemptBySession.TryRemove(sessionId, out attemptNumber))
-        {
-            attemptNumber = 0;
-            return false;
-        }
-
-        return true;
-    }
-
-    public void ResetListeningAttempts(string sessionId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sessionId);
-
-        _listeningAttemptNumbersBySession.TryRemove(sessionId, out _);
-        _currentListeningAttemptBySession.TryRemove(sessionId, out _);
     }
 
     private static string BuildValidationErrorKey(string errorCode, string scope, string fieldId, string? fieldGroupId)

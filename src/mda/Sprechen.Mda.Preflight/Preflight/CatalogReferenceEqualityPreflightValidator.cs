@@ -6,33 +6,26 @@ namespace Sprechen.Mda.Contracts.V1.Preflight;
 /// </summary>
 internal sealed class CatalogReferenceEqualityPreflightValidator
 {
+    internal readonly record struct ReferenceField(string ReferencedValue, string LoadedValue, string Path, string Noun);
+
     public void Validate(
         List<PreflightIssue> errors,
-        string referencedModelId,
-        string loadedModelId,
-        string referencedVersion,
-        string loadedVersion,
-        string modelIdPath,
-        string versionPath,
-        string modelIdNoun,
-        string versionNoun)
+        ReferenceField modelId,
+        ReferenceField version)
     {
-        if (!string.Equals(referencedModelId, loadedModelId, StringComparison.Ordinal))
-        {
-            errors.Add(new PreflightIssue(
-                Code: PreflightCodes.ErrorRefMissing,
-                Message: $"VoiceInterface references {modelIdNoun} '{referencedModelId}', but loaded catalog is '{loadedModelId}'.",
-                Path: modelIdPath,
-                Id: referencedModelId));
-        }
+        ValidateField(errors, modelId);
+        ValidateField(errors, version);
+    }
 
-        if (!string.Equals(referencedVersion, loadedVersion, StringComparison.Ordinal))
+    private static void ValidateField(List<PreflightIssue> errors, ReferenceField field)
+    {
+        if (!string.Equals(field.ReferencedValue, field.LoadedValue, StringComparison.Ordinal))
         {
             errors.Add(new PreflightIssue(
                 Code: PreflightCodes.ErrorRefMissing,
-                Message: $"VoiceInterface references {versionNoun} '{referencedVersion}', but loaded catalog is '{loadedVersion}'.",
-                Path: versionPath,
-                Id: referencedVersion));
+                Message: $"VoiceInterface references {field.Noun} '{field.ReferencedValue}', but loaded catalog is '{field.LoadedValue}'.",
+                Path: field.Path,
+                Id: field.ReferencedValue));
         }
     }
 }

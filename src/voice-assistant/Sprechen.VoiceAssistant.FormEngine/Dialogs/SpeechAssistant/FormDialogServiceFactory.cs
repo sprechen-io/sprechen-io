@@ -1,6 +1,4 @@
-using System.Collections.Immutable;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
@@ -45,10 +43,7 @@ internal static class FormDialogServiceFactory
             definitionState.LocalizationResolver,
             dependencies.NavigatorState);
         var visibilityService = new FormFieldVisibilityPolicy(
-            mutableState.FieldGroupVisibleById,
-            mutableState.FieldVisibleById,
-            mutableState.FieldEnabledById,
-            mutableState.FieldReadOnlyById,
+            mutableState,
             definitionState.ParentFieldGroupById,
             definitionState.FieldToFieldGroupId,
             definitionState.FieldsById);
@@ -61,33 +56,17 @@ internal static class FormDialogServiceFactory
             mutableState,
             inputModeAvailabilityPolicy,
             privacyReadbackService);
-        var answerableFieldIds = definitionState.FieldsById
-            .Where(entry => entry.Value.Editability is FieldEditability.UserEditable)
-            .Select(entry => entry.Key.Value)
-            .ToImmutableHashSet(StringComparer.Ordinal);
-        var projectionScopeResolver = new FormDialogProjectionScopeResolver(
-            definitionState.OrderedFieldGroupIds,
-            definitionState.OrderedFieldIds,
-            definitionState.FieldToFieldGroupId,
-            answerableFieldIds);
+        var projectionScopeResolver = FormDialogProjectionScopeResolver.CreateForDefinition(definitionState);
         var discoveryProjectionService = new FormDiscoveryProjectionBuilder(
             definitionState.FieldsById,
             definitionState.FieldToFieldGroupId,
             definitionState.LocalizationResolver,
             projectionScopeResolver);
         var statusProjectionService = new FormStatusProjectionBuilder(
-            definitionState.OrderedFieldIds,
-            definitionState.FieldsById,
-            definitionState.FieldToFieldGroupId,
-            definitionState.FieldToVariableId,
-            definitionState.VariablesById,
-            definitionState.Constraints,
-            definitionState.LocalizationResolver,
+            definitionState,
             projectionScopeResolver);
         var summaryProjectionService = new FormSummaryProjectionBuilder(
-            definitionState.OrderedFieldIds
-                .Where(answerableFieldIds.Contains)
-                .ToImmutableArray(),
+            projectionScopeResolver.GetOrderedAnswerableFieldIds(),
             definitionState.FieldsById,
             definitionState.FieldToVariableId,
             definitionState.VariablesById,
@@ -110,20 +89,7 @@ internal static class FormDialogServiceFactory
             definitionState.Contract,
             ruleEngine,
             actionExecutor,
-            () => FormDialogStateSnapshotStore.Take(
-                mutableState.ValuesByVariableId,
-                mutableState.FieldGroupVisibleById,
-                mutableState.FieldVisibleById,
-                mutableState.FieldEnabledById,
-                mutableState.FieldReadOnlyById,
-                mutableState.FieldInputModeOverrides,
-                mutableState.FocusedFieldId?.Value),
-            snapshot =>
-            {
-                // Nach der Wiederherstellung erneut prüfen, ob das Fokusziel verfügbar ist.
-                mutableState.RestoreSnapshot(snapshot);
-                navigator.EnsureFocusIsValid();
-            },
+            new FormDialogStateSnapshotStore(mutableState, navigator),
             loopGuardFeedback,
             maxRuleIterations);
         var cqrsProjectionService = new FormCqrsProjectionAdapter(

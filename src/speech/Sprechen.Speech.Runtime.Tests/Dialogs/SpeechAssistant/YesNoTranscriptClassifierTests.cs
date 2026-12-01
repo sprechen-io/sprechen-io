@@ -1,10 +1,8 @@
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
-public sealed class YesNoTranscriptClassifierTests
+[Collection(nameof(YesNoTranscriptClassifierTests))]
+public sealed class YesNoTranscriptClassifierTests : YesNoTranscriptClassifierTestBase
 {
-    private readonly YesNoTranscriptClassifier _classifier = new();
-    private readonly IFormTranscriptParser _parser = new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
-
     public static IEnumerable<object[]> SupportedLanguages
         => VoiceInterfaceModelCatalog.SupportedLanguages.Select(isoCode => new object[] { isoCode });
 
@@ -105,7 +103,11 @@ public sealed class YesNoTranscriptClassifierTests
 
         Assert.NotEqual(YesNoClassification.Yes, _classifier.Classify(isoCode, $"{firstCue} {firstYesToken}"));
     }
+}
 
+[Collection(nameof(YesNoTranscriptClassifierTests))]
+public sealed class YesNoTranscriptClassifierUnresolvedResponseTests : YesNoTranscriptClassifierTestBase
+{
     [Theory]
     [InlineData("nicht korrekt")]
     [InlineData("nicht ganz richtig")]
@@ -135,4 +137,10 @@ public sealed class YesNoTranscriptClassifierTests
     {
         Assert.Equal(YesNoClassification.Ambiguous, _classifier.Classify("de", "ja nein"));
     }
+}
+
+public abstract class YesNoTranscriptClassifierTestBase
+{
+    private protected readonly YesNoTranscriptClassifier _classifier = new();
+    private protected readonly IFormTranscriptParser _parser = new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
 }

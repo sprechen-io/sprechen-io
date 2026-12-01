@@ -56,13 +56,14 @@ public sealed class FormVoiceCommandEntryHintBuilderSpellingOverrideTests
             field,
             session,
             new FormVoiceCommandStateTracker(telemetry, session),
-            new FormVoiceCommandAutoHelpTracker(
-                new VoiceDialogSettings(),
-                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
-                "de"),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(
+                new FormVoiceCommandAutoHelpTracker(
+                    new VoiceDialogSettings(),
+                    new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
+                    new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
+                    new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object,
+                    "de"),
+                new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             privacy.Object);
     }
 }

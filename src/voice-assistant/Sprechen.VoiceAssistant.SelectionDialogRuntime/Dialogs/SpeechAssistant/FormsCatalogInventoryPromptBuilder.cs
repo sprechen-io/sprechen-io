@@ -8,6 +8,12 @@ namespace Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant
 /// </summary>
 internal sealed class FormsCatalogInventoryPromptBuilder
 {
+    private static readonly SelectionInventoryPromptComposer Inventory = new(
+        itemPromptId: CatalogDialogPromptIds.AppListItem,
+        trailingPromptId: CatalogDialogPromptIds.AppListSelectPrompt,
+        shortAmbiguityPromptId: CatalogDialogPromptIds.AppAmbiguityShortIntro,
+        refineOrListPromptId: CatalogDialogPromptIds.AppAmbiguityRefineOrList);
+
     internal SelectionDialogPrompt GetAnnouncingPrompt(
         CatalogPromptContext promptContext,
         IReadOnlyList<SelectionCandidate<ApplicationInfo>> candidates,
@@ -36,7 +42,7 @@ internal sealed class FormsCatalogInventoryPromptBuilder
 
         return candidates.Count > SelectionCandidateAnnouncementThresholds.MaxDirectlyAnnouncedCandidates
             ? GetAmbiguityPrompt(promptContext, candidates, isoCode, politenessLevel)
-            : BuildApplicationCandidateInventoryPrompt(
+            : Inventory.BuildInventoryPrompt(
                 promptContext,
                 candidates,
                 CatalogDialogPromptIds.AppAnnouncingMultiple,
@@ -56,7 +62,7 @@ internal sealed class FormsCatalogInventoryPromptBuilder
             return SelectionDialogPrompt.FromText(string.Empty);
         }
 
-        return BuildApplicationCandidateInventoryPrompt(
+        return Inventory.BuildInventoryPrompt(
             promptContext,
             candidates,
             CatalogDialogPromptIds.AppListIntro,
@@ -69,78 +75,5 @@ internal sealed class FormsCatalogInventoryPromptBuilder
         IReadOnlyList<SelectionCandidate<ApplicationInfo>> candidates,
         string isoCode,
         PolitenessLevel politenessLevel)
-    {
-        ArgumentNullException.ThrowIfNull(promptContext);
-        ArgumentNullException.ThrowIfNull(candidates);
-        if (candidates.Count < SelectionCandidateAnnouncementThresholds.MinAmbiguityCandidateCount)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(candidates),
-                candidates.Count,
-                "An ambiguity prompt requires at least two candidates.");
-        }
-
-        if (candidates.Count > SelectionCandidateAnnouncementThresholds.MaxDirectlyAnnouncedCandidates)
-        {
-            return SelectionDialogPrompt.FromText(
-                CatalogPromptComposer.ResolvePromptOrThrow(
-                    promptContext,
-                    CatalogDialogPromptIds.AppAmbiguityRefineOrList,
-                    isoCode,
-                    politenessLevel,
-                    CreateCountParameters(candidates.Count)));
-        }
-
-        return BuildApplicationCandidateInventoryPrompt(
-            promptContext,
-            candidates,
-            CatalogDialogPromptIds.AppAmbiguityShortIntro,
-            isoCode,
-            politenessLevel);
-    }
-
-    private static SelectionDialogPrompt BuildApplicationCandidateInventoryPrompt(
-        CatalogPromptContext promptContext,
-        IReadOnlyList<SelectionCandidate<ApplicationInfo>> candidates,
-        string introPromptId,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-    {
-        ArgumentNullException.ThrowIfNull(promptContext);
-        ArgumentNullException.ThrowIfNull(candidates);
-        ArgumentException.ThrowIfNullOrWhiteSpace(introPromptId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
-
-        if (candidates.Count == 0)
-        {
-            return SelectionDialogPrompt.FromText(string.Empty);
-        }
-
-        return CatalogPromptComposer.BuildNumberedSequenceSelectionPrompt(
-            new CatalogNumberedSequencePromptRequest<SelectionCandidate<ApplicationInfo>>(
-                promptContext,
-                candidates,
-                isoCode,
-                politenessLevel,
-                new CatalogPromptSegment(
-                    introPromptId,
-                    CreateCountParameters(candidates.Count)),
-                new CatalogPromptItemSegment<SelectionCandidate<ApplicationInfo>>(
-                    CatalogDialogPromptIds.AppListItem,
-                    static (_, candidate) => new Dictionary<string, string?>
-                    {
-                        [CatalogPromptTemplateParameterNames.Number] = candidate.StableNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        [CatalogPromptTemplateParameterNames.Name] = candidate.DisplayName
-                    }),
-                new CatalogPromptSegment(
-                    CatalogDialogPromptIds.AppListSelectPrompt)));
-    }
-
-    private static IReadOnlyDictionary<string, string?> CreateCountParameters(int count)
-    {
-        return new Dictionary<string, string?>
-        {
-            [CatalogPromptTemplateParameterNames.Count] = count.ToString(System.Globalization.CultureInfo.InvariantCulture)
-        };
-    }
+        => Inventory.BuildAmbiguityPrompt(promptContext, candidates, isoCode, politenessLevel);
 }

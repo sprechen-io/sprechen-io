@@ -64,7 +64,7 @@ public sealed class FormDialogValueCaptureInputPortParityTests
         var result = await port.TryApplyComposedValueAsync("vielleicht");
 
         Assert.False(result.ValueCaptured);
-        Assert.Empty(await interpreter.GetValuesSnapshotAsync());
+        Assert.Empty(await port.GetValuesSnapshotAsync());
     }
 
     private static FormInterpreterRuntimeOwner CreateInterpreter(
@@ -72,17 +72,11 @@ public sealed class FormDialogValueCaptureInputPortParityTests
         PrivacyClass? privacyClass = null,
         SensitiveDataPolicy? sensitiveDataPolicy = null)
     {
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
+        var contract = GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            defaultLanguage: "de",
+            variables:
             [
                 new VariableDefinition
                 {
@@ -93,26 +87,14 @@ public sealed class FormDialogValueCaptureInputPortParityTests
                     ValueType = JsonDocument.Parse(valueTypeJson).RootElement
                 }
             ],
-            Fields =
+            fields:
             [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("field"),
-                    VariableId = VariableId.From("variable"),
-                    Label = new LocalizedText { ["de"] = "Feld" },
-                    Editability = FieldEditability.UserEditable
-                }
+                GermanFormTestBuilder.CreateField("field", "variable", "Feld", FieldEditability.UserEditable)
             ],
-            FieldGroups =
+            fieldGroups:
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("field") }]
-                }
-            ]
-        };
+                GermanFormTestBuilder.CreateGroup("main", "Main", "field")
+            ]);
         return new FormInterpreterRuntimeOwner(
             contract,
             requestedIsoCode: "de",

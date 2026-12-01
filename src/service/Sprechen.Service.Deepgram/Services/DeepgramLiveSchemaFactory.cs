@@ -1,6 +1,5 @@
 using Deepgram.Models.Listen.v2.WebSocket;
 using Sprechen.Service.Abstractions;
-using Sprechen.Service.Deepgram.Options;
 
 namespace Sprechen.Service.Deepgram.Services;
 
@@ -14,12 +13,7 @@ internal sealed class DeepgramLiveSchemaFactory
     private const string PcmEncoding = "linear16";
 
     private readonly DeepgramOptions _options;
-    private readonly SpeechKeytermPolicy _keytermPolicy = new();
-    private readonly DeepgramKeytermRequestPolicy _requestKeytermPolicy = new();
-    private readonly SpellingKeytermVocabulary _spellingKeyterms;
-    private readonly CommandKeytermVocabulary _commandKeyterms;
-    private readonly WakeWordKeytermVocabulary _wakeWordKeyterms;
-    private readonly ConfirmationKeytermVocabulary _confirmationKeyterms;
+    private readonly DeepgramKeytermRequestPolicy _requestKeytermPolicy;
 
     internal DeepgramLiveSchemaFactory(
         DeepgramOptions options,
@@ -29,10 +23,7 @@ internal sealed class DeepgramLiveSchemaFactory
         ConfirmationKeytermVocabulary? confirmationKeyterms = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _spellingKeyterms = spellingKeyterms ?? SpellingKeytermVocabulary.Default;
-        _commandKeyterms = commandKeyterms ?? CommandKeytermVocabulary.Default;
-        _wakeWordKeyterms = wakeWordKeyterms ?? WakeWordKeytermVocabulary.Default;
-        _confirmationKeyterms = confirmationKeyterms ?? ConfirmationKeytermVocabulary.Default;
+        _requestKeytermPolicy = new(options, spellingKeyterms, commandKeyterms, wakeWordKeyterms, confirmationKeyterms);
     }
 
     internal LiveSchema CreateLowLatency(
@@ -61,17 +52,7 @@ internal sealed class DeepgramLiveSchemaFactory
             schema.Numerals = numerals;
         }
 
-        IReadOnlyList<string> profileKeyterms = profile switch
-        {
-            RecognitionProfile.Spelling => _spellingKeyterms.Keyterms,
-            RecognitionProfile.Conversational => ConversationalKeytermSet.Compose(
-                _options, _commandKeyterms, _wakeWordKeyterms, _confirmationKeyterms, languageCode),
-            _ => []
-        };
-
-        var normalizedKeyterms = _keytermPolicy.Normalize(keyterms);
-        var composedKeyterms = ConversationalKeytermSet.Compose(profileKeyterms, normalizedKeyterms);
-        _requestKeytermPolicy.Validate(composedKeyterms);
+        var (composedKeyterms, _) = _requestKeytermPolicy.Compose(profile, languageCode, keyterms);
         if (composedKeyterms.Count > 0)
         {
             schema.Keyterm = [.. composedKeyterms];

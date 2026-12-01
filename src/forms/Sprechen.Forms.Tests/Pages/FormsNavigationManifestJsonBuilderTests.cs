@@ -1,9 +1,7 @@
 using System.Text.Json;
 using Sprechen.Forms.Pages;
 using Sprechen.Forms.Pages.Models;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Forms.Tests.Pages;
 
@@ -14,29 +12,13 @@ public sealed class FormsNavigationManifestJsonBuilderTests
     {
         var builder = new FormsNavigationManifestJsonBuilder(new FormsNavigationManifestProjector());
 
+        var application = CreateCheckoutApplication();
+        var addressForm = application.Forms.Single();
+        addressForm.PrerequisiteForms = [" prerequisite-form ", ""];
+        addressForm.SharedVariables = [" customerId ", " "];
+
         var json = builder.Build(
-            new ApplicationDescriptor
-            {
-                ApplicationId = "sample.checkout",
-                DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                Description = new LocalizedText { ["de"] = "Demo" },
-                Tags = ["sample"],
-                SupportedLanguages = ["de"],
-                DefaultLanguage = "de",
-                Forms =
-                [
-                    new FormDescriptor
-                    {
-                        FormId = FormId.From("address-demo"),
-                        DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                        Description = new LocalizedText { ["de"] = "Demo" },
-                        LatestContractVersion = "1",
-                        AvailableContractVersions = ["1"],
-                        PrerequisiteForms = [" prerequisite-form ", ""],
-                        SharedVariables = [" customerId ", " "]
-                    }
-                ]
-            },
+            application,
             [new FormOption("address-demo", "Adresse", "1", 1)]);
 
         using var document = JsonDocument.Parse(json);

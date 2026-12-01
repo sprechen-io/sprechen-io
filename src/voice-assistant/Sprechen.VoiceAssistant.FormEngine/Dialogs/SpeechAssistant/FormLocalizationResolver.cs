@@ -24,22 +24,22 @@ internal sealed class FormLocalizationResolver
 
     public FormLocalizationResolver(
         string requestedIsoCode,
-        string? defaultLanguage,
-        IEnumerable<string> supportedLanguages,
-        bool strictLocalization,
+        FormContract contract,
         PolitenessLevel politenessLevel,
         IReadOnlyDictionary<VariableId, VariableDefinition> variablesById,
         IReadOnlyDictionary<FieldGroupId, FieldGroupDefinition> fieldGroupsById)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requestedIsoCode);
+        ArgumentNullException.ThrowIfNull(contract);
+        var supportedLanguages = contract.SupportedLanguages;
         ArgumentNullException.ThrowIfNull(supportedLanguages);
         ArgumentNullException.ThrowIfNull(variablesById);
         ArgumentNullException.ThrowIfNull(fieldGroupsById);
 
         _requestedIsoCode = requestedIsoCode.Trim();
-        _defaultLanguage = defaultLanguage;
+        _defaultLanguage = contract.DefaultLanguage;
         _supportedLanguages = supportedLanguages.ToImmutableArray();
-        _strictLocalization = strictLocalization;
+        _strictLocalization = contract.StrictLocalization;
         _politenessLevel = politenessLevel;
         _fieldGroupsById = fieldGroupsById;
         _choiceOptionsResolver = new FormChoiceOptionsResolver(variablesById, ResolveText);

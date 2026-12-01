@@ -1,6 +1,4 @@
 using Sprechen.Mda.Contracts.V1.Telemetry;
-using Sprechen.Speech.App.Contracts.Services;
-
 
 namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 
@@ -14,12 +12,9 @@ internal sealed class FormVoiceCommandFieldApplyService
 {
     private readonly IEvaluationFormTelemetry _formTelemetry;
     private readonly IEvaluationCommandTelemetry _commandTelemetry;
-    private readonly FormVoiceCommandFieldErrorHandlingService _fieldErrorHandlingService;
     private readonly FormVoiceCommandConfirmationHandler _confirmationHandler;
-    private readonly FormVoiceCommandConfirmationValuePresenter _confirmationValuePresenter;
     private readonly FormVoiceCommandAdditionalFieldProposalHandler _additionalFieldProposalHandler;
-    private readonly FormVoiceCommandSpellingEscalationFlow _spellingEscalationFlow;
-    private readonly FormRepairReasonResolver _repairReasonResolver;
+    private readonly FormVoiceCommandFieldApplyFailureFlow _failureFlow;
 
     // Ohne konfigurierten Diagnoseempfänger wird NullDialogDecisionSink
     // verwendet. Die Entscheidungspunkte benötigen dadurch keine Nullprüfung.
@@ -28,22 +23,16 @@ internal sealed class FormVoiceCommandFieldApplyService
     public FormVoiceCommandFieldApplyService(
         IEvaluationFormTelemetry formTelemetry,
         IEvaluationCommandTelemetry commandTelemetry,
-        FormVoiceCommandFieldErrorHandlingService fieldErrorHandlingService,
         FormVoiceCommandConfirmationHandler confirmationHandler,
-        FormVoiceCommandConfirmationValuePresenter confirmationValuePresenter,
         FormVoiceCommandAdditionalFieldProposalHandler additionalFieldProposalHandler,
-        FormVoiceCommandSpellingEscalationFlow spellingEscalationFlow,
-        FormRepairReasonResolver repairReasonResolver,
+        FormVoiceCommandFieldApplyFailureFlow failureFlow,
         IDialogDecisionSink? decisionSink = null)
     {
         _formTelemetry = formTelemetry ?? throw new ArgumentNullException(nameof(formTelemetry));
         _commandTelemetry = commandTelemetry ?? throw new ArgumentNullException(nameof(commandTelemetry));
-        _fieldErrorHandlingService = fieldErrorHandlingService ?? throw new ArgumentNullException(nameof(fieldErrorHandlingService));
         _confirmationHandler = confirmationHandler ?? throw new ArgumentNullException(nameof(confirmationHandler));
-        _confirmationValuePresenter = confirmationValuePresenter ?? throw new ArgumentNullException(nameof(confirmationValuePresenter));
         _additionalFieldProposalHandler = additionalFieldProposalHandler ?? throw new ArgumentNullException(nameof(additionalFieldProposalHandler));
-        _spellingEscalationFlow = spellingEscalationFlow ?? throw new ArgumentNullException(nameof(spellingEscalationFlow));
-        _repairReasonResolver = repairReasonResolver ?? throw new ArgumentNullException(nameof(repairReasonResolver));
+        _failureFlow = failureFlow ?? throw new ArgumentNullException(nameof(failureFlow));
         _decisionSink = decisionSink ?? NullDialogDecisionSink.Instance;
     }
 
@@ -90,33 +79,8 @@ internal sealed class FormVoiceCommandFieldApplyService
                 success: false,
                 sttConfidencePercent: request.SttConfidencePercent);
 
-            // Bei zu niedrigem Vertrauen nach Buchstabieren gezielte Korrekturen
-            // anbieten. Wird dieser Fall nicht gesondert behandelt, folgt die
-            // allgemeine Rückmeldung zur abgelehnten Erkennung.
-            var spellingEscalationResult = await _spellingEscalationFlow
-                .TryEscalateAsync(turnContext, request, confidenceLevel, cancellationToken)
-                .ConfigureAwait(false);
-            if (spellingEscalationResult is not null)
-            {
-                return spellingEscalationResult;
-            }
-
-            // Die Anwendung lehnt die Erkennung wegen zu niedrigem Vertrauen ab.
-            // Das Transkript soll deshalb nicht als verlässliche Wiedergabe der
-            // tatsächlich gesprochenen Antwort verwendet werden.
-            return await _fieldErrorHandlingService.HandlePromptedFailureAsync(
-                    turnContext,
-                    FormVoiceCommandFieldErrorCodes.LowSttConfidence,
-                    turnContext.Escalation.SelectUnrecognizedInputPrompt(
-                        context,
-                        field,
-                        request.TranscriptForApply,
-                        FormRepairReason.ConfidenceRejected,
-                        offerConstructiveFallback: ShouldOfferConstructiveFallback(field),
-                        isPrimaryFieldValueEntry: true,
-                        isAutoHelpDue: autoHelp.IsHelpDueOnNextFailure(field.FieldId)),
-                    TelemetryErrorTriggers.SystemRecognition,
-                    cancellationToken)
+            return await _failureFlow
+                .HandleLowConfidenceAsync(turnContext, request, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -161,27 +125,8 @@ internal sealed class FormVoiceCommandFieldApplyService
 
         if (!inputResult.ValueCaptured)
         {
-            // Den gemeldeten Grund der fehlgeschlagenen Wertübernahme zur Wahl
-            // der Korrekturrückmeldung verwenden.
-            var repairReason = _repairReasonResolver.Resolve(
-                inputResult.ParseFailure,
-                confidenceRejected: false,
-                request.TranscriptForApply,
-                context.IsoCode);
-
-            return await _fieldErrorHandlingService.HandlePromptedFailureAsync(
-                    turnContext,
-                    FormVoiceCommandFieldErrorCodes.UnrecognizedInput,
-                    turnContext.Escalation.SelectUnrecognizedInputPrompt(
-                        context,
-                        field,
-                        request.TranscriptForApply,
-                        repairReason,
-                        offerConstructiveFallback: ShouldOfferConstructiveFallback(field),
-                        isPrimaryFieldValueEntry: true,
-                        isAutoHelpDue: autoHelp.IsHelpDueOnNextFailure(field.FieldId)),
-                    TelemetryErrorTriggers.SystemRecognition,
-                    cancellationToken)
+            return await _failureFlow
+                .HandleUnrecognizedInputAsync(turnContext, request.TranscriptForApply, inputResult.ParseFailure, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -191,35 +136,8 @@ internal sealed class FormVoiceCommandFieldApplyService
 
         if (inputResult.Violations.Length > 0)
         {
-            foreach (var violation in inputResult.Violations)
-            {
-                _formTelemetry.TrackConstraintViolation(
-                    session,
-                    violation.FieldId,
-                    violation.Code,
-                    violation.Severity,
-                    violation.Scope,
-                    violation.FieldGroupId,
-                    TelemetryErrorTriggers.UserInput);
-            }
-
-            var firstViolation = inputResult.Violations[0];
-            var understoodValue = await _confirmationValuePresenter
-                .BuildUnderstoodValueAsync(turnContext, request.TranscriptForApply)
-                .ConfigureAwait(false);
-
-            return await _fieldErrorHandlingService.HandleValidationViolationAsync(
-                    turnContext,
-                    firstViolation.ConstraintId,
-                    FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-                        context.Contract,
-                        context.IsoCode,
-                        context.VoiceSettings.GetPolitenessLevel(),
-                        firstViolation,
-                        field.Label,
-                        understoodValue.Value,
-                        understoodValue.IncludesValue),
-                    cancellationToken)
+            return await _failureFlow
+                .HandleValidationViolationsAsync(turnContext, request.TranscriptForApply, inputResult.Violations, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -240,16 +158,5 @@ internal sealed class FormVoiceCommandFieldApplyService
                     fromSpellingOrDigits: request.ExpectedInputMode is InputMode.Spelling or InputMode.Digits),
                 cancellationToken)
             .ConfigureAwait(false);
-    }
-
-    private static bool ShouldOfferConstructiveFallback(FormFieldSnapshot field)
-    {
-        var effectiveInteractionType = FieldInteractionSemantics.ResolveEffectiveInteractionType(
-            field.CodeStyle,
-            field.ValueTypeKind);
-
-        return effectiveInteractionType is not EffectiveFieldInteractionTypes.Date
-            and not EffectiveFieldInteractionTypes.Time
-            and not EffectiveFieldInteractionTypes.MultiSelect;
     }
 }

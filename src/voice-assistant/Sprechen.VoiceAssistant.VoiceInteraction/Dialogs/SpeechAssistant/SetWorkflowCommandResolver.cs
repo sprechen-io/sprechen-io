@@ -25,28 +25,12 @@ internal sealed class SetWorkflowCommandResolver
 
         command = SetWorkflowCommand.None;
         isIsolatedCommandSignal = false;
-        var normalizedTranscript = transcript.Trim();
-
-        if (FormGlobalCommandParser.TryParse(
-                context.Contract,
-                normalizedTranscript,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel(),
-                out var globalCommandId,
-                out _)
-            && _globalCommandMapper.TryMap(globalCommandId, out command))
-        {
-            // Die isolierte Befehlsform getrennt bestimmen, damit der Aufrufer einen
-            // Befehl innerhalb einer längeren Auswahläußerung anders behandeln kann.
-            isIsolatedCommandSignal = FormGlobalCommandParser.IsIsolatedCommandSignal(
-                context.Contract,
-                normalizedTranscript,
-                globalCommandId,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel());
-            return true;
-        }
-
-        return false;
+        return FormVoiceCommandParsedCommandResolver.TryResolveWorkflowCommand(
+            context,
+            transcript.Trim(),
+            _globalCommandMapper.TryMap,
+            ref command,
+            ref isIsolatedCommandSignal,
+            out _);
     }
 }

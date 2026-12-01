@@ -13,7 +13,7 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
     public async Task GetSurfaceFieldValues_PublicKeepsValue_PersonalPresence_SecretOmitted()
     {
         var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
+        IFormDialogSurfaceState interpreter = new FormInterpreterRuntimeOwner(
             contract,
             "de",
             new Dictionary<string, string>(StringComparer.Ordinal)
@@ -39,18 +39,12 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
     }
 
     private static FormContract CreateContract()
-        => new()
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Form" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
+        => GermanMainFormTestContract.Create(
+            applicationId: "app",
+            formId: FormId.From("form"),
+            displayName: new LocalizedText { ["de"] = "Form" },
+            defaultLanguage: "de",
+            variables:
             [
                 Variable("publicName", PrivacyClass.Public),
                 Variable("personalMail", PrivacyClass.Personal),
@@ -58,7 +52,7 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
                 Variable("emptyPersonal", PrivacyClass.Personal),
                 Variable("secretPin", PrivacyClass.Secret)
             ],
-            Fields =
+            fields:
             [
                 Field("publicName"),
                 Field("personalMail"),
@@ -66,23 +60,11 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
                 Field("emptyPersonal"),
                 Field("secretPin")
             ],
-            FieldGroups =
+            fieldGroups:
             [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("publicName") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("personalMail") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("sensitiveIban") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("emptyPersonal") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("secretPin") }
-                    ]
-                }
-            ]
-        };
+                GermanFormTestBuilder.CreateGroup(
+                    "main", "Main", "publicName", "personalMail", "sensitiveIban", "emptyPersonal", "secretPin")
+            ]);
 
     private static VariableDefinition Variable(string id, PrivacyClass privacyClass)
         => new()
@@ -94,11 +76,5 @@ public sealed class FormSurfaceFieldValueProjectionBuilderTests
         };
 
     private static FieldDefinition Field(string id)
-        => new()
-        {
-            FieldId = FieldId.From(id),
-            VariableId = VariableId.From(id),
-            Label = new LocalizedText { ["de"] = id },
-            Editability = FieldEditability.UserEditable
-        };
+        => GermanFormTestBuilder.CreateField(id, id, id, FieldEditability.UserEditable);
 }

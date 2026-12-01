@@ -54,6 +54,7 @@
     <Project Path="../web/Sprechen.Web.HostSupport/Sprechen.Web.HostSupport.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="../speech/Sprechen.Speech.TestDoubles/Sprechen.Speech.TestDoubles.csproj" />
     <Project Path="../web/Sprechen.Web.HostSupport.Tests/Sprechen.Web.HostSupport.Tests.csproj" />
     <Project Path="Sprechen.Voice.App.Tests/Sprechen.Voice.App.Tests.csproj" />
     <Project Path="Sprechen.Voice.Tests/Sprechen.Voice.Tests.csproj" />

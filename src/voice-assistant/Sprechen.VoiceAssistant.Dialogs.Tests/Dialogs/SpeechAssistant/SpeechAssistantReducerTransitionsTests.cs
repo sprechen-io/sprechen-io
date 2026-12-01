@@ -5,39 +5,27 @@ public sealed class SpeechAssistantReducerTransitionsTests
     [Fact]
     public void CompleteAndQueueReturnToArmedWithResolvedLanguage_NormalizesLanguageAndQueuesReturn()
     {
-        var state = SpeechAssistantState.Initial with
+        var state = SpeechAssistantReducerTestState.Armed("en-US") with
         {
-            Phase = SpeechAssistantPhase.Armed,
-            ActiveDialog = SpeechAssistantDialogKind.FormsCatalog,
-            SelectedIsoCode = "en-US"
+            ActiveDialog = SpeechAssistantDialogKind.FormsCatalog
         };
 
         var update = SpeechAssistantReducerTransitions.CompleteAndQueueReturnToArmedWithResolvedLanguage(state);
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("en", update.State.SelectedIsoCode);
-        Assert.Collection(update.Effects, effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
     public void CompleteAndQueueReturnToArmedWithoutSelection_ClearsSelectionAndQueuesReturn()
     {
-        var state = SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Engaged,
-            ActiveDialog = SpeechAssistantDialogKind.VoiceCommand,
-            SelectedApplicationId = "app",
-            SelectedFormId = "form"
-        };
+        var state = SpeechAssistantReducerTestState.EngagedWithSelectedForm(SpeechAssistantDialogKind.VoiceCommand);
 
         var update = SpeechAssistantReducerTransitions.CompleteAndQueueReturnToArmedWithoutSelection(state);
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Null(update.State.SelectedApplicationId);
         Assert.Null(update.State.SelectedFormId);
-        Assert.Collection(update.Effects, effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]

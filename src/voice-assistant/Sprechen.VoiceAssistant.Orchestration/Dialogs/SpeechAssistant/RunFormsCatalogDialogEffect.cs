@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.State;
 
@@ -144,17 +143,13 @@ internal sealed class RunFormsCatalogDialogEffect : IStateEffect<SpeechAssistant
         }
         catch (Exception ex)
         {
-            context.InteractionDependencies.Logger.LogDebug(ex, FailureMessage);
-            await context.InteractionDependencies.SpeechAssistantTrace
-                .WriteIfConfiguredAsync(
+            await SpeechAssistantEffectFailure.ReportAsync(
+                    context.InteractionDependencies,
                     correlationId,
                     SpeechAssistantTraceScope.FormsCatalogEffect,
-                    SpeechAssistantTraceLevel.Error,
+                    SpeechErrorCode.ApplicationCatalogDialogFailed,
                     FailureMessage,
-                    SpeechAssistantTerminalCancellation.ForRequiredTerminalWork())
-                .ConfigureAwait(false);
-            await context.InteractionDependencies.SpeechInteractionSignals
-                .ReportFailureAsync(SpeechErrorCode.ApplicationCatalogDialogFailed, FailureMessage)
+                    ex)
                 .ConfigureAwait(false);
             await dispatcher.DispatchAsync(
                     new SpeechAssistantApplicationSelectionCancelledEvent(),

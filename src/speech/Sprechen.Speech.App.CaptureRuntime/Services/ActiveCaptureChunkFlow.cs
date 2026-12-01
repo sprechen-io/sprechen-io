@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-
 namespace Sprechen.Speech.App.CaptureRuntime.Services;
 
 /// <summary>
@@ -10,21 +8,18 @@ internal sealed class ActiveCaptureChunkFlow
 {
     private readonly ActiveCaptureSlotStore _slotStore;
     private readonly IUserSpeechBargeInHandler _bargeInHandler;
-    private readonly ILogger _logger;
-    private readonly IBrowserDebugConsole _browserDebugConsole;
+    private readonly ActiveCaptureTrace _trace;
     private readonly CaptureChunkLivenessGuard _chunkLiveness;
 
     internal ActiveCaptureChunkFlow(
         ActiveCaptureSlotStore slotStore,
         IUserSpeechBargeInHandler bargeInHandler,
-        ILogger logger,
-        IBrowserDebugConsole browserDebugConsole,
+        ActiveCaptureTrace trace,
         CaptureChunkLivenessGuard chunkLiveness)
     {
         _slotStore = slotStore ?? throw new ArgumentNullException(nameof(slotStore));
         _bargeInHandler = bargeInHandler ?? throw new ArgumentNullException(nameof(bargeInHandler));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _browserDebugConsole = browserDebugConsole ?? throw new ArgumentNullException(nameof(browserDebugConsole));
+        _trace = trace ?? throw new ArgumentNullException(nameof(trace));
         _chunkLiveness = chunkLiveness ?? throw new ArgumentNullException(nameof(chunkLiveness));
     }
 
@@ -35,7 +30,7 @@ internal sealed class ActiveCaptureChunkFlow
 
         if (result.SpeechStarted)
         {
-            _browserDebugConsole.WriteOptional("speech-capture", result.ModeBehavior.SpeechOnsetDescription);
+            _trace.RecordSpeechOnset(result.ModeBehavior.SpeechOnsetDescription);
 
             if (result.ModeBehavior.BargeInEnabled)
             {
@@ -72,7 +67,7 @@ internal sealed class ActiveCaptureChunkFlow
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Barge-in handler failed.");
+            _trace.RecordBargeInFailure(ex);
         }
     }
 }
