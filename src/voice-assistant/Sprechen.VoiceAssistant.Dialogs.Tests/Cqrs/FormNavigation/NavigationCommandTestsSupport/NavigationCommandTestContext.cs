@@ -21,4 +21,20 @@ internal sealed class NavigationCommandTestContext(
     public InMemoryEventStore EventStore { get; } = new();
 
     public string SessionId => "session-1";
+
+    internal Task<NavigationResult> NavigateNextAsync()
+        => new NavigateNextCommandHandler(State, EventStore).HandleAsync(new NavigateNextCommand(SessionId));
+
+    internal Task<NavigationResult> NavigateBackAsync()
+        => new NavigateBackCommandHandler(State, EventStore).HandleAsync(new NavigateBackCommand(SessionId));
+
+    internal async Task AssertFocusMovedAsync(string previousFieldId, string newFieldId, FocusMovedReason reason)
+    {
+        var events = await EventStore.GetEventsAsync(SessionId);
+        Assert.Single(events);
+        var focusEvent = Assert.IsType<FocusMovedEvent>(events[0]);
+        Assert.Equal(previousFieldId, focusEvent.PreviousFieldId);
+        Assert.Equal(newFieldId, focusEvent.NewFieldId);
+        Assert.Equal(reason, focusEvent.Reason);
+    }
 }

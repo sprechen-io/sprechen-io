@@ -1598,6 +1598,24 @@ original discovered cases remain with four new behavioral rows. All 8,266
 executed tests pass with one existing skip. The two changed accumulation
 strategies have 100% scoped coverage of changed lines and branches.
 
+### Eighty-eighth follow-up batch
+
+The comparison base is `60b2ef519afb3fb1ff925e4135cd55fb03f8d7d4`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SPEECH-COMMAND-HANDLER-TEST-FIXTURE-OWNERSHIP` | Reuse the strict conversational test provider, stream fixtures and audio-chunk input. Preserve each handler's invocation, error and result assertions. |
+| T012 | `DUP-FORM-NAVIGATION-COMMAND-AND-STATUS-SNAPSHOT-TEST-ARRANGEMENTS` | Share navigation command execution and focus assertions, then reuse status snapshot and field fixtures. Preserve command direction, current field, event order and status assertions. |
+| T012 | `DUP-BEHAVIOR-USER-LANGUAGE-STATE-OWNERSHIP` | Retain separate state implementations. The evaluated Behavior test graph uses the language state contract without client infrastructure. Substituting the production implementation would introduce that infrastructure. The scoped comparison passed 156 Behavior cases and five language state cases, with one pre-existing Behavior skip. |
+| T012 | `DUP-COMPOSER-ROOT-CATALOG-AND-GENERATION-TEST-ARRANGEMENTS` | Preserve ordered root metadata and generator overrides that define distinct catalog values. The alternate loader and test setup left the absolute duplicated line count unchanged. The review compared 21 loader observations and 41 generated files. All reviewed files remain in the full scan. |
+
+Duplicated lines fall from 16,574 of 220,794
+(7.507%) to 16,188 of 220,717
+(7.334%). Clone groups fall from 1,273 to 1,242.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 82 previous affected declarations and
+4,942 original discovered cases remain. All 4,962 affected tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

@@ -357,6 +357,22 @@ internal static class FormStatusPromptTestData
         };
     }
 
+    internal static FormStatusSnapshot CreateFirstFieldStatus(string currentFieldGroupId, int allFieldsCompleted)
+    {
+        var status = CreateStatus();
+        return status with
+        {
+            Navigation = status.Navigation with { CurrentFieldGroupId = currentFieldGroupId },
+            Progress = new FormStatusCompletionProgress(
+                AllFields: new FormStatusProgressDimension(allFieldsCompleted, 4),
+                RequiredFieldsOnly: new FormStatusProgressDimension(1, 2),
+                FieldGroupBased: new FormStatusProgressDimension(0, 2)),
+            CurrentFieldIndex = 1,
+            CurrentFieldGroupTitle = "Persoenliche Daten",
+            OpenRequiredFieldCount = 1
+        };
+    }
+
     internal static FormStatusSnapshot CreateStatus()
     {
         return new FormStatusSnapshot(

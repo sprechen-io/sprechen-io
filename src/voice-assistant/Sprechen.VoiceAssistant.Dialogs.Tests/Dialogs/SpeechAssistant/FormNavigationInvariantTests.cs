@@ -19,11 +19,7 @@ public sealed class FormNavigationInvariantTests
         var interpreter = new Mock<IFormDialogRuntime>();
         interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(false);
 
-        var handler = new FormVoiceCommandNavigationHandler(
-            Mock.Of<IEvaluationFormTelemetry>(),
-            submission.Object,
-            Mock.Of<IFormVoiceCommandSpeechService>());
-        await handler.HandleAsync(FormNavigationNextContext.Create(interpreter.Object), CancellationToken.None);
+        await HandleNextAsync(interpreter.Object, submission.Object);
 
         submission.Verify(
             s => s.TrySubmitAsync(
@@ -44,11 +40,7 @@ public sealed class FormNavigationInvariantTests
         var interpreter = new Mock<IFormDialogRuntime>();
         interpreter.Setup(i => i.TryMoveFocusNextAsync()).ReturnsAsync(true);
 
-        var handler = new FormVoiceCommandNavigationHandler(
-            Mock.Of<IEvaluationFormTelemetry>(),
-            submission.Object,
-            Mock.Of<IFormVoiceCommandSpeechService>());
-        await handler.HandleAsync(FormNavigationNextContext.Create(interpreter.Object), CancellationToken.None);
+        await HandleNextAsync(interpreter.Object, submission.Object);
 
         submission.VerifyNoOtherCalls();
     }
@@ -84,6 +76,15 @@ public sealed class FormNavigationInvariantTests
 
         Assert.Equal(FormJumpTargetKind.FieldGroup, target!.Kind);
         Assert.Equal("entry", target.TargetId);
+    }
+
+    private static Task HandleNextAsync(IFormDialogRuntime interpreter, IFormVoiceCommandSubmissionService submission)
+    {
+        var handler = new FormVoiceCommandNavigationHandler(
+            Mock.Of<IEvaluationFormTelemetry>(),
+            submission,
+            Mock.Of<IFormVoiceCommandSpeechService>());
+        return handler.HandleAsync(FormNavigationNextContext.Create(interpreter), CancellationToken.None);
     }
 
     private static Mock<IFormVoiceCommandSubmissionService> CreateSubmission()

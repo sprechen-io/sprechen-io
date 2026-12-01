@@ -1,4 +1,3 @@
-using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNavigation;
 using Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.FormNavigation.NavigationCommandTestsSupport;
 using Xunit;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNavigation.Events;
@@ -13,9 +12,8 @@ public sealed class NavigateNextCommandHandlerTests
     public async Task HandleAsync_WithAvailableNextField_MovesToNext()
     {
         var context = NavigationCommandTestContext.WithThreeFields(currentFocus: "field1");
-        var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
-        var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
+        var result = await context.NavigateNextAsync();
 
         Assert.True(result.Success);
         Assert.Equal("field2", context.State.CurrentFocusedFieldId);
@@ -25,9 +23,8 @@ public sealed class NavigateNextCommandHandlerTests
     public async Task HandleAsync_AtLastField_ReturnsFalse()
     {
         var context = NavigationCommandTestContext.WithTwoFields(currentFocus: "field2");
-        var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
-        var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
+        var result = await context.NavigateNextAsync();
 
         Assert.False(result.Success);
         Assert.Equal("field2", context.State.CurrentFocusedFieldId);
@@ -37,9 +34,8 @@ public sealed class NavigateNextCommandHandlerTests
     public async Task HandleAsync_NoFocus_ReturnsFalse()
     {
         var context = NavigationCommandTestContext.WithTwoFields(currentFocus: null);
-        var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
-        var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
+        var result = await context.NavigateNextAsync();
 
         Assert.False(result.Success);
     }
@@ -48,9 +44,8 @@ public sealed class NavigateNextCommandHandlerTests
     public async Task HandleAsync_SkipsInvisibleFields()
     {
         var context = NavigationCommandTestContext.WithUnavailableMiddleField(currentFocus: "field1");
-        var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
-        var result = await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
+        var result = await context.NavigateNextAsync();
 
         Assert.True(result.Success);
         Assert.Equal("field3", context.State.CurrentFocusedFieldId);
@@ -60,25 +55,18 @@ public sealed class NavigateNextCommandHandlerTests
     public async Task HandleAsync_Success_RecordsFocusMovedEvent()
     {
         var context = NavigationCommandTestContext.WithTwoFields(currentFocus: "field1");
-        var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
-        await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
+        await context.NavigateNextAsync();
 
-        var events = await context.EventStore.GetEventsAsync(context.SessionId);
-        Assert.Single(events);
-        var focusEvent = Assert.IsType<FocusMovedEvent>(events[0]);
-        Assert.Equal("field1", focusEvent.PreviousFieldId);
-        Assert.Equal("field2", focusEvent.NewFieldId);
-        Assert.Equal(FocusMovedReason.Next, focusEvent.Reason);
+        await context.AssertFocusMovedAsync("field1", "field2", FocusMovedReason.Next);
     }
 
     [Fact]
     public async Task HandleAsync_Failure_DoesNotRecordEvent()
     {
         var context = new NavigationCommandTestContext(["field1"], currentFocus: "field1");
-        var handler = new NavigateNextCommandHandler(context.State, context.EventStore);
 
-        await handler.HandleAsync(new NavigateNextCommand(context.SessionId));
+        await context.NavigateNextAsync();
 
         var events = await context.EventStore.GetEventsAsync(context.SessionId);
         Assert.Empty(events);

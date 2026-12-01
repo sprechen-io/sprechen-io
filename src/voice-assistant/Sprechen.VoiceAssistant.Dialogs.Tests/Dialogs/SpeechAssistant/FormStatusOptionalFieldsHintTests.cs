@@ -71,23 +71,18 @@ public sealed class FormStatusOptionalFieldsHintTests
 
     private static FormStatusSnapshot CreateSnapshot(int requiredCompleted, int requiredTotal, int allTotal)
     {
-        return new FormStatusSnapshot(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "personal",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "street"),
-            Progress: new FormStatusCompletionProgress(
+        var status = FormStatusPromptTestData.CreateStatus();
+        return status with
+        {
+            Navigation = status.Navigation with { CurrentFieldGroupId = "personal", CurrentFieldId = "street" },
+            Progress = new FormStatusCompletionProgress(
                 AllFields: new FormStatusProgressDimension(requiredCompleted, allTotal),
                 RequiredFieldsOnly: new FormStatusProgressDimension(requiredCompleted, requiredTotal),
                 FieldGroupBased: new FormStatusProgressDimension(0, 2)),
-            CurrentFieldLabel: "Straße",
-            CurrentFieldIndex: 1,
-            CurrentFieldGroupTitle: "Persönliche Daten",
-            OpenRequiredFieldCount: 0,
-            ValidationErrorCount: 0);
+            CurrentFieldLabel = "Straße",
+            CurrentFieldIndex = 1,
+            OpenRequiredFieldCount = 0,
+            ValidationErrorCount = 0
+        };
     }
 }
