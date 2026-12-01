@@ -9,6 +9,9 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.FormNavigation;
 
 public sealed class NavigateToFieldGroupCommandHandlerTests
 {
+    private const string SessionId = "session-1";
+    private readonly InMemoryEventStore _eventStore = new();
+
     #region Navigate To Field Group Tests
 
     [Fact]
@@ -21,10 +24,8 @@ public sealed class NavigateToFieldGroupCommandHandlerTests
                 ["section2"] = ["field3", "field4"]
             },
             currentFocus: "field1");
-        var eventStore = new InMemoryEventStore();
-        var handler = new NavigateToFieldGroupCommandHandler(state, eventStore);
 
-        var result = await handler.HandleAsync(new NavigateToFieldGroupCommand("session-1", FieldGroupId.From("section2")));
+        var result = await NavigateAsync(state, "section2");
 
         Assert.True(result.Success);
         Assert.Equal("field3", state.CurrentFocusedFieldId);
@@ -39,10 +40,8 @@ public sealed class NavigateToFieldGroupCommandHandlerTests
                 ["section1"] = ["field1"]
             },
             currentFocus: "field1");
-        var eventStore = new InMemoryEventStore();
-        var handler = new NavigateToFieldGroupCommandHandler(state, eventStore);
 
-        var result = await handler.HandleAsync(new NavigateToFieldGroupCommand("session-1", FieldGroupId.From("unknown")));
+        var result = await NavigateAsync(state, "unknown");
 
         Assert.False(result.Success);
     }
@@ -58,10 +57,8 @@ public sealed class NavigateToFieldGroupCommandHandlerTests
             },
             currentFocus: "field1",
             invisibleFieldGroups: ["section2"]);
-        var eventStore = new InMemoryEventStore();
-        var handler = new NavigateToFieldGroupCommandHandler(state, eventStore);
 
-        var result = await handler.HandleAsync(new NavigateToFieldGroupCommand("session-1", FieldGroupId.From("section2")));
+        var result = await NavigateAsync(state, "section2");
 
         Assert.False(result.Success);
     }
@@ -77,10 +74,8 @@ public sealed class NavigateToFieldGroupCommandHandlerTests
             },
             currentFocus: "field1",
             invisibleFields: ["field2"]);
-        var eventStore = new InMemoryEventStore();
-        var handler = new NavigateToFieldGroupCommandHandler(state, eventStore);
 
-        var result = await handler.HandleAsync(new NavigateToFieldGroupCommand("session-1", FieldGroupId.From("section2")));
+        var result = await NavigateAsync(state, "section2");
 
         Assert.True(result.Success);
         Assert.Equal("field3", state.CurrentFocusedFieldId);
@@ -96,12 +91,10 @@ public sealed class NavigateToFieldGroupCommandHandlerTests
                 ["section2"] = ["field2"]
             },
             currentFocus: "field1");
-        var eventStore = new InMemoryEventStore();
-        var handler = new NavigateToFieldGroupCommandHandler(state, eventStore);
 
-        await handler.HandleAsync(new NavigateToFieldGroupCommand("session-1", FieldGroupId.From("section2")));
+        await NavigateAsync(state, "section2");
 
-        var events = await eventStore.GetEventsAsync("session-1");
+        var events = await _eventStore.GetEventsAsync(SessionId);
         Assert.Single(events);
         var fieldGroupEvent = Assert.IsType<FieldGroupNavigatedEvent>(events[0]);
         Assert.Equal("section1", fieldGroupEvent.PreviousFieldGroupId);
@@ -119,15 +112,17 @@ public sealed class NavigateToFieldGroupCommandHandlerTests
             },
             currentFocus: "field1",
             invisibleFields: ["field2", "field3"]);
-        var eventStore = new InMemoryEventStore();
-        var handler = new NavigateToFieldGroupCommandHandler(state, eventStore);
 
-        var result = await handler.HandleAsync(new NavigateToFieldGroupCommand("session-1", FieldGroupId.From("section2")));
+        var result = await NavigateAsync(state, "section2");
 
         Assert.False(result.Success);
     }
 
     #endregion
+
+    private Task<NavigationResult> NavigateAsync(TestFormState state, string fieldGroupId)
+        => new NavigateToFieldGroupCommandHandler(state, _eventStore)
+            .HandleAsync(new NavigateToFieldGroupCommand(SessionId, FieldGroupId.From(fieldGroupId)));
 
 }
 

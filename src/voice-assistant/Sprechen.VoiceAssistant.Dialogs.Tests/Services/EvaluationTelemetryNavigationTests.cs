@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
 
@@ -136,24 +137,7 @@ public sealed class EvaluationTelemetryNavigationTests
             CancellationToken.None);
 
     private static FormStatusSnapshot CreateFormStatusSnapshot()
-        => new(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "group-1",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "field-1"),
-            Progress: new FormStatusCompletionProgress(
-                AllFields: new FormStatusProgressDimension(2, 4),
-                RequiredFieldsOnly: new FormStatusProgressDimension(1, 2),
-                FieldGroupBased: new FormStatusProgressDimension(0, 2)),
-            CurrentFieldLabel: "Vorname",
-            CurrentFieldIndex: 1,
-            CurrentFieldGroupTitle: "Persoenliche Daten",
-            OpenRequiredFieldCount: 1,
-            ValidationErrorCount: 1);
+        => FormStatusPromptTestData.CreateFirstFieldStatus(currentFieldGroupId: "group-1", allFieldsCompleted: 2);
 
     private static EvaluationFormStatusSnapshot CreateStatusSnapshot(string fieldId, string fieldGroupId)
         => new(

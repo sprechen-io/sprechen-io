@@ -43,15 +43,15 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     [Fact]
     public async Task TryMoveFocusNext_RecordsFocusMovedEventUnderSessionId()
     {
-        var interpreter = CreateNavigationInterpreter("session-next");
+        const string sessionId = "session-next";
+        var interpreter = CreateNavigationInterpreter(sessionId);
         IFormDialogRuntime runtime = interpreter;
 
         Assert.Equal("field1", (await runtime.GetFocusedFieldAsync()).FieldId);
         Assert.True(await runtime.TryMoveFocusNextAsync());
         Assert.Equal("field2", (await runtime.GetFocusedFieldAsync()).FieldId);
 
-        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
-        var events = await eventStore.GetEventsAsync("session-next");
+        var events = await ReadEventsAsync(interpreter, sessionId);
 
         var focusEvent = Assert.IsType<FocusMovedEvent>(Assert.Single(events));
         Assert.Equal("field1", focusEvent.PreviousFieldId);
@@ -62,15 +62,15 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     [Fact]
     public async Task TryMoveFocusBack_RecordsFocusMovedEventUnderSessionId()
     {
-        var interpreter = CreateNavigationInterpreter("session-back");
+        const string sessionId = "session-back";
+        var interpreter = CreateNavigationInterpreter(sessionId);
         IFormDialogRuntime runtime = interpreter;
 
         Assert.True(await runtime.TryMoveFocusNextAsync());
         Assert.True(await runtime.TryMoveFocusBackAsync());
         Assert.Equal("field1", (await runtime.GetFocusedFieldAsync()).FieldId);
 
-        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
-        var events = await eventStore.GetEventsAsync("session-back");
+        var events = await ReadEventsAsync(interpreter, sessionId);
 
         Assert.Equal(2, events.Length);
         var backEvent = Assert.IsType<FocusMovedEvent>(events[1]);
@@ -82,18 +82,24 @@ public sealed class FormDialogRuntimeOwnerNavigationTests
     [Fact]
     public async Task TryNavigateToFieldGroup_RecordsFieldGroupNavigatedEventUnderSessionId()
     {
-        var interpreter = CreateNavigationInterpreter("session-field-group");
+        const string sessionId = "session-field-group";
+        var interpreter = CreateNavigationInterpreter(sessionId);
         IFormDialogRuntime runtime = interpreter;
 
         Assert.True(await runtime.TryNavigateToFieldGroupAsync("section2"));
         Assert.Equal("field2", (await runtime.GetFocusedFieldAsync()).FieldId);
 
-        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
-        var events = await eventStore.GetEventsAsync("session-field-group");
+        var events = await ReadEventsAsync(interpreter, sessionId);
 
         var fieldGroupEvent = Assert.IsType<FieldGroupNavigatedEvent>(Assert.Single(events));
         Assert.Equal("root", fieldGroupEvent.PreviousFieldGroupId);
         Assert.Equal("section2", fieldGroupEvent.NewFieldGroupId);
+    }
+
+    private static Task<ImmutableArray<IDomainEvent>> ReadEventsAsync(FormInterpreterRuntimeOwner interpreter, string sessionId)
+    {
+        var eventStore = Assert.IsType<InMemoryEventStore>(interpreter.Composition.EventStore);
+        return eventStore.GetEventsAsync(sessionId);
     }
 
     private static FormInterpreterRuntimeOwner CreateNavigationInterpreter(string sessionId)

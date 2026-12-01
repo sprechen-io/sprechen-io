@@ -14,11 +14,8 @@ public sealed class JumpToTargetCommandHandlerTests
     public async Task HandleAsync_ResolvesFieldLabel_FocusesField()
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var handler = new JumpToTargetCommandHandler(
-            interpreter.Services.JumpTargetResolver,
-            interpreter.Services.Navigator);
 
-        var result = await handler.HandleAsync(new JumpToTargetCommand(FormJumpTarget.From("Stadt")));
+        var result = await JumpAsync(interpreter, "Stadt");
 
         Assert.Equal(FormJumpExecutionKind.Focused, result.Kind);
         Assert.Equal("cityField", (await ((IFormDialogRuntimeState)interpreter).GetFocusedFieldAsync()).FieldId);
@@ -35,9 +32,8 @@ public sealed class JumpToTargetCommandHandlerTests
             Voice = new FieldVoiceProjection { Names = new LocalizedText { ["de"] = "Name" } }
         };
         var interpreter = new FormInterpreterRuntimeOwner(contract, "de", ImmutableDictionary<string, string>.Empty);
-        var handler = new JumpToTargetCommandHandler(interpreter.Services.JumpTargetResolver, interpreter.Services.Navigator);
 
-        var result = await handler.HandleAsync(new JumpToTargetCommand(FormJumpTarget.From("Name")));
+        var result = await JumpAsync(interpreter, "Name");
 
         Assert.Equal(FormJumpExecutionKind.AudibleOnlyTarget, result.Kind);
         Assert.Equal(new FormJumpTargetResolution(FormJumpTargetKind.Field, "cityField"), result.Resolution);
@@ -48,11 +44,8 @@ public sealed class JumpToTargetCommandHandlerTests
     public async Task HandleAsync_UnknownTarget_ReturnsNotFound()
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var handler = new JumpToTargetCommandHandler(
-            interpreter.Services.JumpTargetResolver,
-            interpreter.Services.Navigator);
 
-        var result = await handler.HandleAsync(new JumpToTargetCommand(FormJumpTarget.From("totally not a target")));
+        var result = await JumpAsync(interpreter, "totally not a target");
 
         Assert.Equal(FormJumpExecutionKind.NotFound, result.Kind);
     }
@@ -61,12 +54,13 @@ public sealed class JumpToTargetCommandHandlerTests
     public async Task HandleAsync_BlankTarget_ReturnsNotFound()
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var handler = new JumpToTargetCommandHandler(
-            interpreter.Services.JumpTargetResolver,
-            interpreter.Services.Navigator);
 
-        var result = await handler.HandleAsync(new JumpToTargetCommand(FormJumpTarget.From("   ")));
+        var result = await JumpAsync(interpreter, "   ");
 
         Assert.Equal(FormJumpExecutionKind.NotFound, result.Kind);
     }
+
+    private static Task<FormJumpExecution> JumpAsync(FormInterpreterRuntimeOwner interpreter, string target)
+        => new JumpToTargetCommandHandler(interpreter.Services.JumpTargetResolver, interpreter.Services.Navigator)
+            .HandleAsync(new JumpToTargetCommand(FormJumpTarget.From(target)));
 }
