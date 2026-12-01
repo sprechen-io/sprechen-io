@@ -20,7 +20,7 @@ public sealed class FormRuleTelemetryDataMemberTests
         string blockingErrorCode)
     {
         var telemetry = CreateTelemetry(preparedStudyRun: true);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var session = await EvaluationTelemetryTestFixture.StartSessionAsync(telemetry, EvaluationChannel.Voice);
         telemetry.TrackFieldAndGroupStatus(session, DetailedStatus(completed: false, blockingErrorCodes: []));
 
         var exception = Assert.Throws<JsonException>(() => telemetry.TrackFieldAndGroupStatus(
@@ -46,7 +46,7 @@ public sealed class FormRuleTelemetryDataMemberTests
     {
         var store = new RecordingCheckpointStore();
         var telemetry = CreateTelemetry(preparedStudyRun: true, store);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var session = await EvaluationTelemetryTestFixture.StartSessionAsync(telemetry, EvaluationChannel.Voice);
 
         telemetry.TrackConstraintViolation(
             session,
@@ -110,7 +110,7 @@ public sealed class FormRuleTelemetryDataMemberTests
     {
         var store = new RecordingCheckpointStore();
         var telemetry = CreateTelemetry(preparedStudyRun: true, store);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var session = await EvaluationTelemetryTestFixture.StartSessionAsync(telemetry, EvaluationChannel.Voice);
 
         telemetry.TrackConstraintViolation(
             session,

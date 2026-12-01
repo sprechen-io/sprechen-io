@@ -1,4 +1,3 @@
-using Moq;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SpeechAssistantWorkflowFixture;
 
@@ -13,14 +12,7 @@ public sealed class SpeechAssistantWorkflowServiceTests
         var userLanguageState = new UserLanguageState();
         userLanguageState.SetSelectedIsoCode("de");
 
-        var workflow = new Mock<IUserLanguageSettingsWorkflow>(MockBehavior.Strict);
-        workflow
-            .Setup(owner => owner.SaveSelectedLanguageAsync("de", It.IsAny<CancellationToken>()))
-            .Returns((string? isoCode, CancellationToken _) =>
-            {
-                userLanguageState.SetSelectedIsoCode(isoCode!);
-                return ValueTask.FromResult(new UserLanguageSettings(isoCode!, userLanguageState.SelectedPolitenessLevel));
-            });
+        var workflow = SpeechAssistantServiceTestSetup.CreateSettingsWorkflow(userLanguageState, "de");
 
         var speechClient = new ScriptedSpeechInputClient();
         // Der echte Sitzungsstart verbraucht zuerst eine Antwort auf die Sprachfrage.

@@ -1,6 +1,5 @@
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
-using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
@@ -11,9 +10,7 @@ public sealed class EvaluationTelemetryFieldStateTests
     [Fact]
     public async Task TrackFieldAndGroupStatus_EmitsChangeEventsAndDiffs()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         var firstSnapshot = new FormDetailedStatusSnapshot(
             Fields:
@@ -104,9 +101,7 @@ public sealed class EvaluationTelemetryFieldStateTests
     [Fact]
     public async Task StateVersion_AdvancesPerStateAdoptionNotPerEmittedLine()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Html, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Html);
 
         telemetry.TrackFieldFocus(session, "field-1");
         telemetry.TrackFieldAttempt(session, "field-1", "keyboard", success: true);
@@ -124,14 +119,7 @@ public sealed class EvaluationTelemetryFieldStateTests
     [Fact]
     public async Task RepeatedConfirmedChangesOnTheSameFieldRemainDistinctOccurrences()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync(
-            "test-app",
-            "form-1",
-            "de",
-            EvaluationChannel.Voice,
-            CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackFieldFocus(session, "field-a");
         telemetry.TrackFieldAttempt(session, "field-a", "voice", success: true);

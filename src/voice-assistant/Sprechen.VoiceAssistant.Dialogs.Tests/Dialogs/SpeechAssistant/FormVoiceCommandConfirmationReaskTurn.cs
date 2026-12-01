@@ -25,10 +25,7 @@ internal static class FormVoiceCommandConfirmationReaskTurn
         var stateTracker = new FormVoiceCommandStateTracker(telemetry, session);
         // Vor der Bestätigung dieselben Phasen wie im Anwendungsablauf durchlaufen:
         // Aufforderung, Zuhören, Interpretation und Validierung.
-        stateTracker.BeginFieldPrompt("main");
-        stateTracker.BeginListening();
-        stateTracker.BeginInterpretation();
-        stateTracker.BeginValidation();
+        FormVoiceCommandStateTrackerTestFixture.AdvanceToValidation(stateTracker, "main");
         return FormVoiceCommandFieldTurnContextTestExtensions.CreateTurnContext(
             context,
             interpreter,

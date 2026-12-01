@@ -21,9 +21,7 @@ public sealed class SessionEntryCancelStartTests
         string isoCode,
         string cancelWord)
     {
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode(isoCode);
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
+        var userLanguageState = CreateFormalLanguageState(isoCode);
 
         var persisted = new List<string>();
         var settingsWorkflow = new Mock<IUserLanguageSettingsWorkflow>(MockBehavior.Strict);
@@ -51,8 +49,7 @@ public sealed class SessionEntryCancelStartTests
             });
 
         var queued = new QueuedSpeechInputClient();
-        await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
-        queued.Queue.EnqueueTranscript(cancelWord);
+        await EnqueueCancelAsync(queued, cancelWord);
 
         // Vorbereitete Stille für weitere Angebote lässt einen verschluckten Abbruch sichtbar werden, ohne echte Antwortfenster abzuwarten.
         foreach (var _ in SessionEntryLanguageOfferTurnHarness.SilenceOnEveryRung().Skip(1))
@@ -61,13 +58,7 @@ public sealed class SessionEntryCancelStartTests
             queued.Queue.EnqueueNoSpeechDetected();
         }
 
-        var context = SessionEntryStartTestSetup.CreateContext(
-            SessionEntryStartTestSetup.CreateSignals(),
-            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, settingsWorkflow.Object),
-            new(queued, queued, queued),
-            textToSpeech.Object);
-
-        await using var service = new SpeechAssistantService(context, () => host.Object);
+        await using var service = CreateService(userLanguageState, settingsWorkflow.Object, queued, textToSpeech.Object, host.Object);
         await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
 
         // Nur die initiale Sprachspeicherung bleibt erlaubt. Die aufgezeichneten Ansagen
@@ -103,9 +94,7 @@ public sealed class SessionEntryCancelStartTests
     [Fact]
     public async Task StartAsync_WhenTheAcknowledgmentCannotBeSpoken_TheCancelStillStandsAndNothingStarts()
     {
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
+        var userLanguageState = CreateFormalLanguageState("de");
 
         var settingsWorkflow = new Mock<IUserLanguageSettingsWorkflow>(MockBehavior.Strict);
         settingsWorkflow
@@ -129,21 +118,43 @@ public sealed class SessionEntryCancelStartTests
             .Returns(Task.CompletedTask);
 
         var queued = new QueuedSpeechInputClient();
-        await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
-        queued.Queue.EnqueueTranscript("abbrechen");
+        await EnqueueCancelAsync(queued, "abbrechen");
 
-        var context = SessionEntryStartTestSetup.CreateContext(
-            SessionEntryStartTestSetup.CreateSignals(),
-            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, settingsWorkflow.Object),
-            new(queued, queued, queued),
-            textToSpeech.Object);
-
-        await using var service = new SpeechAssistantService(context, () => host.Object);
+        await using var service = CreateService(userLanguageState, settingsWorkflow.Object, queued, textToSpeech.Object, host.Object);
         var outcome = await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Equal(SpeechAssistantStartOutcome.CancelledAtEntry, outcome);
         textToSpeech.Verify(
             p => p.SpeakAsync(acknowledgmentText, It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    private static UserLanguageState CreateFormalLanguageState(string isoCode)
+    {
+        var state = new UserLanguageState();
+        state.SetSelectedIsoCode(isoCode);
+        state.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
+        return state;
+    }
+
+    private static async Task EnqueueCancelAsync(QueuedSpeechInputClient queued, string cancelWord)
+    {
+        await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
+        queued.Queue.EnqueueTranscript(cancelWord);
+    }
+
+    private static SpeechAssistantService CreateService(
+        UserLanguageState state,
+        IUserLanguageSettingsWorkflow settingsWorkflow,
+        QueuedSpeechInputClient queued,
+        ITextToSpeechPlayer textToSpeech,
+        IDialogHost<SpeechAssistantEvent> host)
+    {
+        var context = SessionEntryStartTestSetup.CreateContext(
+            SessionEntryStartTestSetup.CreateSignals(),
+            SpeechAssistantContextTestFactory.CreateSetup(state, settingsWorkflow),
+            new(queued, queued, queued),
+            textToSpeech);
+        return new SpeechAssistantService(context, () => host);
     }
 }

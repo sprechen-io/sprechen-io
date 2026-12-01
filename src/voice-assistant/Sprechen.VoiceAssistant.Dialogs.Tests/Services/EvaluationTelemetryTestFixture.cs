@@ -23,9 +23,15 @@ internal static class EvaluationTelemetryTestFixture
             IStudyTelemetryContext? studyTelemetryContext = null)
     {
         var (telemetry, logger) = CreateCapture(studyTelemetryContext);
-        var session = await telemetry.StartSessionAsync("test-app", formId, "de", channel, CancellationToken.None);
+        var session = await StartSessionAsync(telemetry, channel, formId);
         return (telemetry, session, logger);
     }
+
+    internal static Task<EvaluationSession> StartSessionAsync(
+        IEvaluationSessionTelemetry telemetry,
+        EvaluationChannel channel,
+        string formId = "form-1")
+        => telemetry.StartSessionAsync("test-app", formId, "de", channel, CancellationToken.None);
 
     internal static IEvaluationTelemetry CreateTelemetry(
         ILogger<EvaluationTelemetryImpl> logger,
@@ -37,9 +43,7 @@ internal static class EvaluationTelemetryTestFixture
         var context = studyTelemetryContext ?? new TestStudyTelemetryContext(null);
         var listeningAttempts = new EvaluationTelemetryListeningAttempts();
         var sessionStateStore = new EvaluationTelemetrySessionStateStore(listeningAttempts);
-        var envelopeEmitter = new EvaluationTelemetryEnvelopeEmitter(
-            context,
-            taskOutbox ?? EvaluationTelemetryTestOutboxFactory.Create(context, logger), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
+        var envelopeEmitter = EvaluationTelemetryTestOutboxFactory.CreateEnvelopeEmitter(context, logger, taskOutbox);
         var sessionPayloads = new EvaluationSessionTelemetryPayloads();
         var fieldPayloads = new EvaluationFieldTelemetryPayloads();
         var statusPayloads = new EvaluationStatusTelemetryPayloads();

@@ -1,57 +1,35 @@
 using System.Collections.Immutable;
 using Moq;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandCancelTestContext;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
-internal sealed record FormVoiceCommandConfirmationTurnCancelExecutionFixture(
-    FormVoiceCommandGlobalCommandExecutionService Service,
-    FormVoiceCommandContext Context,
-    IFormDialogRuntime Interpreter,
-    EvaluationSession Session,
-    FormVoiceCommandStateTracker StateTracker,
-    Mock<IEvaluationTelemetry> Telemetry,
-    Mock<IFormVoiceCommandSpeechService> SpeechService)
+internal sealed class FormVoiceCommandConfirmationTurnCancelExecutionFixture
 {
-    internal Task<FormVoiceCommandFieldHandlingResult> ExecuteCancelAsync()
-        => Service.ExecuteAsync(
-            Context, Interpreter, Session, StateTracker, GlobalCommandIds.Cancel, argument: null, CancellationToken.None);
+    private readonly FormVoiceCommandGlobalCommandExecutionService _service;
+    private readonly FormVoiceCommandContext _context;
+    private readonly IFormDialogRuntime _interpreter;
+    private readonly FormVoiceCommandStateTracker _stateTracker;
+    private readonly Mock<IFormVoiceCommandSpeechService> _speechService = new(MockBehavior.Strict);
 
-    internal void VerifySafetyQuestion()
-        => SpeechService.Verify(service => service.ConfirmYesNoAsync(
-            It.IsAny<FormVoiceCommandCaptureSettings>(),
-            It.IsAny<string>(),
-            "de",
-            It.IsAny<SpeechCaptureTelemetryContext?>(),
-            It.IsAny<CancellationToken>()), Times.Once);
-
-    internal static FormVoiceCommandConfirmationTurnCancelExecutionFixture Create(bool confirmed)
+    internal FormVoiceCommandConfirmationTurnCancelExecutionFixture(bool confirmed)
     {
-        var telemetry = new Mock<IEvaluationTelemetry>();
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(service => service.ConfirmYesNoAsync(
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(confirmed);
+        _speechService.Setup(ConfirmInGerman).ReturnsAsync(confirmed);
 
         var selection = FormVoiceCommandTestForm.CreateSelection();
-        var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/form");
 
         var clock = new MutableClock(new DateTimeOffset(2026, 2, 8, 15, 0, 0, TimeSpan.Zero));
-        var cancelHandler = new FormVoiceCommandCancelHandler(clock, telemetry.Object, speechService.Object);
+        var cancelHandler = new FormVoiceCommandCancelHandler(clock, Telemetry.Object, _speechService.Object);
         var router = new FormVoiceCommandGlobalCommandRouter([cancelHandler]);
-        var service = new FormVoiceCommandGlobalCommandExecutionService(telemetry.Object, router);
+        _service = new FormVoiceCommandGlobalCommandExecutionService(Telemetry.Object, router);
 
-        var interpreter = new FormInterpreterRuntimeOwner(
+        _interpreter = new FormInterpreterRuntimeOwner(
             selection.Contract,
             requestedIsoCode: "de",
             ImmutableDictionary<string, string>.Empty);
-        var stateTracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        _stateTracker = new FormVoiceCommandStateTracker(Telemetry.Object, Session);
 
-        var context = new FormVoiceCommandContext(
+        _context = new FormVoiceCommandContext(
             SessionIdentity: new FormVoiceCommandSessionIdentity(
                 IsoCode: "de",
                 ApplicationId: "app",
@@ -62,17 +40,17 @@ internal sealed record FormVoiceCommandConfirmationTurnCancelExecutionFixture(
                 ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
                 SharedAdoptions: []));
 
-        DriveToFieldConfirmation(stateTracker);
-        return new FormVoiceCommandConfirmationTurnCancelExecutionFixture(
-            service, context, interpreter, session, stateTracker, telemetry, speechService);
+        FormVoiceCommandStateTrackerTestFixture.AdvanceToConfirmation(_stateTracker, "main");
     }
 
-    private static void DriveToFieldConfirmation(FormVoiceCommandStateTracker stateTracker)
-    {
-        stateTracker.BeginFieldPrompt("main");
-        stateTracker.BeginListening();
-        stateTracker.BeginInterpretation();
-        stateTracker.BeginValidation();
-        stateTracker.BeginFieldConfirmation();
-    }
+    internal EvaluationSession Session { get; } = new("session-1", EvaluationChannel.Voice, "app", "app/form");
+
+    internal Mock<IEvaluationTelemetry> Telemetry { get; } = new();
+
+    internal Task<FormVoiceCommandFieldHandlingResult> ExecuteCancelAsync()
+        => _service.ExecuteAsync(
+            _context, _interpreter, Session, _stateTracker, GlobalCommandIds.Cancel, argument: null, CancellationToken.None);
+
+    internal void VerifySafetyQuestionAsked()
+        => _speechService.Verify(ConfirmInGerman, Times.Once);
 }

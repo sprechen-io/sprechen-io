@@ -9,99 +9,83 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 [Collection(nameof(SpeechAssistantWorkflowTests))]
 public sealed class SpeechAssistantWorkflowSettingsTests
 {
+    private readonly UserLanguageState _userLanguageState = new();
+    private readonly Mock<IVoiceCommandDialog> _voiceCommandDialog = new(MockBehavior.Strict);
+
+    public SpeechAssistantWorkflowSettingsTests()
+    {
+        _userLanguageState.SetSelectedIsoCode("de");
+        _userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
+    }
+
     [Fact]
     public async Task Workflow_WhenVoiceCommandChangesLanguage_RestartsDialogWithNewLanguageAndPreservedValues()
     {
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
-
-        var workflow = new Mock<IUserLanguageSettingsWorkflow>(MockBehavior.Strict);
-        workflow
-            .Setup(owner => owner.SaveSelectedLanguageAsync("en", It.IsAny<CancellationToken>()))
-            .Returns((string? isoCode, CancellationToken _) =>
-            {
-                userLanguageState.SetSelectedIsoCode(isoCode!);
-                return ValueTask.FromResult(new UserLanguageSettings(isoCode!, userLanguageState.SelectedPolitenessLevel));
-            });
-
-        var voiceCommandDialog = new Mock<IVoiceCommandDialog>(MockBehavior.Strict);
-        var resumedDialogCalled = ExpectResumedVoiceCommand(voiceCommandDialog, "en");
-        var fixture = new SpeechAssistantWorkflowFixture
-        {
-            LanguageState = userLanguageState,
-            LanguageSettings = workflow.Object,
-            VoiceCommand = voiceCommandDialog.Object
-        };
-        var context = fixture.CreateContextWithoutSpeechInput();
-        var initialState = CreateEngagedVoiceCommandState();
+        var workflow = SpeechAssistantServiceTestSetup.CreateSettingsWorkflow(_userLanguageState, "en");
 
         await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
-        await host.StartAsync(CreateFlow(context, initialState), CancellationToken.None);
 
-        await host.DispatchToActiveAsync(
-            new SpeechAssistantVoiceCommandCompletedEvent(
-                VoiceCommandDialogResult.ChangeLanguage(
-                    "test-app",
-                    "test-form",
-                    "en",
-                    CreatePreservedValues())),
-            DispatchMode.Enqueue,
-            CancellationToken.None);
+        await RunSettingsChangeAsync(
+            host,
+            workflow.Object,
+            VoiceCommandDialogResult.ChangeLanguage("test-app", "test-form", "en", CreatePreservedValues()),
+            resumedIsoCode: "en");
 
-        await resumedDialogCalled.WaitAsync(TimeSpan.FromSeconds(2));
-
-        Assert.Equal("en", userLanguageState.SelectedIsoCode);
+        Assert.Equal("en", _userLanguageState.SelectedIsoCode);
         workflow.VerifyAll();
-        voiceCommandDialog.VerifyAll();
+        _voiceCommandDialog.VerifyAll();
     }
 
     [Fact]
     public async Task Workflow_WhenVoiceCommandChangesPoliteness_RestartsDialogWithSameLanguageAndPreservedValues()
     {
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
-
         var workflow = new Mock<IUserLanguageSettingsWorkflow>(MockBehavior.Strict);
         workflow
             .Setup(owner => owner.SaveSelectedPolitenessAsync(PolitenessLevel.Informal, It.IsAny<CancellationToken>()))
             .Returns((PolitenessLevel? politenessLevel, CancellationToken _) =>
             {
-                userLanguageState.SetSelectedPolitenessLevel(politenessLevel);
-                return ValueTask.FromResult(new UserLanguageSettings(userLanguageState.SelectedIsoCode, politenessLevel));
+                _userLanguageState.SetSelectedPolitenessLevel(politenessLevel);
+                return ValueTask.FromResult(new UserLanguageSettings(_userLanguageState.SelectedIsoCode, politenessLevel));
             });
 
-        var voiceCommandDialog = new Mock<IVoiceCommandDialog>(MockBehavior.Strict);
-        var resumedDialogCalled = ExpectResumedVoiceCommand(voiceCommandDialog, "de");
+        await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
+
+        await RunSettingsChangeAsync(
+            host,
+            workflow.Object,
+            VoiceCommandDialogResult.ChangePoliteness("test-app", "test-form", PolitenessLevel.Informal, CreatePreservedValues()),
+            resumedIsoCode: "de");
+
+        Assert.Equal("de", _userLanguageState.SelectedIsoCode);
+        Assert.Equal(PolitenessLevel.Informal, _userLanguageState.SelectedPolitenessLevel);
+        workflow.VerifyAll();
+        _voiceCommandDialog.VerifyAll();
+    }
+
+    private async Task RunSettingsChangeAsync(
+        IDialogHost<SpeechAssistantEvent> host,
+        IUserLanguageSettingsWorkflow workflow,
+        VoiceCommandDialogResult result,
+        string resumedIsoCode)
+    {
+        var resumedDialogCalled = ExpectResumedVoiceCommand(_voiceCommandDialog, resumedIsoCode);
         var fixture = new SpeechAssistantWorkflowFixture
         {
-            LanguageState = userLanguageState,
-            LanguageSettings = workflow.Object,
-            VoiceCommand = voiceCommandDialog.Object
+            LanguageState = _userLanguageState,
+            LanguageSettings = workflow,
+            VoiceCommand = _voiceCommandDialog.Object
         };
         var context = fixture.CreateContextWithoutSpeechInput();
         var initialState = CreateEngagedVoiceCommandState();
 
-        await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
         await host.StartAsync(CreateFlow(context, initialState), CancellationToken.None);
 
         await host.DispatchToActiveAsync(
-            new SpeechAssistantVoiceCommandCompletedEvent(
-                VoiceCommandDialogResult.ChangePoliteness(
-                    "test-app",
-                    "test-form",
-                    PolitenessLevel.Informal,
-                    CreatePreservedValues())),
+            new SpeechAssistantVoiceCommandCompletedEvent(result),
             DispatchMode.Enqueue,
             CancellationToken.None);
 
         await resumedDialogCalled.WaitAsync(TimeSpan.FromSeconds(2));
-
-        Assert.Equal("de", userLanguageState.SelectedIsoCode);
-        Assert.Equal(PolitenessLevel.Informal, userLanguageState.SelectedPolitenessLevel);
-        workflow.VerifyAll();
-        voiceCommandDialog.VerifyAll();
     }
 
     private static Task ExpectResumedVoiceCommand(Mock<IVoiceCommandDialog> voiceCommandDialog, string isoCode)

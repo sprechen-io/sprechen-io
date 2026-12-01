@@ -6,8 +6,9 @@ internal static class MicrophoneRecorderBrowserSetup
 {
     internal static JSRuntimeInvocationHandler<MicrophoneAcquisitionDto> ArrangeAcquiredSession(
         this BunitJSInterop jsInterop)
-    {
-        return jsInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true)
-            .SetResult(new MicrophoneAcquisitionDto { SessionId = "1" });
-    }
+        => jsInterop.ArrangeAcquisition().SetResult(new MicrophoneAcquisitionDto { SessionId = "1" });
+
+    internal static JSRuntimeInvocationHandler<MicrophoneAcquisitionDto> ArrangeAcquisition(
+        this BunitJSInterop jsInterop)
+        => jsInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true);
 }

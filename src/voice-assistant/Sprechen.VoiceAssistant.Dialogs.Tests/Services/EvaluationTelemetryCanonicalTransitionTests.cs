@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
-using EvaluationTelemetryImpl = Sprechen.VoiceAssistant.EvaluationTelemetry.EvaluationTelemetry;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Services.EvaluationTelemetryTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Services;
@@ -12,9 +11,7 @@ public sealed class EvaluationTelemetryCanonicalTransitionTests
     [Fact]
     public async Task TrackStateEntry_DoesNotMisclassifyDialogStateAsManualStep()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackStateEntry(session, "VALIDATING");
 
@@ -65,14 +62,7 @@ public sealed class EvaluationTelemetryCanonicalTransitionTests
     [Fact]
     public async Task ANavigationWithoutATarget_StaysRecordable_ProjectsNothing_AndStopsClaimingAMeasuredStepCount()
     {
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync(
-            "test-app",
-            "form-1",
-            "de",
-            EvaluationChannel.Voice,
-            CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         // Der übergebene Status enthält weder ein aktuelles Feld noch eine aktuelle Feldgruppe.
         telemetry.TrackStatusSnapshot(session, new FormStatusSnapshot(
@@ -120,14 +110,7 @@ public sealed class EvaluationTelemetryCanonicalTransitionTests
     public async Task ARunInWhichEveryStepCapableLineProjects_LeavesNoUnprojectedStepCapableLine()
     {
         // Dieser Lauf enthält einen tatsächlichen Fokusübergang und keine fehlende Projektion.
-        var logger = new CapturingLogger<EvaluationTelemetryImpl>();
-        var telemetry = CreateTelemetry(logger);
-        var session = await telemetry.StartSessionAsync(
-            "test-app",
-            "form-1",
-            "de",
-            EvaluationChannel.Voice,
-            CancellationToken.None);
+        var (telemetry, session, logger) = await StartCapturedSessionAsync(EvaluationChannel.Voice);
 
         telemetry.TrackFieldFocus(session, "field-1");
         await telemetry.EndSessionAsync(

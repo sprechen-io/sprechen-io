@@ -1,10 +1,20 @@
 using System.Collections.Immutable;
+using System.Linq.Expressions;
+using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandCancelTestContext
 {
+    internal static readonly Expression<Func<IFormVoiceCommandSpeechService, Task<bool?>>> ConfirmInGerman =
+        service => service.ConfirmYesNoAsync(
+            It.IsAny<FormVoiceCommandCaptureSettings>(),
+            It.IsAny<string>(),
+            "de",
+            It.IsAny<SpeechCaptureTelemetryContext?>(),
+            It.IsAny<CancellationToken>());
+
     internal static FormVoiceCommandGlobalCommandContext CreateContext(
         string sessionId,
         out List<string> transitions,

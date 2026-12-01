@@ -34,7 +34,13 @@ internal sealed class SelectionDialogRuntimeTestCapture
     }
 
     internal void SetupRecordedEinsConfirmation(params SpeechTranscript[] confirmationTranscripts)
-        => SetupRecordedTranscripts([new SpeechTranscript("eins", 98), .. confirmationTranscripts]);
+    {
+        SetupRecording();
+        SetupEinsConfirmationTranscripts(confirmationTranscripts);
+    }
+
+    internal void SetupEinsConfirmationTranscripts(params SpeechTranscript[] confirmationTranscripts)
+        => SetupTranscripts([new SpeechTranscript("eins", 98), .. confirmationTranscripts]);
 
     internal void SetupTranscripts(params SpeechTranscript[] transcripts)
     {

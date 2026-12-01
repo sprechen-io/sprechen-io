@@ -103,8 +103,7 @@ public sealed class TextToSpeechFirstPcmTimeoutTests
         }
         _fixture.Transport.SetReader(OneChunkReader());
         var task = SpeakAsync(_fixture.CreateRunner());
-        await WaitForEntryAsync(entered);
-        _fixture.Clock.ExpireFirst();
+        await _fixture.ExpireAfterEntryAsync(entered);
         finish.SetResult();
 
         var error = await Assert.ThrowsAsync<SpeechErrorException>(() => task);
@@ -218,8 +217,7 @@ public sealed class TextToSpeechPlaybackTimeoutTests
         if (cueFails)
             _fixture.Earcon.Setup(p => p.PlayAsync(EarconId.ValidationAsrFail, It.IsAny<CancellationToken>()))
                 .Throws(new InvalidOperationException("synthetic audio device failure"));
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fixture.SetStallingReaderThenPcm(entered);
+        var entered = _fixture.SetStallingReaderThenPcm();
         var runner = _fixture.CreateRunner();
         var first = SpeakAsync(runner);
         await _fixture.ExpireAfterEntryAsync(entered);
@@ -239,8 +237,7 @@ public sealed class TextToSpeechPlaybackTimeoutTests
     [Fact]
     public async Task SpeakAsync_WhenTimeoutCueStartsAnotherPlayback_DoesNotHoldPlaybackGate()
     {
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fixture.SetStallingReaderThenPcm(entered);
+        var entered = _fixture.SetStallingReaderThenPcm();
         var runner = _fixture.CreateRunner();
         var nextCompleted = false;
         _fixture.Earcon.Setup(p => p.PlayAsync(EarconId.ValidationAsrFail, It.IsAny<CancellationToken>()))
@@ -287,8 +284,7 @@ public sealed class TextToSpeechPlaybackTimeoutTests
         // Den per DI erzeugten Runner behalten und nur seine Uhr für den kontrollierten Ablauf ersetzen.
         typeof(TextToSpeechPlaybackRunner).GetProperty(nameof(TextToSpeechPlaybackRunner.TimeProvider),
             BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(runner, _fixture.Clock.Provider);
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fixture.Transport.SetReader(StallingReader(entered));
+        var entered = _fixture.SetStallingReader();
         var task = SpeakAsync(runner);
         await WaitForEntryAsync(entered);
 
@@ -352,8 +348,7 @@ public sealed class TextToSpeechFirstPcmConsumerPolicyTests
     [InlineData("form-observe")]
     public async Task PromptConsumers_WhenFirstPcmExpires_PropagateTechnicalFailure(string consumer)
     {
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _fixture.Transport.SetReader(StallingReader(entered));
+        var entered = _fixture.SetStallingReader();
         var player = new TextToSpeechPlayer(_fixture.CreateRunner(), Mock.Of<IMicGateState>());
         var form = new FormVoiceCommandPromptPlayback(player, NullLogger.Instance);
         var task = consumer switch
@@ -418,8 +413,19 @@ internal sealed class TextToSpeechFirstPcmTimeoutFixture
         { TimeProvider = Clock.Provider };
     }
 
-    public void SetStallingReaderThenPcm(TaskCompletionSource entered)
-        => Transport.SetReaders(call => call == 1 ? StallingReader(entered) : OneChunkReader());
+    public TaskCompletionSource SetStallingReader()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Transport.SetReader(StallingReader(entered));
+        return entered;
+    }
+
+    public TaskCompletionSource SetStallingReaderThenPcm()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Transport.SetReaders(call => call == 1 ? StallingReader(entered) : OneChunkReader());
+        return entered;
+    }
 
     public static Task SpeakAsync(TextToSpeechPlaybackRunner runner, CancellationToken token = default)
         => runner.SpeakAsync("Synthetic prompt", "de", 1, SpokenAnnouncementKind.Prompt, token);
