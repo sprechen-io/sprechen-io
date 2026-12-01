@@ -23,13 +23,14 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
         constraint.Remediation = new LocalizedText { ["de"] = "Bitte rotes Auto oder blaues Auto nennen." };
         var contract = CreateSingleConstraintStringContract("oneOfForm", "favoriteColor", "Lieblingsfarbe", constraint);
 
-        var result = await RunSingleFieldRejectThenAcceptAsync(
+        await AssertConstraintViolationRetryAsync(
             contract,
             violatingValue: "gruenes Auto",
-            validValue: "rotes Auto");
-
-        AssertConstraintViolationTrackedAndReprompted(result, "form.oneOf.invalid", "favoriteColor", "Lieblingsfarbe");
-        Assert.Equal("rotes Auto", result.DialogResult.ValuesByVariableId["favoriteColor"]);
+            validValue: "rotes Auto",
+            expectedErrorCode: "form.oneOf.invalid",
+            fieldId: "favoriteColor",
+            fieldLabel: "Lieblingsfarbe",
+            expectedStoredValue: "rotes Auto");
     }
 
     [Fact]
@@ -37,13 +38,14 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
     {
         var contract = CreateGuestCountRangeContract("rangeForm");
 
-        var result = await RunSingleFieldRejectThenAcceptAsync(
+        await AssertConstraintViolationRetryAsync(
             contract,
             violatingValue: "99",
-            validValue: "5");
-
-        AssertConstraintViolationTrackedAndReprompted(result, "form.range.invalid", "guests", "Personenzahl");
-        Assert.Equal("5", result.DialogResult.ValuesByVariableId["guests"]);
+            validValue: "5",
+            expectedErrorCode: "form.range.invalid",
+            fieldId: "guests",
+            fieldLabel: "Personenzahl",
+            expectedStoredValue: "5");
     }
 
     [Fact]
@@ -61,13 +63,14 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 "Das Alter darf höchstens 120 sein.",
                 (ConstraintPropertyNames.Max, JsonDocument.Parse("120").RootElement)));
 
-        var result = await RunSingleFieldRejectThenAcceptAsync(
+        await AssertConstraintViolationRetryAsync(
             contract,
             violatingValue: "200",
-            validValue: "30");
-
-        AssertConstraintViolationTrackedAndReprompted(result, "form.max.invalid", "age", "Alter");
-        Assert.Equal("30", result.DialogResult.ValuesByVariableId["age"]);
+            validValue: "30",
+            expectedErrorCode: "form.max.invalid",
+            fieldId: "age",
+            fieldLabel: "Alter",
+            expectedStoredValue: "30");
     }
 
     [Fact]
@@ -85,13 +88,14 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 "Der Kommentar ist zu kurz.",
                 ("minLength", JsonDocument.Parse("10").RootElement)));
 
-        var result = await RunSingleFieldRejectThenAcceptAsync(
+        await AssertConstraintViolationRetryAsync(
             contract,
             violatingValue: "kurz",
-            validValue: "ausreichend langer Kommentar");
-
-        AssertConstraintViolationTrackedAndReprompted(result, "form.minLength.invalid", "comment", "Kommentar");
-        Assert.Equal("ausreichend langer Kommentar", result.DialogResult.ValuesByVariableId["comment"]);
+            validValue: "ausreichend langer Kommentar",
+            expectedErrorCode: "form.minLength.invalid",
+            fieldId: "comment",
+            fieldLabel: "Kommentar",
+            expectedStoredValue: "ausreichend langer Kommentar");
     }
 
     [Fact]
@@ -109,13 +113,14 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 "Der Spitzname ist zu lang.",
                 ("maxLength", JsonDocument.Parse("8").RootElement)));
 
-        var result = await RunSingleFieldRejectThenAcceptAsync(
+        await AssertConstraintViolationRetryAsync(
             contract,
             violatingValue: "viel zu langer spitzname",
-            validValue: "kurz");
-
-        AssertConstraintViolationTrackedAndReprompted(result, "form.maxLength.invalid", "nickname", "Spitzname");
-        Assert.Equal("kurz", result.DialogResult.ValuesByVariableId["nickname"]);
+            validValue: "kurz",
+            expectedErrorCode: "form.maxLength.invalid",
+            fieldId: "nickname",
+            fieldLabel: "Spitzname",
+            expectedStoredValue: "kurz");
     }
 
     [Fact]
@@ -133,13 +138,14 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 "Die Postleitzahl ist ungültig.",
                 ("pattern", JsonSerializer.SerializeToDocument("^[0-9]{5}$").RootElement)));
 
-        var result = await RunSingleFieldRejectThenAcceptAsync(
+        await AssertConstraintViolationRetryAsync(
             contract,
             violatingValue: "abcde",
-            validValue: "10115");
-
-        AssertConstraintViolationTrackedAndReprompted(result, "form.pattern.invalid", "postalCode", "Postleitzahl");
-        Assert.Equal("10115", result.DialogResult.ValuesByVariableId["postalCode"]);
+            validValue: "10115",
+            expectedErrorCode: "form.pattern.invalid",
+            fieldId: "postalCode",
+            fieldLabel: "Postleitzahl",
+            expectedStoredValue: "10115");
     }
 
     // Ziffer 3 und Zahlwort drei müssen beide die exakte Bereichsbedingung [3, 3] erfüllen.
@@ -161,21 +167,27 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
                 ("min", JsonDocument.Parse("3").RootElement),
                 ("max", JsonDocument.Parse("3").RootElement)));
 
-        var result = await RunSingleFieldRejectThenAcceptAsync(
+        await AssertConstraintViolationRetryAsync(
             contract,
             violatingValue: "5",
-            validValue: validValue);
-
-        AssertConstraintViolationTrackedAndReprompted(result, "form.range.invalid", "quantity", "Anzahl");
-        Assert.Equal("3", result.DialogResult.ValuesByVariableId["quantity"]);
+            validValue: validValue,
+            expectedErrorCode: "form.range.invalid",
+            fieldId: "quantity",
+            fieldLabel: "Anzahl",
+            expectedStoredValue: "3");
     }
 
-    private static void AssertConstraintViolationTrackedAndReprompted(
-        FormVoiceCommandRejectThenAcceptResult result,
+    private static async Task AssertConstraintViolationRetryAsync(
+        FormContract contract,
+        string violatingValue,
+        string validValue,
         string expectedErrorCode,
         string fieldId,
-        string fieldLabel)
+        string fieldLabel,
+        string expectedStoredValue)
     {
+        var result = await RunSingleFieldRejectThenAcceptAsync(contract, violatingValue, validValue);
+
         Assert.True(result.DialogResult.WasSubmitted);
 
         // error_code enthält die stabile Bedeutung der verletzten Bedingung, nicht die Kennung ihrer konkreten Regelinstanz.
@@ -192,5 +204,6 @@ public sealed class FormVoiceCommandDialogConstraintRetryTests
         Assert.True(
             fieldPrompts.Length >= 2,
             $"Expected the field to be re-prompted after the violation. Prompts={string.Join(" || ", result.TextToSpeech.Calls.Select(call => call.Text))}");
+        Assert.Equal(expectedStoredValue, result.DialogResult.ValuesByVariableId[fieldId]);
     }
 }

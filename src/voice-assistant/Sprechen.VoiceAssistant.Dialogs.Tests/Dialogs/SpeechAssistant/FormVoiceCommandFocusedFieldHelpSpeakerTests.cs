@@ -8,7 +8,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerTests
     [Fact]
     public async Task SpeakAsync_WhenFocusedFieldHasHelpExamplesAndOptions_SpeaksFieldSegmentsThenCommandsPointer()
     {
-        var calls = await SpeakFieldHelpAsync(CreateField(), index: 3, total: 7);
+        var calls = await SpeakFieldWithHelpExamplesAndOptionsAsync();
 
         // Nach den Feldinformationen folgt ein Verweis auf die Befehlsliste; deren vollständiger Inhalt wird hier nicht eingefügt.
         Assert.Equal(6, calls.Count);
@@ -25,7 +25,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerTests
     [Fact]
     public async Task SpeakAsync_WhenFieldHasNoHelpExamplesOrOptions_SpeaksCommandsPointerThenAnchorHint()
     {
-        var calls = await SpeakFieldHelpAsync(CreateFieldWithoutHelp(), index: 1, total: 2);
+        var calls = await SpeakFieldWithoutHelpExamplesOrOptionsAsync();
 
         Assert.Equal(3, calls.Count);
         Assert.Equal("Feld 1 von 2 heißt Feld.", calls[0].Text);
@@ -36,7 +36,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerTests
     [Fact]
     public async Task SpeakAsync_OpensWithPositionAndLabel_BeforeExpectationExamplesAndOptions()
     {
-        var calls = await SpeakFieldHelpAsync(CreateField(), index: 3, total: 7);
+        var calls = await SpeakFieldWithHelpExamplesAndOptionsAsync();
 
         Assert.Equal(6, calls.Count);
         Assert.Equal("Feld 3 von 7 heißt Feld.", calls[0].Text);
@@ -48,7 +48,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerTests
     [Fact]
     public async Task SpeakAsync_WhenFieldHasNoHelpText_StillOpensWithPositionAndLabel()
     {
-        var calls = await SpeakFieldHelpAsync(CreateFieldWithoutHelp(), index: 1, total: 2);
+        var calls = await SpeakFieldWithoutHelpExamplesOrOptionsAsync();
 
         Assert.Equal(3, calls.Count);
         Assert.Equal("Feld 1 von 2 heißt Feld.", calls[0].Text);
@@ -80,4 +80,10 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerTests
         Assert.Contains("welche Befehle", calls[2].Text, StringComparison.Ordinal);
         Assert.Contains("Okay Alex Hilfe", calls[3].Text, StringComparison.Ordinal);
     }
+
+    private static Task<IReadOnlyList<(string Text, string IsoCode, double SpeechRate)>> SpeakFieldWithHelpExamplesAndOptionsAsync()
+        => SpeakFieldHelpAsync(CreateField(), index: 3, total: 7);
+
+    private static Task<IReadOnlyList<(string Text, string IsoCode, double SpeechRate)>> SpeakFieldWithoutHelpExamplesOrOptionsAsync()
+        => SpeakFieldHelpAsync(CreateFieldWithoutHelp(), index: 1, total: 2);
 }

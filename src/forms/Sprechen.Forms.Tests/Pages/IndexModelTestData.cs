@@ -103,6 +103,17 @@ internal static class IndexModelTestData
             StrictLocalization = false
         };
 
+    internal static FormContract CreateCheckoutContractWithHtmlProjectionProfile(string? profile)
+    {
+        var contract = CreateContract();
+        if (profile is not null)
+        {
+            contract.Projections = new ContractProjections { Html = new HtmlProjection { Profile = profile } };
+        }
+
+        return contract;
+    }
+
     internal static ReferenceFormField[] CreateEmailFields() =>
         [
             new ReferenceFormField(

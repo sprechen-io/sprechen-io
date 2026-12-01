@@ -1,4 +1,3 @@
-using static Sprechen.Forms.Tests.Pages.IndexModelTestData;
 using static Sprechen.Forms.Tests.Pages.IndexModelTestRuntime;
 
 namespace Sprechen.Forms.Tests.Pages;
@@ -9,10 +8,7 @@ public sealed class IndexModelProgressTests
     [Fact]
     public async Task OnGetAsync_WithMultipleFormsInCatalog_SetsProgressInfo()
     {
-        var catalog = CreateCatalogWithMultipleForms();
-        var contract = CreateContract("sample.multi", "form1");
-
-        var model = CreateGermanModel(CreateRuntime(catalog, contract), "sample.multi", "form1");
+        var model = CreateGermanMultiFormModel("form1");
 
         await model.OnGetAsync(CancellationToken.None);
 

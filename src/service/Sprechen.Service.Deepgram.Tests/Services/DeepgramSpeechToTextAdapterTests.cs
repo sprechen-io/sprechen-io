@@ -201,17 +201,17 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
             RequestId = "req-1"
         };
 
+        const string contextKeyterm = "FAILURE_CONTEXT_GENERIC";
         var setup = new PrerecordedTranscriptionTestSetup();
         setup.FailWith(deepgramException);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            setup.TranscribePcmAsync(300, languageCode: "de",
-                keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_GENERIC"], KeytermComposition.WithServerBase)));
+            TranscribeWithContextAsync(setup, contextKeyterm));
 
         Assert.Contains("Deepgram transcription failed", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("req-1", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Same(deepgramException, exception.InnerException);
-        AssertFailedKeytermLog(setup.Logger, "provider-error", "req-1", "FAILURE_CONTEXT_GENERIC");
+        AssertFailedKeytermLog(setup.Logger, "provider-error", "req-1", contextKeyterm);
 
         setup.RestClient.VerifyAll();
     }
@@ -226,16 +226,16 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
             RequestId = "req-2"
         };
 
+        const string contextKeyterm = "FAILURE_CONTEXT_RATE_LIMIT";
         var setup = new PrerecordedTranscriptionTestSetup();
         setup.FailWith(deepgramException);
 
         var exception = await Assert.ThrowsAsync<SpeechProviderRateLimitedException>(() =>
-            setup.TranscribePcmAsync(300, languageCode: "de",
-                keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_RATE_LIMIT"], KeytermComposition.WithServerBase)));
+            TranscribeWithContextAsync(setup, contextKeyterm));
 
         Assert.Equal("Deepgram", exception.Provider);
         Assert.Same(deepgramException, exception.InnerException);
-        AssertFailedKeytermLog(setup.Logger, "rate-limited", "req-2", "FAILURE_CONTEXT_RATE_LIMIT");
+        AssertFailedKeytermLog(setup.Logger, "rate-limited", "req-2", contextKeyterm);
 
         setup.RestClient.VerifyAll();
     }
@@ -246,16 +246,16 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
         var inner = new HttpIOException(HttpRequestError.ResponseEnded, "premature");
         var httpException = new HttpRequestException("premature", inner);
 
+        const string contextKeyterm = "FAILURE_CONTEXT_RESPONSE";
         var setup = new PrerecordedTranscriptionTestSetup();
         setup.FailWith(httpException);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            setup.TranscribePcmAsync(300, languageCode: "de",
-                keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_RESPONSE"], KeytermComposition.WithServerBase)));
+            TranscribeWithContextAsync(setup, contextKeyterm));
 
         Assert.Contains("response ended prematurely", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Same(httpException, exception.InnerException);
-        AssertFailedKeytermLog(setup.Logger, "response-ended", "<none>", "FAILURE_CONTEXT_RESPONSE");
+        AssertFailedKeytermLog(setup.Logger, "response-ended", "<none>", contextKeyterm);
 
         setup.RestClient.VerifyAll();
     }
@@ -263,16 +263,20 @@ public sealed class DeepgramPrerecordedTranscriptionFailureTests
     [Fact]
     public async Task TranscribeStreamingAsync_WhenProviderTimesOut_LogsExactOutgoingKeytermsBeforeRethrow()
     {
+        const string contextKeyterm = "FAILURE_CONTEXT_TIMEOUT";
         var setup = new PrerecordedTranscriptionTestSetup();
         setup.FailWith(new TaskCanceledException("provider timeout"));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            setup.TranscribePcmAsync(300, languageCode: "de",
-                keyterms: new SpeechKeyterms(["FAILURE_CONTEXT_TIMEOUT"], KeytermComposition.WithServerBase)));
+            TranscribeWithContextAsync(setup, contextKeyterm));
 
-        AssertFailedKeytermLog(setup.Logger, "timeout", "<none>", "FAILURE_CONTEXT_TIMEOUT");
+        AssertFailedKeytermLog(setup.Logger, "timeout", "<none>", contextKeyterm);
         setup.RestClient.VerifyAll();
     }
+
+    private static Task<SpeechTranscript> TranscribeWithContextAsync(PrerecordedTranscriptionTestSetup setup, string keyterm)
+        => setup.TranscribePcmAsync(300, languageCode: "de",
+            keyterms: new SpeechKeyterms([keyterm], KeytermComposition.WithServerBase));
 
     private static void AssertFailedKeytermLog(
         RecordingLogger<DeepgramPrerecordedTranscriptionClient> logger,
@@ -433,27 +437,19 @@ public sealed class DeepgramLiveTranscriptionLifetimeTests
     [InlineData(true)]
     public async Task TranscribeStreamingFeed_CancelledConnect_EndsWithoutWaitingForProvider(bool throwCancellation)
     {
-        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var connect = new PendingWebSocketConnect(throwCancellation);
         var setup = new LiveTranscriptionTestSetup(MockBehavior.Loose);
         var client = setup.Client;
         client.Setup(x => x.Connect(It.IsAny<LiveSchema>(), It.IsAny<CancellationTokenSource>(), It.IsAny<Dictionary<string, string>>(), It.IsAny<Dictionary<string, string>>()))
-            .Callback<LiveSchema, CancellationTokenSource, Dictionary<string, string>, Dictionary<string, string>>((_, source, _, _) =>
-            {
-                var token = source.Token;
-                token.Register(() =>
-                {
-                    if (throwCancellation) pending.TrySetCanceled(token);
-                    else pending.TrySetResult(false);
-                });
-                started.TrySetResult(token);
-            }).Returns(pending.Task);
+            .Callback<LiveSchema, CancellationTokenSource, Dictionary<string, string>, Dictionary<string, string>>(
+                (_, source, _, _) => connect.CompleteOnCancellation(source))
+            .Returns(connect.Completion);
         bool? cleanupWasCancelled = null;
         client.Setup(x => x.Stop(It.IsAny<CancellationTokenSource>(), false))
             .Callback<CancellationTokenSource, bool>((source, _) => cleanupWasCancelled = source.IsCancellationRequested).ReturnsAsync(true);
         using var caller = new CancellationTokenSource();
         var task = DrainLiveFeedAsync(setup.Adapter, caller.Token);
-        var sdkToken = await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var sdkToken = await connect.Started.WaitAsync(TimeSpan.FromSeconds(2));
         caller.Cancel();
         try
         {
@@ -464,7 +460,7 @@ public sealed class DeepgramLiveTranscriptionLifetimeTests
         }
         finally
         {
-            pending.TrySetCanceled();
+            connect.CancelPending();
             try { await task.WaitAsync(TimeSpan.FromSeconds(2)); }
             catch (OperationCanceledException) { }
         }

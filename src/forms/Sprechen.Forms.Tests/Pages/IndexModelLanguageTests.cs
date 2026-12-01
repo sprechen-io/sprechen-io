@@ -28,14 +28,7 @@ public sealed class IndexModelLanguageTests
     [Fact]
     public async Task OnGetAsync_WithNullLanguage_UsesBrowserLanguageWhenSupported()
     {
-        var catalog = CreateCatalog();
-
-        var model = new IndexModel(CreateRuntime(catalog))
-        {
-            Language = null
-        };
-
-        SetAcceptLanguage(model, "en-US,en;q=0.9");
+        var model = CreateModelWithBrowserLanguage("en-US,en;q=0.9");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -45,24 +38,23 @@ public sealed class IndexModelLanguageTests
     [Fact]
     public async Task OnGetAsync_WithNullLanguageAndUnsupportedBrowserLanguage_DefaultsToDe()
     {
-        var catalog = CreateCatalog();
-
-        var model = new IndexModel(CreateRuntime(catalog))
-        {
-            Language = null
-        };
-
-        SetAcceptLanguage(model, "pl-PL,pl;q=0.9");
+        var model = CreateModelWithBrowserLanguage("pl-PL,pl;q=0.9");
 
         await model.OnGetAsync(CancellationToken.None);
 
         Assert.Equal("de", model.SelectedLanguage);
     }
 
-    private static void SetAcceptLanguage(IndexModel model, string acceptLanguage)
+    private static IndexModel CreateModelWithBrowserLanguage(string acceptLanguage)
     {
+        var model = new IndexModel(CreateRuntime(CreateCatalog()))
+        {
+            Language = null
+        };
+
         var context = new DefaultHttpContext();
         context.Request.Headers["Accept-Language"] = acceptLanguage;
         model.PageContext = new PageContext { HttpContext = context };
+        return model;
     }
 }

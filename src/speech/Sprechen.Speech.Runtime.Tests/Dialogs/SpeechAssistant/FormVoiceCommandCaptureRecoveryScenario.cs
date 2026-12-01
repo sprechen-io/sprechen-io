@@ -55,10 +55,32 @@ internal sealed class FormVoiceCommandCaptureRecoveryScenario(
     internal static Task<FormVoiceCommandCaptureRecoveryScenario> ArrangeDigitsCaptureAsync(Func<SpeechInputScript, Task> planCapture)
         => ArrangeInputModeCaptureAsync(CreateDigitFriendlyInputModeContract(InputModes.Voice, InputModes.Digits), planCapture);
 
-    internal static Task<FormVoiceCommandCaptureRecoveryScenario> ArrangeSpellingCaptureAsync(Func<SpeechInputScript, Task> planCapture)
-        => ArrangeInputModeCaptureAsync(CreateInputModeContract(InputModes.Voice, InputModes.Spelling), planCapture);
+    internal static Task<FormVoiceCommandCaptureRecoveryScenario> ArrangeDigitsRecoveryAsync(
+        string recoverableCaptureFailureKind,
+        string[] fieldTranscripts)
+        => ArrangeInputModeRecoveryAsync(
+            CreateDigitFriendlyInputModeContract(InputModes.Voice, InputModes.Digits),
+            recoverableCaptureFailureKind,
+            fieldTranscripts);
 
-    private static async Task<FormVoiceCommandCaptureRecoveryScenario> ArrangeInputModeCaptureAsync(
+    internal static Task<FormVoiceCommandCaptureRecoveryScenario> ArrangeSpellingRecoveryAsync(
+        string recoverableCaptureFailureKind,
+        string[] fieldTranscripts)
+        => ArrangeInputModeRecoveryAsync(
+            CreateInputModeContract(InputModes.Voice, InputModes.Spelling),
+            recoverableCaptureFailureKind,
+            fieldTranscripts);
+
+    private static Task<FormVoiceCommandCaptureRecoveryScenario> ArrangeInputModeRecoveryAsync(
+        FormContract contract,
+        string recoverableCaptureFailureKind,
+        string[] fieldTranscripts)
+        => ArrangeInputModeCaptureAsync(
+            contract,
+            script => EnqueueInputModeRecoveryScriptAsync(
+                script, recoverableCaptureFailureKind, fieldTranscripts, closingTranscript: "absenden"));
+
+    internal static async Task<FormVoiceCommandCaptureRecoveryScenario> ArrangeInputModeCaptureAsync(
         FormContract contract,
         Func<SpeechInputScript, Task> planCapture)
     {

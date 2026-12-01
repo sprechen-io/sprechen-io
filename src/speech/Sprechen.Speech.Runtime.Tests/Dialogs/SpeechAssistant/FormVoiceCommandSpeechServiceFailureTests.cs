@@ -11,17 +11,8 @@ public sealed class FormVoiceCommandSpeechServiceFailureTests
     public async Task CaptureTranscriptAsync_WhenSpeechToTextFails_ReturnsRecoverableFailureCode()
     {
         // Nach erschöpften Erkennungswiederholungen muss das Ergebnis STT_BACKOFF_EXHAUSTED als behebbaren Fehler enthalten.
-        var utterance = CreateUtterance();
-
-        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        SetupRecognition(speechClient, utterance)
-            .ThrowsAsync(new InvalidOperationException("stt failed"));
-
-        var textToSpeechPlayer = CreateCompletedPromptPlayer(CapturePrompt, CaptureLanguage);
-
-        var recordingService = CreateListeningRecorder(utterance);
-
-        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
+        var (service, _, textToSpeechPlayer, recordingService) = ArrangeCompletedPromptCapture(
+            configureRecognition: recognition => recognition.ThrowsAsync(new InvalidOperationException("stt failed")));
 
         var result = await CapturePromptAsync(
             service,

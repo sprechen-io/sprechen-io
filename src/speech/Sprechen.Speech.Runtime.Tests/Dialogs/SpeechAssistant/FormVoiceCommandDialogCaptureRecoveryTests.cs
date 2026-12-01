@@ -22,16 +22,8 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
 
         AssertSingleFieldRepairCompleted(scenario, result);
 
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", false, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackConstraintViolation(
-            evaluationSession,
-            "name",
-            "no_speech_detected",
-            "warning",
-            TelemetryErrorTriggers.SystemRecognition), Times.Once);
-        telemetry.Verify(t => t.TrackRepairAttempt(evaluationSession, "name", "no_speech_detected"), Times.Once);
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", true, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackGlobalCommand(evaluationSession, It.Is<string>(c => c != "submit")), Times.Never);
+        VerifySingleFieldRepairStarted(telemetry, evaluationSession, expectedErrorCode: "no_speech_detected");
+        VerifySingleFieldRepairSucceeded(telemetry, evaluationSession);
     }
 
     // Die echte Sprachdienstkomposition mit eingespeisten Transkripten muss für Bestätigung ShortConfirmation, sonst Listening verwenden; der Test misst keine Mikrofonaufnahme.
@@ -88,25 +80,15 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
 
         var result = await scenario.ExecuteAsync();
 
-        Assert.True(result.WasSubmitted);
-        Assert.Equal(4, scenario.SpeechClient.RecordCallCount);
-        Assert.Equal(3, scenario.SpeechClient.SpeechToTextCallCount);
+        AssertSingleFieldRepairCapture(scenario, result);
 
         var calls = scenario.TextToSpeech.Calls.Skip(1).ToArray();
         Assert.Equal(6, calls.Length);
         AssertSingleFieldRepairPrompts(calls);
 
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", false, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackConstraintViolation(
-            evaluationSession,
-            "name",
-            "capture_interrupted",
-            "warning",
-            TelemetryErrorTriggers.SystemRecognition), Times.Once);
-        telemetry.Verify(t => t.TrackRepairAttempt(evaluationSession, "name", "capture_interrupted"), Times.Once);
+        VerifySingleFieldRepairStarted(telemetry, evaluationSession, expectedErrorCode: "capture_interrupted");
         telemetry.Verify(t => t.TrackNoSpeechDetected(evaluationSession, It.IsAny<string>()), Times.Never);
-        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", true, It.IsAny<int?>()), Times.Once);
-        telemetry.Verify(t => t.TrackGlobalCommand(evaluationSession, It.Is<string>(c => c != "submit")), Times.Never);
+        VerifySingleFieldRepairSucceeded(telemetry, evaluationSession);
     }
 
     // Ein Fehler bei der Bestätigung in Gruppe 2 darf weder den Wert aus Gruppe 1 noch den gerade erkannten Auswahlwert verlieren.
@@ -142,23 +124,16 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         string recoverableCaptureFailureKind)
     {
         // Die Fehler verbrauchen Wiederholungsversuche, aber nicht die einmalige Nachfrage bei tatsächlicher Pause.
-        var scenario = await ArrangeDigitsCaptureAsync(
-            script => EnqueueInputModeRecoveryScriptAsync(
-                script,
-                recoverableCaptureFailureKind,
-                [
-                    "befehl ziffernmodus",
-                    "eins zwei drei",
-                    "vier funf sechs",
-                    "weiter",
-                    "übernehmen"
-                ],
-                closingTranscript: "absenden"));
-
-        var result = await scenario.ExecuteWithTimeoutAsync("Digits-capture recoverable-fault");
-
-        Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", scenario.TextToSpeech.Calls.Select(call => call.Text))}");
-        Assert.Equal("123456", result.ValuesByVariableId["name"]);
+        var scenario = await ArrangeDigitsRecoveryAsync(
+            recoverableCaptureFailureKind,
+            [
+                "befehl ziffernmodus",
+                "eins zwei drei",
+                "vier funf sechs",
+                "weiter",
+                "übernehmen"
+            ]);
+        await AssertInputModeRecoveryAsync(scenario, "Digits-capture recoverable-fault", "123456");
     }
 
     // Aufnahmefehler beim Buchstabieren müssen den bisherigen Puffer erhalten, bis weitere Zeichen und der ausdrückliche Abschluss folgen.
@@ -167,23 +142,16 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
     public async Task ExecuteAsync_WhenRecoverableFaultDuringSpellingCapture_StaysInFieldAndCommitsTheWholeValue(
         string recoverableCaptureFailureKind)
     {
-        var scenario = await ArrangeSpellingCaptureAsync(
-            script => EnqueueInputModeRecoveryScriptAsync(
-                script,
-                recoverableCaptureFailureKind,
-                [
-                    "befehl buchstabieren an",
-                    "a wie anton b wie berta drei",
-                    "c wie caesar",
-                    "fertig",
-                    "übernehmen"
-                ],
-                closingTranscript: "absenden"));
-
-        var result = await scenario.ExecuteWithTimeoutAsync("Spelling-capture recoverable-fault");
-
-        Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", scenario.TextToSpeech.Calls.Select(call => call.Text))}");
-        Assert.Equal("ab3c", result.ValuesByVariableId["name"]);
+        var scenario = await ArrangeSpellingRecoveryAsync(
+            recoverableCaptureFailureKind,
+            [
+                "befehl buchstabieren an",
+                "a wie anton b wie berta drei",
+                "c wie caesar",
+                "fertig",
+                "übernehmen"
+            ]);
+        await AssertInputModeRecoveryAsync(scenario, "Spelling-capture recoverable-fault", "ab3c");
     }
 
     // Erschöpfte Aufnahmeversuche verwerfen den Ziffernteilwert. Die nächste Feldabfrage muss einen vollständigen neuen Wert erhalten.
@@ -283,14 +251,54 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         return (scenario, telemetry, evaluationSession);
     }
 
-    private static void AssertSingleFieldRepairCompleted(
+    private static async Task AssertInputModeRecoveryAsync(
+        FormVoiceCommandCaptureRecoveryScenario scenario,
+        string timeoutScenario,
+        string expectedStoredValue)
+    {
+        var result = await scenario.ExecuteWithTimeoutAsync(timeoutScenario);
+
+        Assert.True(result.WasSubmitted, $"Prompts={string.Join(" || ", scenario.TextToSpeech.Calls.Select(call => call.Text))}");
+        Assert.Equal(expectedStoredValue, result.ValuesByVariableId["name"]);
+    }
+
+    private static void VerifySingleFieldRepairStarted(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession evaluationSession,
+        string expectedErrorCode)
+    {
+        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", false, It.IsAny<int?>()), Times.Once);
+        telemetry.Verify(t => t.TrackConstraintViolation(
+            evaluationSession,
+            "name",
+            expectedErrorCode,
+            "warning",
+            TelemetryErrorTriggers.SystemRecognition), Times.Once);
+        telemetry.Verify(t => t.TrackRepairAttempt(evaluationSession, "name", expectedErrorCode), Times.Once);
+    }
+
+    private static void VerifySingleFieldRepairSucceeded(
+        Mock<IEvaluationTelemetry> telemetry,
+        EvaluationSession evaluationSession)
+    {
+        telemetry.Verify(t => t.TrackFieldAttempt(evaluationSession, "name", "voice", true, It.IsAny<int?>()), Times.Once);
+        telemetry.Verify(t => t.TrackGlobalCommand(evaluationSession, It.Is<string>(c => c != "submit")), Times.Never);
+    }
+
+    private static void AssertSingleFieldRepairCapture(
         FormVoiceCommandCaptureRecoveryScenario scenario,
         VoiceCommandDialogResult result)
     {
         Assert.True(result.WasSubmitted);
-
         Assert.Equal(4, scenario.SpeechClient.RecordCallCount);
         Assert.Equal(3, scenario.SpeechClient.SpeechToTextCallCount);
+    }
+
+    private static void AssertSingleFieldRepairCompleted(
+        FormVoiceCommandCaptureRecoveryScenario scenario,
+        VoiceCommandDialogResult result)
+    {
+        AssertSingleFieldRepairCapture(scenario, result);
 
         var calls = scenario.TextToSpeech.Calls.ToArray();
         Assert.StartsWith("Formular ", calls[0].Text);
