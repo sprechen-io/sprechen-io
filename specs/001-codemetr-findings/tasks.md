@@ -1694,6 +1694,26 @@ persistence-validation rows. All 7,761 executed affected tests pass with one exi
 preference scope covers 100% of changed lines and
 100% of changed branches.
 
+### Ninety-third follow-up batch
+
+The comparison base is `d8f220e9e6281016dcde0a2441e08216e746c5ee`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-PROMPT-COMPOSITION-OWNERSHIP` | Share indexed status-group prompt composition. Scoped and differential tests preserve exact wording, locale, group order, shape and output. |
+| T012 | `DUP-WEB-DIAGNOSTIC-ROUTING-AND-RESPONSE-HEADERS-OWNERSHIP` | Share internal HTML request detection and header registration. Keep both middleware entry points, their respective response values and downstream behavior. The diagnostic endpoints already share routing and projection. The original two cache cases remain and six new rows verify both policies. |
+| T012 | `DUP-DIALOG-SILENT-INPUT-AND-COMMAND-EXECUTION-FIXTURES` | Reuse form action, silent input and command interpretation arrangements. Keep each defined input, routing and state expectation. |
+| T012 | `DUP-MDA-VALIDATION-PROJECTION-AND-SETTINGS-TEST-FIXTURES` | Share typed form, projection, settings and validator test data. Preserve authored values, required diagnostics and all original assertions. |
+
+Duplicated lines fall from 14,836 of 220,388
+(6.732%) to 14,267 of 220,189
+(6.479%). Clone groups fall from 1,115 to 1,081.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 130 previous affected declarations and
+7,957 original discovered cases remain with six new middleware rows. All 8,028
+executed affected tests pass with one existing skip. The two production scopes
+cover all changed executable lines and all applicable changed branches.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

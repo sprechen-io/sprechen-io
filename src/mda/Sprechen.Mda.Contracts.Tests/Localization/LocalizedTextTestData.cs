@@ -35,11 +35,21 @@ internal sealed class LocalizedTextTestData(
         strictLocalization: true,
         politenessLevel: PolitenessLevel.Formal);
 
-    internal string Resolve() => LocalizedTextResolver.Resolve(
+    internal string Resolve() => Resolve(LocalizedTextResolver.Resolve);
+
+    internal string Resolve(ResolveText resolve) => resolve(
         text, requestedLanguage, defaultLanguage, supportedLanguages, strictLocalization, politenessLevel);
 
     internal bool TryResolve(TryResolveText resolve, out string resolved) => resolve(
         text, requestedLanguage, defaultLanguage, supportedLanguages, strictLocalization, politenessLevel, out resolved);
+
+    internal delegate string ResolveText(
+        IReadOnlyDictionary<string, string> text,
+        string requestedLanguage,
+        string defaultLanguage,
+        IReadOnlyList<string> supportedLanguages,
+        bool strictLocalization,
+        PolitenessLevel politenessLevel);
 
     internal delegate bool TryResolveText(
         IReadOnlyDictionary<string, string> text,

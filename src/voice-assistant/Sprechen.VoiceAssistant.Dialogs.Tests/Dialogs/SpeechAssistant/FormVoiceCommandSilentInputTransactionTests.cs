@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 using Sprechen.VoiceAssistant.Dialogs.Tests.Cqrs.Infrastructure;
@@ -20,15 +19,7 @@ public sealed class FormVoiceCommandSilentInputTransactionTests
         var session = new SpeechAssistantApplicationSessionState(
             ImmutableDictionary.Create<string, SpeechAssistantFormSessionState>(StringComparer.OrdinalIgnoreCase)
                 .Add("other", otherForm));
-        var request = FormSilentInputTransactionRequest.Replace(
-            "de",
-            "app",
-            "form",
-            "nameField",
-            SpeechAssistantSilentInputControlKind.Text,
-            "Ada",
-            session,
-            ImmutableDictionary<string, string>.Empty);
+        var request = CreateNameReplacement(session);
 
         var transaction = CreateTransaction(interpreter, FormDialogRuntimeTestFixture.CreateContract());
         var result = await transaction.ExecuteAsync(request, CancellationToken.None);
@@ -42,29 +33,10 @@ public sealed class FormVoiceCommandSilentInputTransactionTests
     [Fact]
     public async Task ExecuteAsync_WhenFormCannotBeLoaded_ReturnsStateChanged()
     {
-        var loader = new Mock<IFormVoiceCommandContextLoader>(MockBehavior.Strict);
-        loader
-            .Setup(service => service.LoadAsync(
-                "de",
-                "app",
-                "form",
-                It.IsAny<SpeechAssistantApplicationSessionState>(),
-                It.IsAny<ImmutableDictionary<string, string>>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(FormVoiceCommandContextLoadResult.FromAbandoned(
-                VoiceCommandDialogResult.AbandonedWithoutContext(ImmutableDictionary<string, string>.Empty)));
-        var transaction = new FormVoiceCommandSilentInputTransaction(
-            loader.Object,
-            Mock.Of<IFormDialogRuntimeFactory>());
-        var request = FormSilentInputTransactionRequest.Replace(
-            "de",
-            "app",
-            "form",
-            "nameField",
-            SpeechAssistantSilentInputControlKind.Text,
-            "Ada",
-            SpeechAssistantApplicationSessionState.Empty,
-            ImmutableDictionary<string, string>.Empty);
+        var abandoned = VoiceCommandDialogResult.AbandonedWithoutContext(ImmutableDictionary<string, string>.Empty);
+        var loader = CreateLoader(FormVoiceCommandContextLoadResult.FromAbandoned(abandoned));
+        var transaction = new FormVoiceCommandSilentInputTransaction(loader.Object, Mock.Of<IFormDialogRuntimeFactory>());
+        var request = CreateNameReplacement(SpeechAssistantApplicationSessionState.Empty);
 
         var result = await transaction.ExecuteAsync(request, CancellationToken.None);
 
@@ -77,46 +49,16 @@ public sealed class FormVoiceCommandSilentInputTransactionTests
         IFormDialogRuntime runtime,
         FormContract contract)
     {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            Description = new LocalizedText { ["de"] = "Formular" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "Anwendung" },
-            Description = new LocalizedText { ["de"] = "Anwendung" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
+        var form = FormVoiceCommandContextFixture.CreateGermanForm("form", "Formular");
+        var application = FormVoiceCommandContextFixture.CreateGermanApplication("app", "Anwendung", form);
         var context = new FormVoiceCommandContext(
             new FormVoiceCommandSessionIdentity("de", "app", "form", []),
-            new FormVoiceCommandSelectionContext(
-                new VoiceDialogSettings(),
-                application,
-                ImmutableHashSet<string>.Empty.WithComparer(StringComparer.OrdinalIgnoreCase),
-                form,
-                contract),
+            FormVoiceCommandContextFixture.CreateSelection(application, form, contract),
             new FormVoiceCommandValueSnapshot(
                 ImmutableDictionary<string, string>.Empty,
                 []));
 
-        var loader = new Mock<IFormVoiceCommandContextLoader>(MockBehavior.Strict);
-        loader
-            .Setup(service => service.LoadAsync(
-                "de",
-                "app",
-                "form",
-                It.IsAny<SpeechAssistantApplicationSessionState>(),
-                It.IsAny<ImmutableDictionary<string, string>>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(FormVoiceCommandContextLoadResult.FromContext(context));
-
+        var loader = CreateLoader(FormVoiceCommandContextLoadResult.FromContext(context));
         var factory = new Mock<IFormDialogRuntimeFactory>(MockBehavior.Strict);
         factory
             .Setup(service => service.Create(
@@ -126,5 +68,32 @@ public sealed class FormVoiceCommandSilentInputTransactionTests
             .Returns(runtime);
 
         return new FormVoiceCommandSilentInputTransaction(loader.Object, factory.Object);
+    }
+
+    private static FormSilentInputTransactionRequest CreateNameReplacement(SpeechAssistantApplicationSessionState session)
+        => FormSilentInputTransactionRequest.Replace(
+            "de",
+            "app",
+            "form",
+            "nameField",
+            SpeechAssistantSilentInputControlKind.Text,
+            "Ada",
+            session,
+            ImmutableDictionary<string, string>.Empty);
+
+    private static Mock<IFormVoiceCommandContextLoader> CreateLoader(FormVoiceCommandContextLoadResult loadResult)
+    {
+        var loader = new Mock<IFormVoiceCommandContextLoader>(MockBehavior.Strict);
+        loader
+            .Setup(service => service.LoadAsync(
+                "de",
+                "app",
+                "form",
+                It.IsAny<SpeechAssistantApplicationSessionState>(),
+                It.IsAny<ImmutableDictionary<string, string>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(loadResult);
+
+        return loader;
     }
 }

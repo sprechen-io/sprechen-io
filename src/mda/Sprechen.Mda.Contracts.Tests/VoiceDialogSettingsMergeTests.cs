@@ -54,10 +54,7 @@ public sealed class VoiceDialogSettingsMergeTests
         Assert.Equal(5000, result.NoInputTimeoutMs);
         Assert.Equal(2, result.MaxRetries);
         Assert.Equal(ConfirmationPolicy.Never, result.ConfirmationPolicy);
-        Assert.Equal(90, result.SttMinConfidenceToAccept);
-        Assert.Equal(70, result.SttMinConfidenceToConfirm);
-        Assert.Equal(1.5, result.SpeechRate);
-        Assert.Equal(200, result.PauseBetweenItemsMs);
+        AssertSpeechSettings(result, minConfidenceToAccept: 90, minConfidenceToConfirm: 70, speechRate: 1.5, pauseBetweenItemsMs: 200);
         Assert.Equal(3000, result.CancelRefractoryMs);
         Assert.True(result.AllowBargeIn.HasValue && result.AllowBargeIn.Value);
         Assert.Equal(PolitenessLevel.Informal, result.PolitenessLevel);
@@ -79,10 +76,7 @@ public sealed class VoiceDialogSettingsMergeTests
         Assert.Equal(10000, result.NoInputTimeoutMs);
         Assert.Equal(3, result.MaxRetries);
         Assert.Equal(ConfirmationPolicy.Always, result.ConfirmationPolicy);
-        Assert.Equal(85, result.SttMinConfidenceToAccept);
-        Assert.Equal(65, result.SttMinConfidenceToConfirm);
-        Assert.Equal(1.0, result.SpeechRate);
-        Assert.Equal(500, result.PauseBetweenItemsMs);
+        AssertSpeechSettings(result, minConfidenceToAccept: 85, minConfidenceToConfirm: 65, speechRate: 1.0, pauseBetweenItemsMs: 500);
         Assert.Equal(2000, result.CancelRefractoryMs);
         Assert.True(result.AllowBargeIn.HasValue && result.AllowBargeIn.Value);
         Assert.Equal(PolitenessLevel.Formal, result.PolitenessLevel);
@@ -111,10 +105,7 @@ public sealed class VoiceDialogSettingsMergeTests
         Assert.Equal(5000, result.NoInputTimeoutMs);
         Assert.Equal(3, result.MaxRetries);
         Assert.Equal(ConfirmationPolicy.Ambiguous, result.ConfirmationPolicy);
-        Assert.Equal(90, result.SttMinConfidenceToAccept);
-        Assert.Equal(65, result.SttMinConfidenceToConfirm);
-        Assert.Equal(1.0, result.SpeechRate);
-        Assert.Equal(500, result.PauseBetweenItemsMs);
+        AssertSpeechSettings(result, minConfidenceToAccept: 90, minConfidenceToConfirm: 65, speechRate: 1.0, pauseBetweenItemsMs: 500);
         Assert.Equal(2500, result.CancelRefractoryMs);
         Assert.True(result.AllowBargeIn.HasValue && !result.AllowBargeIn.Value);
         Assert.Equal(PolitenessLevel.Informal, result.PolitenessLevel);
@@ -132,6 +123,19 @@ public sealed class VoiceDialogSettingsMergeTests
 
         Assert.False(primaryWins.AutoAdvanceAfterCommit);
         Assert.True(fallbackWins.AutoAdvanceAfterCommit);
+    }
+
+    private static void AssertSpeechSettings(
+        VoiceDialogSettings result,
+        int minConfidenceToAccept,
+        int minConfidenceToConfirm,
+        double speechRate,
+        int pauseBetweenItemsMs)
+    {
+        Assert.Equal(minConfidenceToAccept, result.SttMinConfidenceToAccept);
+        Assert.Equal(minConfidenceToConfirm, result.SttMinConfidenceToConfirm);
+        Assert.Equal(speechRate, result.SpeechRate);
+        Assert.Equal(pauseBetweenItemsMs, result.PauseBetweenItemsMs);
     }
 
     private static VoiceDialogSettings CreateFallback(

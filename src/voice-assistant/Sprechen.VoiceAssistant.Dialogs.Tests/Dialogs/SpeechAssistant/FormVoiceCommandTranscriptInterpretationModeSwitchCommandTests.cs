@@ -18,10 +18,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationModeSwitchCommandTes
         var interpretation = InterpretTextField(transcript);
 
         // Alleinstehende Modusbefehle werden außerhalb des wörtlichen Modus auch ohne Aktivierungsform zur Ausführung freigegeben.
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(expectedCommandId, interpretation.ParsedCommandId);
-        Assert.True(interpretation.ShouldExecuteParsedCommand);
-        Assert.Equal(CommandSignalClass.Clear, interpretation.CommandSignalClass);
+        AssertClearExecutableCommand(interpretation, expectedCommandId);
     }
 
     [Fact]
@@ -29,8 +26,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationModeSwitchCommandTes
     {
         var interpretation = InterpretChoiceField("buchstabieren", CreateCareChoiceFieldSnapshot());
 
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.InputModeSpelling, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.InputModeSpelling);
         Assert.True(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -39,8 +35,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationModeSwitchCommandTes
     {
         var interpretation = InterpretTextField("okay buchstabieren");
 
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.InputModeSpelling, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.InputModeSpelling);
         Assert.True(interpretation.ShouldExecuteParsedCommand);
     }
 

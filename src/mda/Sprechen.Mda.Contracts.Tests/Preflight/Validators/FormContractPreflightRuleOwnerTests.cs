@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormVoice;
@@ -62,13 +63,11 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenCopyValueActionReferencesUnknownVariables_ReturnsBothMissingRefs()
     {
-        var contract = CreateStrictNameContract();
-        var rule = CreateRule(
+        var contract = CreateStrictNameContractWithRule(
             "copy-rule",
             "onInit",
             ParseJsonElement("""{"kind":"isSet","variableId":"name"}"""));
-        rule.Then = [ParseJsonElement("""{"kind":"copyValue","fromVariableId":"unknownFrom","toVariableId":"unknownTo"}""")];
-        contract.Rules = [rule];
+        contract.Rules[0].Then = [CreateCopyValueActionWithMissingVariables()];
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -99,14 +98,10 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenRuleScopeUnsupported_ReturnsFeatureNotSupported()
     {
-        var contract = CreateStrictNameContract();
-        contract.Rules =
-        [
-            CreateRule(
-                "scope-rule",
-                "perRender",
-                ParseJsonElement("""{"kind":"isSet","variableId":"name"}"""))
-        ];
+        var contract = CreateStrictNameContractWithRule(
+            "scope-rule",
+            "perRender",
+            ParseJsonElement("""{"kind":"isSet","variableId":"name"}"""));
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -119,15 +114,11 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenConstValueExpressionIsNull_ReturnsNullForbidden()
     {
-        var contract = CreateStrictNameContract();
-        contract.Rules =
-        [
-            CreateRule(
-                "const-rule",
-                "onInit",
-                ParseJsonElement(
-                    """{"kind":"equals","left":{"kind":"const","value":null},"right":{"kind":"const","value":"x"}}"""))
-        ];
+        var contract = CreateStrictNameContractWithRule(
+            "const-rule",
+            "onInit",
+            ParseJsonElement(
+                """{"kind":"equals","left":{"kind":"const","value":null},"right":{"kind":"const","value":"x"}}"""));
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -139,15 +130,11 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenValueExpressionReferencesUnknownVariable_ReturnsWarning()
     {
-        var contract = CreateStrictNameContract();
-        contract.Rules =
-        [
-            CreateRule(
-                "value-ref-rule",
-                "onInit",
-                ParseJsonElement(
-                    """{"kind":"equals","left":{"kind":"var","variableId":"unknown"},"right":{"kind":"const","value":"x"}}"""))
-        ];
+        var contract = CreateStrictNameContractWithRule(
+            "value-ref-rule",
+            "onInit",
+            ParseJsonElement(
+                """{"kind":"equals","left":{"kind":"var","variableId":"unknown"},"right":{"kind":"const","value":"x"}}"""));
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -155,5 +142,12 @@ public sealed class FormContractPreflightRuleOwnerTests
             issue.Code == PreflightCodes.WarnExprVarUnknown
             && issue.Path == "$.rules[0].when.left.variableId"
             && issue.Id == "unknown");
+    }
+
+    private static FormContract CreateStrictNameContractWithRule(string ruleId, string scope, JsonElement whenExpression)
+    {
+        var contract = CreateStrictNameContract();
+        contract.Rules = [CreateRule(ruleId, scope, whenExpression)];
+        return contract;
     }
 }

@@ -25,7 +25,7 @@ public sealed class FormContractPreflightRuleActionReferenceTests
     public void Validate_WhenCopyValueActionReferencesUnknownVariable_ProducesError()
     {
         var contract = CreateValueChangedContractWithAction(
-            ParseJsonElement("""{"kind":"copyValue","fromVariableId":"unknownFrom","toVariableId":"unknownTo"}"""));
+            CreateCopyValueActionWithMissingVariables());
 
         var result = FormContractPreflight.Validate(contract);
 

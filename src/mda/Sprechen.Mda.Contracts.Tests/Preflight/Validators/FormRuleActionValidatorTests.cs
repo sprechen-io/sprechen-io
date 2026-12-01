@@ -5,6 +5,8 @@ using Sprechen.Mda.Contracts.V1.Preflight;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 
+using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
+
 namespace Sprechen.Mda.Contracts.Tests.Preflight.Validators;
 
 public sealed class FormRuleActionValidatorTests
@@ -12,9 +14,7 @@ public sealed class FormRuleActionValidatorTests
     [Fact]
     public void Validate_WhenActionIsNotObject_ReturnsFeatureNotSupported()
     {
-        var errors = new List<PreflightIssue>();
-
-        new FormRuleActionValidator().Validate(ParseJsonElement("[]"), "$.rules[0].then[0]", CreateIndex(), errors);
+        var errors = ValidateAction(ParseJsonElement("[]"));
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorFeatureNotSupported
@@ -24,13 +24,7 @@ public sealed class FormRuleActionValidatorTests
     [Fact]
     public void Validate_WhenUnsupportedActionKind_ReturnsFeatureNotSupported()
     {
-        var errors = new List<PreflightIssue>();
-
-        new FormRuleActionValidator().Validate(
-            ParseJsonElement("""{"kind":"customAction","customActionName":"x"}"""),
-            "$.rules[0].then[0]",
-            CreateIndex(),
-            errors);
+        var errors = ValidateAction(ParseJsonElement("""{"kind":"customAction","customActionName":"x"}"""));
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorFeatureNotSupported
@@ -40,13 +34,8 @@ public sealed class FormRuleActionValidatorTests
     [Fact]
     public void Validate_WhenSetVisibleTargetsMissingFieldGroup_ReturnsRefMissing()
     {
-        var errors = new List<PreflightIssue>();
-
-        new FormRuleActionValidator().Validate(
-            ParseJsonElement("""{"kind":"setVisible","target":{"kind":"fieldGroup","fieldGroupId":"missing"},"value":true}"""),
-            "$.rules[0].then[0]",
-            CreateIndex(),
-            errors);
+        var errors = ValidateAction(
+            ParseJsonElement("""{"kind":"setVisible","target":{"kind":"fieldGroup","fieldGroupId":"missing"},"value":true}"""));
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorRefMissing
@@ -57,13 +46,7 @@ public sealed class FormRuleActionValidatorTests
     [Fact]
     public void Validate_WhenCopyValueReferencesUnknownVariables_ReturnsBothErrors()
     {
-        var errors = new List<PreflightIssue>();
-
-        new FormRuleActionValidator().Validate(
-            ParseJsonElement("""{"kind":"copyValue","fromVariableId":"unknownFrom","toVariableId":"unknownTo"}"""),
-            "$.rules[0].then[0]",
-            CreateIndex(),
-            errors);
+        var errors = ValidateAction(CreateCopyValueActionWithMissingVariables());
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorRefMissing
@@ -78,15 +61,16 @@ public sealed class FormRuleActionValidatorTests
     [Fact]
     public void Validate_WhenSpeakReferencesKnownPrompt_AllowsAction()
     {
-        var errors = new List<PreflightIssue>();
-
-        new FormRuleActionValidator().Validate(
-            ParseJsonElement("""{"kind":"speak","promptId":"prompt.main"}"""),
-            "$.rules[0].then[0]",
-            CreateIndex(),
-            errors);
+        var errors = ValidateAction(ParseJsonElement("""{"kind":"speak","promptId":"prompt.main"}"""));
 
         Assert.Empty(errors);
+    }
+
+    private static List<PreflightIssue> ValidateAction(JsonElement action)
+    {
+        var errors = new List<PreflightIssue>();
+        new FormRuleActionValidator().Validate(action, "$.rules[0].then[0]", CreateIndex(), errors);
+        return errors;
     }
 
     private static FormContractPreflightIndex CreateIndex()

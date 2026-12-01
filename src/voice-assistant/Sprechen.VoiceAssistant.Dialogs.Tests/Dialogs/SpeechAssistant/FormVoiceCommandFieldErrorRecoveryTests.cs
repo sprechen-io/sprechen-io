@@ -7,34 +7,19 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 [Collection(nameof(FormVoiceCommandFieldErrorHandlingServiceTests))]
 public sealed class FormVoiceCommandFieldErrorRecoveryTests
 {
+    private readonly Mock<IEvaluationTelemetry> _telemetry = new(MockBehavior.Loose);
+    private readonly Mock<IFormVoiceCommandSpeechService> _speechService = new(MockBehavior.Strict);
+
     [Theory]
     [InlineData(FormVoiceCommandFieldErrorCodes.LowSttConfidence)]
     [InlineData(FormVoiceCommandFieldErrorCodes.UnrecognizedInput)]
     [InlineData(FormVoiceCommandFieldErrorCodes.UnknownCommand)]
     public async Task HandlePromptedFailureAsync_GenuineRecognitionFailure_ArmsStructuralTeachingReteach(string issueCode)
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var failure = new FieldErrorHandlingFixture($"session-{issueCode}", telemetry.Object, speechService.Object);
-        var context = FieldErrorHandlingFixture.CreateContext();
-        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
-        const string prompt = "Bitte wiederholen.";
-
-        speechService
-            .Setup(s => s.SpeakSafeAsync(prompt, context.IsoCode, It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        failure.BeginInterpretation();
-
-        await failure.Service.HandlePromptedFailureAsync(
-            failure.CreateTurnContext(context, autoHelp),
-            issueCode,
-            prompt,
-            TelemetryErrorTriggers.SystemRecognition,
-            CancellationToken.None);
+        var failure = await HandlePromptedFailureAsync(issueCode, TelemetryErrorTriggers.SystemRecognition);
 
         Assert.True(failure.StateTracker.ConsumeStructuralTeachingReteach(failure.Field.FieldId));
-        speechService.VerifyAll();
+        _speechService.VerifyAll();
     }
 
     [Theory]
@@ -42,36 +27,16 @@ public sealed class FormVoiceCommandFieldErrorRecoveryTests
     [InlineData(FormVoiceCommandFieldErrorCodes.VoiceInputForbidden)]
     public async Task HandlePromptedFailureAsync_PolicyBlock_DoesNotArmStructuralTeachingReteach(string issueCode)
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var failure = new FieldErrorHandlingFixture($"session-{issueCode}", telemetry.Object, speechService.Object);
-        var context = FieldErrorHandlingFixture.CreateContext();
-        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
-        const string prompt = "Bitte wiederholen.";
-
-        speechService
-            .Setup(s => s.SpeakSafeAsync(prompt, context.IsoCode, It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        failure.BeginInterpretation();
-
-        await failure.Service.HandlePromptedFailureAsync(
-            failure.CreateTurnContext(context, autoHelp),
-            issueCode,
-            prompt,
-            TelemetryErrorTriggers.UserInput,
-            CancellationToken.None);
+        var failure = await HandlePromptedFailureAsync(issueCode, TelemetryErrorTriggers.UserInput);
 
         Assert.False(failure.StateTracker.ConsumeStructuralTeachingReteach(failure.Field.FieldId));
-        speechService.VerifyAll();
+        _speechService.VerifyAll();
     }
 
     [Fact]
     public async Task HandleCaptureFailureAsync_NoInput_DoesNotArmStructuralTeachingReteach()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var failure = new FieldErrorHandlingFixture("session-no-input", telemetry.Object, speechService.Object);
+        var failure = new FieldErrorHandlingFixture("session-no-input", _telemetry.Object, _speechService.Object);
         var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
 
         failure.BeginListening();
@@ -80,19 +45,17 @@ public sealed class FormVoiceCommandFieldErrorRecoveryTests
             FormVoiceCommandFieldErrorCodes.NoInput, autoHelp);
 
         Assert.False(failure.StateTracker.ConsumeStructuralTeachingReteach(failure.Field.FieldId));
-        speechService.VerifyNoOtherCalls();
+        _speechService.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task HandleValidationViolationAsync_DoesNotArmStructuralTeachingReteach()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        var failure = new FieldErrorHandlingFixture("session-validation", telemetry.Object, speechService.Object);
+        var failure = new FieldErrorHandlingFixture("session-validation", _telemetry.Object, _speechService.Object);
         var context = FieldErrorHandlingFixture.CreateContext();
         const string violationPrompt = "Das Format ist ungültig.";
 
-        speechService
+        _speechService
             .Setup(s => s.SpeakSafeAsync(violationPrompt, context.IsoCode, It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
@@ -105,6 +68,24 @@ public sealed class FormVoiceCommandFieldErrorRecoveryTests
             CancellationToken.None);
 
         Assert.False(failure.StateTracker.ConsumeStructuralTeachingReteach(failure.Field.FieldId));
-        speechService.VerifyAll();
+        _speechService.VerifyAll();
+    }
+
+    private async Task<FieldErrorHandlingFixture> HandlePromptedFailureAsync(string issueCode, string trigger)
+    {
+        var failure = new FieldErrorHandlingFixture($"session-{issueCode}", _telemetry.Object, _speechService.Object);
+        var context = FieldErrorHandlingFixture.CreateContext();
+        var autoHelp = FieldErrorHandlingFixture.CreateAutoHelpTracker();
+        const string prompt = "Bitte wiederholen.";
+
+        _speechService
+            .Setup(s => s.SpeakSafeAsync(prompt, context.IsoCode, It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        failure.BeginInterpretation();
+
+        await failure.Service.HandlePromptedFailureAsync(
+            failure.CreateTurnContext(context, autoHelp), issueCode, prompt, trigger, CancellationToken.None);
+        return failure;
     }
 }

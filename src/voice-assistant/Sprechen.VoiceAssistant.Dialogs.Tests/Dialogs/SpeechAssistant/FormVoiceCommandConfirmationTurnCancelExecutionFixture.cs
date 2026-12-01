@@ -12,6 +12,18 @@ internal sealed record FormVoiceCommandConfirmationTurnCancelExecutionFixture(
     Mock<IEvaluationTelemetry> Telemetry,
     Mock<IFormVoiceCommandSpeechService> SpeechService)
 {
+    internal Task<FormVoiceCommandFieldHandlingResult> ExecuteCancelAsync()
+        => Service.ExecuteAsync(
+            Context, Interpreter, Session, StateTracker, GlobalCommandIds.Cancel, argument: null, CancellationToken.None);
+
+    internal void VerifySafetyQuestion()
+        => SpeechService.Verify(service => service.ConfirmYesNoAsync(
+            It.IsAny<FormVoiceCommandCaptureSettings>(),
+            It.IsAny<string>(),
+            "de",
+            It.IsAny<SpeechCaptureTelemetryContext?>(),
+            It.IsAny<CancellationToken>()), Times.Once);
+
     internal static FormVoiceCommandConfirmationTurnCancelExecutionFixture Create(bool confirmed)
     {
         var telemetry = new Mock<IEvaluationTelemetry>();

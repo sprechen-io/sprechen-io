@@ -2,7 +2,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.TestDoubles;
 using Sprechen.VoiceAssistant.Prompting.Dialogs.SpeechAssistant;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionFeedbackFixture;
@@ -61,33 +60,11 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
     [Fact]
     public async Task AutoAdvanceOff_SpeaksManualContinuationOnly_NoCommitAck_NoChime()
     {
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        string? spokenText = null;
-        var speechService = CreateSpeakingSpeechService(text => spokenText = text);
-        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
+        var spokenText = await CompleteWithoutAutoAdvanceAsync(
+            new VoiceDialogSettings { AutoAdvanceAfterCommit = false });
 
-        var field = CreateFieldSnapshot();
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-
-        var (flow, turnContext, _) = CreateCompletionTurn(
-            speechService,
-            earconPlayer,
-            interpreter,
-            field,
-            voiceSettings: new VoiceDialogSettings { AutoAdvanceAfterCommit = false });
-
-        var result = await flow.CompleteAsync(turnContext, CancellationToken.None);
-
-        Assert.True(result.ShouldContinue);
-        Assert.False(result.WasSubmitted);
-        interpreter.Verify(i => i.TryMoveFocusNextAsync(), Times.Never);
-        submissionService.VerifyNoOtherCalls();
-        speechService.Verify(
-            s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()),
-            Times.Once);
         Assert.Equal(FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de"), spokenText);
         Assert.NotEqual(FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"), spokenText);
-        earconPlayer.Verify(e => e.PlayAsync(It.IsAny<EarconId>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -120,14 +97,19 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
         Assert.NotNull(snapshot);
         Assert.False(snapshot!.BaseVoiceSettings.GetAutoAdvanceAfterCommit());
 
-        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
-        var speechService = CreateSpeakingSpeechService(_ => { });
-        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
+        await CompleteWithoutAutoAdvanceAsync(snapshot.BaseVoiceSettings);
+    }
 
-        var field = CreateFieldSnapshot();
+    private static async Task<string?> CompleteWithoutAutoAdvanceAsync(VoiceDialogSettings voiceSettings)
+    {
+        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
+        string? spokenText = null;
+        var speechService = CreateSpeakingSpeechService(text => spokenText = text);
+        var earconPlayer = new Mock<IEarconPlayer>(MockBehavior.Strict);
         var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
+        var field = CreateFieldSnapshot();
         var (flow, turnContext, _) = CreateCompletionTurn(
-            speechService, earconPlayer, interpreter, field, voiceSettings: snapshot.BaseVoiceSettings);
+            speechService, earconPlayer, interpreter, field, voiceSettings: voiceSettings);
 
         var result = await flow.CompleteAsync(turnContext, CancellationToken.None);
 
@@ -139,18 +121,12 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
             Times.Once);
         earconPlayer.Verify(e => e.PlayAsync(It.IsAny<EarconId>(), It.IsAny<CancellationToken>()), Times.Never);
         submissionService.VerifyNoOtherCalls();
+        return spokenText;
     }
 
     private static FormsCatalog CreateCatalog()
     {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            Description = new LocalizedText { ["de"] = "Teil 1" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
+        var form = FormVoiceCommandContextFixture.CreateGermanForm("current", "Teil 1");
 
         return new FormsCatalog
         {
@@ -158,15 +134,7 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
             CatalogVersion = "1",
             Applications =
             [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "app",
-                    DisplayName = new LocalizedText { ["de"] = "App" },
-                    Description = new LocalizedText { ["de"] = "App" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    Forms = [form]
-                }
+                FormVoiceCommandContextFixture.CreateGermanApplication("app", "App", form)
             ]
         };
     }

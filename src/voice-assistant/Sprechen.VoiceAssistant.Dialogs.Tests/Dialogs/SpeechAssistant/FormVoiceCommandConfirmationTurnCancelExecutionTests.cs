@@ -12,23 +12,10 @@ public sealed class FormVoiceCommandConfirmationTurnCancelExecutionTests
     {
         var fixture = FormVoiceCommandConfirmationTurnCancelExecutionFixture.Create(confirmed: false);
         var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
-        var result = await fixture.Service.ExecuteAsync(
-            fixture.Context,
-            fixture.Interpreter,
-            fixture.Session,
-            fixture.StateTracker,
-            GlobalCommandIds.Cancel,
-            argument: null,
-            CancellationToken.None);
+        var result = await fixture.ExecuteCancelAsync();
 
-        speechService.Verify(service => service.ConfirmYesNoAsync(
-            It.IsAny<FormVoiceCommandCaptureSettings>(),
-            It.IsAny<string>(),
-            "de",
-            It.IsAny<SpeechCaptureTelemetryContext?>(),
-            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.VerifySafetyQuestion();
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
         Assert.Null(result.DialogResult);
@@ -44,23 +31,10 @@ public sealed class FormVoiceCommandConfirmationTurnCancelExecutionTests
     {
         var fixture = FormVoiceCommandConfirmationTurnCancelExecutionFixture.Create(confirmed: true);
         var telemetry = fixture.Telemetry;
-        var speechService = fixture.SpeechService;
 
-        var result = await fixture.Service.ExecuteAsync(
-            fixture.Context,
-            fixture.Interpreter,
-            fixture.Session,
-            fixture.StateTracker,
-            GlobalCommandIds.Cancel,
-            argument: null,
-            CancellationToken.None);
+        var result = await fixture.ExecuteCancelAsync();
 
-        speechService.Verify(service => service.ConfirmYesNoAsync(
-            It.IsAny<FormVoiceCommandCaptureSettings>(),
-            It.IsAny<string>(),
-            "de",
-            It.IsAny<SpeechCaptureTelemetryContext?>(),
-            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.VerifySafetyQuestion();
         Assert.NotNull(result.DialogResult);
         Assert.True(result.DialogResult.WasCancelled);
         telemetry.Verify(t => t.TrackDestructiveCommandResolved(

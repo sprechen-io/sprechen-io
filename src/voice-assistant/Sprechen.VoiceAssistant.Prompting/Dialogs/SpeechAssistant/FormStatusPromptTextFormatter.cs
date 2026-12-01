@@ -25,10 +25,22 @@ internal static class FormStatusPromptTextFormatter
 
         if (basis == ProgressCalculationBasis.FieldGroupBased)
         {
-            return FormatFieldGroupProgress(contract, status, isoCode, politenessLevel);
+            return FormatCountedProgress(
+                contract,
+                status.Progress.FieldGroupBased,
+                FormDialogPromptIds.StatusProgressFieldGroupWithTotal,
+                FormDialogPromptIds.StatusProgressFieldGroupNone,
+                isoCode,
+                politenessLevel);
         }
 
-        return FormatAllFieldsProgress(contract, status, isoCode, politenessLevel);
+        return FormatCountedProgress(
+            contract,
+            status.Progress.AllFields,
+            FormDialogPromptIds.StatusProgressFieldWithTotal,
+            FormDialogPromptIds.StatusProgressFieldNone,
+            isoCode,
+            politenessLevel);
     }
 
     public static string FormatFieldGroupText(
@@ -45,28 +57,19 @@ internal static class FormStatusPromptTextFormatter
 
         if (hasIndex)
         {
-            return hasTitle
-                ? FormStatusPromptResolver.ResolveOrFallback(
-                    contract,
-                    FormDialogPromptIds.StatusFieldGroupWithIndex,
-                    isoCode,
-                    politenessLevel,
-                    new Dictionary<string, string?>
-                    {
-                        [FormPromptTemplateParameterNames.FieldGroupIndex] = status.Navigation.CurrentFieldGroupIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        [FormPromptTemplateParameterNames.Total] = status.Navigation.TotalFieldGroups.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        [FormPromptTemplateParameterNames.FieldGroupTitle] = status.CurrentFieldGroupTitle
-                    })
-                : FormStatusPromptResolver.ResolveOrFallback(
-                    contract,
-                    FormDialogPromptIds.StatusFieldGroupWithIndexNoTitle,
-                    isoCode,
-                    politenessLevel,
-                    new Dictionary<string, string?>
-                    {
-                        [FormPromptTemplateParameterNames.FieldGroupIndex] = status.Navigation.CurrentFieldGroupIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        [FormPromptTemplateParameterNames.Total] = status.Navigation.TotalFieldGroups.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    });
+            var parameters = new Dictionary<string, string?>
+            {
+                [FormPromptTemplateParameterNames.FieldGroupIndex] = status.Navigation.CurrentFieldGroupIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                [FormPromptTemplateParameterNames.Total] = status.Navigation.TotalFieldGroups.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            };
+            var promptId = FormDialogPromptIds.StatusFieldGroupWithIndexNoTitle;
+            if (hasTitle)
+            {
+                parameters[FormPromptTemplateParameterNames.FieldGroupTitle] = status.CurrentFieldGroupTitle;
+                promptId = FormDialogPromptIds.StatusFieldGroupWithIndex;
+            }
+
+            return FormStatusPromptResolver.ResolveOrFallback(contract, promptId, isoCode, politenessLevel, parameters);
         }
 
         return hasTitle
@@ -133,22 +136,13 @@ internal static class FormStatusPromptTextFormatter
         string isoCode,
         PolitenessLevel politenessLevel)
     {
-        var requiredProgress = status.Progress.RequiredFieldsOnly.Total > 0
-            ? FormStatusPromptResolver.ResolveOrFallback(
-                contract,
-                FormDialogPromptIds.StatusProgressRequiredWithTotal,
-                isoCode,
-                politenessLevel,
-                new Dictionary<string, string?>
-                {
-                    [FormPromptTemplateParameterNames.Current] = status.Progress.RequiredFieldsOnly.Completed.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    [FormPromptTemplateParameterNames.Total] = status.Progress.RequiredFieldsOnly.Total.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                })
-            : FormStatusPromptResolver.ResolveOrFallback(
-                contract,
-                FormDialogPromptIds.StatusProgressRequiredNone,
-                isoCode,
-                politenessLevel);
+        var requiredProgress = FormatCountedProgress(
+            contract,
+            status.Progress.RequiredFieldsOnly,
+            FormDialogPromptIds.StatusProgressRequiredWithTotal,
+            FormDialogPromptIds.StatusProgressRequiredNone,
+            isoCode,
+            politenessLevel);
 
         // Die Feldposition zählt alle Felder, dieser Fortschritt nur Pflichtfelder. Ein
         // zusätzlicher Hinweis auf vorhandene optionale Felder erklärt die unterschiedlichen
@@ -178,56 +172,31 @@ internal static class FormStatusPromptTextFormatter
         return $"{requiredProgress}. {optionalHint}";
     }
 
-    private static string FormatFieldGroupProgress(
+    private static string FormatCountedProgress(
         FormContract? contract,
-        FormStatusSnapshot status,
+        FormStatusProgressDimension progress,
+        string withTotalPromptId,
+        string noTotalPromptId,
         string isoCode,
         PolitenessLevel politenessLevel)
     {
-        if (status.Progress.FieldGroupBased.Total > 0)
+        if (progress.Total > 0)
         {
             return FormStatusPromptResolver.ResolveOrFallback(
                 contract,
-                FormDialogPromptIds.StatusProgressFieldGroupWithTotal,
+                withTotalPromptId,
                 isoCode,
                 politenessLevel,
                 new Dictionary<string, string?>
                 {
-                    [FormPromptTemplateParameterNames.Current] = status.Progress.FieldGroupBased.Completed.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    [FormPromptTemplateParameterNames.Total] = status.Progress.FieldGroupBased.Total.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    [FormPromptTemplateParameterNames.Current] = progress.Completed.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    [FormPromptTemplateParameterNames.Total] = progress.Total.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 });
         }
 
         return FormStatusPromptResolver.ResolveOrFallback(
             contract,
-            FormDialogPromptIds.StatusProgressFieldGroupNone,
-            isoCode,
-            politenessLevel);
-    }
-
-    private static string FormatAllFieldsProgress(
-        FormContract? contract,
-        FormStatusSnapshot status,
-        string isoCode,
-        PolitenessLevel politenessLevel)
-    {
-        if (status.Progress.AllFields.Total > 0)
-        {
-            return FormStatusPromptResolver.ResolveOrFallback(
-                contract,
-                FormDialogPromptIds.StatusProgressFieldWithTotal,
-                isoCode,
-                politenessLevel,
-                new Dictionary<string, string?>
-                {
-                    [FormPromptTemplateParameterNames.Current] = status.Progress.AllFields.Completed.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    [FormPromptTemplateParameterNames.Total] = status.Progress.AllFields.Total.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                });
-        }
-
-        return FormStatusPromptResolver.ResolveOrFallback(
-            contract,
-            FormDialogPromptIds.StatusProgressFieldNone,
+            noTotalPromptId,
             isoCode,
             politenessLevel);
     }
