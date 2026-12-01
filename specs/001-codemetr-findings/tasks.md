@@ -1812,10 +1812,12 @@ The remaining contract findings retain their separately assigned migration work.
   passed attempt 2 of GitHub run 46466685683.
   The same threshold failed in the first attempt of GitHub run 46492341369
   at 723 ms for Spanish on `cf74ce3a7f273eae801851970821315becd482d5`.
-  The timing test and the accepted-entry path had the same source. The active
-  follow-up repeats the scheduling and injected-delay probes before changing
-  the assertion or its execution boundary.
-  The fifty-eighth batch adds and verifies failure-only phase diagnostics.
-  Alexander Bleissem will capture the phase trace on the next hosted failure
-  and use it to distinguish recognition dispatch, startup continuation and
-  first TTS delays. The cause of the earlier hosted failures remains open.
+  The timing test and the accepted-entry path had the same source. The five
+  timing cases now run alone in CI and in a nonparallel xUnit collection. They
+  retain the strict 500 ms assertion and failure-only phase diagnostics. All
+  five rejected an injected 650 ms application delay. Holding the only
+  ThreadPool worker for 650 ms also exceeded the deadline in all five cases,
+  even in standalone processes. The cause of the earlier hosted failures
+  remains open. If the isolated CI run exceeds the deadline, Alexander Bleissem
+  will use its phase trace to locate the delay and compare it with runner
+  scheduling before considering a production change.
