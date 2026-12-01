@@ -155,4 +155,4 @@ jobs:
 
       - name: Upload coverage to Codacy
         if: env.CODACY_PROJECT_TOKEN != ''
-        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r "$RUNNER_TEMP/coverage/Cobertura.xml"
+        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r "$RUNNER_TEMP/coverage/Cobertura.xml" --http-timeout 60000
