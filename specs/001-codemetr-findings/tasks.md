@@ -1811,6 +1811,19 @@ all eight workflow cases and all 2,184 Speech Runtime tests passed. The separate
 [Settings tests](../../src/speech/Sprechen.Speech.Runtime.Tests/Dialogs/SpeechAssistant/SpeechAssistantWorkflowSettingsTests.cs)
 · [Settings runner](../../src/speech/Sprechen.Speech.Runtime.Tests/Dialogs/SpeechAssistant/SpeechAssistantWorkflowSettingsRunner.cs)
 
+### PCM onset observation ownership
+
+T010 · `SOLID-S1-PCM-ONSET` · Alexander Bleissem. The segmenter chooses the
+threshold where it already uses the capture policy and buffered audio. The peak
+recorder stores the observation for capture diagnostics. Four characterization
+cases passed with the previous and current ownership. They pin per-chunk peak,
+frame count, estimated floor, threshold and onset across clean listening,
+active playback, retry and recent playback. All 2,188 Speech Runtime tests
+passed on each version with the characterization cases present.
+[Segmenter](../../src/speech/Sprechen.Speech.App.CaptureRuntime/Services/PcmSpeechCaptureSegmenter.cs)
+· [Peak recorder](../../src/speech/Sprechen.Speech.App.CaptureRuntime/Services/PcmSpeechCapturePeakLevel.cs)
+· [Characterization cases](../../src/speech/Sprechen.Speech.Runtime.Tests/Services/PcmSpeechCaptureOnsetObservationsTests.cs)
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

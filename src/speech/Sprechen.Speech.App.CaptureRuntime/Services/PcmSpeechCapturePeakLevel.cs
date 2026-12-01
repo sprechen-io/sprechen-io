@@ -30,26 +30,9 @@ internal sealed class PcmSpeechCapturePeakLevel
         }
     }
 
-    internal int ObserveOnsetDecision(int estimatedFloor, int appliedOnsetThreshold)
+    internal void ObserveOnsetDecision(int estimatedFloor, int appliedOnsetThreshold)
     {
         EstimatedFloor = estimatedFloor;
         AppliedOnsetThreshold = appliedOnsetThreshold;
-        return appliedOnsetThreshold;
-    }
-
-    internal int ResolveOnsetThreshold(
-        PcmSpeechCaptureStartContextPolicy startContextPolicy,
-        PcmSpeechCaptureBufferedAudioState bufferedAudioState,
-        int staticThreshold)
-    {
-        if (!startContextPolicy.UsesAdaptiveSpeechFloor() || !bufferedAudioState.HasAdaptiveSpeechFloorSamples)
-        {
-            return ObserveOnsetDecision(0, staticThreshold);
-        }
-
-        var estimatedFloor = bufferedAudioState.ResolveAdaptiveSpeechFloor();
-        return ObserveOnsetDecision(
-            estimatedFloor,
-            startContextPolicy.ResolveAdaptiveOnsetThreshold(estimatedFloor));
     }
 }

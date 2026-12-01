@@ -246,10 +246,18 @@ internal sealed class PcmSpeechCaptureSegmenter
     }
 
     private int ResolveSpeechStartThreshold()
-        => _peakLevel.ResolveOnsetThreshold(
-            _startContextPolicy,
-            _bufferedAudioState,
-            _options.SpeechAmplitudeThreshold);
+    {
+        var estimatedFloor = 0;
+        var threshold = _options.SpeechAmplitudeThreshold;
+        if (_startContextPolicy.UsesAdaptiveSpeechFloor() && _bufferedAudioState.HasAdaptiveSpeechFloorSamples)
+        {
+            estimatedFloor = _bufferedAudioState.ResolveAdaptiveSpeechFloor();
+            threshold = _startContextPolicy.ResolveAdaptiveOnsetThreshold(estimatedFloor);
+        }
+
+        _peakLevel.ObserveOnsetDecision(estimatedFloor, threshold);
+        return threshold;
+    }
 
     private static bool MeetsSpeechThreshold(int averageAmplitude, int threshold)
     {
