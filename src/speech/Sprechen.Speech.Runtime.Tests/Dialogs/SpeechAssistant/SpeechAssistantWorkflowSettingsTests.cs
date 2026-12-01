@@ -2,14 +2,12 @@ using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.State;
-using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SpeechAssistantWorkflowFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
 [Collection(nameof(SpeechAssistantWorkflowTests))]
 public sealed class SpeechAssistantWorkflowSettingsTests
 {
-    private static readonly TimeSpan WorkflowWatchdog = TimeSpan.FromSeconds(10);
     private readonly UserLanguageState _userLanguageState = new();
     private readonly Mock<IVoiceCommandDialog> _voiceCommandDialog = new(MockBehavior.Strict);
 
@@ -72,31 +70,13 @@ public sealed class SpeechAssistantWorkflowSettingsTests
         var resumedDialogCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         ExpectResumedVoiceCommand(_voiceCommandDialog, resumedIsoCode, resumedDialogCalled);
 
-        var messageBus = new SynchronousClientMessageBus();
-        using var failures = messageBus.Subscribe<SpeechCaptureFailed>(failure =>
-        {
-            resumedDialogCalled.TrySetException(new InvalidOperationException($"{failure.ErrorCode}: {failure.Message}"));
-            return ValueTask.CompletedTask;
-        });
-        var fixture = new SpeechAssistantWorkflowFixture
-        {
-            LanguageState = _userLanguageState,
-            LanguageSettings = workflow,
-            VoiceCommand = _voiceCommandDialog.Object,
-            Signals = messageBus.Signals
-        };
-        var context = fixture.CreateContextWithoutSpeechInput();
-        var initialState = CreateEngagedVoiceCommandState();
-
-        var flow = CreateFlow(context, initialState, error => resumedDialogCalled.TrySetException(error));
-        await host.StartAsync(flow, CancellationToken.None);
-
-        await host.DispatchToActiveAsync(
-            new SpeechAssistantVoiceCommandCompletedEvent(result),
-            DispatchMode.Enqueue,
-            CancellationToken.None);
-
-        await resumedDialogCalled.Task.WaitAsync(WorkflowWatchdog);
+        await SpeechAssistantWorkflowSettingsRunner.RunAsync(
+            host,
+            _userLanguageState,
+            workflow,
+            _voiceCommandDialog.Object,
+            result,
+            resumedDialogCalled);
     }
 
     private static void ExpectResumedVoiceCommand(
@@ -114,18 +94,6 @@ public sealed class SpeechAssistantWorkflowSettingsTests
                 It.IsAny<CancellationToken>()))
             .Callback(() => resumedDialogCalled.TrySetResult())
             .ReturnsAsync(VoiceCommandDialogResult.Submitted("test-app", "test-form", CreatePreservedValues()));
-    }
-
-    private static SpeechAssistantState CreateEngagedVoiceCommandState()
-    {
-        return SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Engaged,
-            ActiveDialog = SpeechAssistantDialogKind.VoiceCommand,
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "test-app",
-            SelectedFormId = "test-form"
-        };
     }
 
     private static ImmutableDictionary<string, string> CreatePreservedValues()

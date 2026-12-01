@@ -1798,6 +1798,19 @@ Exact integration requires passing .NET, both Chromium checks, all Codacy checks
 unchanged production coverage, and equality of the integrated and qualified trees.
 The remaining contract findings retain their separately assigned migration work.
 
+### Main workflow settings fixture
+
+T010 · `TEST-WORKFLOW-SETTINGS-COUPLING` · Alexander Bleissem. The published
+Codemetr C# 0.5.0 check at `84bf71863dd932743b0900bb584c044646b7f9a2`
+measured fixture coupling at 43 against the limit of 40. The settings runner
+owns engaged host setup, dispatch and failure observation. Both facts retain
+host disposal, strict mock setup and verification, and their original assertions.
+Fixture coupling is 31 and runner coupling is 23. Both candidate settings facts,
+all eight workflow cases and all 2,184 Speech Runtime tests passed. The separate
+28 runtime contract findings retain their existing migration assignments.
+[Settings tests](../../src/speech/Sprechen.Speech.Runtime.Tests/Dialogs/SpeechAssistant/SpeechAssistantWorkflowSettingsTests.cs)
+· [Settings runner](../../src/speech/Sprechen.Speech.Runtime.Tests/Dialogs/SpeechAssistant/SpeechAssistantWorkflowSettingsRunner.cs)
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
