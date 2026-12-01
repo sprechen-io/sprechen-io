@@ -56,7 +56,8 @@ internal static class ContinuousSegmentStreamSourceTestSetup
         IMicrophoneRecorder recorder,
         SpeechCaptureClientOptions captureOptions,
         IBrowserDebugConsole? browserDebugConsole = null,
-        ISpeechCaptureSilenceDebounceSettings? captureSettings = null)
+        ISpeechCaptureSilenceDebounceSettings? captureSettings = null,
+        SpeechCaptureClientOptions? lifecycleOptions = null)
     {
         browserDebugConsole ??= new NoOpBrowserDebugConsole();
         var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
@@ -78,7 +79,7 @@ internal static class ContinuousSegmentStreamSourceTestSetup
         var lifecycle = new SpeechCaptureLocalSessionLifecycle(
             sessionCoordinator,
             dispatcher,
-            Options.Create(captureOptions));
+            Options.Create(lifecycleOptions ?? captureOptions));
 
         var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>(MockBehavior.Strict);
         settings

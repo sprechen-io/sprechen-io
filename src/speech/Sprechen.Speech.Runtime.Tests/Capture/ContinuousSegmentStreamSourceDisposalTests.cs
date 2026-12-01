@@ -6,6 +6,17 @@ namespace Sprechen.Speech.Runtime.Tests.Capture;
 [Collection(nameof(ContinuousSegmentStreamSourceTests))]
 public sealed class ContinuousSegmentStreamSourceDisposalTests
 {
+    private static readonly SpeechCaptureClientOptions BoundedSourceOptions = new()
+    {
+        LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
+        ShutdownTimeout = TimeSpan.FromMilliseconds(100),
+    };
+
+    private static readonly SpeechCaptureClientOptions LifecycleOptions = new()
+    {
+        LocalSessionIdleTimeout = BoundedSourceOptions.LocalSessionIdleTimeout,
+    };
+
     [Fact]
     public async Task DisposeAsync_ReleasesListeningLeaseAndAllowsIdleShutdown()
     {
@@ -172,15 +183,11 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
     public async Task DisposeAsync_WhenCaptureCallbackNeverReturns_ReleasesScopeAfterShutdownBound()
     {
         var debounce = new BlockedSilenceDebounce();
-        var captureOptions = new SpeechCaptureClientOptions
-        {
-            LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
-            ShutdownTimeout = TimeSpan.FromMilliseconds(100),
-        };
         var (source, lifecycle, coordinator) = CreateSubjectWithCoordinator(
             new ControlledMicrophoneRecorder(),
-            captureOptions,
-            captureSettings: debounce.Settings);
+            BoundedSourceOptions,
+            captureSettings: debounce.Settings,
+            lifecycleOptions: LifecycleOptions);
 
         try
         {
@@ -208,25 +215,21 @@ public sealed class ContinuousSegmentStreamSourceDisposalTests
     [Fact]
     public async Task DisposeAsync_WhenRecorderReleaseNeverReturns_ReleasesScopeAfterShutdownBound()
     {
+        var releaseStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var recorder = new ControlledMicrophoneRecorder(
+            onReleaseInvoked: () => releaseStarted.TrySetResult(),
             beforeReleaseCompletesAsync: () => release.Task);
-        var captureOptions = new SpeechCaptureClientOptions
-        {
-            LocalSessionIdleTimeout = TimeSpan.FromSeconds(30),
-            ShutdownTimeout = TimeSpan.FromMilliseconds(100),
-        };
         var (source, lifecycle, coordinator) = CreateSubjectWithCoordinator(
             recorder,
-            captureOptions);
+            BoundedSourceOptions,
+            lifecycleOptions: LifecycleOptions);
 
         try
         {
             await BeginActivationListeningAsync(source);
             var stop = lifecycle.StopAsync(CancellationToken.None);
-            await WaitUntilAsync(
-                () => recorder.ReleaseCallCount == 1,
-                TimeSpan.FromSeconds(2));
+            await releaseStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
 
             await source.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(1));
 

@@ -69,15 +69,18 @@ jobs:
           set -euo pipefail
           solution="$RUNNER_TEMP/ci/All.slnx"
           dialogs="src/voice-assistant/Sprechen.VoiceAssistant.Dialogs.Tests/Sprechen.VoiceAssistant.Dialogs.Tests.csproj"
+          speech_runtime="src/speech/Sprechen.Speech.Runtime.Tests/Sprechen.Speech.Runtime.Tests.csproj"
+          entry_timing="Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SessionEntryTimingTests"
           test_args=(
             --configuration Release
             --no-build
-            --filter "FullyQualifiedName!~CaptureHarnessBrowserTests"
             --logger trx
             --collect "XPlat Code Coverage"
             --results-directory "$RUNNER_TEMP/test-results"
           )
           coverage_format=DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+          # Measure the onboarding deadline without other test projects running alongside it.
+          dotnet test "$speech_runtime" "${test_args[@]}" --filter "FullyQualifiedName~$entry_timing" -- "$coverage_format"
           # Run the Dialogs collector in isolation because solution-wide runs can lose its hits.
           dotnet sln "$solution" remove "$dialogs"
           # Capture the last running test before a hang consumes the job's time limit.
@@ -85,7 +88,9 @@ jobs:
             --logger "console;verbosity=normal" \
             --blame-hang --blame-hang-timeout 60s --blame-hang-dump-type none \
             -- "$coverage_format"
-          dotnet test "$solution" "${test_args[@]}" -- "$coverage_format"
+          dotnet test "$solution" "${test_args[@]}" \
+            --filter "FullyQualifiedName!~CaptureHarnessBrowserTests&FullyQualifiedName!~$entry_timing" \
+            -- "$coverage_format"
 
       - name: Verify MicroSharp capture in Chromium
         env:
