@@ -1,7 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestCatalog;
-using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantCatalogAmbiguityTestInteraction;
 using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantSpokenPrompts;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
@@ -24,16 +22,14 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             CreateApplication("other-delta", "Delta Team"),
             CreateApplication("team-echo", "Echo Team"),
             CreateApplication("team-foxtrot", "Foxtrot Team"));
-        var (dialog, textToSpeechPlayer) = await PrepareCatalogDialogAsync(
-            fixture, catalog, 4, ("Team", 95), ("alle Anwendungen", 95), ("fuenf", 95), ("ja", 95));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "ambiguity-four", cts.Token);
+        var interaction = new SpeechAssistantCatalogAmbiguityTestInteraction(fixture, catalog);
+        var result = await interaction.RunDialogAsync(
+            "ambiguity-four", 4, ("Team", 95), ("alle Anwendungen", 95), ("fuenf", 95), ("ja", 95));
 
         Assert.False(result.WasCancelled);
         Assert.Equal("team-echo", result.SelectedApplicationId);
 
-        var spoken = Snapshot(textToSpeechPlayer);
+        var spoken = Snapshot(interaction.TextToSpeechPlayer);
         var refineIndex = FindIndex(spoken, "Ich habe 6 passende Anwendungen gefunden. Nennen Sie einen genaueren Teil des Namens, sagen Sie „alle Anwendungen“ für die vollständige Liste oder „abbrechen“.");
         var listIntroIndex = FindIndex(spoken, "Verfügbare Anwendungen: 6.", refineIndex + 1);
         var firstIndex = FindIndex(spoken, "Nummer 1: Alpha Team.", listIntroIndex + 1);
@@ -70,16 +66,14 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
             CreateApplication("duplicate-alpha", "Gemeinsam"),
             CreateApplication("duplicate-beta", "Gemeinsam"),
             CreateApplication("duplicate-gamma", "Gemeinsam"));
-        var (dialog, textToSpeechPlayer) = await PrepareCatalogDialogAsync(
-            fixture, catalog, 3, ("Gemeinsam", 95), ("drei", 95), ("ja", 95));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "ambiguity-duplicate", cts.Token);
+        var interaction = new SpeechAssistantCatalogAmbiguityTestInteraction(fixture, catalog);
+        var result = await interaction.RunDialogAsync(
+            "ambiguity-duplicate", 3, ("Gemeinsam", 95), ("drei", 95), ("ja", 95));
 
         Assert.False(result.WasCancelled);
         Assert.Equal("duplicate-gamma", result.SelectedApplicationId);
 
-        var spoken = Snapshot(textToSpeechPlayer);
+        var spoken = Snapshot(interaction.TextToSpeechPlayer);
         var ambiguityIndex = FindIndex(spoken, "Ich habe 3 passende Anwendungen gefunden.");
         var thirdIndex = AssertNumberedOptions(
             spoken,
@@ -102,16 +96,14 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
     {
         var fixture = new SpeechAssistantEndToEndFixture();
         var catalog = CreateTravelCatalog(ConfirmationPolicy.Never);
-        var (dialog, textToSpeechPlayer) = await PrepareCatalogDialogAsync(
-            fixture, catalog, 3, ("beschreibe Reise", 95), ("zwei", 95), ("vier", 95));
-
-        using var cts = new CancellationTokenSource(EndToEndTimeout);
-        var result = await dialog.ExecuteAsync("de", "ambiguity-describe", cts.Token);
+        var interaction = new SpeechAssistantCatalogAmbiguityTestInteraction(fixture, catalog);
+        var result = await interaction.RunDialogAsync(
+            "ambiguity-describe", 3, ("beschreibe Reise", 95), ("zwei", 95), ("vier", 95));
 
         Assert.False(result.WasCancelled);
         Assert.Equal("werkzeuge", result.SelectedApplicationId);
 
-        var spoken = Snapshot(textToSpeechPlayer);
+        var spoken = Snapshot(interaction.TextToSpeechPlayer);
         var ambiguityIndex = FindIndex(spoken, "Ich habe 3 passende Anwendungen gefunden.");
         var thirdIndex = AssertNumberedOptions(
             spoken,
@@ -128,27 +120,5 @@ public sealed class SpeechAssistantCatalogAmbiguityEndToEndTests
         Assert.DoesNotContain(
             spoken[(descriptionIndex + 1)..laterLaunchIndex],
             text => text.Contains("Ist das richtig", StringComparison.Ordinal));
-    }
-
-    private static async Task<(FormsCatalogDialog Dialog, RecordingTextToSpeechPlayer TextToSpeechPlayer)>
-        PrepareCatalogDialogAsync(
-            SpeechAssistantEndToEndFixture fixture,
-            FormsCatalog catalog,
-            int recordingCount,
-            params (string Text, int? ConfidencePercent)[] transcripts)
-    {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var interactionSignals = new ClientMessageBusSpeechInteractionSignals(messageBus);
-        var speechInputClient = new QueuedSpeechInputClient(SimulatedUserResponseDelay);
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
-        var dialog = FormsCatalogDialogTestFactory.Create(
-            interactionSignals,
-            speechInputClient,
-            textToSpeechPlayer,
-            new FixedFormsCatalogDataClient(catalog),
-            CreateGermanUserLanguageState());
-
-        await fixture.EnqueueUtterancesAsync(speechInputClient, recordingCount, transcripts);
-        return (dialog, textToSpeechPlayer);
     }
 }

@@ -24,10 +24,7 @@ public sealed class PcmAudioPlaybackLifecycleTests
     [Fact]
     public async Task EnsureInitializedAsync_WhenSampleRateIsUnchanged_InitializesOnlyOnce()
     {
-        var pcmPlayer = new Mock<IPcmAudioPlayer>(MockBehavior.Strict);
-        pcmPlayer
-            .Setup(player => player.InitializeAsync(PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ, It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var pcmPlayer = CreatePlayerAllowingDefaultInitialization();
 
         var lifecycle = TextToSpeechPlaybackTestFixture.CreatePlaybackLifecycle(pcmPlayer.Object);
 
@@ -42,10 +39,7 @@ public sealed class PcmAudioPlaybackLifecycleTests
     [Fact]
     public async Task ResetBestEffortAsync_WhenInitializedResetFails_DoesNotThrow()
     {
-        var pcmPlayer = new Mock<IPcmAudioPlayer>(MockBehavior.Strict);
-        pcmPlayer
-            .Setup(player => player.InitializeAsync(PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ, It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var pcmPlayer = CreatePlayerAllowingDefaultInitialization();
         pcmPlayer
             .Setup(player => player.ResetAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("reset failed"));
@@ -57,5 +51,14 @@ public sealed class PcmAudioPlaybackLifecycleTests
         await lifecycle.ResetBestEffortAsync();
 
         pcmPlayer.Verify(player => player.ResetAsync(CancellationToken.None), Times.Once);
+    }
+
+    private static Mock<IPcmAudioPlayer> CreatePlayerAllowingDefaultInitialization()
+    {
+        var pcmPlayer = new Mock<IPcmAudioPlayer>(MockBehavior.Strict);
+        pcmPlayer
+            .Setup(player => player.InitializeAsync(PcmAudioDefaults.DEFAULT_SAMPLE_RATE_HZ, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        return pcmPlayer;
     }
 }

@@ -94,11 +94,7 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
         // Der angeforderte Bestätigungstext muss den Wert in allen fünf geprüften Sprachen enthalten.
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
         var capturedConfirmationPrompts = new List<string>();
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speechService.ForwardConfirmationCaptureToValueCapture();
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var speechService = CreateLooseSpeechWithConfirmationAndFeedback();
         speechService.SetupValueCapture()
             .ReturnsCapture(
                 (prompt, _, _, onStartListening, _, _, _, _) =>

@@ -31,9 +31,7 @@ public sealed class SpeechCaptureSurfacePressLifecycleTests
 
         using var activationSubscription = surface.RecordActivationStates();
 
-        surface.Assistant.InSequence(sequence)
-            .Setup(service => service.StartAsync(CancellationToken.None))
-            .Returns(ValueTask.FromResult(SpeechAssistantStartOutcome.SessionStarted));
+        surface.SetUpSuccessfulStart(sequence);
         surface.Assistant.InSequence(sequence)
             .Setup(service => service.ToggleVoiceInputAsync(CancellationToken.None))
             .Returns(ValueTask.FromResult(SpeechAssistantActivationState.Paused));
@@ -79,7 +77,6 @@ public sealed class SpeechCaptureSurfacePressLifecycleTests
 
         await handleTask;
 
-        surface.Assistant.Verify(service => service.StartAsync(CancellationToken.None), Times.Once);
-        surface.Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Never);
+        surface.VerifyStartWithoutToggling(Times.Once());
     }
 }

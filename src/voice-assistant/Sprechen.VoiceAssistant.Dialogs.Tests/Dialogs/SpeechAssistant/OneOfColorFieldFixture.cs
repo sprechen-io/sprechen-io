@@ -11,41 +11,32 @@ internal static class OneOfColorFieldFixture
     {
         var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            DefaultLanguage = "de",
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                GermanFormTestBuilder.CreateVariable(VariableId.From("color"), "color", stringValueType)
-            ],
-            Fields = [GermanFormTestBuilder.CreateField("colorField", "color", "Farbe", FieldEditability.UserEditable)],
-            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "colorField")],
-            Constraints =
-            [
-                new ConstraintDefinition
+        var contract = GermanMainFormTestContract.CreateSingleField(
+            applicationId: "app",
+            formId: FormId.From("current"),
+            variable: GermanFormTestBuilder.CreateVariable(VariableId.From("color"), "color", stringValueType),
+            field: GermanFormTestBuilder.CreateField("colorField", "color", "Farbe", FieldEditability.UserEditable),
+            entryGroup: GermanFormTestBuilder.CreateGroup("main", "Main", "colorField"),
+            displayName: new LocalizedText { ["de"] = "Teil 1" },
+            defaultLanguage: "de");
+        contract.Constraints =
+        [
+            new ConstraintDefinition
+            {
+                ConstraintId = "colorOneOf",
+                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("colorField") },
+                Severity = ConstraintSeverity.Error,
+                Code = "form.oneOf.invalid",
+                Message = new LocalizedText { ["de"] = "Diese Farbe ist nicht zulässig." },
+                Remediation = new LocalizedText { ["de"] = "Bitte Rot, Grün oder Blau nennen." },
+                Kind = ConstraintKind.OneOf,
+                AdditionalProperties = new Dictionary<string, JsonElement>
                 {
-                    ConstraintId = "colorOneOf",
-                    Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("colorField") },
-                    Severity = ConstraintSeverity.Error,
-                    Code = "form.oneOf.invalid",
-                    Message = new LocalizedText { ["de"] = "Diese Farbe ist nicht zulässig." },
-                    Remediation = new LocalizedText { ["de"] = "Bitte Rot, Grün oder Blau nennen." },
-                    Kind = ConstraintKind.OneOf,
-                    AdditionalProperties = new Dictionary<string, JsonElement>
-                    {
-                        ["values"] = JsonDocument.Parse("[\"Rot\",\"Gr\\u00fcn\",\"Blau\"]").RootElement
-                    }
+                    ["values"] = JsonDocument.Parse("[\"Rot\",\"Gr\\u00fcn\",\"Blau\"]").RootElement
                 }
-            ]
-        };
+            }
+        ];
+        return contract;
     }
 
     internal static FormFieldSnapshot CreateColorFieldSnapshot()

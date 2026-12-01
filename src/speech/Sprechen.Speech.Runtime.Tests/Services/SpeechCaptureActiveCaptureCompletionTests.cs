@@ -15,20 +15,10 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
         var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
         using var coordinator = CreateCoordinator(browserDebugConsole, out var ring);
 
-        var firstCapture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
-        await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedCount: 1);
-
-        await CompleteListeningCaptureAsync(coordinator, ring);
-
-        var firstUtterance = await firstCapture.WaitAsync(TimeSpan.FromSeconds(5));
+        var firstUtterance = await CaptureListeningUtteranceAsync(coordinator, ring, browserDebugConsole, expectedArmedCount: 1);
         Assert.NotEmpty(firstUtterance.Chunks);
 
-        var secondCapture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
-        await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedCount: 2);
-
-        await CompleteListeningCaptureAsync(coordinator, ring);
-
-        var secondUtterance = await secondCapture.WaitAsync(TimeSpan.FromSeconds(5));
+        var secondUtterance = await CaptureListeningUtteranceAsync(coordinator, ring, browserDebugConsole, expectedArmedCount: 2);
         Assert.NotEmpty(secondUtterance.Chunks);
     }
 
@@ -46,24 +36,18 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
 
         await Assert.ThrowsAsync<TaskCanceledException>(() => capture.WaitAsync(TimeSpan.FromSeconds(5)));
 
-        var nextCapture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
-        await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedCount: 2);
-        await CompleteListeningCaptureAsync(coordinator, ring);
-
-        var utterance = await nextCapture.WaitAsync(TimeSpan.FromSeconds(5));
+        var utterance = await CaptureListeningUtteranceAsync(coordinator, ring, browserDebugConsole, expectedArmedCount: 2);
         Assert.NotEmpty(utterance.Chunks);
     }
 
     [Fact]
     public async Task CaptureAsync_WhenCallerCancelsAfterRegistration_ReleasesSlotBeforeCaptureReturns()
     {
-        const string scope = "speech-capture";
-        const string armedMessage = "capture armed mode=Listening startContext=CleanListening";
         var timeout = TimeSpan.FromSeconds(5);
         var captureArmed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var resumeArming = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var browserDebugConsole = new Mock<IBrowserDebugConsole>();
-        browserDebugConsole.Setup(console => console.WriteAsync(scope, armedMessage, CancellationToken.None))
+        browserDebugConsole.Setup(console => console.WriteAsync(CaptureTraceScope, ListeningCaptureArmedMessage, CancellationToken.None))
             .Returns(() =>
             {
                 // Die optionale Ausgabe wartet nicht auf den Rückgabewert. Deshalb hält
@@ -91,10 +75,10 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
         Assert.True(capture.IsCanceled);
         Assert.Equal(caller.Token, terminal.CancellationToken);
         browserDebugConsole.Verify(
-            console => console.WriteAsync(scope, "speech onset confirmed", CancellationToken.None), Times.Never);
+            console => console.WriteAsync(CaptureTraceScope, "speech onset confirmed", CancellationToken.None), Times.Never);
 
         var nextCaptureArmed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        browserDebugConsole.Setup(console => console.WriteAsync(scope, armedMessage, CancellationToken.None))
+        browserDebugConsole.Setup(console => console.WriteAsync(CaptureTraceScope, ListeningCaptureArmedMessage, CancellationToken.None))
             .Callback(() => nextCaptureArmed.SetResult())
             .Returns(ValueTask.CompletedTask);
         var nextCapture = StartListeningCapture(coordinator, CancellationToken.None);
@@ -104,7 +88,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
         var utterance = await nextCapture.WaitAsync(timeout);
         Assert.NotEmpty(utterance.Chunks);
         browserDebugConsole.Verify(
-            console => console.WriteAsync(scope, "speech onset confirmed", CancellationToken.None), Times.Once);
+            console => console.WriteAsync(CaptureTraceScope, "speech onset confirmed", CancellationToken.None), Times.Once);
     }
 
     [Fact]
@@ -122,11 +106,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
         var actual = await Assert.ThrowsAsync<InvalidOperationException>(() => capture.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Same(failure, actual);
 
-        var nextCapture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
-        await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedCount: 2);
-        await CompleteListeningCaptureAsync(coordinator, ring);
-
-        var utterance = await nextCapture.WaitAsync(TimeSpan.FromSeconds(5));
+        var utterance = await CaptureListeningUtteranceAsync(coordinator, ring, browserDebugConsole, expectedArmedCount: 2);
         Assert.NotEmpty(utterance.Chunks);
     }
 
@@ -157,11 +137,7 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(() => capture.WaitAsync(TimeSpan.FromSeconds(5)));
 
-        var nextCapture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
-        await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedCount: 2);
-        await CompleteListeningCaptureAsync(coordinator, ring);
-
-        var utterance = await nextCapture.WaitAsync(TimeSpan.FromSeconds(5));
+        var utterance = await CaptureListeningUtteranceAsync(coordinator, ring, browserDebugConsole, expectedArmedCount: 2);
         Assert.NotEmpty(utterance.Chunks);
     }
 
@@ -186,14 +162,22 @@ public sealed class SpeechCaptureActiveCaptureCompletionTests : TestContext
             ring,
             TestMicGateInfrastructure.NoOpState());
 
-        var capture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
-        await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedCount: 1);
-        await CompleteListeningCaptureAsync(coordinator, ring);
-
-        var utterance = await capture.WaitAsync(TimeSpan.FromSeconds(5));
+        var utterance = await CaptureListeningUtteranceAsync(coordinator, ring, browserDebugConsole, expectedArmedCount: 1);
 
         Assert.NotNull(utterance.TurnId);
         var report = Assert.Single(reporter.Reports);
         Assert.Equal(utterance.TurnId, report.TurnId);
+    }
+
+    private static async Task<CapturedSpeechAudio> CaptureListeningUtteranceAsync(
+        SpeechCaptureActiveCaptureCoordinator coordinator,
+        InMemorySpeechSampleRing ring,
+        InMemoryBrowserDebugConsole browserDebugConsole,
+        int expectedArmedCount)
+    {
+        var capture = StartListeningCapture(coordinator, cancellationToken: CancellationToken.None);
+        await WaitForListeningCaptureArmedAsync(browserDebugConsole, expectedArmedCount);
+        await CompleteListeningCaptureAsync(coordinator, ring);
+        return await capture.WaitAsync(TimeSpan.FromSeconds(5));
     }
 }

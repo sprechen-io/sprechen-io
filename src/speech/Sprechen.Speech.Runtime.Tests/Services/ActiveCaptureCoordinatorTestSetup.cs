@@ -5,6 +5,9 @@ namespace Sprechen.Speech.Runtime.Tests.Services;
 
 internal static class ActiveCaptureCoordinatorTestSetup
 {
+    internal const string CaptureTraceScope = "speech-capture";
+    internal const string ListeningCaptureArmedMessage = "capture armed mode=Listening startContext=CleanListening";
+
     internal static SpeechCaptureActiveCaptureCoordinator CreateCoordinator(
         IBrowserDebugConsole browserDebugConsole,
         out InMemorySpeechSampleRing ring)
@@ -120,7 +123,7 @@ internal static class ActiveCaptureCoordinatorTestSetup
     {
         return WaitForEntryCountAsync(
             browserDebugConsole,
-            "speech-capture: capture armed mode=Listening startContext=CleanListening",
+            $"{CaptureTraceScope}: {ListeningCaptureArmedMessage}",
             expectedCount);
     }
 

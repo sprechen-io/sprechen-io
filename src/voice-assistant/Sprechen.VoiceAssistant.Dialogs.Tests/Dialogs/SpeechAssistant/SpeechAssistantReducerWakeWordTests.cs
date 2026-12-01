@@ -9,7 +9,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
         var reducer = new SpeechAssistantReducer();
         var state = SpeechAssistantReducerTestState.Armed("de");
 
-        var update = reducer.Reduce(state, new SpeechAssistantWakeWordDetectedEvent("Okay"));
+        var update = reducer.Reduce(state, SpeechAssistantWakeWordTestEvents.LexicalWakeWordWithoutCommand());
 
         // Ohne Anfangstranskript startet die Katalogankündigung. Ein zusätzlicher
         // Effekt für die Aufnahmebereitschaft darf ihr hier nicht vorausgehen.
@@ -54,8 +54,8 @@ public sealed class SpeechAssistantReducerWakeWordTests
 
     public static TheoryData<SpeechAssistantEvent> LateWakeRuntimeEvents() => new()
     {
-        new SpeechAssistantWakeWordDetectedEvent("Okay"),
-        new SpeechAssistantWakeWordMissedEvent(nameof(WakeWordActivationStatus.MissingLeadingWakeWord), 38, "corr"),
+        SpeechAssistantWakeWordTestEvents.LexicalWakeWordWithoutCommand(),
+        SpeechAssistantWakeWordTestEvents.MissingLeadingWakeWord("corr"),
         new SpeechAssistantWakeWordRecognitionFailedEvent("queue-full"),
         new SpeechAssistantWakeWordListenerFailedEvent()
     };
@@ -94,12 +94,8 @@ public sealed class SpeechAssistantReducerWakeWordTests
 
         var update = reducer.Reduce(state, new SpeechAssistantWakeWordListenerFailedEvent());
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("de", update.State.SelectedIsoCode);
-        Assert.Collection(
-            update.Effects,
-            effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
@@ -110,10 +106,7 @@ public sealed class SpeechAssistantReducerWakeWordTests
 
         var update = reducer.Reduce(
             state,
-            new SpeechAssistantWakeWordMissedEvent(
-                status: nameof(WakeWordActivationStatus.MissingLeadingWakeWord),
-                confidencePercent: 38,
-                correlationId: "abc"));
+            SpeechAssistantWakeWordTestEvents.MissingLeadingWakeWord("abc"));
 
         Assert.Equal(SpeechAssistantPhase.Armed, update.State.Phase);
         Assert.Equal("de", update.State.SelectedIsoCode);

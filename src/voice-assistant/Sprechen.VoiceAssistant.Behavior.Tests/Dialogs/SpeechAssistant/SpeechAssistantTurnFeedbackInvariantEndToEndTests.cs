@@ -1,5 +1,5 @@
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantEndToEndFixture;
+using static Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant.SpeechAssistantTurnFeedbackTestSetup;
 
 namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 
@@ -11,8 +11,6 @@ namespace Sprechen.VoiceAssistant.Behavior.Tests.Dialogs.SpeechAssistant;
 public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
 {
     private const string AppName = SpeechAssistantPostWakeTestCatalog.AppName;
-    private const string UnrecognizedPromptText = "Das habe ich nicht verstanden. Bitte noch einmal.";
-    private const string AppCancelledText = "Anwendungsauswahl abgebrochen.";
     private const string FormCancelledText = "Formularauswahl abgebrochen.";
     private const string LanguageKeptFragment = "Die Sprache bleibt";
     // Die Sprachwechselbestätigung verwendet die Zielsprache, damit sie auch ohne Verständnis der bisherigen Sitzungssprache beantwortet werden kann.
@@ -29,18 +27,15 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task SelectionDialog_UnhandledIntent_SpeaksReListenPromptBeforeNextRound()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
+        var setup = new SpeechAssistantTurnFeedbackTestSetup(fixture);
+        var (tts, _, readFeedback) = setup.Recorders;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(
+        await using var assistant = await setup.StartCatalogAssistantAsync(
             6,
             ("Okay", null), // Aktivierung ohne angehängten Befehl.
             ("ja", null), // Ja ohne ausstehende Bestätigung.
             (AppName, 95),
             ("fertig", null)); // Der gestartete Testdialog gibt diese Eingabe zurück.
-
-        await using var assistant = new SpeechAssistantService(context);
-
-        await assistant.StartAsync(CancellationToken.None);
 
         await fixture.WaitForSpokenFragmentAsync(tts, $"Es gibt eine Anwendung: {AppName}", EndToEndTimeout);
         await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, UnrecognizedPromptText, EndToEndTimeout, "unhandled catalog intent");
@@ -57,9 +52,10 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task LanguageChange_Declined_KeepsLanguageAudiblyAndContinues()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
+        var setup = new SpeechAssistantTurnFeedbackTestSetup(fixture);
+        var (tts, _, readFeedback) = setup.Recorders;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(
+        await using var assistant = await setup.StartCatalogAssistantAsync(
             7,
             ("Okay", null),
             ("sprache wechseln englisch", null),
@@ -67,15 +63,11 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
             (AppName, 95),
             ("fertig", null));
 
-        await using var assistant = new SpeechAssistantService(context);
-
-        await assistant.StartAsync(CancellationToken.None);
-
         await fixture.WaitForSpokenFragmentAsync(tts, LanguageConfirmationFragment, EndToEndTimeout);
         await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, LanguageKeptFragment, EndToEndTimeout, "declined language change");
 
         await fixture.WaitForSpokenFragmentAsync(tts, "fertig", EndToEndTimeout);
-        Assert.Equal("de", harness.UserLanguageState.SelectedIsoCode);
+        Assert.Equal("de", setup.Harness.UserLanguageState.SelectedIsoCode);
         Assert.Contains(tts.Calls, call => call.Text.Contains(LanguageKeptFragment, StringComparison.Ordinal));
     }
 
@@ -83,22 +75,19 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task LanguageChange_Cancel_ExitsSelectionDialogAudibly()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
+        var setup = new SpeechAssistantTurnFeedbackTestSetup(fixture);
+        var (tts, _, readFeedback) = setup.Recorders;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(
+        await using var assistant = await setup.StartCatalogAssistantAsync(
             6,
             ("Okay", null),
             ("sprache wechseln englisch", null),
             ("abbrechen", null)); // Während der Sprachwechselbestätigung abbrechen.
 
-        await using var assistant = new SpeechAssistantService(context);
-
-        await assistant.StartAsync(CancellationToken.None);
-
         await fixture.WaitForSpokenFragmentAsync(tts, LanguageConfirmationFragment, EndToEndTimeout);
         await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, AppCancelledText, EndToEndTimeout, "cancelled language change");
 
-        Assert.Equal("de", harness.UserLanguageState.SelectedIsoCode);
+        Assert.Equal("de", setup.Harness.UserLanguageState.SelectedIsoCode);
         Assert.Contains(tts.Calls, call => call.Text.Contains(AppCancelledText, StringComparison.Ordinal));
     }
 
@@ -106,43 +95,21 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task FormSelectionConfirmingPhase_Cancel_ExitsDialogAudibly()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var harness = new SpeechAssistantSelectionEndToEndHarness(fixture);
-        var speechInputClient = harness.SpeechInputClient;
-        var recorders = fixture.CreateFeedbackRecorders();
+        var setup = new SpeechAssistantTurnFeedbackTestSetup(fixture);
+        var recorders = setup.Recorders;
         var tts = recorders.TextToSpeechPlayer;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(
+        await setup.Harness.EnqueueSessionEntryAndUtterancesAsync(
             6,
             ("Okay bitte Anwendungskatalog oeffnen", null),
             ("eins", null), // Erstes Formular auswählen.
             ("abbrechen", null)); // Während der Formularbestätigung abbrechen.
 
-        var catalog = fixture.CreateMultiFormCatalog(
+        var context = setup.CreateFormSelectionContext(
             "test-app",
-            "de",
-            new VoiceDialogSettings(),
             ("form1", "Form Eins"),
             ("form2", "Form Zwei"));
-        var mdaCatalog = new FixedFormsCatalogDataClient(catalog);
-        var formSelectionDialog = FormSelectionDialogTestFactory.Create(
-            new FormSelectionDialogTestSpeech(
-                harness.InteractionSignals,
-                speechInputClient,
-                tts),
-            mdaCatalog,
-            SpeechAssistantSelectionEndToEndHarness.CreateCatalogIntentParser(),
-            new FormSelectionMatcher(),
-            harness.UserLanguageState);
-
-        var context = harness.CreateContext(
-            tts,
-            recorders.EarconPlayer,
-            new FixedFormsCatalogDialog("test-app", "Test Application", 2, "form1"),
-            formSelectionDialog);
-
-        await using var assistant = new SpeechAssistantService(context);
-
-        await assistant.StartAsync(CancellationToken.None);
+        await using var assistant = await StartAssistantAsync(context);
 
         await fixture.WaitForSpokenFragmentAsync(tts, "Ist das richtig", EndToEndTimeout);
         await fixture.AssertSpokenFeedbackAfterAsync(tts, recorders.ReadFeedback, FormCancelledText, EndToEndTimeout, "cancel in confirming phase");
@@ -155,9 +122,13 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task RecoverableCaptureFailure_SpeaksDistinctCueAndStillCompletes()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
+        var setup = new SpeechAssistantTurnFeedbackTestSetup(fixture);
+        var (tts, _, readFeedback) = setup.Recorders;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(6);
+        var context = setup.CreateCatalogContext();
+
+        await setup.Harness.EnqueueSessionEntryAndUtterancesAsync(6);
+        var harness = setup.Harness;
         harness.SpeechInputClient.Queue.EnqueueTranscript("Okay");
         // Drei aufeinanderfolgende Erkennungsfehler sollen die Wiederholungen des Erkennungsdienstes ausschöpfen und eine Fehlermeldung im Dialog auslösen.
         // Danach folgt ein gültiges Transkript, damit die Fortsetzung geprüft werden kann.
@@ -167,9 +138,7 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
         harness.SpeechInputClient.Queue.EnqueueTranscript(AppName, confidencePercent: 95); // Nach dem Fehler die Anwendung auswählen.
         harness.SpeechInputClient.Queue.EnqueueTranscript("fertig");
 
-        await using var assistant = new SpeechAssistantService(context);
-
-        await assistant.StartAsync(CancellationToken.None);
+        await using var assistant = await StartAssistantAsync(context);
 
         await fixture.WaitForSpokenFragmentAsync(tts, $"Es gibt eine Anwendung: {AppName}", EndToEndTimeout);
         await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, RecoverableFailureFragment, EndToEndTimeout, "recoverable capture failure");
@@ -183,9 +152,10 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task ConfirmedLanguageChange_RestartStage_SuccessorAnnouncesInNewLanguage()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
+        var setup = new SpeechAssistantTurnFeedbackTestSetup(fixture);
+        var (tts, _, readFeedback) = setup.Recorders;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(
+        await using var assistant = await setup.StartCatalogAssistantAsync(
             7,
             ("Okay", null),
             ("sprache wechseln englisch", null),
@@ -193,16 +163,12 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
             ("one", 95), // Im neu gestarteten englischen Dialog auswählen.
             ("done", null));
 
-        await using var assistant = new SpeechAssistantService(context);
-
-        await assistant.StartAsync(CancellationToken.None);
-
         await fixture.WaitForSpokenFragmentAsync(tts, LanguageConfirmationFragment, EndToEndTimeout);
         // Nach dem Neustart muss der Folgedialog seine Ankündigung in der neuen Sprache erzeugen.
         await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, EnglishAnnounceFragment, EndToEndTimeout, "restart-requested stage");
 
         await fixture.WaitForSpokenFragmentAsync(tts, "done", EndToEndTimeout);
-        Assert.Equal("en", harness.UserLanguageState.SelectedIsoCode);
+        Assert.Equal("en", setup.Harness.UserLanguageState.SelectedIsoCode);
         Assert.Contains(tts.Calls, call => call.Text.Contains(EnglishAnnounceFragment, StringComparison.Ordinal) && call.LanguageCode == "en");
     }
 
@@ -210,33 +176,19 @@ public sealed class SpeechAssistantTurnFeedbackInvariantEndToEndTests
     public async Task SelectionLaunchStage_SuccessorVoiceCommandSpeaks()
     {
         var fixture = new SpeechAssistantEndToEndFixture();
-        var (harness, tts, readFeedback, context) = CreateCatalogHarness(fixture);
+        var setup = new SpeechAssistantTurnFeedbackTestSetup(fixture);
+        var (tts, _, readFeedback) = setup.Recorders;
 
-        await harness.EnqueueSessionEntryAndUtterancesAsync(
+        await using var assistant = await setup.StartCatalogAssistantAsync(
             5,
             ("Okay", null),
             (AppName, 95),
             ("fertig", null));
-
-        await using var assistant = new SpeechAssistantService(context);
-
-        await assistant.StartAsync(CancellationToken.None);
 
         // Nach der Startmeldung des Auswahldialogs muss der anschließende Testdialog eine Ausgabe erzeugen.
         await fixture.WaitForSpokenFragmentAsync(tts, $"Starte {AppName}", EndToEndTimeout);
         await fixture.AssertSpokenFeedbackAfterAsync(tts, readFeedback, "fertig", EndToEndTimeout, "launch hand-off stage");
 
         Assert.Contains(tts.Calls, call => call.Text == "fertig");
-    }
-
-    private static (SpeechAssistantSelectionEndToEndHarness Harness, RecordingTextToSpeechPlayer Tts, Func<IReadOnlyList<string>> ReadFeedback, SpeechAssistantContext Context) CreateCatalogHarness(
-        SpeechAssistantEndToEndFixture fixture)
-    {
-        var harness = new SpeechAssistantSelectionEndToEndHarness(fixture);
-        var recorders = fixture.CreateFeedbackRecorders();
-        var catalog = SpeechAssistantPostWakeTestCatalog.CreateTurnFeedbackCatalog(AppCancelledText, UnrecognizedPromptText);
-        var context = harness.CreateCatalogContext(catalog, recorders.TextToSpeechPlayer, recorders.EarconPlayer);
-
-        return (harness, recorders.TextToSpeechPlayer, recorders.ReadFeedback, context);
     }
 }

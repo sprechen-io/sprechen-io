@@ -1635,6 +1635,25 @@ and zero parse errors. All 123 previous affected declarations and
 7,600 original discovered cases remain. All 7,627 executed affected tests pass
 with one existing skip.
 
+### Ninetieth follow-up batch
+
+The comparison base is `2c76edc6c2b60106e3bf9345cd6d9b22d5531260`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-REDUCER-LIFECYCLE-WAKE-TRANSITION-TEST-FIXTURES` | Share wake event construction, expected effect checks and state fixtures. Preserve transition order, timing, distinct wake events and repeated-event assertions. |
+| T012 | `DUP-FORM-FIELD-EDITING-AND-CONFIDENCE-TEST-FIXTURES` | Share typed edit, field and prompt fixtures and configure telemetry through the existing confidence setup. Keep each field ID, value, confidence rule and assertion. |
+| T012 | `DUP-RECOGNITION-CAPTURE-PLAYBACK-LIFECYCLE-TEST-FIXTURES` | Reuse setup for capture surfaces, local sessions, recognition workers and playback lifecycle scenarios. Preserve asynchronous coordination, inputs, timeouts and assertions. |
+| T012 | `DUP-FORM-TURN-FEEDBACK-BEHAVIOR-AND-CATALOG-FIXTURES` | Reuse catalog interaction and turn feedback arrangements. Keep response delays, German formal language setup shared with the existing form-selection case, retained dialog routes and all asserted outcomes. |
+
+Duplicated lines fall from 15,790 of 220,607
+(7.158%) to 15,470 of 220,575
+(7.013%). Clone groups fall from 1,197 to 1,157.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 91 previous affected declarations and
+7,253 original discovered cases remain. All 7,280 executed affected tests pass
+with one existing skip.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

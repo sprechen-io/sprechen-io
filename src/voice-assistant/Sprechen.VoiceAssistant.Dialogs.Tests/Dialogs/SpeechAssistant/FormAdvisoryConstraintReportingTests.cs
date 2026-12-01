@@ -47,44 +47,29 @@ public sealed class FormAdvisoryConstraintReportingTests
     {
         var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
 
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test",
-            FormId = FormId.From("test"),
-            SupportedLanguages = ["de"],
-            EntryFieldGroupId = FieldGroupId.From("root"),
-            StrictLocalization = true,
-            Variables =
-            [
-                GermanFormTestBuilder.CreateVariable(VariableId.From("phone"), "phone", stringValueType)
-            ],
-            Fields =
-            [
-                GermanFormTestBuilder.CreateField("phoneField", "phone", "Telefonnummer", FieldEditability.UserEditable)
-            ],
-            FieldGroups =
-            [
-                GermanFormTestBuilder.CreateGroup("root", "Kontakt", "phoneField")
-            ],
-            Rules = [],
-            Constraints =
-            [
-                new ConstraintDefinition
+        var contract = GermanMainFormTestContract.CreateSingleField(
+            applicationId: "test",
+            formId: FormId.From("test"),
+            variable: GermanFormTestBuilder.CreateVariable(VariableId.From("phone"), "phone", stringValueType),
+            field: GermanFormTestBuilder.CreateField("phoneField", "phone", "Telefonnummer", FieldEditability.UserEditable),
+            entryGroup: GermanFormTestBuilder.CreateGroup("root", "Kontakt", "phoneField"));
+        contract.Rules = [];
+        contract.Constraints =
+        [
+            new ConstraintDefinition
+            {
+                ConstraintId = "phonePattern",
+                Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("phoneField") },
+                Severity = ConstraintSeverity.Warning,
+                Code = "form.phone.format",
+                Message = new LocalizedText { ["de"] = "Nur Ziffern." },
+                Kind = ConstraintKind.Pattern,
+                AdditionalProperties = new Dictionary<string, JsonElement>
                 {
-                    ConstraintId = "phonePattern",
-                    Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("phoneField") },
-                    Severity = ConstraintSeverity.Warning,
-                    Code = "form.phone.format",
-                    Message = new LocalizedText { ["de"] = "Nur Ziffern." },
-                    Kind = ConstraintKind.Pattern,
-                    AdditionalProperties = new Dictionary<string, JsonElement>
-                    {
-                        ["pattern"] = JsonDocument.Parse("\"^[0-9]+$\"").RootElement
-                    }
+                    ["pattern"] = JsonDocument.Parse("\"^[0-9]+$\"").RootElement
                 }
-            ]
-        };
+            }
+        ];
+        return contract;
     }
 }

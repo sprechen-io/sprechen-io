@@ -10,10 +10,7 @@ public sealed class SpeechRecognitionWorkerTests
     {
         // Den ersten Auftrag anhalten, damit weitere Aufträge die Warteschlange kontrolliert füllen.
         var slowClient = new SlowSpeechRecognitionClient();
-        await using var worker = new SpeechRecognitionWorker(
-            slowClient,
-            backoff: new ExponentialBackoffPolicy(initialMs: 1, maxMs: 1, maxRetries: 1),
-            maxQueueDepth: 1);
+        await using var worker = CreateSingleSlotWorker(slowClient);
 
         var firstTask = worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None);
         await slowClient.WaitForFirstCallAsync(TimeSpan.FromSeconds(2));
@@ -90,10 +87,7 @@ public sealed class SpeechRecognitionWorkerTests
     {
         // Der Erkenner bricht ab, obwohl weder Auftrag noch Worker beendet wurden.
         var client = new FarSideCancellingRecognitionClient();
-        await using var worker = new SpeechRecognitionWorker(
-            client,
-            backoff: new ExponentialBackoffPolicy(initialMs: 1, maxMs: 1, maxRetries: 1),
-            maxQueueDepth: 1);
+        await using var worker = CreateSingleSlotWorker(client);
 
         var firstAttempt = Record.ExceptionAsync(() =>
             worker.EnqueueAsync(EmptyAudio(), "de", CancellationToken.None));
@@ -110,6 +104,9 @@ public sealed class SpeechRecognitionWorkerTests
         Assert.Same(second, secondCompleted);
         Assert.Equal("nach dem Abbruch", (await second).Text);
     }
+
+    private static SpeechRecognitionWorker CreateSingleSlotWorker(ISpeechRecognitionClient client)
+        => new(client, new ExponentialBackoffPolicy(initialMs: 1, maxMs: 1, maxRetries: 1), maxQueueDepth: 1);
 
     private static CapturedSpeechAudio EmptyAudio() =>
         new(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);

@@ -7,6 +7,16 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class FormVoiceCommandFieldConfirmationCaptureFixture
 {
+    internal static Mock<IFormVoiceCommandSpeechService> CreateLooseSpeechWithConfirmationAndFeedback()
+    {
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
+        speechService.ForwardConfirmationCaptureToValueCapture();
+        speechService
+            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        return speechService;
+    }
+
     internal static Mock<IFormVoiceCommandSpeechService> CreateSpeechWithAffirmativeConfirmation()
     {
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
