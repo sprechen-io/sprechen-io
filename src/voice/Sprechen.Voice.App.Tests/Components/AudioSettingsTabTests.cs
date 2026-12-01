@@ -12,8 +12,7 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenVolumeChanges_UpdatesAudioPlayers()
     {
-        var audioSettings = new RecordingAudioOutputSettings { Volume = 0.4f };
-        var cut = RenderVolumeSlider(audioSettings);
+        var (cut, audioSettings) = RenderVolumeSliderAt40Percent();
 
         cut.WaitForAssertion(() =>
         {
@@ -59,8 +58,7 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenVolumeInputIsInvalid_DoesNotInvokeSetVolume()
     {
-        var audioSettings = new RecordingAudioOutputSettings { Volume = 0.4f };
-        var cut = RenderVolumeSlider(audioSettings);
+        var (cut, audioSettings) = RenderVolumeSliderAt40Percent();
 
         cut.WaitForAssertion(() =>
         {
@@ -98,19 +96,10 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenVolumeTestStarts_InvokesTextToSpeech()
     {
-        RegisterVolumeTestServices(0.4f, "de");
-
         var tts = new Mock<ITextToSpeechPlayer>();
-        ConfigureCancellablePlayback(tts);
-        Services.AddSingleton(tts.Object);
+        var cut = RenderWithCancellableVolumeTest(0.4f, "de", tts);
 
-        var cut = Render<AudioSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            var button = cut.Find("#audio-volume-test");
-            Assert.Contains("Start volume test", button.TextContent, StringComparison.Ordinal);
-        });
+        cut.WaitForAssertion(() => AssertVolumeTestCanStart(cut));
 
         StartVolumeTestAndWaitForStopButton(cut);
 
@@ -121,41 +110,22 @@ public sealed class AudioSettingsTabTests : TestContext
 
         cut.Find("#audio-volume-test").Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            var button = cut.Find("#audio-volume-test");
-            Assert.Contains("Start volume test", button.TextContent, StringComparison.Ordinal);
-        });
+        cut.WaitForAssertion(() => AssertVolumeTestCanStart(cut));
     }
 
     [Fact]
     public void WhenVolumeTestSupportedLanguagesMissing_ShowsErrorAndStopsTest()
     {
-        var cut = RenderWithVolumeTestFailure(() => CreateSupportedLanguagesClient());
-
-        cut.Find("#audio-volume-test").Click();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("No supported languages", cut.Markup, StringComparison.OrdinalIgnoreCase);
-
-            var button = cut.Find("#audio-volume-test");
-            Assert.Contains("Start volume test", button.TextContent, StringComparison.Ordinal);
-        });
+        AssertVolumeTestFailure(CreateSupportedLanguagesClient(), "No supported languages");
     }
 
     [Fact]
     public void WhenVolumeTestLanguageIsUnsupported_UsesDefaultModeledText()
     {
-        RegisterVolumeTestServices(0.5f, "pt");
-
         var tts = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        ConfigureCancellablePlayback(tts);
         tts.Setup(player => player.SpeakAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<double>(), It.IsAny<CancellationToken>()))
             .Returns((string _, string __, double ___, CancellationToken token) => Task.Delay(TimeSpan.FromDays(1), token));
-        Services.AddSingleton(tts.Object);
-
-        var cut = Render<AudioSettingsTab>();
+        var cut = RenderWithCancellableVolumeTest(0.5f, "pt", tts);
 
         StartVolumeTestAndWaitForStopButton(cut);
 
@@ -173,8 +143,7 @@ public sealed class AudioSettingsTabTests : TestContext
 
         cut.WaitForAssertion(() =>
         {
-            var button = cut.Find("#audio-volume-test");
-            Assert.Contains("Start volume test", button.TextContent, StringComparison.Ordinal);
+            AssertVolumeTestCanStart(cut);
             Assert.DoesNotContain("missing text", cut.Markup, StringComparison.OrdinalIgnoreCase);
         });
     }
@@ -182,33 +151,52 @@ public sealed class AudioSettingsTabTests : TestContext
     [Fact]
     public void WhenSupportedLanguagesClientThrows_ShowsErrorAndStopsTest()
     {
-        var cut = RenderWithVolumeTestFailure(CreateFailingSupportedLanguagesClient);
+        AssertVolumeTestFailure(CreateFailingSupportedLanguagesClient(), "boom");
+    }
+
+    private (IRenderedComponent<AudioSettingsTab> Component, RecordingAudioOutputSettings Settings)
+        RenderVolumeSliderAt40Percent()
+    {
+        var settings = new RecordingAudioOutputSettings { Volume = 0.4f };
+        return (RenderVolumeSlider(settings), settings);
+    }
+
+    private IRenderedComponent<AudioSettingsTab> RenderVolumeSlider(IAudioOutputSettings audioSettings)
+    {
+        return RenderAudioSettings(audioSettings, CreateSupportedLanguagesClient("de"));
+    }
+
+    private void AssertVolumeTestFailure(ISupportedLanguagesClient supportedLanguages, string error)
+    {
+        var cut = RenderAudioSettings(new RecordingAudioOutputSettings { Volume = 0.5f }, supportedLanguages);
 
         cut.Find("#audio-volume-test").Click();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("boom", cut.Markup, StringComparison.OrdinalIgnoreCase);
-
-            var button = cut.Find("#audio-volume-test");
-            Assert.Contains("Start volume test", button.TextContent, StringComparison.Ordinal);
+            Assert.Contains(error, cut.Markup, StringComparison.OrdinalIgnoreCase);
+            AssertVolumeTestCanStart(cut);
         });
     }
 
-    private IRenderedComponent<AudioSettingsTab> RenderVolumeSlider(IAudioOutputSettings audioSettings)
+    private IRenderedComponent<AudioSettingsTab> RenderWithCancellableVolumeTest(
+        float volume,
+        string isoCode,
+        Mock<ITextToSpeechPlayer> tts)
     {
-        Services.AddSingleton(audioSettings);
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
-        Services.AddSingleton(CreateSupportedLanguagesClient("de"));
-        return Render<AudioSettingsTab>();
+        tts.Setup(player => player.SpeakAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, string __, CancellationToken token) => Task.Delay(TimeSpan.FromDays(1), token));
+        return RenderAudioSettings(new RecordingAudioOutputSettings { Volume = volume }, CreateSupportedLanguagesClient(isoCode), tts.Object);
     }
 
-    private IRenderedComponent<AudioSettingsTab> RenderWithVolumeTestFailure(
-        Func<ISupportedLanguagesClient> createSupportedLanguagesClient)
+    private IRenderedComponent<AudioSettingsTab> RenderAudioSettings(
+        IAudioOutputSettings audioSettings,
+        ISupportedLanguagesClient supportedLanguages,
+        ITextToSpeechPlayer? tts = null)
     {
-        Services.AddSingleton<IAudioOutputSettings>(new RecordingAudioOutputSettings { Volume = 0.5f });
-        Services.AddSingleton(createSupportedLanguagesClient());
-        Services.AddSingleton(Mock.Of<ITextToSpeechPlayer>());
+        Services.AddSingleton(audioSettings);
+        Services.AddSingleton(supportedLanguages);
+        Services.AddSingleton(tts ?? Mock.Of<ITextToSpeechPlayer>());
         return Render<AudioSettingsTab>();
     }
 
@@ -241,17 +229,10 @@ public sealed class AudioSettingsTabTests : TestContext
         return text;
     }
 
-
-    private void RegisterVolumeTestServices(float volume, string isoCode)
+    private static void AssertVolumeTestCanStart(IRenderedComponent<AudioSettingsTab> cut)
     {
-        Services.AddSingleton<IAudioOutputSettings>(new RecordingAudioOutputSettings { Volume = volume });
-        Services.AddSingleton(CreateSupportedLanguagesClient(isoCode));
-    }
-
-    private static void ConfigureCancellablePlayback(Mock<ITextToSpeechPlayer> tts)
-    {
-        tts.Setup(player => player.SpeakAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns((string _, string __, CancellationToken token) => Task.Delay(TimeSpan.FromDays(1), token));
+        var button = cut.Find("#audio-volume-test");
+        Assert.Contains("Start volume test", button.TextContent, StringComparison.Ordinal);
     }
 
     private static void StartVolumeTestAndWaitForStopButton(IRenderedComponent<AudioSettingsTab> cut)

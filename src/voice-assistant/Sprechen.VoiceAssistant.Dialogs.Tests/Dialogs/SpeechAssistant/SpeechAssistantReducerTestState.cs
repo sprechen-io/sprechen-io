@@ -16,4 +16,18 @@ internal static class SpeechAssistantReducerTestState
             SelectedApplicationId = "app",
             SelectedFormId = "form"
         };
+
+    internal static SpeechAssistantState VoiceCommandWithSelectedForm()
+        => EngagedWithSelectedForm(SpeechAssistantDialogKind.VoiceCommand) with
+        {
+            SelectedIsoCode = "de",
+            CorrelationId = "corr"
+        };
+
+    internal static SpeechAssistantState PausedVoiceCommand(SpeechAssistantPauseSnapshot snapshot)
+        => VoiceCommandWithSelectedForm() with
+        {
+            Phase = SpeechAssistantPhase.Paused,
+            PauseSnapshot = snapshot
+        };
 }

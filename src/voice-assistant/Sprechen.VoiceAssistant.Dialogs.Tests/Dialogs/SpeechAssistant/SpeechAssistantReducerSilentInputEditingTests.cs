@@ -1,5 +1,3 @@
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SpeechAssistantPausedVoiceCommandTestState;
-
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 [Collection(nameof(SpeechAssistantReducerTests))]
@@ -9,16 +7,8 @@ public sealed class SpeechAssistantReducerSilentInputEditingTests
     public void Reduce_WhenSilentInputRequestedWhilePaused_EntersTransitioningWithoutLeavingPause()
     {
         var reducer = new SpeechAssistantReducer();
-        var snapshot = SpeechAssistantPauseSnapshot.Capture(SpeechAssistantState.Initial with
-        {
-            Phase = SpeechAssistantPhase.Engaged,
-            ActiveDialog = SpeechAssistantDialogKind.VoiceCommand,
-            CorrelationId = "corr",
-            SelectedIsoCode = "de",
-            SelectedApplicationId = "app",
-            SelectedFormId = "form"
-        });
-        var paused = CreatePausedVoiceCommandState(snapshot);
+        var snapshot = SpeechAssistantPauseSnapshot.Capture(SpeechAssistantReducerTestState.VoiceCommandWithSelectedForm());
+        var paused = SpeechAssistantReducerTestState.PausedVoiceCommand(snapshot);
 
         var update = reducer.Reduce(
             paused,

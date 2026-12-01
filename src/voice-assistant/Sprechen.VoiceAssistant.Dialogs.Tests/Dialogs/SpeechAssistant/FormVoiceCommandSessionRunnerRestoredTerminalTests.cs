@@ -2,8 +2,8 @@ using Moq;
 using Sprechen.Contracts.FormSurfaces;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormSurfaces;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSessionFeedbackFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSessionRunnerFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSessionTelemetryFixture;
 
@@ -29,13 +29,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),
             Times.Once);
-        scenario.Telemetry.Verify(
-            telemetry => telemetry.EndSessionAsync(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<EvaluationOutcome>(),
-                It.IsAny<EvaluationTaskCompletion>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
+        VerifySessionWasNotEnded(scenario.Telemetry);
         scenario.SurfaceController.Verify(controller => controller.BeginSession(), Times.Never);
         scenario.Earcon.Verify(
             earcon => earcon.PlayAsync(It.IsAny<EarconId>(), It.IsAny<CancellationToken>()),
@@ -47,12 +41,8 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
     {
         var acceptanceSource = new TaskCompletionSource<EvaluationSessionAcceptance>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        var restoredTerminal = new EvaluationSessionRestoredTerminal(
-            acceptanceSource.Task,
-            ParticipantTaskTerminationClassification.Completed);
-        var scenario = CreateScenario(
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                restoredTerminal: restoredTerminal));
+        var scenario = CreateScenario(evaluation: ForRestoredTerminal(
+            acceptanceSource.Task, ParticipantTaskTerminationClassification.Completed));
 
         var runTask = scenario.Runner.RunAsync(scenario.Context, CancellationToken.None);
 
@@ -70,17 +60,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
         var result = await runTask;
 
         Assert.True(result.WasSubmitted);
-        scenario.Telemetry.Verify(
-            telemetry => telemetry.CommitSessionAsync(acceptance, CancellationToken.None),
-            Times.Once);
-        scenario.Telemetry.Verify(
-            telemetry => telemetry.EndSessionAsync(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<EvaluationOutcome>(),
-                It.IsAny<EvaluationTaskCompletion>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
-        scenario.SurfaceController.Verify(controller => controller.BeginSession(), Times.Never);
+        VerifyRestoredTerminalCommit(scenario.Telemetry, scenario.SurfaceController, acceptance);
         scenario.Earcon.Verify(
             earcon => earcon.PlayAsync(EarconId.FlowDone, CancellationToken.None),
             Times.Once);
@@ -98,12 +78,8 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
     {
         var acceptanceSource = new TaskCompletionSource<EvaluationSessionAcceptance>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        var restoredTerminal = new EvaluationSessionRestoredTerminal(
-            acceptanceSource.Task,
-            ParticipantTaskTerminationClassification.SessionAbandoned);
-        var scenario = CreateScenario(
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                restoredTerminal: restoredTerminal));
+        var scenario = CreateScenario(evaluation: ForRestoredTerminal(
+            acceptanceSource.Task, ParticipantTaskTerminationClassification.SessionAbandoned));
 
         var runTask = scenario.Runner.RunAsync(scenario.Context, CancellationToken.None);
 
@@ -115,17 +91,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
         var result = await runTask;
 
         Assert.True(result.WasAbandoned);
-        scenario.Telemetry.Verify(
-            telemetry => telemetry.CommitSessionAsync(acceptance, CancellationToken.None),
-            Times.Once);
-        scenario.Telemetry.Verify(
-            telemetry => telemetry.EndSessionAsync(
-                It.IsAny<EvaluationSession>(),
-                It.IsAny<EvaluationOutcome>(),
-                It.IsAny<EvaluationTaskCompletion>(),
-                It.IsAny<CancellationToken>()),
-            Times.Never);
-        scenario.SurfaceController.Verify(controller => controller.BeginSession(), Times.Never);
+        VerifyRestoredTerminalCommit(scenario.Telemetry, scenario.SurfaceController, acceptance);
         scenario.Earcon.Verify(
             earcon => earcon.PlayAsync(EarconId.FlowDone, It.IsAny<CancellationToken>()),
             Times.Never);
@@ -148,27 +114,22 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
             TaskCreationOptions.RunContinuationsAsynchronously);
         var localCommit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var commitObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var restoredTerminal = new EvaluationSessionRestoredTerminal(
+        var scenario = CreateScenario(evaluation: ForRestoredTerminal(
             acceptanceSource.Task,
-            terminationClassification);
-        var scenario = CreateScenario(
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                restoredTerminal: restoredTerminal,
-                commitTask: localCommit.Task,
-                commitObserver: () => commitObserved.TrySetResult()));
+            terminationClassification,
+            commitTask: localCommit.Task,
+            commitObserver: () => commitObserved.TrySetResult()));
 
         var runTask = scenario.Runner.RunAsync(scenario.Context, CancellationToken.None);
 
         Assert.False(runTask.IsCompleted);
-        Assert.Empty(scenario.TerminalSpeech.Invocations);
-        Assert.Empty(scenario.Earcon.Invocations);
+        AssertNoTerminalAudio(scenario.TerminalSpeech, scenario.Earcon);
 
         acceptanceSource.SetResult(CreateAcceptance());
         await commitObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.False(runTask.IsCompleted);
-        Assert.Empty(scenario.TerminalSpeech.Invocations);
-        Assert.Empty(scenario.Earcon.Invocations);
+        AssertNoTerminalAudio(scenario.TerminalSpeech, scenario.Earcon);
 
         localCommit.SetResult();
         var result = await runTask;
@@ -196,10 +157,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
         ParticipantTaskTerminationClassification classification)
     {
         var acceptance = CreateAcceptance();
-        var scenario = CreateScenario(
-            evaluation: new FormVoiceCommandSessionTelemetryFixture(
-                restoredTerminal: new EvaluationSessionRestoredTerminal(
-                    Task.FromResult(acceptance), classification)));
+        var scenario = CreateScenario(evaluation: ForRestoredTerminal(Task.FromResult(acceptance), classification));
         scenario.TerminalSpeech.Setup(s => s.SpeakSafeAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), CancellationToken.None))
             .ThrowsAsync(new SpeechErrorException(SpeechErrorCode.ProviderFailure, "synthetic terminal audio timeout"));
@@ -211,10 +169,17 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
         Assert.Equal(classification is ParticipantTaskTerminationClassification.TechnicalFailure or
             ParticipantTaskTerminationClassification.SessionAbandoned, result.WasAbandoned);
         Assert.Equal(scenario.Context.ValuesByVariableId, result.ValuesByVariableId);
-        scenario.Telemetry.Verify(t => t.CommitSessionAsync(acceptance, CancellationToken.None), Times.Once);
-        scenario.Telemetry.Verify(t => t.EndSessionAsync(It.IsAny<EvaluationSession>(), It.IsAny<EvaluationOutcome>(),
-            It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()), Times.Never);
-        scenario.SurfaceController.Verify(c => c.BeginSession(), Times.Never);
+        VerifyRestoredTerminalCommit(scenario.Telemetry, scenario.SurfaceController, acceptance);
         Assert.Single(scenario.TerminalSpeech.Invocations);
+    }
+
+    private static void VerifyRestoredTerminalCommit(
+        Mock<IEvaluationSessionTelemetry> telemetry,
+        Mock<ISpeechAssistantFormSurfaceController> surface,
+        EvaluationSessionAcceptance acceptance)
+    {
+        telemetry.Verify(t => t.CommitSessionAsync(acceptance, CancellationToken.None), Times.Once);
+        VerifySessionWasNotEnded(telemetry);
+        surface.Verify(controller => controller.BeginSession(), Times.Never);
     }
 }

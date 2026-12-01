@@ -2,6 +2,7 @@ using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.TestDoubles.SessionSetupTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -166,21 +167,5 @@ public sealed class SettingsVoiceWorkflowSessionSetupTests
             voiceActivationSettings,
             wakeWordSpeechSetupRunner,
             new SettingsVoiceLanguageResolver());
-    }
-
-    private static EarconGuideWorkflow CreateEarconGuideWorkflow(IUserLanguageState userLanguageState)
-    {
-        var languageResolver = new SettingsVoiceLanguageResolver();
-        return new EarconGuideWorkflow(
-            userLanguageState,
-            Mock.Of<IEarconPlayer>(),
-            languageResolver,
-            new EarconGuideCatalog(languageResolver));
-    }
-
-    private static string ResolveResourceText(string resourceId, string isoCode)
-    {
-        Assert.True(VoiceInterfaceModelCatalog.Resources.TryGetResourceText(resourceId, isoCode, out var text));
-        return text;
     }
 }

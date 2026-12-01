@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using Bunit;
 using Moq;
 using Sprechen.Web.SpeechComponents;
@@ -16,14 +17,8 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
         {
             var sliders = cut.FindAll("input.form-range");
             Assert.Equal(2, sliders.Count);
-            Assert.Equal("3000", sliders[0].GetAttribute("value"));
-            Assert.Equal("500", sliders[0].GetAttribute("min"));
-            Assert.Equal("6000", sliders[0].GetAttribute("max"));
-            Assert.Equal("100", sliders[0].GetAttribute("step"));
-            Assert.Equal("400", sliders[1].GetAttribute("value"));
-            Assert.Equal("50", sliders[1].GetAttribute("min"));
-            Assert.Equal("2000", sliders[1].GetAttribute("max"));
-            Assert.Equal("10", sliders[1].GetAttribute("step"));
+            AssertSliderAttributes(sliders[0], value: "3000", min: "500", max: "6000", step: "100");
+            AssertSliderAttributes(sliders[1], value: "400", min: "50", max: "2000", step: "10");
         });
 
         cut.FindAll("input.form-range")[0].Change("3500");
@@ -51,16 +46,13 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
         amplitude.SetupSequence(owner => owner.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(800).ReturnsAsync(0);
         var cut = Render<SpeechCaptureSettingsTab>();
-        cut.WaitForAssertion(() => Assert.Equal("800", cut.FindAll("input.form-range")[1].GetAttribute("value")));
+        WaitForAmplitudeValue(cut, "800");
 
         cut.Find("button.btn-outline-secondary").Click();
 
         cut.WaitForAssertion(() =>
         {
-            silence.Verify(owner => owner.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()), Times.Once);
-            amplitude.Verify(owner => owner.ResetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), Times.Once);
-            silence.Verify(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
-            amplitude.Verify(owner => owner.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+            VerifyResetAndLoads(silence, amplitude, Times.Exactly(2));
             AssertUnsetSliderValues(cut);
         });
     }
@@ -84,7 +76,7 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
         }
 
         var cut = Render<SpeechCaptureSettingsTab>();
-        cut.WaitForAssertion(() => Assert.Equal("400", cut.FindAll("input.form-range")[1].GetAttribute("value")));
+        WaitForAmplitudeValue(cut, "400");
         if (duringReset)
         {
             cut.Find("button.btn-outline-secondary").Click();
@@ -97,19 +89,15 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
         cut.WaitForAssertion(() => Assert.Equal("amplitude port failed", cut.Find(".alert").TextContent));
         if (duringReset)
         {
-            silence.Verify(owner => owner.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()), Times.Once);
-            amplitude.Verify(owner => owner.ResetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), Times.Once);
-            silence.Verify(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()), Times.Once);
-            amplitude.Verify(owner => owner.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), Times.Once);
+            VerifyResetAndLoads(silence, amplitude, Times.Once());
         }
     }
 
     private (Mock<ISpeechCaptureSilenceDebounceSettings> Silence, Mock<ISpeechCaptureAmplitudeThresholdSettings> Amplitude)
         AddSettings(int silenceValue, int amplitudeValue)
     {
-        var silence = new Mock<ISpeechCaptureSilenceDebounceSettings>();
+        var silence = SpeechCaptureSettingsTabFixture.CreateSilenceDebounceSettings(silenceValue);
         SpeechCaptureSettingsTabFixture.ConfigureSilenceSliderBounds(silence);
-        silence.Setup(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(silenceValue);
         silence.Setup(owner => owner.SetSilenceDebounceMsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
         silence.Setup(owner => owner.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
         var amplitude = new Mock<ISpeechCaptureAmplitudeThresholdSettings>();
@@ -125,6 +113,30 @@ public sealed class SpeechCaptureSettingsTabSliderInteractionTests : TestContext
         return (silence, amplitude);
     }
 
+    private static void VerifyResetAndLoads(
+        Mock<ISpeechCaptureSilenceDebounceSettings> silence,
+        Mock<ISpeechCaptureAmplitudeThresholdSettings> amplitude,
+        Times expectedLoads)
+    {
+        silence.Verify(owner => owner.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()), Times.Once);
+        amplitude.Verify(owner => owner.ResetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), Times.Once);
+        silence.Verify(owner => owner.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()), expectedLoads);
+        amplitude.Verify(owner => owner.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()), expectedLoads);
+    }
+
+    private static void AssertSliderAttributes(IElement slider, string value, string min, string max, string step)
+    {
+        Assert.Equal(value, slider.GetAttribute("value"));
+        Assert.Equal(min, slider.GetAttribute("min"));
+        Assert.Equal(max, slider.GetAttribute("max"));
+        Assert.Equal(step, slider.GetAttribute("step"));
+    }
+
+    private static void WaitForAmplitudeValue(IRenderedComponent<SpeechCaptureSettingsTab> cut, string expectedValue)
+    {
+        cut.WaitForAssertion(() =>
+            Assert.Equal(expectedValue, cut.FindAll("input.form-range")[1].GetAttribute("value")));
+    }
 
     private static void AssertUnsetSliderValues(IRenderedComponent<SpeechCaptureSettingsTab> cut)
     {

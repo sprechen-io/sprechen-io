@@ -2,6 +2,7 @@ using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.TestDoubles.SessionSetupTestData;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -78,12 +79,7 @@ public sealed class SettingsVoiceWorkflowTests
         var state = new UserLanguageState();
         state.SetSelectedIsoCode("de");
 
-        var languageResolver = new SettingsVoiceLanguageResolver();
-        var workflow = new EarconGuideWorkflow(
-            state,
-            Mock.Of<IEarconPlayer>(),
-            languageResolver,
-            new EarconGuideCatalog(languageResolver));
+        var workflow = CreateEarconGuideWorkflow(state);
 
         var guide = workflow.GetEarconGuideState("en");
 
@@ -99,11 +95,5 @@ public sealed class SettingsVoiceWorkflowTests
         Assert.Equal(
             ResolveResourceText(VoiceInterfaceResourceIds.SessionSetupEarconFlowProcessing, "en"),
             guide.Items[1].Description);
-    }
-
-    private static string ResolveResourceText(string resourceId, string isoCode)
-    {
-        Assert.True(VoiceInterfaceModelCatalog.Resources.TryGetResourceText(resourceId, isoCode, out var text));
-        return text;
     }
 }

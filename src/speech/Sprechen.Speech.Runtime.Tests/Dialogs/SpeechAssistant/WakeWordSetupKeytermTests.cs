@@ -9,10 +9,7 @@ public sealed class WakeWordSetupKeytermTests
     [Fact]
     public async Task YesNoTurn_HearsYesAndNo_AndNothingElse()
     {
-        var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateKeytermUtterance()));
-        speechClient.Script.EnqueueTranscript("ja");
-        var interactor = CreateWakeSetupInteractor(speechClient, CreateRecordingIndicatorSpy().Object);
+        var (interactor, speechClient) = await CreateInteractorAsync("ja");
 
         var answer = await interactor.PromptYesNoAsync("Ist das richtig?", "de", 1, CancellationToken.None);
 
@@ -31,10 +28,7 @@ public sealed class WakeWordSetupKeytermTests
     [Fact]
     public async Task DictationTurn_AsksForNoBiasAtAll()
     {
-        var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateKeytermUtterance()));
-        speechClient.Script.EnqueueTranscript("hallo computer");
-        var interactor = CreateWakeSetupInteractor(speechClient, CreateRecordingIndicatorSpy().Object);
+        var (interactor, speechClient) = await CreateInteractorAsync("hallo computer");
 
         await interactor.PromptSpeechToTextAsync("Sagen Sie Ihr Weckwort", "de", CancellationToken.None);
 
@@ -45,6 +39,16 @@ public sealed class WakeWordSetupKeytermTests
         Assert.NotNull(call.Keyterms);
         Assert.Empty(call.Keyterms!.Terms);
         Assert.Equal(KeytermComposition.WithoutServerBase, call.Keyterms.Composition);
+    }
+
+    private static async Task<(WakeWordSetupSpeechInteractor Interactor, ScriptedSpeechInputClient SpeechClient)>
+        CreateInteractorAsync(string transcript)
+    {
+        var speechClient = new ScriptedSpeechInputClient();
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(CreateKeytermUtterance()));
+        speechClient.Script.EnqueueTranscript(transcript);
+        var interactor = CreateWakeSetupInteractor(speechClient, CreateRecordingIndicatorSpy().Object);
+        return (interactor, speechClient);
     }
 
     private static CapturedSpeechAudio CreateKeytermUtterance()

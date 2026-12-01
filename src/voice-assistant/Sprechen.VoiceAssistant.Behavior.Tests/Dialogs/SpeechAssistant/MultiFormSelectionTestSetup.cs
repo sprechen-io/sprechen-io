@@ -29,13 +29,11 @@ internal sealed class MultiFormSelectionTestSetup
     internal RecordingTextToSpeechPlayer TextToSpeechPlayer { get; } = new();
     internal UserLanguageState UserLanguageState { get; } = new();
 
-    internal async Task EnqueueSessionEntryAndUtterancesAsync(
+    internal Task EnqueueSessionEntryAndUtterancesAsync(
         int recordingCount,
         params (string Text, int? ConfidencePercent)[] transcripts)
-    {
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(SpeechInputClient, UserLanguageState);
-        await fixture.EnqueueUtterancesAsync(SpeechInputClient, recordingCount, transcripts);
-    }
+        => fixture.EnqueueSessionEntryAndUtterancesAsync(
+            SpeechInputClient, UserLanguageState, recordingCount, transcripts);
 
     internal Task WaitForEchoAsync(string text)
         => fixture.WaitForSpokenAsync(TextToSpeechPlayer, text, EndToEndTimeout, catalogLanguage);

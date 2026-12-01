@@ -3,11 +3,11 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
-internal sealed class FormDateTimeTeachingSession
+internal sealed class FormFieldTeachingSession
 {
     private readonly EvaluationSession _session;
 
-    internal FormDateTimeTeachingSession(FormContract contract, string sessionId = "test-session")
+    internal FormFieldTeachingSession(FormContract contract, string sessionId = "test-session")
     {
         Contract = contract;
         _session = new EvaluationSession(sessionId, EvaluationChannel.Voice, "test-app", "form-1");
@@ -36,10 +36,10 @@ internal sealed class FormDateTimeTeachingSession
     internal static async Task<(string First, string Second)> CaptureFirstEntryInTwoSessionsAsync(
         FormContract contract)
     {
-        var firstSession = new FormDateTimeTeachingSession(contract, "session-1");
+        var firstSession = new FormFieldTeachingSession(contract, "session-1");
         var firstPrompt = await firstSession.CaptureEntryPromptAsync(fieldIndex: 0);
 
-        var secondSession = new FormDateTimeTeachingSession(contract, "session-2");
+        var secondSession = new FormFieldTeachingSession(contract, "session-2");
         var secondPrompt = await secondSession.CaptureEntryPromptAsync(fieldIndex: 0);
 
         return (firstPrompt, secondPrompt);

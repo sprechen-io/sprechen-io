@@ -10,7 +10,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void RendersCurrentValueAndPersistsChanges()
     {
-        var settings = CreateSilenceDebounceSettings(3000);
+        var settings = SpeechCaptureSettingsTabFixture.CreateSilenceDebounceSettings(3000);
         settings.Setup(s => s.SetSilenceDebounceMsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
 
@@ -26,7 +26,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void OnSilenceDebounceChangedAsync_WhenValueIsInvalid_ShowsError()
     {
-        var settings = CreateSilenceDebounceSettings(3000);
+        var settings = SpeechCaptureSettingsTabFixture.CreateSilenceDebounceSettings(3000);
 
         var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
@@ -58,7 +58,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void OnSilenceDebounceChangedAsync_WhenPersistFails_ShowsError()
     {
-        var settings = CreateSilenceDebounceSettings(3000);
+        var settings = SpeechCaptureSettingsTabFixture.CreateSilenceDebounceSettings(3000);
         settings.Setup(s => s.SetSilenceDebounceMsAsync(3500, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("persist failed"));
 
@@ -96,7 +96,7 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     [Fact]
     public void ResetAsync_WhenResetFails_ShowsError()
     {
-        var settings = CreateSilenceDebounceSettings(3500);
+        var settings = SpeechCaptureSettingsTabFixture.CreateSilenceDebounceSettings(3500);
         settings.Setup(s => s.ResetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("reset failed"));
 
@@ -117,10 +117,8 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
     {
         // Der Wert 0 steht für eine ungesetzte Einstellung und liegt außerhalb des wählbaren Bereichs.
         // Deshalb zeigt der Regler stattdessen seinen konfigurierten Mindestwert.
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
+        var settings = SpeechCaptureSettingsTabFixture.CreateSilenceDebounceSettings(0);
         SpeechCaptureSettingsTabFixture.ConfigureSilenceSliderBounds(settings);
-        settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(0));
 
         var cut = RenderWithSilenceDebounceSettings(settings.Object);
 
@@ -129,14 +127,6 @@ public sealed class SpeechCaptureSettingsTabTests : TestContext
             // Der Mindestwert steht auch in der Skalenbeschriftung; deshalb direkt den Eingabewert prüfen.
             Assert.Equal("500", cut.Find("input.form-range").GetAttribute("value"));
         });
-    }
-
-    private static Mock<ISpeechCaptureSilenceDebounceSettings> CreateSilenceDebounceSettings(int milliseconds)
-    {
-        var settings = new Mock<ISpeechCaptureSilenceDebounceSettings>();
-        settings.Setup(s => s.GetSilenceDebounceMsAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(milliseconds));
-        return settings;
     }
 
     private IRenderedComponent<SpeechCaptureSettingsTab> RenderWithSilenceDebounceSettings(

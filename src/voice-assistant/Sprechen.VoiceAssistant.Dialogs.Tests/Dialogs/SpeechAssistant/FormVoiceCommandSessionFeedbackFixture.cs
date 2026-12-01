@@ -68,4 +68,12 @@ internal sealed class FormVoiceCommandSessionFeedbackFixture
             Earcon.Object,
             new FormVoiceCommandTerminalWorkLifetime());
     }
+
+    internal static void AssertNoTerminalAudio(
+        Mock<IFormVoiceCommandSpeechService> speech,
+        Mock<IEarconPlayer> earcon)
+    {
+        Assert.Empty(speech.Invocations);
+        Assert.Empty(earcon.Invocations);
+    }
 }

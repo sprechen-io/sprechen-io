@@ -16,7 +16,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     [Fact]
     public async Task HandleAsync_FirstDateFieldInSession_ProactivelyTeachesDateStructureWithExample()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(("birthDate", DateValueType)));
+        var teaching = new FormFieldTeachingSession(CreateTeachingContract(("birthDate", DateValueType)));
 
         var entryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
 
@@ -27,7 +27,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     [Fact]
     public async Task HandleAsync_LaterDateFieldInSameSession_SpeaksOnlyExampleWithoutStructureHint()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(
+        var teaching = new FormFieldTeachingSession(CreateTeachingContract(
             ("birthDate", DateValueType), ("startDate", DateValueType)));
 
         var firstEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
@@ -42,7 +42,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     [Fact]
     public async Task HandleAsync_ReEnteringTheSameDateField_DoesNotRepeatTheStructureHint()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(("birthDate", DateValueType)));
+        var teaching = new FormFieldTeachingSession(CreateTeachingContract(("birthDate", DateValueType)));
 
         var firstEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
         var reEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
@@ -61,7 +61,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     [InlineData("it")]
     public async Task HandleAsync_DateRecognitionFailureReprompt_ReTeachesStructureAndThenClearsTheMarker(string isoCode)
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(("birthDate", DateValueType)));
+        var teaching = new FormFieldTeachingSession(CreateTeachingContract(("birthDate", DateValueType)));
         var structuralHint = FormDateEntryExamplePromptBuilder.GetDateEntryDecompositionHintPrompt(
             teaching.Contract,
             isoCode,
@@ -80,7 +80,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     [Fact]
     public async Task HandleAsync_DateReteachMarkerForDifferentField_DoesNotLiftCurrentFieldAndPreservesMarker()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(
+        var teaching = new FormFieldTeachingSession(CreateTeachingContract(
             ("birthDate", DateValueType), ("startDate", DateValueType)));
 
         var firstEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
@@ -96,7 +96,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     [Fact]
     public async Task HandleAsync_NonDateField_NeverTeachesDateStructure_AndDoesNotConsumeTheLatch()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(
+        var teaching = new FormFieldTeachingSession(CreateTeachingContract(
             ("name", """{"kind":"string"}"""), ("birthDate", DateValueType)));
 
         var nonDateEntryPrompt = await teaching.CaptureEntryPromptAsync(fieldIndex: 0);
@@ -111,7 +111,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     [Fact]
     public async Task HandleAsync_NonStructuralReteachMarker_ConsumesHarmlesslyWithoutSpendingTheDateLatch()
     {
-        var teaching = new FormDateTimeTeachingSession(CreateTeachingContract(
+        var teaching = new FormFieldTeachingSession(CreateTeachingContract(
             ("name", """{"kind":"string"}"""), ("birthDate", DateValueType)));
 
         teaching.StateTracker.ArmStructuralTeachingReteach("name");
@@ -131,7 +131,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
         var contract = CreateTeachingContract(("birthDate", DateValueType));
 
         var (firstSessionPrompt, secondSessionPrompt) =
-            await FormDateTimeTeachingSession.CaptureFirstEntryInTwoSessionsAsync(contract);
+            await FormFieldTeachingSession.CaptureFirstEntryInTwoSessionsAsync(contract);
 
         Assert.Contains(DateStructureHintMarker, firstSessionPrompt, StringComparison.Ordinal);
         Assert.Contains(DateStructureHintMarker, secondSessionPrompt, StringComparison.Ordinal);

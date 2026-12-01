@@ -21,10 +21,9 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
         var speechInputClient = setup.SpeechInputClient;
         var userLanguageState = setup.UserLanguageState;
 
-        // Die Zustimmung zur Sprache wird vor der Formulareingabe eingereiht.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(
-            speechInputClient, 2, ("Okay bitte Anwendungskatalog öffnen", null), (DictatedValue, null));
+        await fixture.EnqueueSessionEntryAndUtterancesAsync(
+            speechInputClient, userLanguageState, 2,
+            ("Okay bitte Anwendungskatalog öffnen", null), (DictatedValue, null));
 
         var voiceCommandDialog = new PauseThenSubmitVoiceCommandDialog(speechInputClient, FieldVariableId);
 
@@ -81,10 +80,9 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
         var userLanguageState = setup.UserLanguageState;
         var textToSpeechPlayer = setup.TextToSpeechPlayer;
 
-        // Die Zustimmung zur Sprache wird vor den Eingaben für den Fehlerfall eingereiht.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(speechInputClient, userLanguageState);
-        await fixture.EnqueueUtterancesAsync(
-            speechInputClient, 4, ("Okay bitte Anwendungskatalog öffnen", null), ("Okay bitte Anwendungskatalog öffnen", null));
+        await fixture.EnqueueSessionEntryAndUtterancesAsync(
+            speechInputClient, userLanguageState, 4,
+            ("Okay bitte Anwendungskatalog öffnen", null), ("Okay bitte Anwendungskatalog öffnen", null));
 
         var expectedFailureText = setup.EnableSpokenFailureFeedback();
 
@@ -119,32 +117,17 @@ public sealed class SpeechAssistantPauseResumeEndToEndTests
     }
 
     private static bool IsSubmittedWithDictatedValue(SpeechAssistantState state)
-    {
-        if (!state.ApplicationSessions.TryGetValue(SpeechAssistantPauseResumeTestSetup.ApplicationId, out var application))
-        {
-            return false;
-        }
-
-        return application.FormsById.TryGetValue(SpeechAssistantPauseResumeTestSetup.FormId, out var form)
-            && form.IsSubmitted
+        => FindFormSession(state) is { IsSubmitted: true } form
             && form.ValuesByVariableId.TryGetValue(FieldVariableId, out var value)
             && string.Equals(value, DictatedValue, StringComparison.Ordinal);
-    }
 
     private static string? TryReadDictatedValue(SpeechAssistantState state)
-    {
-        if (!state.ApplicationSessions.TryGetValue(SpeechAssistantPauseResumeTestSetup.ApplicationId, out var application))
-        {
-            return null;
-        }
+        => FindFormSession(state) is { } form
+            && form.ValuesByVariableId.TryGetValue(FieldVariableId, out var value) ? value : null;
 
-        if (!application.FormsById.TryGetValue(SpeechAssistantPauseResumeTestSetup.FormId, out var form))
-        {
-            return null;
-        }
-
-        return form.ValuesByVariableId.TryGetValue(FieldVariableId, out var value) ? value : null;
-    }
+    private static SpeechAssistantFormSessionState? FindFormSession(SpeechAssistantState state)
+        => state.ApplicationSessions.TryGetValue(SpeechAssistantPauseResumeTestSetup.ApplicationId, out var application)
+            && application.FormsById.TryGetValue(SpeechAssistantPauseResumeTestSetup.FormId, out var form) ? form : null;
 
     private static SpeechAssistantState ReadAssistantState(SpeechAssistantService assistant)
     {

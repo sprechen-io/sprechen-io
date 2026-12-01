@@ -14,16 +14,8 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionProgressTests
     {
         // Die Feldanzahl wird von sieben auf acht simuliert. Der Abschluss soll
         // die Änderung melden; die nächste Positionsansage gehört zum Feldeinstieg.
-        var spoken = new List<string>();
-        var speechService = CreateSpeakingSpeechService(text => spoken.Add(text));
-        var earconPlayer = CreateEarconPlayer();
-        var field = CreateFieldSnapshot();
-        var interpreter = CreateAdvancingInterpreter(field);
-        interpreter.Setup(i => i.GetStatusSnapshotAsync()).ReturnsAsync(CreateStatusSnapshot(allTotal: 8, fieldIndex: 8));
-
-        var (flow, turnContext, stateTracker) = CreateCompletionTurn(
-            speechService, earconPlayer, interpreter, field);
-        stateTracker.RecordFieldEntryAnswerableTotal(7);
+        var (flow, turnContext, interpreter, spoken) =
+            CreateAdvancingTurnWithProgress(previousTotal: 7, allTotal: 8, fieldIndex: 8);
 
         var result = await flow.CompleteAsync(turnContext, CancellationToken.None);
 
@@ -64,20 +56,30 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionProgressTests
     [Fact]
     public async Task AutoAdvanceOn_WhenAnswerableTotalStays_DoesNotSpeakAChange()
     {
+        var (flow, turnContext, _, spoken) =
+            CreateAdvancingTurnWithProgress(previousTotal: 7, allTotal: 7, fieldIndex: 3);
+
+        await flow.CompleteAsync(turnContext, CancellationToken.None);
+
+        Assert.Equal([FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de")], spoken);
+    }
+
+    private static (
+        FormVoiceCommandConfirmedFieldCompletionFlow Flow,
+        FormVoiceCommandFieldTurnContext Context,
+        Mock<IFormDialogRuntime> Interpreter,
+        List<string> Spoken) CreateAdvancingTurnWithProgress(int previousTotal, int allTotal, int fieldIndex)
+    {
         var spoken = new List<string>();
         var speechService = CreateSpeakingSpeechService(text => spoken.Add(text));
         var earconPlayer = CreateEarconPlayer();
         var field = CreateFieldSnapshot();
         var interpreter = CreateAdvancingInterpreter(field);
-        interpreter.Setup(i => i.GetStatusSnapshotAsync()).ReturnsAsync(CreateStatusSnapshot(allTotal: 7, fieldIndex: 3));
+        interpreter.Setup(i => i.GetStatusSnapshotAsync()).ReturnsAsync(CreateStatusSnapshot(allTotal, fieldIndex));
 
-        var (flow, turnContext, stateTracker) = CreateCompletionTurn(
-            speechService, earconPlayer, interpreter, field);
-        stateTracker.RecordFieldEntryAnswerableTotal(7);
-
-        await flow.CompleteAsync(turnContext, CancellationToken.None);
-
-        Assert.Equal([FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de")], spoken);
+        var (flow, context, stateTracker) = CreateCompletionTurn(speechService, earconPlayer, interpreter, field);
+        stateTracker.RecordFieldEntryAnswerableTotal(previousTotal);
+        return (flow, context, interpreter, spoken);
     }
 
     private static FormStatusSnapshot CreateStatusSnapshot(int allTotal, int fieldIndex)
