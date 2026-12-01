@@ -45,7 +45,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
     public async Task RejectedInitialTurn_DoesNotContributeItsConfidence()
     {
         var run = await RunAsync(
-            CapturesUntilDone(("email", 90)),
+            CapturesEmailThenDone(),
             initialTranscript: "murmur",
             initialConfidence: 30);
 
@@ -59,7 +59,7 @@ public sealed class SetAccumulationStrategyConfidenceTests
     public async Task CommandOnlyInitialTurn_DoesNotContributeItsConfidence()
     {
         var run = await RunAsync(
-            CapturesUntilDone(("email", 90)),
+            CapturesEmailThenDone(),
             initialTranscript: "wiederholen",
             initialConfidence: 30);
 

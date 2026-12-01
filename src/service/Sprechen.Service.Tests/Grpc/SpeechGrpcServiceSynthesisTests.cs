@@ -1,9 +1,7 @@
-using System.Diagnostics;
 using System.Linq.Expressions;
 using Google.Protobuf;
 using Moq;
 using Sprechen.Service.Grpc;
-using Sprechen.Service.Options;
 using Sprechen.Service.Tests.Grpc.Endpoints;
 using Xunit;
 using static Sprechen.Service.Tests.Grpc.SpeechGrpcServiceSynthesisTestFixture;
@@ -131,25 +129,8 @@ public sealed class SpeechGrpcServiceSynthesisTests
 
         var request = CreateSynthesisRequest();
 
-        var pacedService = SpeechGrpcServiceTestFactory.Create(
-            _language.Object,
-            _supportedLanguages,
-            new AudioPacingOptions { Enabled = true });
-        var pacedWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
-        var pacedContext = GrpcEndpointTestFactory.CreateContext("TextToSpeechToStream");
-        var pacedSw = Stopwatch.StartNew();
-        await pacedService.TextToSpeechToStream(request, pacedWriter, pacedContext);
-        pacedSw.Stop();
-
-        var unpacedService = SpeechGrpcServiceTestFactory.Create(
-            _language.Object,
-            _supportedLanguages,
-            new AudioPacingOptions { Enabled = false });
-        var unpacedWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
-        var unpacedContext = GrpcEndpointTestFactory.CreateContext("TextToSpeechToStream");
-        var unpacedSw = Stopwatch.StartNew();
-        await unpacedService.TextToSpeechToStream(request, unpacedWriter, unpacedContext);
-        unpacedSw.Stop();
+        var (pacedWriter, pacedSw) = await MeasureSynthesisAsync(_language.Object, _supportedLanguages, request, pacingEnabled: true);
+        var (unpacedWriter, unpacedSw) = await MeasureSynthesisAsync(_language.Object, _supportedLanguages, request, pacingEnabled: false);
 
         Assert.Equal(pacedWriter.Items.Count, unpacedWriter.Items.Count);
         Assert.Equal(2, pacedWriter.Items.Count);

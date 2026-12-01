@@ -53,15 +53,7 @@ public sealed class GrpcConversationAudioInputStreamTests
     {
         var requestStream = new ChannelAsyncStreamReader<SprechenProto.AudioChunk>();
         var inputStream = new GrpcConversationAudioInputStream(TimeSpan.FromMilliseconds(30));
-        var chunks = new List<byte[]>();
-
-        await foreach (var chunk in inputStream.ReadAllChunksAsync(
-                           new[] { new byte[] { 0x1, 0x2 } },
-                           requestStream,
-                           CancellationToken.None))
-        {
-            chunks.Add(chunk);
-        }
+        var chunks = await ReadChunksAsync(inputStream, new[] { new byte[] { 0x1, 0x2 } }, requestStream);
 
         var bufferedChunk = Assert.Single(chunks);
         Assert.Equal(new byte[] { 0x1, 0x2 }, bufferedChunk);
@@ -79,15 +71,7 @@ public sealed class GrpcConversationAudioInputStreamTests
         });
 
         var inputStream = new GrpcConversationAudioInputStream(TimeSpan.FromMilliseconds(30));
-        var chunks = new List<byte[]>();
-
-        await foreach (var chunk in inputStream.ReadAllChunksAsync(
-                           Array.Empty<byte[]>(),
-                           requestStream,
-                           CancellationToken.None))
-        {
-            chunks.Add(chunk);
-        }
+        var chunks = await ReadChunksAsync(inputStream, Array.Empty<byte[]>(), requestStream);
 
         Assert.Empty(chunks);
         Assert.True(inputStream.CompletedByInactivityTimeout);
@@ -123,18 +107,24 @@ public sealed class GrpcConversationAudioInputStreamTests
         var requestStream = new ChannelAsyncStreamReader<SprechenProto.AudioChunk>();
         requestStream.Complete();
         var inputStream = new GrpcConversationAudioInputStream(TimeSpan.FromSeconds(1));
-        var chunks = new List<byte[]>();
-
-        await foreach (var chunk in inputStream.ReadAllChunksAsync(
-                           new[] { new byte[] { 0x1 } },
-                           requestStream,
-                           CancellationToken.None))
-        {
-            chunks.Add(chunk);
-        }
+        var chunks = await ReadChunksAsync(inputStream, new[] { new byte[] { 0x1 } }, requestStream);
 
         Assert.Single(chunks);
         Assert.False(inputStream.CompletedByInactivityTimeout);
         Assert.Equal(GrpcConversationAudioInputCompletionReason.Natural, inputStream.CompletionReason);
+    }
+
+    private static async Task<List<byte[]>> ReadChunksAsync(
+        GrpcConversationAudioInputStream inputStream,
+        IReadOnlyList<byte[]> bufferedChunks,
+        IAsyncStreamReader<SprechenProto.AudioChunk> requestStream)
+    {
+        var chunks = new List<byte[]>();
+        await foreach (var chunk in inputStream.ReadAllChunksAsync(bufferedChunks, requestStream, CancellationToken.None))
+        {
+            chunks.Add(chunk);
+        }
+
+        return chunks;
     }
 }

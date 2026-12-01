@@ -1,8 +1,8 @@
 using Grpc.Core;
 using Sprechen.Proto;
-using Sprechen.Tests.TestDoubles;
 using Sprechen.Web.HostSupport.Grpc.Adapter;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Grpc.SpeechProxyTestCall;
 
 namespace Sprechen.Web.HostSupport.Tests.Grpc;
 
@@ -16,14 +16,10 @@ public sealed class SpeechProxyTextToSpeechForwardingAttemptTests
         var writer = new RecordingServerStreamWriter<AudioResponse>();
 
         var summary = await attempt.TryForwardAsync(
-            _ => new AsyncServerStreamingCall<AudioResponse>(
-                SequenceAsyncStreamReader<AudioResponse>.IgnoringCancellation(
-                    [],
-                    new RpcException(new Status(StatusCode.Cancelled, "cancelled"))),
-                Task.FromResult(new Metadata()),
-                static () => new Status(StatusCode.Cancelled, "cancelled"),
-                static () => new Metadata(),
-                static () => { }),
+            _ => CreateTextToSpeechCall(
+                [],
+                new RpcException(new Status(StatusCode.Cancelled, "cancelled")),
+                getStatus: static () => new Status(StatusCode.Cancelled, "cancelled")),
             writer,
             CancellationToken.None);
 

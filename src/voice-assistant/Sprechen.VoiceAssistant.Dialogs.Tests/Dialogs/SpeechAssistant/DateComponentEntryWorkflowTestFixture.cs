@@ -6,6 +6,11 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 internal static class DateComponentEntryWorkflowTestFixture
 {
+    internal const string GermanSpokenBirthdate = "achter januar neunzehnhundertachtzig";
+
+    internal static (string? Transcript, int? Confidence)[] GermanBirthdateComponentsWithoutConfidence()
+        => [("8", null), ("1", null), ("1980", null)];
+
     internal static FormFieldSnapshot CreateBirthdateField(string label)
         => new(
             Identity: new FormFieldIdentitySnapshot(FieldId: "birthdate", VariableId: "birthdate", FieldGroupId: "main"),

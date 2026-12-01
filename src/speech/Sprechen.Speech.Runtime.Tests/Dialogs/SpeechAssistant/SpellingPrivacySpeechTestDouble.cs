@@ -54,18 +54,10 @@ internal static class SpellingPrivacySpeechTestDouble
                 });
         speechService
             .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), isoCode, It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) =>
-            {
-                feedback.RecordSpoken(text);
-                return Task.CompletedTask;
-            });
+            .Returns<string, string, VoiceDialogSettings, CancellationToken>(RecordSpokenAsync);
         speechService
             .Setup(s => s.SpeakReplayAsync(It.IsAny<string>(), isoCode, It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) =>
-            {
-                feedback.RecordSpoken(text);
-                return Task.CompletedTask;
-            });
+            .Returns<string, string, VoiceDialogSettings, CancellationToken>(RecordSpokenAsync);
         speechService
             .Setup(s => s.ConfirmYesNoAsync(
                 It.IsAny<FormVoiceCommandCaptureSettings>(),
@@ -81,5 +73,11 @@ internal static class SpellingPrivacySpeechTestDouble
                 });
 
         return speechService.Object;
+
+        Task RecordSpokenAsync(string text, string language, VoiceDialogSettings settings, CancellationToken cancellationToken)
+        {
+            feedback.RecordSpoken(text);
+            return Task.CompletedTask;
+        }
     }
 }

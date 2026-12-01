@@ -19,7 +19,7 @@ public sealed class SetAccumulationStrategyRecognitionTests
     {
         // Die hier unaktivierten Wörter abbrechen und hilfe werden wie eine unbekannte
         // Auswahl behandelt. Aktivierte globale Befehle sind davon zu unterscheiden.
-        var run = await RunAsync(Captures((transcript, 90), ("fertig", 95)), initialTranscript: "email", initialConfidence: 90);
+        var run = await RunAsync(CapturesUntilDone((transcript, 90)), initialTranscript: "email", initialConfidence: 90);
 
         Assert.Equal("email", run.Result.CapturedTranscript);
         // Geprüft werden die Fehlermeldungen an die Telemetrie und ein angeforderter Ausgabetext.
@@ -41,7 +41,7 @@ public sealed class SetAccumulationStrategyRecognitionTests
     public async Task RepeatInLoop_ReadsBackCurrentSelection_NotRoutedToRejection()
     {
         // Wiederholen fordert einen Text mit der bisherigen Auswahl an, ohne den Wert zu ändern.
-        var run = await RunAsync(Captures(("wiederholen", 90), ("fertig", 95)), initialTranscript: "email", initialConfidence: 90);
+        var run = await RunAsync(CapturesUntilDone(("wiederholen", 90)), initialTranscript: "email", initialConfidence: 90);
 
         Assert.Equal("email", run.Result.CapturedTranscript);
         Assert.Contains(run.Spoken, line => line.Contains("E-Mail", StringComparison.OrdinalIgnoreCase));

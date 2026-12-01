@@ -1,6 +1,5 @@
 using Grpc.Core;
 using Moq;
-using Sprechen.Proto.Transport;
 using Sprechen.Service.Grpc;
 using Xunit;
 using SprechenProto = Sprechen.Proto;
@@ -50,31 +49,13 @@ public sealed class SpeechRequestValidatorTests
     public void ValidateAudioStreamStart_WhenAMimeTypeArrivedButNoAudioDid_StillRejects()
     {
         // Auch ein gültiger MIME-Typ genügt nicht, wenn der Strom keine Audiodaten enthält.
-        var start = new GrpcAudioChunkStreamStart(
-            SprechenProto.AudioMimeType.AudioPcm,
-            languageCode: "de",
-            Array.Empty<byte[]>());
-
-        var ex = Assert.Throws<RpcException>(() => SpeechRequestValidator.ValidateAudioStreamStart(start));
-
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        Assert.True(SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out var errorCode));
-        Assert.Equal(SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired, errorCode);
+        AssertEmptyAudioStreamRejected(SprechenProto.AudioMimeType.AudioPcm, languageCode: "de");
     }
 
     [Fact]
     public void ValidateAudioStreamStart_WhenEmptyStreamThrowsStableMimeTypeCode()
     {
-        var start = new GrpcAudioChunkStreamStart(
-            SprechenProto.AudioMimeType.AudioMimeUnspecified,
-            languageCode: null,
-            Array.Empty<byte[]>());
-
-        var ex = Assert.Throws<RpcException>(() => SpeechRequestValidator.ValidateAudioStreamStart(start));
-
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        Assert.True(SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out var errorCode));
-        Assert.Equal(SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired, errorCode);
+        AssertEmptyAudioStreamRejected(SprechenProto.AudioMimeType.AudioMimeUnspecified, languageCode: null);
     }
 
     [Fact]
@@ -105,8 +86,7 @@ public sealed class SpeechRequestValidatorTests
 
         Assert.Equal(mime, start.MimeType);
         Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        Assert.True(SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out var errorCode));
-        Assert.Equal(SprechenProto.SprechenErrorCode.AudioInputMimeTypeUnsupported, errorCode);
+        SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.AudioInputMimeTypeUnsupported);
     }
 
     [Fact]
@@ -119,8 +99,17 @@ public sealed class SpeechRequestValidatorTests
 
         var ex = Assert.Throws<RpcException>(() => SpeechRequestValidator.ValidateUnarySpeechToTextStartRequiresPcm(start));
 
-        Assert.True(SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out var errorCode));
-        Assert.Equal(SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired, errorCode);
+        SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired);
+    }
+
+    private static void AssertEmptyAudioStreamRejected(SprechenProto.AudioMimeType mimeType, string? languageCode)
+    {
+        var start = new GrpcAudioChunkStreamStart(mimeType, languageCode, Array.Empty<byte[]>());
+
+        var ex = Assert.Throws<RpcException>(() => SpeechRequestValidator.ValidateAudioStreamStart(start));
+
+        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
+        SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired);
     }
 
     private static SpeechRequestValidator CreateValidator()

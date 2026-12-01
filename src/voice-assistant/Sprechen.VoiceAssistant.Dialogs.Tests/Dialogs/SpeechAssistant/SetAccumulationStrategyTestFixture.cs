@@ -29,6 +29,9 @@ internal static class SetAccumulationStrategyTestFixture
         params (string? Transcript, int? Confidence)[] steps)
         => Captures([.. steps, ("fertig", 95)]);
 
+    internal static Queue<(string? Transcript, int? Confidence)> CapturesEmailThenDone()
+        => CapturesUntilDone(("email", 90));
+
     internal static async Task<(
         CharacterAccumulationResult Result,
         List<string> Spoken,
@@ -54,7 +57,8 @@ internal static class SetAccumulationStrategyTestFixture
             ? new FormTranscriptParser(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver())
             : SetTranscriptCaptureTestSetup.CreateChoiceParser(effectiveOptions);
 
-        var speech = SetTranscriptCaptureTestSetup.CreateSpeech((prompt, onStartListening, _) =>
+        var speech = CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text));
+        SetTranscriptCaptureTestSetup.ConfigureCapture(speech, (prompt, onStartListening, _) =>
         {
             capturePrompts.Add(prompt);
             onStartListening();
@@ -68,17 +72,6 @@ internal static class SetAccumulationStrategyTestFixture
                 ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())
                 : Task.FromResult(new SpeechCaptureResult(transcript, confidence));
         });
-        speech
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) =>
-            {
-                spoken.Add(text);
-                return Task.CompletedTask;
-            });
 
         var service = AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, effectiveParser);
 

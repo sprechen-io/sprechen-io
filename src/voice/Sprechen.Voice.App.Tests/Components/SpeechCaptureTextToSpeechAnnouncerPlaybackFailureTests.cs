@@ -12,16 +12,13 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     [Fact]
     public async Task OnStopped_WhenSpeakFails_PublishesFailure()
     {
-        var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterTranscriptLogger(Services);
-
-        RegisterTranscriptPlayer(Services, new InvalidOperationException("boom"));
+        var (messageBus, logger, _) = ArrangeGermanTranscriptPlayback(
+            Services,
+            new InvalidOperationException("boom"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
-        Render<SpeechCaptureTextToSpeechAnnouncer>();
-
-        await messageBus.PublishAsync(new SpeechCaptureStopped("de", "Hallo Welt"));
+        await RenderAndPublishTranscriptAsync(messageBus, "Hallo Welt");
 
         var failure = await failureTcs.Task.WaitAsync(TimeSpan.FromSeconds(2));
         Assert.Equal(SpeechErrorCode.Unspecified, failure.ErrorCode);
@@ -35,16 +32,13 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     [Fact]
     public async Task OnStopped_WhenSpeakCancelled_DoesNotPublishFailure()
     {
-        var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterTranscriptLogger(Services);
-
-        var ttsPlayer = RegisterTranscriptPlayer(Services, new OperationCanceledException("cancelled"));
+        var (messageBus, logger, ttsPlayer) = ArrangeGermanTranscriptPlayback(
+            Services,
+            new OperationCanceledException("cancelled"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
-        var cut = Render<SpeechCaptureTextToSpeechAnnouncer>();
-
-        await messageBus.PublishAsync(new SpeechCaptureStopped("de", "Hallo Welt"));
+        var cut = await RenderAndPublishTranscriptAsync(messageBus, "Hallo Welt");
 
         cut.WaitForAssertion(() =>
         {
@@ -64,16 +58,13 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     [Fact]
     public async Task OnStopped_WhenSpeakThrowsSpeechError_PublishesFailureWithErrorCode()
     {
-        var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterTranscriptLogger(Services);
-
-        RegisterTranscriptPlayer(Services, new SpeechErrorException(SpeechErrorCode.ProviderFailure, "down"));
+        var (messageBus, logger, _) = ArrangeGermanTranscriptPlayback(
+            Services,
+            new SpeechErrorException(SpeechErrorCode.ProviderFailure, "down"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
-        Render<SpeechCaptureTextToSpeechAnnouncer>();
-
-        await messageBus.PublishAsync(new SpeechCaptureStopped("de", "Hallo Welt"));
+        await RenderAndPublishTranscriptAsync(messageBus, "Hallo Welt");
 
         var failure = await failureTcs.Task.WaitAsync(TimeSpan.FromSeconds(2));
         Assert.Equal(SpeechErrorCode.ProviderFailure, failure.ErrorCode);
@@ -87,20 +78,26 @@ public sealed class SpeechCaptureTextToSpeechAnnouncerPlaybackFailureTests : Tes
     [Fact]
     public async Task OnStopped_WhenSpeakThrowsOperationCanceled_DoesNotPublishFailure()
     {
-        var messageBus = CreateGermanMessageBus(Services);
-        var logger = RegisterTranscriptLogger(Services);
-
-        RegisterTranscriptPlayer(Services, new OperationCanceledException("cancel"));
+        var (messageBus, logger, _) = ArrangeGermanTranscriptPlayback(
+            Services,
+            new OperationCanceledException("cancel"));
 
         using var subscription = SubscribeToCaptureFailure(messageBus, out var failureTcs);
 
-        Render<SpeechCaptureTextToSpeechAnnouncer>();
-
-        await messageBus.PublishAsync(new SpeechCaptureStopped("de", "Hallo Welt"));
+        await RenderAndPublishTranscriptAsync(messageBus, "Hallo Welt");
 
         var completed = await Task.WhenAny(failureTcs.Task, Task.Delay(200));
         Assert.NotSame(failureTcs.Task, completed);
         Assert.Empty(logger.Entries);
+    }
+
+    private async Task<IRenderedComponent<SpeechCaptureTextToSpeechAnnouncer>> RenderAndPublishTranscriptAsync(
+        ClientMessageBus messageBus,
+        string transcript)
+    {
+        var cut = Render<SpeechCaptureTextToSpeechAnnouncer>();
+        await messageBus.PublishAsync(new SpeechCaptureStopped("de", transcript));
+        return cut;
     }
 
     private static IDisposable SubscribeToCaptureFailure(

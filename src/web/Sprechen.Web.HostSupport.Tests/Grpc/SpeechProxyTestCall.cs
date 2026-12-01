@@ -105,11 +105,11 @@ internal static class SpeechProxyTestCall
         return logger;
     }
 
-    internal static SprechenProto.AudioResponse CreateAudioChunk() => new()
+    internal static SprechenProto.AudioResponse CreateAudioChunk(byte[]? data = null) => new()
     {
         MimeType = SprechenProto.AudioMimeType.AudioPcm,
         SampleRateHz = 24_000,
-        Data = ByteString.CopyFrom(new byte[] { 0x1, 0x2 })
+        Data = ByteString.CopyFrom(data ?? [0x1, 0x2])
     };
 
     internal static SprechenProto.TextRequest CreateTextRequest(string text) => new()
@@ -121,11 +121,12 @@ internal static class SpeechProxyTestCall
 
     internal static AsyncServerStreamingCall<SprechenProto.AudioResponse> CreateTextToSpeechCall(
         IReadOnlyList<SprechenProto.AudioResponse> chunks,
-        RpcException? exceptionAfterItems = null) =>
+        RpcException? exceptionAfterItems = null,
+        Func<Status>? getStatus = null) =>
         new(
             SequenceAsyncStreamReader<SprechenProto.AudioResponse>.IgnoringCancellation(chunks, exceptionAfterItems),
             Task.FromResult(new Metadata()),
-            static () => new Status(StatusCode.OK, string.Empty),
+            getStatus ?? (static () => new Status(StatusCode.OK, string.Empty)),
             static () => new Metadata(),
             static () => { });
 }

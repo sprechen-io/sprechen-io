@@ -1714,6 +1714,24 @@ and zero parse errors. All 130 previous affected declarations and
 executed affected tests pass with one existing skip. The two production scopes
 cover all changed executable lines and all applicable changed branches.
 
+### Ninety-fourth follow-up batch
+
+The comparison base is `71aba85ffd317973b4ead75953c4968f39596aa5`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-RUNTIME-FORM-DIALOG-PRIVACY-AND-STATUS-TEST-FIXTURES` | Share reusable privacy and status arrangements. Keep microphone state, visibility, readback policy, output and assertions. |
+| T012 | `DUP-DIALOGS-DATE-AND-SET-INPUT-WORKFLOW-TEST-FIXTURES` | Share test drivers and input arrangements. Keep each date and set case's original values, confidence, prompts and outcomes. |
+| T012 | `DUP-GRPC-WIRE-AUDIO-AND-RECOGNITION-TEST-FIXTURES` | Share request, audio stream and recognition setup. Preserve the protocol, metadata, cancellation and asserted behavior. |
+| T012 | `DUP-VOICE-APP-CAPTURE-AND-SPEECH-SURFACE-TEST-FIXTURES` | Share capture rendering, playback failure and form surface fixtures. Keep existing wake words, state, event order and output checks. |
+
+Duplicated lines fall from 14,267 of 220,189
+(6.479%) to 13,943 of 220,138
+(6.334%). Clone groups fall from 1,081 to 1,056.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 130 previous affected declarations and
+7,606 original discovered cases remain. All 7,634 affected tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

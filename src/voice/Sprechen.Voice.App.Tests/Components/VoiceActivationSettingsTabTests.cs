@@ -11,10 +11,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
     [Fact]
     public void WhenLoaded_RendersDefaultWakeWords()
     {
-        var userLanguageState = new UserLanguageState();
-        var settings = new InMemoryVoiceActivationSettings();
-
-        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
+        var (cut, _) = RenderWithDefaultWakeWordSettings();
 
         cut.WaitForAssertion(() =>
         {
@@ -22,8 +19,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
 
             Assert.Equal(["okay alex", "hey alex"], items);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Contains("okay alex", editorValue, StringComparison.Ordinal);
         });
     }
@@ -31,23 +27,18 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
     [Fact]
     public void SaveAsync_WhenEditorContainsActivationForms_PersistsOverride()
     {
-        var userLanguageState = new UserLanguageState();
-        var settings = new InMemoryVoiceActivationSettings();
-
-        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
+        var (cut, settings) = RenderWithDefaultWakeWordSettings();
 
         WaitForSettingsToLoad(cut);
 
-        cut.Find("#wakewords-editor").Input("  Nova \n nova \n");
-        cut.Find("#wakewords-save").Click();
+        SaveWakeWordOverride(cut, "  Nova \n nova \n");
 
         cut.WaitForAssertion(() =>
         {
             var overrideWords = settings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
             Assert.Equal(["Nova"], overrideWords);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Equal("Nova", editorValue.Trim());
             Assert.Contains("Wake word override saved.", cut.Markup, StringComparison.Ordinal);
         });
@@ -56,15 +47,11 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
     [Fact]
     public void ResetAsync_WhenInvoked_ClearsOverrideAndRestoresDefaults()
     {
-        var userLanguageState = new UserLanguageState();
-        var settings = new InMemoryVoiceActivationSettings();
-
-        var cut = RenderWithWakeWordSettings(userLanguageState, settings);
+        var (cut, settings) = RenderWithDefaultWakeWordSettings();
 
         WaitForSettingsToLoad(cut);
 
-        cut.Find("#wakewords-editor").Input("Nova");
-        cut.Find("#wakewords-save").Click();
+        SaveWakeWordOverride(cut, "Nova");
 
         cut.Find("#wakewords-reset").Click();
 
@@ -73,8 +60,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
             var overrideWords = settings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
             Assert.Empty(overrideWords);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Contains("okay alex", editorValue, StringComparison.Ordinal);
             Assert.Contains("Wake word override reset to modeled defaults.", cut.Markup, StringComparison.Ordinal);
         });
@@ -94,8 +80,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
 
         WaitForSettingsToLoad(cut);
 
-        cut.Find("#wakewords-editor").Input("Nova");
-        cut.Find("#wakewords-save").Click();
+        SaveWakeWordOverride(cut, "Nova");
 
         cut.WaitForAssertion(() =>
         {
@@ -130,8 +115,7 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
             var overrideWords = voiceActivationSettings.GetWakeWordActivationFormsOverrideAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
             Assert.Equal(["alpha", "beta"], overrideWords);
 
-            var editor = cut.Find("#wakewords-editor");
-            var editorValue = editor.GetAttribute("value") ?? editor.TextContent;
+            var editorValue = ReadWakeWordEditor(cut);
             Assert.Contains("alpha", editorValue, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("beta", editorValue, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Speech-guided wake word review finished.", cut.Markup, StringComparison.Ordinal);
@@ -154,6 +138,26 @@ public sealed class VoiceActivationSettingsTabTests : TestContext
             Assert.Contains("English", sessionLanguage, StringComparison.Ordinal);
             Assert.DoesNotContain("Session language: en", sessionLanguage, StringComparison.Ordinal);
         });
+    }
+
+    private (IRenderedComponent<VoiceActivationSettingsTab> Component, InMemoryVoiceActivationSettings Settings)
+        RenderWithDefaultWakeWordSettings()
+    {
+        var userLanguageState = new UserLanguageState();
+        var settings = new InMemoryVoiceActivationSettings();
+        return (RenderWithWakeWordSettings(userLanguageState, settings), settings);
+    }
+
+    private static void SaveWakeWordOverride(IRenderedComponent<VoiceActivationSettingsTab> cut, string value)
+    {
+        cut.Find("#wakewords-editor").Input(value);
+        cut.Find("#wakewords-save").Click();
+    }
+
+    private static string ReadWakeWordEditor(IRenderedComponent<VoiceActivationSettingsTab> cut)
+    {
+        var editor = cut.Find("#wakewords-editor");
+        return editor.GetAttribute("value") ?? editor.TextContent;
     }
 
     private static void WaitForSettingsToLoad(IRenderedComponent<VoiceActivationSettingsTab> cut)

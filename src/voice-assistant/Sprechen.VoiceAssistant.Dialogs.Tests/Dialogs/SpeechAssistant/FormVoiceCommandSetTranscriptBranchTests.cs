@@ -36,7 +36,7 @@ public sealed class FormVoiceCommandSetTranscriptBranchTests
         var result = await RunBranchAsync(
             minSelected: 1,
             initialTranscript: "fertig",
-            followUpCaptures: new Queue<(string? Transcript, int? Confidence)>([("email", 90), ("fertig", 95)]));
+            followUpCaptures: SetAccumulationStrategyTestFixture.CapturesEmailThenDone());
 
         Assert.NotNull(result);
         Assert.False(result!.HasFinalResult);
