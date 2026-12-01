@@ -172,9 +172,12 @@ internal static class CatalogSelectionTestData
     }
 }
 
-internal static class ContractsApiClientTestFixture
+internal sealed class ContractsApiClientTestFixture : IDisposable
 {
-    internal static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)
+    private readonly ServiceProvider _provider;
+    private readonly IServiceScope _scope;
+
+    internal ContractsApiClientTestFixture(HttpMessageHandler handler)
     {
         var services = new ServiceCollection();
         services.AddContractsApiClient(
@@ -183,7 +186,23 @@ internal static class ContractsApiClientTestFixture
         services
             .AddHttpClient("ContractsHttp")
             .ConfigurePrimaryHttpMessageHandler(() => handler);
-        return services.BuildServiceProvider(validateScopes: true);
+        _provider = services.BuildServiceProvider(validateScopes: true);
+        _scope = _provider.CreateScope();
+    }
+
+    internal TClient GetClient<TClient>() where TClient : notnull =>
+        _scope.ServiceProvider.GetRequiredService<TClient>();
+
+    public void Dispose()
+    {
+        try
+        {
+            _scope.Dispose();
+        }
+        finally
+        {
+            _provider.Dispose();
+        }
     }
 
     internal static MemoryStream SerializeToStream<T>(T value)

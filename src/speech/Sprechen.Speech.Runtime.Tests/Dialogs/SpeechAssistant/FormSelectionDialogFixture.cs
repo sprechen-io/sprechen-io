@@ -15,7 +15,19 @@ internal sealed class FormSelectionDialogFixture()
         return await dialog.ExecuteAsync("de", "multi", Array.Empty<string>(), CancellationToken.None);
     }
 
-    internal async Task<FormSelectionDialog> CreateListeningDialogAsync(
+    internal Task<FormSelectionDialogResult> RunNumberOneConfirmationAsync(int? selectionConfidence)
+        => RunListeningAsync([("eins", selectionConfidence), ("ja", 95)]);
+
+    internal async Task<FormSelectionDialogResult> RunTracedListeningAsync(
+        (string Text, int? ConfidencePercent)[] utterances,
+        string correlationId,
+        RecordingSpeechAssistantTrace trace)
+    {
+        var dialog = await CreateListeningDialogAsync(utterances, trace: trace);
+        return await dialog.ExecuteAsync("de", "multi", correlationId, Array.Empty<string>(), CancellationToken.None);
+    }
+
+    private async Task<FormSelectionDialog> CreateListeningDialogAsync(
         (string Text, int? ConfidencePercent)[] utterances,
         FormsCatalog? catalog = null,
         ISpeechAssistantTrace? trace = null)
@@ -163,11 +175,4 @@ internal static class SelectionDialogEvidence
 
     private static string ComputePromptSha256(string text)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
-}
-
-internal static class SelectionDialogCaptureScript
-{
-    internal static ValueTask EnqueueInterruptionAsync(ScriptedSpeechInputClient speechClient, string message)
-        => speechClient.Script.EnqueueRecordStepAsync(
-            _ => Task.FromException<CapturedSpeechAudio>(new OperationCanceledException(message)));
 }

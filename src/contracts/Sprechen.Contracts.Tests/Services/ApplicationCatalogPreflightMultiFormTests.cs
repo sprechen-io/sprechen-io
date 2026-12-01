@@ -132,9 +132,9 @@ public sealed class FormsCatalogPreflightMultiFormTests
             JsonOptions)
             ?? throw new InvalidOperationException("Could not deserialize composed forms catalog.");
         var selectionDialog = LoadEmbeddedArtifact<ApplicationSelectionDialog>(
-            "navigationsmodell/reference-contracts/application-selection-dialogs/application-selection-dialog.default.reference.json");
+            EmbeddedFormsCatalog.SelectionDialogPath);
         var selectionDialogProfile = LoadEmbeddedArtifact<ApplicationSelectionDialogProfile>(
-            "navigationsmodell/reference-contracts/application-selection-dialog-profiles/application-selection-dialog-profile.default.reference.json");
+            EmbeddedFormsCatalog.SelectionDialogProfilePath);
         var catalog = FormsCatalogResolver.Resolve(
             catalogDocument,
             selectionDialog,

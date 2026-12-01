@@ -7,8 +7,8 @@ public sealed class MdaFormContractTypedClientTests
     [Fact]
     public async Task GetFormContractAsync_LoadsTypedContractAndCachesResolvedContract()
     {
-        var handler = new EmbeddedContractsHttpMessageHandler();
-        using var fixture = new ContractsApiTypedClientTestFixture(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture();
+        var handler = fixture.Handler;
         var client = fixture.CreateFormContractClient();
 
         var first = await client.GetFormContractAsync(

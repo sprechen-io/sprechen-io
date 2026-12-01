@@ -1,4 +1,5 @@
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleEngineTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleTestExpression;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -8,13 +9,9 @@ public sealed class FormRuleEngineInequalityTests
     [Fact]
     public void EvaluateExpression_NotEquals_SameValues_ReturnsFalse()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "notEquals",
-                "left": { "kind": "var", "variableId": "name" },
-                "right": { "kind": "const", "value": "Max" }
-            }
-            """, new() { ["name"] = FormValue.FromString("Max") });
+        var result = EvaluateExpression(
+            NotEqual(Variable("name"), Constant("Max")),
+            new() { ["name"] = FormValue.FromString("Max") });
 
         Assert.False(result);
     }
@@ -22,13 +19,9 @@ public sealed class FormRuleEngineInequalityTests
     [Fact]
     public void EvaluateExpression_NotEquals_DifferentValues_ReturnsTrue()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "notEquals",
-                "left": { "kind": "var", "variableId": "name" },
-                "right": { "kind": "const", "value": "Anna" }
-            }
-            """, new() { ["name"] = FormValue.FromString("Max") });
+        var result = EvaluateExpression(
+            NotEqual(Variable("name"), Constant("Anna")),
+            new() { ["name"] = FormValue.FromString("Max") });
 
         Assert.True(result);
     }
@@ -36,13 +29,7 @@ public sealed class FormRuleEngineInequalityTests
     [Fact]
     public void EvaluateExpression_NotEquals_MissingVariable_ReturnsFalse()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "notEquals",
-                "left": { "kind": "var", "variableId": "missing" },
-                "right": { "kind": "const", "value": "Anna" }
-            }
-            """);
+        var result = EvaluateExpression(NotEqual(Variable("missing"), Constant("Anna")));
 
         Assert.False(result);
     }

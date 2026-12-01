@@ -42,9 +42,7 @@ public sealed class FormsCatalogDialogTests
     {
         var fixture = new FormsCatalogDialogFixture();
 
-        var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(ConfirmationPolicy.Never, [("ja", 95), ("eins", 95)]);
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunAlphaBetaListeningAsync(ConfirmationPolicy.Never, [("ja", 95), ("eins", 95)]);
 
         AssertApplicationSelected("alpha", result);
         AssertUnrecognizedRetry(fixture.SpeechClient, fixture.Tts);
@@ -60,9 +58,7 @@ public sealed class FormsCatalogDialogTests
             CreateApplication("alpha", "Alpha", supportedLanguages: ["de"], tags: ["other"]),
             CreateApplication("beta", "Beta", supportedLanguages: ["de"], tags: ["target"]));
 
-        var dialog = await fixture.CreateListeningDialogAsync(catalog, [("suche nach target", 95), ("zwei", 95)]);
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunListeningAsync(catalog, [("suche nach target", 95), ("zwei", 95)]);
 
         AssertApplicationSelected("beta", result);
 
@@ -103,9 +99,7 @@ public sealed class FormsCatalogDialogTests
         var fixture = new FormsCatalogDialogFixture();
         fixture.LanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Informal);
 
-        var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(ConfirmationPolicy.Never, [("eins", 95)]);
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunAlphaBetaListeningAsync(ConfirmationPolicy.Never, [("eins", 95)]);
 
         Assert.False(result.WasCancelled);
         var calls = fixture.Tts.Calls.ToArray();
@@ -125,9 +119,7 @@ public sealed class FormsCatalogDialogConfirmationTests
     {
         var fixture = new FormsCatalogDialogFixture();
 
-        var dialog = await fixture.CreateAlphaBetaConfirmationDialogAsync(ConfirmationPolicy.Always, ("eins", 95));
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunAlphaBetaConfirmationAsync(ConfirmationPolicy.Always, ("eins", 95));
 
         AssertApplicationSelected("alpha", result);
         AssertSpeechTurns(fixture.SpeechClient, 2);
@@ -159,9 +151,7 @@ public sealed class FormsCatalogDialogConfirmationTests
             CreateExampleApplication("sample.simple", ("Einfaches Beispiel", "Simple example", "Exemple simple", "Ejemplo sencillo", "Esempio semplice")),
             CreateExampleApplication("sample.complex", ("Komplexes Beispiel", "Complex example", "Exemple complexe", "Ejemplo complejo", "Esempio complesso")));
 
-        var dialog = await fixture.CreateListeningDialogAsync(catalog, [(simpleName, 63), (confirmWord, 95)]);
-
-        var result = await dialog.ExecuteAsync(isoCode, CancellationToken.None);
+        var result = await fixture.RunListeningAsync(catalog, [(simpleName, 63), (confirmWord, 95)], isoCode);
 
         AssertApplicationSelected("sample.simple", result);
 
@@ -179,9 +169,7 @@ public sealed class FormsCatalogDialogConfirmationTests
     {
         var fixture = new FormsCatalogDialogFixture();
 
-        var dialog = await fixture.CreateAlphaBetaListeningDialogAsync(ConfirmationPolicy.Ambiguous, [("Alpha", 95)]);
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunAlphaBetaListeningAsync(ConfirmationPolicy.Ambiguous, [("Alpha", 95)]);
 
         AssertApplicationSelected("alpha", result);
         AssertSpeechTurns(fixture.SpeechClient, 1);
@@ -197,9 +185,7 @@ public sealed class FormsCatalogDialogConfirmationTests
     {
         var fixture = new FormsCatalogDialogFixture();
 
-        var dialog = await fixture.CreateAlphaBetaConfirmationDialogAsync(ConfirmationPolicy.Ambiguous, ("Alp", 95));
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunAlphaBetaConfirmationAsync(ConfirmationPolicy.Ambiguous, ("Alp", 95));
 
         AssertApplicationSelected("alpha", result);
         AssertSpeechTurns(fixture.SpeechClient, 2);
@@ -323,9 +309,7 @@ public sealed class FormsCatalogDialogLanguageChangeTests
     public async Task ExecuteAsync_WhenUserRequestsLanguageChange_PersistsLanguageAndRestartsCatalog()
     {
         var fixture = new FormsCatalogDialogFixture();
-        var dialog = await fixture.CreateLanguageChangeDialogAsync(("ja", 95), ("one", 95));
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunLanguageChangeAsync(("ja", 95), ("one", 95));
 
         AssertApplicationSelected("alpha", result);
         Assert.Equal("en", result.EffectiveIsoCode);
@@ -345,9 +329,7 @@ public sealed class FormsCatalogDialogLanguageChangeTests
     public async Task ExecuteAsync_WhenUserDeclinesLanguageChange_SpeaksLanguageKeptAndStaysInCurrentLanguage()
     {
         var fixture = new FormsCatalogDialogFixture();
-        var dialog = await fixture.CreateLanguageChangeDialogAsync(("nein", 95), ("eins", 95));
-
-        var result = await dialog.ExecuteAsync("de", CancellationToken.None);
+        var result = await fixture.RunLanguageChangeAsync(("nein", 95), ("eins", 95));
 
         AssertApplicationSelected("alpha", result);
         Assert.Equal("de", result.EffectiveIsoCode);
@@ -376,16 +358,16 @@ public sealed class FormsCatalogDialogLanguageChangeTests
     public async Task ExecuteAsync_WhenLanguageChangeConfirmationCaptureIsExhausted_TracesAppliedCaptureTerminal()
     {
         var fixture = new FormsCatalogDialogFixture<ScriptedSpeechInputClient>(new());
-        var trace = new RecordingSpeechAssistantTrace();
+        var failure = new SelectionDialogCaptureFailure(fixture);
         fixture.LanguageState.SetSelectedIsoCode("de");
         var catalog = CreateAlphaBetaCaptureFailureCatalog(supportedLanguages: ["de", "en"]);
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
         await fixture.SpeechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
         await fixture.SpeechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance));
-        await SelectionDialogCaptureScript.EnqueueInterruptionAsync(fixture.SpeechClient, "Synthetic language-confirmation capture interruption.");
+        await failure.EnqueueInterruptionAsync("Synthetic language-confirmation capture interruption.");
         fixture.SpeechClient.Script.EnqueueTranscript("sprache wechseln", confidencePercent: 95);
         fixture.SpeechClient.Script.EnqueueTranscript("englisch", confidencePercent: 95);
-        var dialog = fixture.CreateDialog(catalog, trace);
+        var dialog = fixture.CreateDialog(catalog, failure.Trace);
 
         var result = await dialog.ExecuteAsync(
             "de",
@@ -395,7 +377,7 @@ public sealed class FormsCatalogDialogLanguageChangeTests
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.CaptureFaultBudgetExhausted, result.CancellationReason);
         Assert.Equal("de", fixture.LanguageState.SelectedIsoCode);
-        SelectionDialogEvidence.AssertCancelledPromptReplacesListening(trace, fixture.Tts, "Aufnahmefehler");
+        SelectionDialogEvidence.AssertCancelledPromptReplacesListening(failure.Trace, fixture.Tts, "Aufnahmefehler");
     }
 }
 
@@ -406,17 +388,16 @@ public sealed class FormsCatalogDialogTerminationTests
     public async Task ExecuteAsync_WhenMaxRetriesIsZero_FirstCaptureFailureTerminatesWithoutConstructionCrash()
     {
         var fixture = new FormsCatalogDialogFixture<ScriptedSpeechInputClient>(new());
-        var trace = new RecordingSpeechAssistantTrace();
+        var failure = new SelectionDialogCaptureFailure(fixture);
         var catalog = CreateAlphaBetaCaptureFailureCatalog();
-        await SelectionDialogCaptureScript.EnqueueInterruptionAsync(fixture.SpeechClient, "Synthetic capture interruption.");
-        var dialog = fixture.CreateDialog(catalog, trace);
+        await failure.EnqueueInterruptionAsync();
+        var dialog = fixture.CreateDialog(catalog, failure.Trace);
 
         var result = await dialog.ExecuteAsync("de", CancellationToken.None);
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.CaptureFaultBudgetExhausted, result.CancellationReason);
-        Assert.Equal(1, fixture.SpeechClient.RecordCallCount);
-        SelectionDialogEvidence.AssertCancelledPrompt(trace, fixture.Tts, "Aufnahmefehler");
+        failure.AssertTerminalPromptAfterFirstCapture();
     }
 
     [Fact]

@@ -17,11 +17,7 @@ internal static class FormsCatalogDialogTestCatalog
 
     internal static FormsCatalog CreateAlphaBetaCaptureFailureCatalog(string[]? supportedLanguages = null)
         => CreateAlphaBetaCatalog(
-            new VoiceDialogSettings
-            {
-                ConfirmationPolicy = ConfirmationPolicy.Never,
-                MaxRetries = 0
-            },
+            SelectionDialogCaptureFailure.CreateNoRetrySettings(),
             supportedLanguages);
 
     internal static FormsCatalog CreateCatalog(VoiceDialogSettings? settings, params ApplicationDescriptor[] applications)

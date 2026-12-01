@@ -1,7 +1,9 @@
 using System.Text.Json;
+using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Xunit;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormChoiceQueryScenario;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormLocalizationResolverTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -22,7 +24,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValueTypeIsNotObject_ReturnsEmpty()
     {
-        var resolver = CreateChoiceResolver("\"string\"");
+        var resolver = CreateChoiceResolver(JsonSerializer.SerializeToElement("string"));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -32,7 +34,8 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValuesIsMissing_ReturnsEmpty()
     {
-        var resolver = CreateChoiceResolver("""{ "kind": "enum" }""");
+        var resolver = CreateChoiceResolver(
+            JsonSerializer.Deserialize<JsonElement>("""{ "kind": "enum" }"""));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -42,7 +45,8 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValuesIsNotArray_ReturnsEmpty()
     {
-        var resolver = CreateChoiceResolver("""{ "kind": "enum", "values": "not-an-array" }""");
+        var resolver = CreateChoiceResolver(
+            JsonSerializer.Deserialize<JsonElement>("""{ "kind": "enum", "values": "not-an-array" }"""));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -52,14 +56,8 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenCodeIsMissing_SkipsValue()
     {
-        var resolver = CreateChoiceResolver("""
-        {
-            "kind": "enum",
-            "values": [
-                { "displayName": { "de": "Test" } }
-            ]
-        }
-        """);
+        var option = JsonSerializer.SerializeToElement(new { displayName = new LocalizedText { ["de"] = "Test" } });
+        var resolver = CreateChoiceResolver(EnumWithOptions(option));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -69,14 +67,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenCodeIsEmpty_SkipsValue()
     {
-        var resolver = CreateChoiceResolver("""
-        {
-            "kind": "enum",
-            "values": [
-                { "code": "", "displayName": { "de": "Test" } }
-            ]
-        }
-        """);
+        var resolver = CreateChoiceResolver(EnumWithOptions(Option("", new LocalizedText { ["de"] = "Test" })));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -86,15 +77,10 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenValidCode_ReturnsOption()
     {
-        var resolver = CreateChoiceResolver("""
-        {
-            "kind": "enum",
-            "values": [
-                { "code": "opt1", "displayName": { "de": "Option Eins", "en": "Option One" } },
-                { "code": "opt2", "displayName": { "de": "Option Zwei", "en": "Option Two" } }
-            ]
-        }
-        """);
+        var resolver = CreateChoiceResolver(
+            EnumWithOptions(
+                Option("opt1", new LocalizedText { ["de"] = "Option Eins", ["en"] = "Option One" }),
+                Option("opt2", new LocalizedText { ["de"] = "Option Zwei", ["en"] = "Option Two" })));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -108,14 +94,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_WhenNoDisplayName_UsesCode()
     {
-        var resolver = CreateChoiceResolver("""
-        {
-            "kind": "enum",
-            "values": [
-                { "code": "myCode" }
-            ]
-        }
-        """);
+        var resolver = CreateChoiceResolver(EnumWithOptions(Option("myCode")));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -127,14 +106,9 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_UsesRequestedLanguage()
     {
-        var resolver = CreateChoiceResolver("""
-        {
-            "kind": "enum",
-            "values": [
-                { "code": "opt1", "displayName": { "de": "Deutsch", "en": "English" } }
-            ]
-        }
-        """, language: "en");
+        var resolver = CreateChoiceResolver(
+            EnumWithOptions(Option("opt1", new LocalizedText { ["de"] = "Deutsch", ["en"] = "English" })),
+            language: "en");
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -145,14 +119,7 @@ public sealed class FormLocalizationResolverChoiceOptionTests
     [Fact]
     public void ResolveChoiceOptions_TrimsCode()
     {
-        var resolver = CreateChoiceResolver("""
-        {
-            "kind": "enum",
-            "values": [
-                { "code": "  spacedCode  " }
-            ]
-        }
-        """);
+        var resolver = CreateChoiceResolver(EnumWithOptions(Option("  spacedCode  ")));
 
         var result = resolver.ResolveChoiceOptions("testVar");
 
@@ -160,12 +127,12 @@ public sealed class FormLocalizationResolverChoiceOptionTests
         Assert.Equal("spacedCode", result[0].Code);
     }
 
-    private static FormLocalizationResolver CreateChoiceResolver(string valueTypeJson, string language = "de")
+    private static FormLocalizationResolver CreateChoiceResolver(JsonElement valueType, string language = "de")
     {
         var variable = new VariableDefinition
         {
             VariableId = VariableId.From("testVar"),
-            ValueType = JsonSerializer.Deserialize<JsonElement>(valueTypeJson)
+            ValueType = valueType
         };
         return CreateResolver(language, CreateVariables(("testVar", variable)));
     }

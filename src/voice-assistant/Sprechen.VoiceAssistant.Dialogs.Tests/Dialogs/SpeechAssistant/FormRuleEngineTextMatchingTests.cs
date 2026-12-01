@@ -1,4 +1,5 @@
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleEngineTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleTestExpression;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -8,18 +9,9 @@ public sealed class FormRuleEngineTextMatchingTests
     [Fact]
     public void EvaluateExpression_Contains_SubstringPresent_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["text"] = FormValue.FromString("Max Mustermann")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "contains",
-                "text": { "kind": "var", "variableId": "text" },
-                "substring": { "kind": "const", "value": "must" }
-            }
-            """, values);
+        var result = EvaluateExpression(
+            Contains(Variable("text"), Constant("must")),
+            new() { ["text"] = FormValue.FromString("Max Mustermann") });
 
         Assert.True(result);
     }
@@ -27,18 +19,9 @@ public sealed class FormRuleEngineTextMatchingTests
     [Fact]
     public void EvaluateExpression_Contains_SubstringAbsent_ReturnsFalse()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["text"] = FormValue.FromString("Max Mustermann")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "contains",
-                "text": { "kind": "var", "variableId": "text" },
-                "substring": { "kind": "const", "value": "anna" }
-            }
-            """, values);
+        var result = EvaluateExpression(
+            Contains(Variable("text"), Constant("anna")),
+            new() { ["text"] = FormValue.FromString("Max Mustermann") });
 
         Assert.False(result);
     }
@@ -46,18 +29,9 @@ public sealed class FormRuleEngineTextMatchingTests
     [Fact]
     public void EvaluateExpression_Contains_EmptySubstring_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["text"] = FormValue.FromString("Max Mustermann")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "contains",
-                "text": { "kind": "var", "variableId": "text" },
-                "substring": { "kind": "const", "value": "" }
-            }
-            """, values);
+        var result = EvaluateExpression(
+            Contains(Variable("text"), Constant("")),
+            new() { ["text"] = FormValue.FromString("Max Mustermann") });
 
         Assert.True(result);
     }
@@ -65,18 +39,9 @@ public sealed class FormRuleEngineTextMatchingTests
     [Fact]
     public void EvaluateExpression_StartsWith_PrefixMatch_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["text"] = FormValue.FromString("Max Mustermann")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "startsWith",
-                "text": { "kind": "var", "variableId": "text" },
-                "prefix": { "kind": "const", "value": "max" }
-            }
-            """, values);
+        var result = EvaluateExpression(
+            StartsWith(Variable("text"), Constant("max")),
+            new() { ["text"] = FormValue.FromString("Max Mustermann") });
 
         Assert.True(result);
     }
@@ -84,18 +49,9 @@ public sealed class FormRuleEngineTextMatchingTests
     [Fact]
     public void EvaluateExpression_StartsWith_NoMatch_ReturnsFalse()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["text"] = FormValue.FromString("Max Mustermann")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "startsWith",
-                "text": { "kind": "var", "variableId": "text" },
-                "prefix": { "kind": "const", "value": "anna" }
-            }
-            """, values);
+        var result = EvaluateExpression(
+            StartsWith(Variable("text"), Constant("anna")),
+            new() { ["text"] = FormValue.FromString("Max Mustermann") });
 
         Assert.False(result);
     }

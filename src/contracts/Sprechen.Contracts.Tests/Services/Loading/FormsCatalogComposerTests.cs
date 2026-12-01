@@ -1,8 +1,8 @@
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sprechen.Contracts.Services.Loading;
 using Xunit;
+using static Sprechen.Contracts.Tests.Services.Loading.FormsCatalogTestJson;
 
 namespace Sprechen.Contracts.Tests.Services.Loading;
 
@@ -84,14 +84,5 @@ public sealed class FormsCatalogComposerTests
         }
 
         return new ApplicationDistributionFragment(distributionId, applications);
-    }
-
-    private static string?[] ApplicationIds(byte[] composedCatalog)
-    {
-        using var document = JsonDocument.Parse(composedCatalog);
-        return document.RootElement.GetProperty("applications")
-            .EnumerateArray()
-            .Select(application => application.GetProperty("applicationId").GetString())
-            .ToArray();
     }
 }

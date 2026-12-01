@@ -12,8 +12,7 @@ public sealed class SessionEntryStrandedSpeakerTests
     public async Task DerItalienerImDeutschenBrowser_ErreichtSeineSprache()
     {
         // Nach vier unbeantworteten Fragen nimmt Italiano die italienische Frage an.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, "Italiano."]);
+        var harness = CreateItalianOffer("Italiano.");
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("it"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
         Assert.Equal(["it"], harness.Persisted);
@@ -23,8 +22,7 @@ public sealed class SessionEntryStrandedSpeakerTests
     public async Task ErMussNichtsSagenKoennen_AusserSeinemEigenenJa()
     {
         // Eine italienische Bitte auf der deutschen Stufe verhindert die spätere Annahme nicht.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: ["Vorrei l'italiano.", null, null, null, "italiano"]);
+        var harness = CreateItalianOffer("italiano", germanAnswer: "Vorrei l'italiano.");
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("it"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
     }
@@ -33,8 +31,7 @@ public sealed class SessionEntryStrandedSpeakerTests
     public async Task EinItalienischesJaAufDieDeutscheFrage_BehaeltNichtDeutsch()
     {
         // Ein italienisches Ja nimmt die deutsche Frage nicht an; später kann Italiano Italienisch wählen.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: ["Sì.", null, null, null, "Italiano."]);
+        var harness = CreateItalianOffer("Italiano.", germanAnswer: "Sì.");
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("it"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
         Assert.Equal(["it"], harness.Persisted);
@@ -44,30 +41,25 @@ public sealed class SessionEntryStrandedSpeakerTests
     public async Task EinDeutschesJaAufDieItalienischeFrage_WaehltNichtsMehr()
     {
         // Ein deutsches Ja nimmt die italienische Frage nicht an; das passende Endonym bleibt eine Alternative.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, "ja"]);
+        var harness = CreateItalianOffer("ja");
 
-        Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
-        Assert.Empty(harness.Persisted);
+        await AssertKeepsGermanAsync(harness);
     }
 
     [Fact]
     public async Task DasGeteilteJaAufDerItalienischenFrage_WaehltNichts()
     {
         // Auch ein akzentuiertes italienisches Ja bleibt ohne Endonym mehrdeutig und wählt hier nichts.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, "sì"]);
+        var harness = CreateItalianOffer("sì");
 
-        Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
-        Assert.Empty(harness.Persisted);
+        await AssertKeepsGermanAsync(harness);
     }
 
     [Fact]
     public async Task DasGeteilteJaAufDerSpanischenSprosse_TraegtDenItalienerNichtDavon()
     {
         // Sí darf Spanisch nicht auswählen; die folgende Antwort italiano wählt Italienisch.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, "Sí", "italiano"]);
+        var harness = CreateItalianOffer("italiano", spanishAnswer: "Sí");
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("it"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
     }
@@ -81,8 +73,7 @@ public sealed class SessionEntryStrandedSpeakerTests
     public async Task DenNamenDerAngebotenenSpracheZuWiederholen_IstZustimmung(string transcript)
     {
         // Das passende, nicht verneinte Endonym gilt als Annahme der angebotenen Sprache.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, transcript]);
+        var harness = CreateItalianOffer(transcript);
 
         Assert.Equal(SessionEntryOutcome.ContinueIn("it"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
     }
@@ -91,11 +82,9 @@ public sealed class SessionEntryStrandedSpeakerTests
     public async Task EinAbgelehnterNameImGanzenSatz_IstKeineZustimmung()
     {
         // Eine ausdrückliche Ablehnung des Endonyms verhindert die Annahme auch im ganzen Satz.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, "non voglio italiano"]);
+        var harness = CreateItalianOffer("non voglio italiano");
 
-        Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
-        Assert.Empty(harness.Persisted);
+        await AssertKeepsGermanAsync(harness);
     }
 
     [Fact]
@@ -103,9 +92,21 @@ public sealed class SessionEntryStrandedSpeakerTests
     {
         // Wer auf die Frage nach Italienisch mit dem Namen Französisch antwortet, stimmt nicht zu.
         // Die Prüfung muss den angebotenen Namen von anderen Sprachnamen unterscheiden.
-        var harness = SessionEntryLanguageOfferTurnHarness.Create(
-            enabled: true, transcripts: [null, null, null, null, "Français"]);
+        var harness = CreateItalianOffer("Français");
 
+        await AssertKeepsGermanAsync(harness);
+    }
+
+    private static SessionEntryLanguageOfferTurnHarness CreateItalianOffer(
+        string italianAnswer,
+        string? germanAnswer = null,
+        string? spanishAnswer = null)
+        => SessionEntryLanguageOfferTurnHarness.Create(
+            enabled: true,
+            transcripts: [germanAnswer, null, null, spanishAnswer, italianAnswer]);
+
+    private static async Task AssertKeepsGermanAsync(SessionEntryLanguageOfferTurnHarness harness)
+    {
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
         Assert.Empty(harness.Persisted);
     }

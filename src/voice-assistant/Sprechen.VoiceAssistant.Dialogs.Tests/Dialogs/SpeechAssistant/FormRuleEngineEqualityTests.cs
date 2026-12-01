@@ -1,4 +1,5 @@
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleEngineTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleTestExpression;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -8,13 +9,9 @@ public sealed class FormRuleEngineEqualityTests
     [Fact]
     public void EvaluateExpression_Equals_SameString_ReturnsTrue()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "equals",
-                "left": { "kind": "var", "variableId": "name" },
-                "right": { "kind": "const", "value": "Max" }
-            }
-            """, new() { ["name"] = FormValue.FromString("Max") });
+        var result = EvaluateExpression(
+            Equal(Variable("name"), Constant("Max")),
+            new() { ["name"] = FormValue.FromString("Max") });
 
         Assert.True(result);
     }
@@ -22,13 +19,9 @@ public sealed class FormRuleEngineEqualityTests
     [Fact]
     public void EvaluateExpression_Equals_DifferentString_ReturnsFalse()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "equals",
-                "left": { "kind": "var", "variableId": "name" },
-                "right": { "kind": "const", "value": "Anna" }
-            }
-            """, new() { ["name"] = FormValue.FromString("Max") });
+        var result = EvaluateExpression(
+            Equal(Variable("name"), Constant("Anna")),
+            new() { ["name"] = FormValue.FromString("Max") });
 
         Assert.False(result);
     }
@@ -36,13 +29,9 @@ public sealed class FormRuleEngineEqualityTests
     [Fact]
     public void EvaluateExpression_Equals_SameInteger_ReturnsTrue()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "equals",
-                "left": { "kind": "var", "variableId": "age" },
-                "right": { "kind": "const", "value": 42 }
-            }
-            """, new() { ["age"] = FormValue.FromInteger(42) });
+        var result = EvaluateExpression(
+            Equal(Variable("age"), Constant(42)),
+            new() { ["age"] = FormValue.FromInteger(42) });
 
         Assert.True(result);
     }
@@ -50,13 +39,9 @@ public sealed class FormRuleEngineEqualityTests
     [Fact]
     public void EvaluateExpression_Equals_SameBoolean_ReturnsTrue()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "equals",
-                "left": { "kind": "var", "variableId": "active" },
-                "right": { "kind": "const", "value": true }
-            }
-            """, new() { ["active"] = FormValue.FromBoolean(true) });
+        var result = EvaluateExpression(
+            Equal(Variable("active"), Constant(true)),
+            new() { ["active"] = FormValue.FromBoolean(true) });
 
         Assert.True(result);
     }
@@ -64,13 +49,7 @@ public sealed class FormRuleEngineEqualityTests
     [Fact]
     public void EvaluateExpression_Equals_TwoVariables_ReturnsTrue()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "equals",
-                "left": { "kind": "var", "variableId": "a" },
-                "right": { "kind": "var", "variableId": "b" }
-            }
-            """, new()
+        var result = EvaluateExpression(Equal(Variable("a"), Variable("b")), new()
         {
             ["a"] = FormValue.FromString("same"),
             ["b"] = FormValue.FromString("same")
@@ -82,13 +61,7 @@ public sealed class FormRuleEngineEqualityTests
     [Fact]
     public void EvaluateExpression_Equals_MissingVariable_ReturnsFalse()
     {
-        var result = EvaluateExpression("""
-            {
-                "kind": "equals",
-                "left": { "kind": "var", "variableId": "missing" },
-                "right": { "kind": "const", "value": "test" }
-            }
-            """);
+        var result = EvaluateExpression(Equal(Variable("missing"), Constant("test")));
 
         Assert.False(result);
     }

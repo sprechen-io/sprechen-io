@@ -56,15 +56,8 @@ public sealed class FormEngineOwnerClosureTests
             [VariableId.From("choice")] = new()
             {
                 VariableId = VariableId.From("choice"),
-                ValueType = FormConstraintValidatorFixture.ParseJsonElement(
-                    """
-                    {
-                      "kind": "enum",
-                      "values": [
-                        { "code": "yes", "displayName": { "de": 7 } }
-                      ]
-                    }
-                    """)
+                ValueType = FormChoiceQueryScenario.EnumWithOptions(
+                    FormConstraintValidatorFixture.ParseJsonElement("""{ "code": "yes", "displayName": { "de": 7 } }"""))
             }
         };
         var resolver = new FormChoiceOptionsResolver(variables, (_, fallback) => fallback ?? string.Empty);
