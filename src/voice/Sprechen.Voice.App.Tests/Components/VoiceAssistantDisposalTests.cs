@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Moq;
+using Sprechen.Speech.TestDoubles;
 using Sprechen.Voice.App.Services;
 using Sprechen.Voice.App.Tests.TestDoubles;
 using VoiceAssistantComponent = Sprechen.Web.SpeechComponents.Components.VoiceAssistant;

@@ -1578,6 +1578,26 @@ of changed lines and 94.4% of changed branches. The
 scoped selection run covers 100% of changed lines with
 no applicable changed-branch obligation.
 
+### Eighty-seventh follow-up batch
+
+The comparison base is `b8893829ad653e84a4382943fd05a5bda85977e7`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SHARED-STRUCTURED-TEST-LOGGER-OWNERSHIP` | Share structured property extraction and use the existing ordered logger in Voice App tests. Preserve event IDs, exceptions, typed properties, encounter order and snapshots. |
+| T012 | `DUP-DIALOG-ACCUMULATION-INPUT-REJECTION-FLOW-OWNERSHIP` | Each digits or set strategy reports rejection through one path. Four cases check that an unrecognized prefixed command skips value parsing, plain rejected input uses the mode-specific parser, each path sends one repair, and later valid input completes normally. The revised tests keep those assertions outside the setup fixture. |
+| T012 | `DUP-SPEECH-ASSISTANT-WORKFLOW-SELECTION-AND-FEEDBACK-TEST-FIXTURES` | Reuse setup for the catalog, dialog context, host startup, language selection and ordered waits. Keep each workflow's speech script and observed behavior. |
+| T012 | `DUP-MDA-PREFLIGHT-CONSTRAINT-SCOPE-AND-NEGATIVE-TEST-FIXTURES` | Reuse input construction for supported and rejected constraint shapes. Keep original constraint scope, field values and failure assertions. |
+
+Duplicated lines fall from 16,727 of 220,890
+(7.573%) to 16,574 of 220,794
+(7.507%). Clone groups fall from 1,282 to 1,273.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 40 previous affected declarations and 8,197
+original discovered cases remain with four new behavioral rows. All 8,266
+executed tests pass with one existing skip. The two changed accumulation
+strategies have 100% scoped coverage of changed lines and branches.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

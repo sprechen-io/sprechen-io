@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -20,18 +21,7 @@ internal sealed class StructuredCapturingLogger<T> : ILogger<T>
         Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
-        if (state is not IEnumerable<KeyValuePair<string, object?>> values)
-        {
-            throw new InvalidOperationException("Expected structured log values.");
-        }
-
-        var captured = new Dictionary<string, object?>(StringComparer.Ordinal);
-        foreach (var pair in values)
-        {
-            captured[pair.Key] = pair.Value;
-        }
-
-        _entries.Add(new StructuredLogEntry(logLevel, captured, eventId));
+        _entries.Add(new StructuredLogEntry(logLevel, CapturingLogger<T>.CaptureValues(state), eventId));
     }
 }
 

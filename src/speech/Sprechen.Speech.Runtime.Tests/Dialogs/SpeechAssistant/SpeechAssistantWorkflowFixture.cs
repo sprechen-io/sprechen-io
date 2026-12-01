@@ -25,6 +25,33 @@ internal sealed class SpeechAssistantWorkflowFixture
         return CreateContext(Mock.Of<ISpeechInputClient>(), null, Mock.Of<ISpeechInputClient>());
     }
 
+    public static SpeechAssistantContext CreateCatalogSelectionContext(
+        ScriptedSpeechInputClient speechClient,
+        SpeechAssistantWorkflowCatalog dialogs,
+        ITextToSpeechPlayer? textToSpeech = null)
+    {
+        var fixture = new SpeechAssistantWorkflowFixture
+        {
+            TextToSpeech = textToSpeech,
+            Catalog = dialogs.Catalog.Object,
+            VoiceCommand = dialogs.VoiceCommand.Object
+        };
+        return fixture.CreateContext(speechClient);
+    }
+
+    public static async Task RunCatalogSelectionAsync(
+        IDialogHost<SpeechAssistantEvent> host,
+        SpeechAssistantContext context,
+        SpeechAssistantWorkflowCatalog dialogs)
+    {
+        await host.StartAsync(CreateFlow(context), CancellationToken.None);
+
+        await host.DispatchToActiveAsync(new SpeechAssistantLanguageSelectedEvent("de"), DispatchMode.Interrupt, CancellationToken.None);
+
+        await dialogs.CatalogCalled.WaitAsync(TimeSpan.FromSeconds(2));
+        await dialogs.VoiceCommandCalled.WaitAsync(TimeSpan.FromSeconds(2));
+    }
+
     public static IDialogFlow<SpeechAssistantEvent> CreateFlow(
         SpeechAssistantContext context,
         SpeechAssistantState? initialState = null)

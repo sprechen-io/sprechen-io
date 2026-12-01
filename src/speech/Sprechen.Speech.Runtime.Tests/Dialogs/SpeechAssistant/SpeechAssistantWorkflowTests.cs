@@ -19,20 +19,10 @@ public sealed class SpeechAssistantWorkflowTests
             FormsCatalogDialogResult.Selected("test-app", "alpha", 1, "test-form"));
         dialogs.ExpectVoiceCommandSubmission("de");
 
-        var fixture = new SpeechAssistantWorkflowFixture
-        {
-            Catalog = dialogs.Catalog.Object,
-            VoiceCommand = dialogs.VoiceCommand.Object
-        };
-        var context = fixture.CreateContext(speechClient);
+        var context = CreateCatalogSelectionContext(speechClient, dialogs);
 
         await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
-        await host.StartAsync(CreateFlow(context), CancellationToken.None);
-
-        await host.DispatchToActiveAsync(new SpeechAssistantLanguageSelectedEvent("de"), DispatchMode.Interrupt, CancellationToken.None);
-
-        await dialogs.CatalogCalled.WaitAsync(TimeSpan.FromSeconds(2));
-        await dialogs.VoiceCommandCalled.WaitAsync(TimeSpan.FromSeconds(2));
+        await RunCatalogSelectionAsync(host, context, dialogs);
 
         dialogs.Catalog.VerifyAll();
         dialogs.VoiceCommand.VerifyAll();
@@ -61,21 +51,10 @@ public sealed class SpeechAssistantWorkflowTests
         dialogs.ExpectAnnouncementSelection();
         dialogs.ExpectVoiceCommandSubmission("de");
 
-        var fixture = new SpeechAssistantWorkflowFixture
-        {
-            TextToSpeech = textToSpeechPlayer,
-            Catalog = dialogs.Catalog.Object,
-            VoiceCommand = dialogs.VoiceCommand.Object
-        };
-        var context = fixture.CreateContext(speechClient);
+        var context = CreateCatalogSelectionContext(speechClient, dialogs, textToSpeechPlayer);
 
         await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
-        await host.StartAsync(CreateFlow(context), CancellationToken.None);
-
-        await host.DispatchToActiveAsync(new SpeechAssistantLanguageSelectedEvent("de"), DispatchMode.Interrupt, CancellationToken.None);
-
-        await dialogs.CatalogCalled.WaitAsync(TimeSpan.FromSeconds(2));
-        await dialogs.VoiceCommandCalled.WaitAsync(TimeSpan.FromSeconds(2));
+        await RunCatalogSelectionAsync(host, context, dialogs);
 
         dialogs.Catalog.VerifyAll();
         dialogs.VoiceCommand.VerifyAll();
@@ -98,20 +77,10 @@ public sealed class SpeechAssistantWorkflowTests
             FormsCatalogDialogResult.Selected("test-app", "alpha", 1, "test-form", "en"));
         dialogs.ExpectVoiceCommandSubmission("en");
 
-        var fixture = new SpeechAssistantWorkflowFixture
-        {
-            Catalog = dialogs.Catalog.Object,
-            VoiceCommand = dialogs.VoiceCommand.Object
-        };
-        var context = fixture.CreateContext(speechClient);
+        var context = CreateCatalogSelectionContext(speechClient, dialogs);
 
         await using var host = DialogHostFactory.Create<SpeechAssistantEvent>();
-        await host.StartAsync(CreateFlow(context), CancellationToken.None);
-
-        await host.DispatchToActiveAsync(new SpeechAssistantLanguageSelectedEvent("de"), DispatchMode.Interrupt, CancellationToken.None);
-
-        await dialogs.CatalogCalled.WaitAsync(TimeSpan.FromSeconds(2));
-        await dialogs.VoiceCommandCalled.WaitAsync(TimeSpan.FromSeconds(2));
+        await RunCatalogSelectionAsync(host, context, dialogs);
 
         dialogs.Catalog.VerifyAll();
         dialogs.VoiceCommand.VerifyAll();

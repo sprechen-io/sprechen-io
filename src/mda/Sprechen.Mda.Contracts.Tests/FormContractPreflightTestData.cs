@@ -83,6 +83,17 @@ internal static class FormContractPreflightTestData
         }
     };
 
+    internal static ConstraintDefinition DeserializeConstraint(string json)
+    {
+        ConstraintDefinition? constraint = null;
+        var exception = Record.Exception(() =>
+            constraint = JsonSerializer.Deserialize<ConstraintDefinition>(json));
+
+        Assert.Null(exception);
+        Assert.NotNull(constraint);
+        return constraint;
+    }
+
     internal static FormContract CreateSingleFieldContract(
         string variableId,
         string variableName,

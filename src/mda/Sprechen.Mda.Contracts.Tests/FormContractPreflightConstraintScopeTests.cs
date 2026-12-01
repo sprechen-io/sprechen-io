@@ -1,8 +1,7 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Preflight;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Mda.Contracts.V1.Preflight;
 using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
@@ -26,16 +25,11 @@ public sealed class FormContractPreflightConstraintScopeTests
             }
             """;
 
-        ConstraintDefinition? deserialized = null;
-        var exception = Record.Exception(() =>
-            deserialized = JsonSerializer.Deserialize<ConstraintDefinition>(constraintJson));
+        var deserialized = DeserializeConstraint(constraintJson);
+        Assert.Equal(ConstraintScope.Unknown, deserialized.Scope);
 
-        Assert.Null(exception);
-        Assert.NotNull(deserialized);
-        Assert.Equal(ConstraintScope.Unknown, deserialized!.Scope);
-
-        var contract = CreateMinimalContract();
-        contract.Constraints[0] = deserialized;
+        var contract = CreateStrictNameContract();
+        contract.Constraints = [deserialized];
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -48,17 +42,6 @@ public sealed class FormContractPreflightConstraintScopeTests
     [Fact]
     public void Validate_WhenConstraintScopeCrossGroup_IsAccepted()
     {
-        var contract = CreateMinimalContract();
-        contract.Constraints[0].Scope = ConstraintScope.CrossGroup;
-
-        var result = FormContractPreflight.Validate(contract);
-
-        Assert.True(result.Ok);
-        Assert.Empty(result.Errors);
-    }
-
-    private static FormContract CreateMinimalContract()
-    {
         var contract = CreateStrictNameContract();
         contract.Constraints =
         [
@@ -69,9 +52,14 @@ public sealed class FormContractPreflightConstraintScopeTests
                 Severity = ConstraintSeverity.Error,
                 Code = "form.required",
                 Message = new LocalizedText { ["de"] = "Name ist erforderlich." },
-                Kind = ConstraintKind.Required
+                Kind = ConstraintKind.Required,
+                Scope = ConstraintScope.CrossGroup
             }
         ];
-        return contract;
+
+        var result = FormContractPreflight.Validate(contract);
+
+        Assert.True(result.Ok);
+        Assert.Empty(result.Errors);
     }
 }
