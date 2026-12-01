@@ -1,4 +1,5 @@
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleEngineTestFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormRuleTestExpression;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -8,22 +9,9 @@ public sealed class FormRuleEngineSetMembershipTests
     [Fact]
     public void EvaluateExpression_In_ValueInSet_ReturnsTrue()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["country"] = FormValue.FromString("DE")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "in",
-                "value": { "kind": "var", "variableId": "country" },
-                "set": [
-                    { "kind": "const", "value": "AT" },
-                    { "kind": "const", "value": "DE" },
-                    { "kind": "const", "value": "CH" }
-                ]
-            }
-            """, values);
+        var result = EvaluateExpression(
+            In(Variable("country"), Constant("AT"), Constant("DE"), Constant("CH")),
+            new() { ["country"] = FormValue.FromString("DE") });
 
         Assert.True(result);
     }
@@ -31,22 +19,9 @@ public sealed class FormRuleEngineSetMembershipTests
     [Fact]
     public void EvaluateExpression_In_ValueNotInSet_ReturnsFalse()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["country"] = FormValue.FromString("FR")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "in",
-                "value": { "kind": "var", "variableId": "country" },
-                "set": [
-                    { "kind": "const", "value": "AT" },
-                    { "kind": "const", "value": "DE" },
-                    { "kind": "const", "value": "CH" }
-                ]
-            }
-            """, values);
+        var result = EvaluateExpression(
+            In(Variable("country"), Constant("AT"), Constant("DE"), Constant("CH")),
+            new() { ["country"] = FormValue.FromString("FR") });
 
         Assert.False(result);
     }
@@ -54,18 +29,9 @@ public sealed class FormRuleEngineSetMembershipTests
     [Fact]
     public void EvaluateExpression_In_EmptySet_ReturnsFalse()
     {
-        var values = new Dictionary<string, FormValue>
-        {
-            ["country"] = FormValue.FromString("DE")
-        };
-
-        var result = EvaluateExpression("""
-            {
-                "kind": "in",
-                "value": { "kind": "var", "variableId": "country" },
-                "set": []
-            }
-            """, values);
+        var result = EvaluateExpression(
+            In(Variable("country")),
+            new() { ["country"] = FormValue.FromString("DE") });
 
         Assert.False(result);
     }

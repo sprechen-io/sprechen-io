@@ -1,8 +1,8 @@
 using System.Text;
-using System.Text.Json;
 using Sprechen.Contracts.Services.Loading;
-using Sprechen.Mda.Contracts.V1.RuntimeArtifacts;
 using Xunit;
+using static Sprechen.Contracts.Tests.EmbeddedContractsArtifacts;
+using static Sprechen.Contracts.Tests.Services.Loading.FormsCatalogTestJson;
 
 namespace Sprechen.Contracts.Tests.Services.Loading;
 
@@ -11,15 +11,10 @@ namespace Sprechen.Contracts.Tests.Services.Loading;
 /// </summary>
 public sealed class FormsCatalogReferenceArtifactLoaderTests
 {
-    private const string SampleSimplePath = "apps/sample-simple/application-distribution.reference.json";
-
     [Fact]
     public void Load_WhenEveryDistributionStandsAgainstItsDocument_ServesEveryDeclaredApplication()
     {
-        var schemas = new MdaSchemaBundleFactory(new MdaArtifactReader()).Create();
-
-        var loaded = new FormsCatalogReferenceArtifactLoader(new MdaArtifactReader(), new MdaReferenceJsonModelReader())
-            .Load(schemas.FormsCatalogSchema, schemas.ApplicationDistributionSchema);
+        var loaded = EmbeddedFormsCatalog.Load();
 
         Assert.Equal(["sample.complex", "sample.simple", "study.umfrage"], ApplicationIds(loaded.Artifact.Content));
     }
@@ -28,25 +23,13 @@ public sealed class FormsCatalogReferenceArtifactLoaderTests
     public void Load_WhenADistributionDeclaresNoApplication_FailsInsteadOfDroppingIt()
     {
         var schemas = new MdaSchemaBundleFactory(new MdaArtifactReader()).Create();
-        var reader = new MdaArtifactReader(
-            path => path == SampleSimplePath
-                ? Encoding.UTF8.GetBytes("""{"distributionId":"sample.simple","applications":[]}""")
-                : MdaEmbeddedRuntimeArtifacts.ReadAllBytes(path),
-            MdaEmbeddedRuntimeArtifacts.EnumerateJsonFileNames);
+        var reader = WithSampleSimpleDistribution(
+            () => Encoding.UTF8.GetBytes("""{"distributionId":"sample.simple","applications":[]}"""));
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => new FormsCatalogReferenceArtifactLoader(reader, new MdaReferenceJsonModelReader())
                 .Load(schemas.FormsCatalogSchema, schemas.ApplicationDistributionSchema));
 
-        Assert.Contains($"Schema validation failed ({SampleSimplePath})", ex.Message, StringComparison.Ordinal);
-    }
-
-    private static string?[] ApplicationIds(byte[] composedCatalog)
-    {
-        using var document = JsonDocument.Parse(composedCatalog);
-        return document.RootElement.GetProperty("applications")
-            .EnumerateArray()
-            .Select(application => application.GetProperty("applicationId").GetString())
-            .ToArray();
+        Assert.Contains($"Schema validation failed ({SampleSimpleDistributionPath})", ex.Message, StringComparison.Ordinal);
     }
 }

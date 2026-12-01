@@ -1,7 +1,6 @@
-using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
+using Sprechen.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -13,9 +12,8 @@ public sealed class MdaFormContractDataClientTests
         var handler = new MappedContractsHttpMessageHandler();
         var responses = MdaFormContractResponses.Register(handler, "1.0.0");
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new MdaFormContractDataClient(scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+        using var fixture = new ContractsApiClientTestFixture(handler);
+        var client = new MdaFormContractDataClient(fixture.GetClient<MdaFormContractTypedClient>());
 
         var first = await client.GetFormContractAsync(" app ", " form ", " 1.0.0 ", CancellationToken.None);
         var second = await client.GetFormContractAsync("app", "form", "1.0.0", CancellationToken.None);
@@ -39,9 +37,8 @@ public sealed class MdaFormContractDataClientTests
         var responsesV1 = MdaFormContractResponses.Register(handler, "1.0.0");
         var responsesV2 = MdaFormContractResponses.Register(handler, "2.0.0");
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new MdaFormContractDataClient(scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+        using var fixture = new ContractsApiClientTestFixture(handler);
+        var client = new MdaFormContractDataClient(fixture.GetClient<MdaFormContractTypedClient>());
 
         var first = await client.GetFormContractAsync("app", "form", "1.0.0", CancellationToken.None);
         var second = await client.GetFormContractAsync("app", "form", "2.0.0", CancellationToken.None);
@@ -64,9 +61,8 @@ public sealed class MdaFormContractDataClientTests
         var handler = new MappedContractsHttpMessageHandler();
         MdaFormContractResponses.RegisterWithVoiceProfile(handler);
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new MdaFormContractDataClient(scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+        using var fixture = new ContractsApiClientTestFixture(handler);
+        var client = new MdaFormContractDataClient(fixture.GetClient<MdaFormContractTypedClient>());
 
         var contract = await client.GetFormContractAsync("app", "form", "1.0.0", CancellationToken.None);
 

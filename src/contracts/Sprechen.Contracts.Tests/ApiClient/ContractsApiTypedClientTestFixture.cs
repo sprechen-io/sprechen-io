@@ -10,9 +10,11 @@ internal sealed class ContractsApiTypedClientTestFixture : IDisposable
     private readonly ContractsApiResourceCacheKeyFactory _cacheKeys = new();
     private readonly ContractsApiResourceStreamClient _resources;
 
-    public ContractsApiTypedClientTestFixture(HttpMessageHandler handler)
+    public ContractsApiTypedClientTestFixture(
+        string selectionDialogModelVersion = EmbeddedContractsHttpMessageHandler.DefaultSelectionDialogModelVersion)
     {
-        _httpClient = new HttpClient(handler)
+        Handler = new EmbeddedContractsHttpMessageHandler(selectionDialogModelVersion);
+        _httpClient = new HttpClient(Handler)
         {
             BaseAddress = new Uri("https://contracts.test", UriKind.Absolute)
         };
@@ -20,6 +22,8 @@ internal sealed class ContractsApiTypedClientTestFixture : IDisposable
             new ContractsApiResourceRoutes(),
             new ContractsApiHttpStreamFetcher(_httpClient));
     }
+
+    public EmbeddedContractsHttpMessageHandler Handler { get; }
 
     public FormsCatalogTypedClient CreateFormsCatalogClient() =>
         new(

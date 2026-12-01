@@ -9,7 +9,9 @@ internal sealed class VoiceCommandPreferenceEffectFixture
 {
     public Mock<IUserLanguageSettingsWorkflow> Workflow { get; } = new(MockBehavior.Strict);
 
-    public SpeechAssistantContext CreateContext(ISpeechInteractionSignals signals)
+    public SpeechAssistantContext CreateContext(
+        ISpeechInteractionSignals signals,
+        ISpeechAssistantTrace? trace = null)
         => SpeechAssistantContextTestFactory.Create(
             signals,
             SpeechAssistantContextTestFactory.CreateSetup(new UserLanguageState(), Workflow.Object),
@@ -23,7 +25,7 @@ internal sealed class VoiceCommandPreferenceEffectFixture
                 new NoOpFormsCatalogDialog(),
                 new NoOpFormSelectionDialog(),
                 Mock.Of<IVoiceCommandDialog>()),
-            new(NullLogger<SpeechAssistantService>.Instance));
+            new(NullLogger<SpeechAssistantService>.Instance, trace));
 
     public static Mock<IEventDispatcher<SpeechAssistantEvent>> ExpectEnqueued<TEvent>(
         Expression<Func<TEvent, bool>> matches)

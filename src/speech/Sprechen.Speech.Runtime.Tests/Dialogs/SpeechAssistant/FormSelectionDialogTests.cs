@@ -86,7 +86,7 @@ public sealed class FormSelectionDialogConfirmationTests
     {
         // Niedrige Konfidenz verlangt auch bei sonst automatischem Start eine Bestätigung mit dem verstandenen Wert.
         var fixture = new FormSelectionDialogFixture();
-        var result = await fixture.RunListeningAsync([("eins", 40), ("ja", 95)]);
+        var result = await fixture.RunNumberOneConfirmationAsync(40);
 
         AssertFormSelected("a", result);
         Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
@@ -98,7 +98,7 @@ public sealed class FormSelectionDialogConfirmationTests
     {
         // Konfidenz im Bestätigungsbereich führt zur neutralen Rückfrage.
         var fixture = new FormSelectionDialogFixture();
-        var result = await fixture.RunListeningAsync([("eins", 70), ("ja", 95)]);
+        var result = await fixture.RunNumberOneConfirmationAsync(70);
 
         AssertFormSelected("a", result);
         Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
@@ -127,7 +127,7 @@ public sealed class FormSelectionDialogConfirmationTests
         // Fehlende Konfidenz bleibt unbekannt und verlangt eine Bestätigung;
         // erst die anschließend ausreichend sichere Zustimmung erlaubt den Start.
         var fixture = new FormSelectionDialogFixture();
-        var result = await fixture.RunListeningAsync([("eins", null), ("ja", 95)]);
+        var result = await fixture.RunNumberOneConfirmationAsync(null);
 
         AssertFormSelected("a", result);
         Assert.Equal(2, fixture.SpeechClient.RecordCallCount);
@@ -143,14 +143,8 @@ public sealed class FormSelectionDialogEvidenceTests
     {
         var fixture = new FormSelectionDialogFixture();
         var trace = new RecordingSpeechAssistantTrace();
-        var dialog = await fixture.CreateListeningDialogAsync([("eins", 95)], trace: trace);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "multi",
-            "form-selection",
-            Array.Empty<string>(),
-            CancellationToken.None);
+        var result = await fixture.RunTracedListeningAsync([("eins", 95)], "form-selection", trace);
 
         AssertFormSelected("a", result);
 
@@ -177,14 +171,8 @@ public sealed class FormSelectionDialogEvidenceTests
         const string secretName = "form-geheimnis-xqz-7391";
         var fixture = new FormSelectionDialogFixture();
         var trace = new RecordingSpeechAssistantTrace();
-        var dialog = await fixture.CreateListeningDialogAsync([(secretName, 95), ("eins", 95)], trace: trace);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "multi",
-            "form-selection-privacy",
-            Array.Empty<string>(),
-            CancellationToken.None);
+        var result = await fixture.RunTracedListeningAsync([(secretName, 95), ("eins", 95)], "form-selection-privacy", trace);
 
         AssertFormSelected("a", result);
         SelectionDialogEvidence.AssertPrivateListeningPrompt(trace, fixture.Tts, secretName);
@@ -195,14 +183,8 @@ public sealed class FormSelectionDialogEvidenceTests
     {
         var fixture = new FormSelectionDialogFixture();
         var trace = new RecordingSpeechAssistantTrace();
-        var dialog = await fixture.CreateListeningDialogAsync([("abbrechen", 95)], trace: trace);
 
-        var result = await dialog.ExecuteAsync(
-            "de",
-            "multi",
-            "form-direct-cancel",
-            Array.Empty<string>(),
-            CancellationToken.None);
+        var result = await fixture.RunTracedListeningAsync([("abbrechen", 95)], "form-direct-cancel", trace);
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.UserCancelled, result.CancellationReason);
@@ -213,22 +195,16 @@ public sealed class FormSelectionDialogEvidenceTests
     public async Task ExecuteAsync_WhenMaxRetriesIsZero_FirstCaptureFailureTerminatesWithoutConstructionCrash()
     {
         var speech = new SelectionDialogSpeechFixture<ScriptedSpeechInputClient>(new());
-        var trace = new RecordingSpeechAssistantTrace();
-        var catalog = FormSelectionDialogTestCatalog.Create(
-            new VoiceDialogSettings
-            {
-                ConfirmationPolicy = ConfirmationPolicy.Never,
-                MaxRetries = 0
-            });
-        await SelectionDialogCaptureScript.EnqueueInterruptionAsync(speech.SpeechClient, "Synthetic capture interruption.");
-        var dialog = CreateDialog(catalog, speech.CreateTurnRunner(), speech.LanguageState, trace);
+        var failure = new SelectionDialogCaptureFailure(speech);
+        var catalog = FormSelectionDialogTestCatalog.Create(SelectionDialogCaptureFailure.CreateNoRetrySettings());
+        await failure.EnqueueInterruptionAsync();
+        var dialog = CreateDialog(catalog, speech.CreateTurnRunner(), speech.LanguageState, failure.Trace);
 
         var result = await dialog.ExecuteAsync("de", "multi", [], CancellationToken.None);
 
         Assert.True(result.WasCancelled);
         Assert.Equal(DialogCancellationReason.CaptureFaultBudgetExhausted, result.CancellationReason);
-        Assert.Equal(1, speech.SpeechClient.RecordCallCount);
-        SelectionDialogEvidence.AssertCancelledPrompt(trace, speech.Tts, "Aufnahmefehler");
+        failure.AssertTerminalPromptAfterFirstCapture();
     }
 }
 

@@ -1672,6 +1672,28 @@ The 28 inherited findings remain. The scan has zero new or worsened findings
 and zero parse errors. All 143 previous affected declarations and
 7,641 original discovered cases remain. All 7,669 affected tests pass.
 
+### Ninety-second follow-up batch
+
+The comparison base is `13f0a566be1d23fa531b9addc71783ee79712954`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-VOICE-PREFERENCE-EFFECT-PERSISTENCE-OWNERSHIP` | Share preference persistence, trace order, and terminal failure handling. Keep language and politeness validation, messages and events specific to the preference. |
+| T012 | `TEST-VOICE-PREFERENCE-CALLER-AND-FOREIGN-CANCELLATION-COVERAGE` | The initial Runtime scoped report measured 97.5% changed lines and 50% changed branches. Four tracked cases exercise requested cancellation and independent persistence cancellation for both preferences. They verify the original caller token and the absence of terminal failure on requested cancellation, and verify one failure signal and dispatch on independent cancellation. Two more rows reject missing persisted selections and verify the supplied correlation on both traces. |
+| T012 | `DUP-CATALOG-SELECTION-CAPTURE-AND-SESSION-ENTRY-TEST-FIXTURES` | Share catalog, selection, and session-entry test preparations. Preserve the scripted capture, original deadlines and state assertions. |
+| T012 | `DUP-FORM-RULES-AND-CONSTRAINED-CHOICE-TEST-FIXTURES` | Share typed form rule test expressions and choice arrangements. Keep each operator, operand value, field state and assertion. |
+| T012 | `DUP-CONTRACTS-CATALOG-AND-FORM-REFERENCE-CLIENT-TEST-FIXTURES` | Share catalog and client test inputs. Keep the existing Forms scenario scope while reusing the existing typed client fixture for lifecycle and resolution. |
+
+Duplicated lines fall from 15,082 of 220,560
+(6.838%) to 14,836 of 220,388
+(6.732%). Clone groups fall from 1,130 to 1,115.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 170 previous affected declarations and
+7,728 original discovered cases remain with four cancellation and two
+persistence-validation rows. All 7,761 executed affected tests pass with one existing skip. The production
+preference scope covers 100% of changed lines and
+100% of changed branches.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

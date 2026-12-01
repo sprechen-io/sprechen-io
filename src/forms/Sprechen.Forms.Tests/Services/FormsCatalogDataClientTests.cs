@@ -1,7 +1,7 @@
-using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
 using Sprechen.Forms.Services;
 using Sprechen.Forms.Tests.TestDoubles;
+using Sprechen.Tests.TestDoubles;
 using Xunit;
 using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
@@ -37,9 +37,8 @@ public sealed class FormsCatalogDataClientTests
                 return Task.FromResult<Stream>(SerializeToStream(profile));
             });
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new FormsCatalogDataClient(scope.ServiceProvider.GetRequiredService<FormsCatalogTypedClient>());
+        using var fixture = new ContractsApiClientTestFixture(handler);
+        var client = new FormsCatalogDataClient(fixture.GetClient<FormsCatalogTypedClient>());
 
         var first = await client.GetFormsCatalogAsync(CancellationToken.None);
         var second = await client.GetFormsCatalogAsync(CancellationToken.None);

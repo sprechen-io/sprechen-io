@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
 using Sprechen.Forms.Services;
 using Sprechen.Forms.Tests.TestDoubles;
@@ -11,9 +10,9 @@ using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Sprechen.Mda.Contracts.V1.Variables;
+using Sprechen.Tests.TestDoubles;
 using Xunit;
 using static Sprechen.Forms.Tests.Services.MdaFormContractDataClientTestDocuments;
-using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Forms.Tests.Services;
 
@@ -170,13 +169,11 @@ public sealed class MdaFormContractDataClientTests
 
     private sealed class FormContractClientScope : IDisposable
     {
-        private readonly ServiceProvider _provider;
-        private readonly IServiceScope _scope;
+        private readonly ContractsApiClientTestFixture _fixture;
 
         public FormContractClientScope(HttpMessageHandler handler)
         {
-            _provider = CreateContractsApiClientProvider(handler);
-            _scope = _provider.CreateScope();
+            _fixture = new ContractsApiClientTestFixture(handler);
         }
 
         public FormContractClientScope(
@@ -189,18 +186,8 @@ public sealed class MdaFormContractDataClientTests
         }
 
         public MdaFormContractDataClient CreateClient() =>
-            new(_scope.ServiceProvider.GetRequiredService<MdaFormContractTypedClient>());
+            new(_fixture.GetClient<MdaFormContractTypedClient>());
 
-        public void Dispose()
-        {
-            try
-            {
-                _scope.Dispose();
-            }
-            finally
-            {
-                _provider.Dispose();
-            }
-        }
+        public void Dispose() => _fixture.Dispose();
     }
 }

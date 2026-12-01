@@ -1,3 +1,4 @@
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormTranscriptChoiceScenario;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandTranscriptInterpretationTestScenario;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -18,11 +19,9 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
     [Fact]
     public void Interpret_WhenNonTextOptionCodeSpokenVerbatim_DoesNotExecuteCommand()
     {
-        var field = CreateSingleSelectFieldSnapshot(
-        [
-            new FormChoiceOption("weiter", "Etwas Anderes"),
-            new FormChoiceOption("haushalt", "Hilfe im Haushalt")
-        ]);
+        var field = CreateSingleSelectFieldSnapshot(CreateOptions(
+            ("weiter", "Etwas Anderes"),
+            ("haushalt", "Hilfe im Haushalt")));
 
         var interpretation = InterpretChoiceField("weiter", field);
 
@@ -66,11 +65,9 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
     [Fact]
     public void Interpret_WhenNonTextSafetyCommandWordCollidesWithOptionLabel_StaysContentSelection()
     {
-        var field = CreateSingleSelectFieldSnapshot(
-        [
-            new FormChoiceOption("abbrechen", "Abbrechen"),
-            new FormChoiceOption("weiter", "Weiter")
-        ]);
+        var field = CreateSingleSelectFieldSnapshot(CreateOptions(
+            ("abbrechen", "Abbrechen"),
+            ("weiter", "Weiter")));
 
         var interpretation = InterpretChoiceField("abbrechen", field);
 

@@ -17,10 +17,10 @@ internal static class FormRuleEngineTestFixture
     }
 
     internal static bool EvaluateExpression(string json, Dictionary<string, FormValue>? values = null)
-    {
-        var engine = CreateEngine(values);
-        return engine.EvaluateExpression(ParseJson(json));
-    }
+        => EvaluateExpression(ParseJson(json), values);
+
+    internal static bool EvaluateExpression(JsonElement expression, Dictionary<string, FormValue>? values = null)
+        => CreateEngine(values).EvaluateExpression(expression);
 
     internal static bool EvaluateVariableCondition(string kind, string? variableId, FormValue? value = null)
     {

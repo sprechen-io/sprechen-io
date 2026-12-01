@@ -30,8 +30,8 @@ public sealed class FormsCatalogTypedClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_RefreshesReleasePointerAndCachesImmutableReferenceResources()
     {
-        var handler = new EmbeddedContractsHttpMessageHandler();
-        using var fixture = new ContractsApiTypedClientTestFixture(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture();
+        var handler = fixture.Handler;
         var client = fixture.CreateFormsCatalogClient();
 
         var first = await client.GetFormsCatalogAsync(CancellationToken.None);
@@ -53,8 +53,8 @@ public sealed class FormsCatalogTypedClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_UnsupportedV2PointerFailsClosedWithoutLoadingV2Dialog()
     {
-        var handler = new EmbeddedContractsHttpMessageHandler(selectionDialogModelVersion: "2");
-        using var fixture = new ContractsApiTypedClientTestFixture(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture(selectionDialogModelVersion: "2");
+        var handler = fixture.Handler;
         var client = fixture.CreateFormsCatalogClient();
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -69,8 +69,8 @@ public sealed class FormsCatalogTypedClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_SameSessionObservesV5CutoverAndCannotRetainV2()
     {
-        var handler = new EmbeddedContractsHttpMessageHandler(selectionDialogModelVersion: "2");
-        using var fixture = new ContractsApiTypedClientTestFixture(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture(selectionDialogModelVersion: "2");
+        var handler = fixture.Handler;
         var client = fixture.CreateFormsCatalogClient();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
