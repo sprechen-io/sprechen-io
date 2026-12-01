@@ -4,6 +4,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldConfirmationCaptureFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.NameFieldFormTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
@@ -14,25 +15,11 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
     [Fact]
     public async Task ApplyAsync_WhenSttConfidenceIsBelowConfirmThreshold_ReturnsContinueWithoutApplyingTranscript()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         var spokenPrompts = new List<string>();
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) => spokenPrompts.Add(text))
-            .Returns(Task.CompletedTask);
-
-        var apply = new FormVoiceCommandFieldApplyScenario("session-4", telemetry.Object, speechService.Object);
-
-        var context = CreateConfidenceContext();
+        var speechService = FormVoiceCommandFieldApplyScenario.CreateSpeechWithGermanPromptPlayback(spokenPrompts.Add);
         // Das Codefeld bleibt unterhalb der Bestätigungsschwelle gesperrt; die Ausnahme für Freitext gilt hier nicht.
-        var field = CreateFieldSnapshot(codeStyle: true);
-
-        ExpectFailedRecognition(telemetry, apply.Session, field.FieldId, 64, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
-
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        var turn = apply.PrepareTurn(context, interpreter.Object, field);
-        var result = await apply.ApplyAsync(turn, "max", sttConfidencePercent: 64);
+        var (result, interpreter, telemetry, apply) =
+            await ApplyCodeFieldBelowConfirmThresholdAsync("session-4", speechService, "max", confidencePercent: 64);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
@@ -104,24 +91,15 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
     [Fact]
     public async Task ApplyAsync_WhenContractOverridesSttThresholds_UsesContractThresholds()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
         var speechService = FormVoiceCommandFieldApplyScenario.CreateSpeechWithGermanPromptPlayback();
-
-        var apply = new FormVoiceCommandFieldApplyScenario("session-5b", telemetry.Object, speechService.Object);
-
-        var context = CreateConfidenceContext(new FormVoiceProfile
+        var profile = new FormVoiceProfile
         {
             SttMinConfidenceToAccept = 95,
             SttMinConfidenceToConfirm = 75
-        });
+        };
         // Am Codefeld gilt die im Vertrag gesetzte Bestätigungsschwelle ohne Freitextausnahme.
-        var field = CreateFieldSnapshot(codeStyle: true);
-
-        ExpectFailedRecognition(telemetry, apply.Session, field.FieldId, 74, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
-
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
-        var turn = apply.PrepareTurn(context, interpreter.Object, field);
-        var result = await apply.ApplyAsync(turn, "max", sttConfidencePercent: 74);
+        var (result, interpreter, telemetry, apply) =
+            await ApplyCodeFieldBelowConfirmThresholdAsync("session-5b", speechService, "max", confidencePercent: 74, profile: profile);
 
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
@@ -169,14 +147,28 @@ public sealed class FormVoiceCommandFieldApplyServiceConfidenceTests
     private static FormVoiceCommandContext CreateConfidenceContext(FormVoiceProfile? profile = null) =>
         CreateContext(CreateMinimalContract(formVoiceProfile: profile), new VoiceDialogSettings { MaxRetries = 0 }, []);
 
-    private static Mock<IFormVoiceCommandSpeechService> CreateLooseSpeechWithConfirmationAndFeedback()
+    private static async Task<(
+        FormVoiceCommandFieldHandlingResult Result,
+        Mock<IFormDialogRuntime> Interpreter,
+        Mock<IEvaluationTelemetry> Telemetry,
+        FormVoiceCommandFieldApplyScenario Apply)> ApplyCodeFieldBelowConfirmThresholdAsync(
+        string sessionId,
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        string transcript,
+        int confidencePercent,
+        FormVoiceProfile? profile = null)
     {
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speechService.ForwardConfirmationCaptureToValueCapture();
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-        return speechService;
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
+        var apply = new FormVoiceCommandFieldApplyScenario(sessionId, telemetry.Object, speechService.Object);
+        var context = CreateConfidenceContext(profile);
+        var field = CreateFieldSnapshot(codeStyle: true);
+        ExpectFailedRecognition(
+            telemetry, apply.Session, field.FieldId, confidencePercent, FormVoiceCommandFieldErrorCodes.LowSttConfidence);
+
+        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Strict);
+        var turn = apply.PrepareTurn(context, interpreter.Object, field);
+        var result = await apply.ApplyAsync(turn, transcript, sttConfidencePercent: confidencePercent);
+        return (result, interpreter, telemetry, apply);
     }
 
     private static void ExpectFailedRecognition(

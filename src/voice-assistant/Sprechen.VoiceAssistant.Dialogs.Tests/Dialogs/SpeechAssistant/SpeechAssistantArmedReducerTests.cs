@@ -11,10 +11,8 @@ public sealed class SpeechAssistantArmedReducerTests
             state,
             new SpeechAssistantWakeWordRecognitionFailedEvent(SpeechRecognitionBackoffExhaustedException.CodeValue));
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("de", update.State.SelectedIsoCode);
-        Assert.Collection(update.Effects, effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
@@ -24,10 +22,7 @@ public sealed class SpeechAssistantArmedReducerTests
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
-            new SpeechAssistantWakeWordMissedEvent(
-                status: nameof(WakeWordActivationStatus.MissingLeadingWakeWord),
-                confidencePercent: 38,
-                correlationId: "corr"));
+            SpeechAssistantWakeWordTestEvents.MissingLeadingWakeWord("corr"));
 
         Assert.Equal(state, update.State);
         Assert.Empty(update.Effects);
@@ -60,7 +55,7 @@ public sealed class SpeechAssistantArmedReducerTests
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
-            new SpeechAssistantWakeWordDetectedEvent("Okay", commandText: null, correlationId: "corr"));
+            SpeechAssistantWakeWordTestEvents.LexicalWakeWordWithoutCommand("corr"));
 
         // Ein reines Aktivierungswort startet den Katalog ohne Anfangstranskript.
         // Damit bleibt dessen Ankündigungsphase zuständig; hier wird noch kein
@@ -82,7 +77,7 @@ public sealed class SpeechAssistantArmedReducerTests
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
-            new SpeechAssistantWakeWordDetectedEvent("Okay", commandText: null, correlationId: "corr"));
+            SpeechAssistantWakeWordTestEvents.LexicalWakeWordWithoutCommand("corr"));
 
         Assert.Equal(SpeechAssistantPhase.Engaged, update.State.Phase);
         Assert.Equal(SpeechAssistantDialogKind.VoiceCommand, update.State.ActiveDialog);
@@ -101,7 +96,7 @@ public sealed class SpeechAssistantArmedReducerTests
 
         var update = SpeechAssistantArmedReducer.Reduce(
             state,
-            new SpeechAssistantWakeWordDetectedEvent("Okay", commandText: null, correlationId: "corr"));
+            SpeechAssistantWakeWordTestEvents.LexicalWakeWordWithoutCommand("corr"));
 
         Assert.Equal(SpeechAssistantDialogKind.FormsCatalog, update.State.ActiveDialog);
         Assert.IsType<RunFormsCatalogDialogEffect>(Assert.Single(update.Effects));

@@ -71,11 +71,7 @@ internal sealed class FormVoiceCommandFieldParseRecoveryFixture
     {
         _transcript = transcript;
         var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Callback<string, string, VoiceDialogSettings, CancellationToken>((prompt, _, _, _) => SpokenPrompts.Add(prompt))
-            .Returns(Task.CompletedTask);
+        var speechService = FormVoiceCommandFieldApplyScenario.CreateSpeechWithGermanPromptPlayback(SpokenPrompts.Add);
 
         _service = CreateService(telemetry.Object, speechService.Object, Router.Object, SubmissionService.Object);
         Context = CreateContext(Contract, new VoiceDialogSettings { MaxRetries = 0 }, []);

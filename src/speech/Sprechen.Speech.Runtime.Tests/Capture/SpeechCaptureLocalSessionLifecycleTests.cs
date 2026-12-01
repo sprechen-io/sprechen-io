@@ -12,17 +12,13 @@ public sealed class SpeechCaptureLocalSessionLifecycleTests
         var recorder = new ControlledMicrophoneRecorder();
         await using var lifecycle = CreateLifecycle(recorder, TimeSpan.FromMilliseconds(250));
 
-        await using (await lifecycle.AcquireAsync(CancellationToken.None))
-        {
-        }
+        await AcquireAndReleaseLeaseAsync(lifecycle);
 
         await Task.Delay(20);
         Assert.Equal(1, recorder.StartCallCount);
         Assert.Equal(0, recorder.StopCallCount);
 
-        await using (await lifecycle.AcquireAsync(CancellationToken.None))
-        {
-        }
+        await AcquireAndReleaseLeaseAsync(lifecycle);
 
         Assert.Equal(1, recorder.StartCallCount);
         await WaitUntilAsync(() => recorder.StopCallCount == 1, TimeSpan.FromSeconds(5));
@@ -35,9 +31,7 @@ public sealed class SpeechCaptureLocalSessionLifecycleTests
         var recorder = new ControlledMicrophoneRecorder();
         await using var lifecycle = CreateLifecycle(recorder, TimeSpan.FromSeconds(30));
 
-        await using (await lifecycle.AcquireAsync(CancellationToken.None))
-        {
-        }
+        await AcquireAndReleaseLeaseAsync(lifecycle);
 
         Assert.Equal(1, recorder.StartCallCount);
         Assert.Equal(0, recorder.ReleaseCallCount);
@@ -46,9 +40,7 @@ public sealed class SpeechCaptureLocalSessionLifecycleTests
 
         Assert.Equal(1, recorder.ReleaseCallCount);
 
-        await using (await lifecycle.AcquireAsync(CancellationToken.None))
-        {
-        }
+        await AcquireAndReleaseLeaseAsync(lifecycle);
 
         Assert.Equal(2, recorder.StartCallCount);
     }
@@ -59,9 +51,7 @@ public sealed class SpeechCaptureLocalSessionLifecycleTests
         var recorder = new ControlledMicrophoneRecorder();
         await using var lifecycle = CreateLifecycle(recorder, TimeSpan.FromSeconds(30));
 
-        await using (await lifecycle.AcquireAsync(CancellationToken.None))
-        {
-        }
+        await AcquireAndReleaseLeaseAsync(lifecycle);
 
         Assert.Equal(1, recorder.StartCallCount);
         Assert.Equal(0, recorder.ReleaseCallCount);
@@ -77,9 +67,7 @@ public sealed class SpeechCaptureLocalSessionLifecycleTests
         var recorder = new ControlledMicrophoneRecorder();
         await using var lifecycle = CreateLifecycle(recorder, TimeSpan.FromMilliseconds(250));
 
-        await using (await lifecycle.AcquireAsync(CancellationToken.None))
-        {
-        }
+        await AcquireAndReleaseLeaseAsync(lifecycle);
 
         await WaitUntilAsync(() => recorder.ReleaseCallCount == 1, TimeSpan.FromSeconds(5));
         Assert.Equal(1, recorder.StopCallCount);
@@ -103,5 +91,10 @@ public sealed class SpeechCaptureLocalSessionLifecycleTests
 
         await secondLease.DisposeAsync();
         await WaitUntilAsync(() => recorder.ReleaseCallCount == 2, TimeSpan.FromSeconds(2));
+    }
+
+    private static async Task AcquireAndReleaseLeaseAsync(SpeechCaptureLocalSessionLifecycle lifecycle)
+    {
+        await using var lease = await lifecycle.AcquireAsync(CancellationToken.None);
     }
 }

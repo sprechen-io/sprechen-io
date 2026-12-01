@@ -29,4 +29,18 @@ internal static class GermanMainFormTestContract
             Fields = fields,
             FieldGroups = fieldGroups
         };
+
+    internal static FormContract CreateSingleField(
+        string applicationId,
+        FormId formId,
+        VariableDefinition variable,
+        FieldDefinition field,
+        FieldGroupDefinition entryGroup,
+        LocalizedText? displayName = null,
+        string? defaultLanguage = null)
+    {
+        var contract = Create(applicationId, formId, [variable], [field], [entryGroup], displayName, defaultLanguage);
+        contract.EntryFieldGroupId = entryGroup.FieldGroupId;
+        return contract;
+    }
 }

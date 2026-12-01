@@ -27,13 +27,19 @@ internal sealed class FormVoiceCommandFieldApplyScenario
             earconPlayer, spellingEarconPlayer);
     }
 
-    internal static Mock<IFormVoiceCommandSpeechService> CreateSpeechWithGermanPromptPlayback()
+    internal static Mock<IFormVoiceCommandSpeechService> CreateSpeechWithGermanPromptPlayback(
+        Action<string>? recordPrompt = null)
     {
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        var playback = speechService.Setup(s => s.SpeakSafeAsync(
+            It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()));
+        if (recordPrompt is not null)
+        {
+            playback.Callback<string, string, VoiceDialogSettings, CancellationToken>(
+                (prompt, _, _, _) => recordPrompt(prompt));
+        }
+
+        playback.Returns(Task.CompletedTask);
         return speechService;
     }
 

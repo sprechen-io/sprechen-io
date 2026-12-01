@@ -12,10 +12,8 @@ public sealed class SpeechAssistantReducerLifecycleTests
 
         var update = reducer.Reduce(SpeechAssistantState.Initial, new SpeechAssistantPressedEvent());
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal(VoiceInterfaceModelCatalog.DefaultLanguage, update.State.SelectedIsoCode);
-        Assert.Collection(update.Effects, effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
@@ -25,12 +23,8 @@ public sealed class SpeechAssistantReducerLifecycleTests
 
         var update = reducer.Reduce(SpeechAssistantState.Initial, new SpeechAssistantLanguageSelectedEvent("de-DE"));
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("de", update.State.SelectedIsoCode);
-        Assert.Collection(
-            update.Effects,
-            effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
@@ -57,12 +51,8 @@ public sealed class SpeechAssistantReducerLifecycleTests
 
         var update = reducer.Reduce(state, new SpeechAssistantLanguageSelectedEvent("de-DE"));
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("de", update.State.SelectedIsoCode);
-        Assert.Collection(
-            update.Effects,
-            effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
@@ -73,19 +63,18 @@ public sealed class SpeechAssistantReducerLifecycleTests
 
         var update = reducer.Reduce(state, new SpeechAssistantLanguageSelectedEvent("de-DE"));
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("de", update.State.SelectedIsoCode);
-        Assert.Collection(
-            update.Effects,
-            effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
     public void Reduce_WhenVoiceCommandCompleted_CompletesAndQueuesReturnToArmed()
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Engaged, ActiveDialog = SpeechAssistantDialogKind.VoiceCommand, SelectedIsoCode = "de" };
+        var state = SpeechAssistantReducerTestState.InPhase(SpeechAssistantPhase.Engaged, "de") with
+        {
+            ActiveDialog = SpeechAssistantDialogKind.VoiceCommand
+        };
 
         var update = reducer.Reduce(
             state,
@@ -97,9 +86,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
                         StringComparer.OrdinalIgnoreCase,
                         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["firstName"] = "Max" }))));
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
-        Assert.Collection(update.Effects, effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
 
         Assert.True(update.State.ApplicationSessions.ContainsKey("test-app"));
         var appSession = update.State.ApplicationSessions["test-app"];
@@ -116,12 +103,8 @@ public sealed class SpeechAssistantReducerLifecycleTests
 
         var update = reducer.Reduce(state, new SpeechAssistantPressedEvent());
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("de", update.State.SelectedIsoCode);
-        Assert.Collection(
-            update.Effects,
-            effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]

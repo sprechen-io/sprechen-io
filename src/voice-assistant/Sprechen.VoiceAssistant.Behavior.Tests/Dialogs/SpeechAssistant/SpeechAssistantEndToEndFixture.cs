@@ -8,6 +8,21 @@ internal sealed class SpeechAssistantEndToEndFixture
     private readonly SpeechAssistantCatalogBuilder catalogBuilder = new();
     private readonly SpeechAssistantDialogStateDescriber dialogStateDescriber = new();
 
+    internal static async Task<SpeechAssistantService> StartAssistantAsync(SpeechAssistantContext context)
+    {
+        var assistant = new SpeechAssistantService(context);
+        try
+        {
+            await assistant.StartAsync(CancellationToken.None);
+            return assistant;
+        }
+        catch
+        {
+            await assistant.DisposeAsync();
+            throw;
+        }
+    }
+
     internal (RecordingTextToSpeechPlayer TextToSpeechPlayer, RecordingEarconPlayer EarconPlayer, Func<IReadOnlyList<string>> ReadFeedback)
         CreateFeedbackRecorders()
     {

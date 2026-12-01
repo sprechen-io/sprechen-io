@@ -12,10 +12,8 @@ public sealed class SpeechAssistantReducerTransitionsTests
 
         var update = SpeechAssistantReducerTransitions.CompleteAndQueueReturnToArmedWithResolvedLanguage(state);
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Equal("en", update.State.SelectedIsoCode);
-        Assert.Collection(update.Effects, effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]
@@ -25,11 +23,9 @@ public sealed class SpeechAssistantReducerTransitionsTests
 
         var update = SpeechAssistantReducerTransitions.CompleteAndQueueReturnToArmedWithoutSelection(state);
 
-        Assert.Equal(SpeechAssistantPhase.Completed, update.State.Phase);
-        Assert.Null(update.State.ActiveDialog);
+        SpeechAssistantReducerAssertions.CompletedWithSingleDispatch(update);
         Assert.Null(update.State.SelectedApplicationId);
         Assert.Null(update.State.SelectedFormId);
-        Assert.Collection(update.Effects, effect => Assert.IsType<DispatchSpeechAssistantEventEffect>(effect));
     }
 
     [Fact]

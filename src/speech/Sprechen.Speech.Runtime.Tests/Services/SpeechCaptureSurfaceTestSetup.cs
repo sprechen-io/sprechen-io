@@ -43,6 +43,23 @@ internal sealed class SpeechCaptureSurfaceTestSetup
             .Setup(service => service.StartAsync(CancellationToken.None))
             .Returns(ValueTask.FromResult(SpeechAssistantStartOutcome.SessionStarted));
 
+    internal void SetUpSuccessfulStart(MockSequence sequence)
+        => Assistant.InSequence(sequence)
+            .Setup(service => service.StartAsync(CancellationToken.None))
+            .Returns(ValueTask.FromResult(SpeechAssistantStartOutcome.SessionStarted));
+
+    internal void SetUpStartupRetry(ValueTask<SpeechAssistantStartOutcome> firstStart)
+        => Assistant
+            .SetupSequence(service => service.StartAsync(CancellationToken.None))
+            .Returns(firstStart)
+            .Returns(ValueTask.FromResult(SpeechAssistantStartOutcome.SessionStarted));
+
+    internal void VerifyStartWithoutToggling(Times starts)
+    {
+        Assistant.Verify(service => service.StartAsync(CancellationToken.None), starts);
+        Assistant.Verify(service => service.ToggleVoiceInputAsync(CancellationToken.None), Times.Never);
+    }
+
     internal void SetUpStartAndReadyToggle()
     {
         SetUpSuccessfulStart();
