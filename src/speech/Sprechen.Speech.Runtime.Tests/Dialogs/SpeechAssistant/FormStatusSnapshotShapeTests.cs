@@ -7,11 +7,7 @@ public sealed class FormStatusSnapshotShapeTests
     [Fact]
     public void FormStatusSnapshot_UsesStructuredNavigationAndProgressShape()
     {
-        var snapshotProperties = typeof(FormStatusSnapshot)
-            .GetProperties()
-            .Select(property => property.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
+        var snapshotProperties = GetOrderedPropertyNames<FormStatusSnapshot>();
 
         Assert.Equal(
             [
@@ -31,11 +27,7 @@ public sealed class FormStatusSnapshotShapeTests
     [Fact]
     public void FormStatusNavigationPosition_MatchesSchemaAlignedMembers()
     {
-        var propertyNames = typeof(FormStatusNavigationPosition)
-            .GetProperties()
-            .Select(property => property.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
+        var propertyNames = GetOrderedPropertyNames<FormStatusNavigationPosition>();
 
         Assert.Equal(
             [
@@ -53,11 +45,7 @@ public sealed class FormStatusSnapshotShapeTests
     [Fact]
     public void FormStatusCompletionProgress_MatchesSchemaAlignedDimensions()
     {
-        var propertyNames = typeof(FormStatusCompletionProgress)
-            .GetProperties()
-            .Select(property => property.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
+        var propertyNames = GetOrderedPropertyNames<FormStatusCompletionProgress>();
 
         Assert.Equal(
             [
@@ -71,11 +59,7 @@ public sealed class FormStatusSnapshotShapeTests
     [Fact]
     public void FormStatusProgressDimension_MatchesCompletedTotalShape()
     {
-        var propertyNames = typeof(FormStatusProgressDimension)
-            .GetProperties()
-            .Select(property => property.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
+        var propertyNames = GetOrderedPropertyNames<FormStatusProgressDimension>();
 
         Assert.Equal(
             [
@@ -143,6 +127,12 @@ public sealed class FormStatusSnapshotShapeTests
             typeof(WireStatus.StatusAnnouncement).GetProperties(),
             property => property.Name is "CurrentFieldLabel" or "CurrentFieldIndex" or "CurrentFieldGroupTitle");
     }
+
+    private static string[] GetOrderedPropertyNames<T>()
+        => typeof(T).GetProperties()
+            .Select(property => property.Name)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
 
     private static void AssertMembersMatchWireDto<TSnapshot, TWireDto>()
     {

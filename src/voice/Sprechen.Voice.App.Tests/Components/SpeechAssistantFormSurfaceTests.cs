@@ -32,9 +32,9 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
         Publish(state, CreateSnapshot(
             stage: FormSurfaceStage.Active,
             focusedFieldId: "seatClass",
-            firstNameStatus: new FormSurfaceFieldStatus("firstName", "main", relevant: true, required: true, completed: true, []),
-            seatClassStatus: new FormSurfaceFieldStatus("seatClass", "main", relevant: true, required: true, completed: false, []),
-            fieldGroupStatus: new FormSurfaceFieldGroupStatus("main", relevant: true, completed: false, []),
+            firstNameStatus: CreateRequiredFieldStatus("firstName", relevant: true, completed: true),
+            seatClassStatus: CreateRequiredFieldStatus("seatClass", relevant: true, completed: false),
+            fieldGroupStatus: CreateMainGroupStatus(relevant: true, completed: false),
             fieldValuesById: new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)
             {
                 ["firstName"] = new(FormSurfaceFieldValueKind.PublicValue, "Ada Lovelace"),
@@ -57,9 +57,9 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
         Publish(state, CreateSnapshot(
             stage: FormSurfaceStage.Active,
             focusedFieldId: null,
-            firstNameStatus: new FormSurfaceFieldStatus("firstName", "main", relevant: false, required: true, completed: false, []),
-            seatClassStatus: new FormSurfaceFieldStatus("seatClass", "main", relevant: false, required: true, completed: false, []),
-            fieldGroupStatus: new FormSurfaceFieldGroupStatus("main", relevant: false, completed: false, []),
+            firstNameStatus: CreateRequiredFieldStatus("firstName", relevant: false, completed: false),
+            seatClassStatus: CreateRequiredFieldStatus("seatClass", relevant: false, completed: false),
+            fieldGroupStatus: CreateMainGroupStatus(relevant: false, completed: false),
             fieldValuesById: new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)));
 
         var cut = RenderFormSurface(state);
@@ -82,9 +82,9 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
         Publish(state, CreateSnapshot(
             stage: FormSurfaceStage.Submitted,
             focusedFieldId: null,
-            firstNameStatus: new FormSurfaceFieldStatus("firstName", "main", relevant: true, required: true, completed: true, []),
-            seatClassStatus: new FormSurfaceFieldStatus("seatClass", "main", relevant: true, required: true, completed: true, []),
-            fieldGroupStatus: new FormSurfaceFieldGroupStatus("main", relevant: true, completed: true, []),
+            firstNameStatus: CreateRequiredFieldStatus("firstName", relevant: true, completed: true),
+            seatClassStatus: CreateRequiredFieldStatus("seatClass", relevant: true, completed: true),
+            fieldGroupStatus: CreateMainGroupStatus(relevant: true, completed: true),
             fieldValuesById: new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)));
 
         var cut = RenderFormSurface(state);
@@ -103,9 +103,9 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
         var snapshot = CreateSnapshot(
             stage: FormSurfaceStage.Active,
             focusedFieldId: "firstName",
-            firstNameStatus: new FormSurfaceFieldStatus("firstName", "main", relevant: true, required: true, completed: false, []),
-            seatClassStatus: new FormSurfaceFieldStatus("seatClass", "main", relevant: true, required: true, completed: false, []),
-            fieldGroupStatus: new FormSurfaceFieldGroupStatus("main", relevant: true, completed: false, []),
+            firstNameStatus: CreateRequiredFieldStatus("firstName", relevant: true, completed: false),
+            seatClassStatus: CreateRequiredFieldStatus("seatClass", relevant: true, completed: false),
+            fieldGroupStatus: CreateMainGroupStatus(relevant: true, completed: false),
             fieldValuesById: new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal));
         var session = state.BeginSession();
         Assert.True(state.TryPublishActive(
@@ -153,6 +153,15 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
 
         Assert.True(store.TryPublishTerminal(session, SpeechAssistantFormSurfaceView.FromSafeSnapshot(snapshot)));
     }
+
+    private static FormSurfaceFieldStatus CreateRequiredFieldStatus(
+        string fieldId,
+        bool relevant,
+        bool completed)
+        => new(fieldId, "main", relevant: relevant, required: true, completed: completed, []);
+
+    private static FormSurfaceFieldGroupStatus CreateMainGroupStatus(bool relevant, bool completed)
+        => new("main", relevant: relevant, completed: completed, []);
 
     private static FormSurfaceSnapshot CreateSnapshot(
         FormSurfaceStage stage,

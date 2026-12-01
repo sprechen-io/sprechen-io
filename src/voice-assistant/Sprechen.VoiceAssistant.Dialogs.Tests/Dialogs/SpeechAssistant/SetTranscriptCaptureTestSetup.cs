@@ -23,12 +23,19 @@ internal static class SetTranscriptCaptureTestSetup
         Func<string, Action, SpeechKeyterms?, Task<SpeechCaptureResult>> capture)
     {
         var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
+        ConfigureCapture(speech, capture);
+        return speech;
+    }
+
+    internal static void ConfigureCapture(
+        Mock<IFormVoiceCommandSpeechService> speech,
+        Func<string, Action, SpeechKeyterms?, Task<SpeechCaptureResult>> capture)
+    {
         speech.SetupValueCapture()
             .ReturnsCapture(
                 (prompt, _, _, onStartListening, _, _, keyterms, _) =>
                     capture(prompt, onStartListening, keyterms));
         speech.ForwardSingleAttemptCaptureToValueCapture();
-        return speech;
     }
 
     internal static FormFieldSnapshot CreateSetField(int? minSelected, ImmutableArray<FormChoiceOption> options)

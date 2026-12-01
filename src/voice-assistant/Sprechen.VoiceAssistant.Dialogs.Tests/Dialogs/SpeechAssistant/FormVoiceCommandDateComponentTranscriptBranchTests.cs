@@ -19,7 +19,8 @@ public sealed class FormVoiceCommandDateComponentTranscriptBranchTests
         var result = await RunBranchAsync(
             initialTranscript,
             initialConfidence,
-            followUpCaptures: new Queue<(string? Transcript, int? Confidence)>([("8", null), ("1", null), ("1980", null)]));
+            followUpCaptures: new Queue<(string? Transcript, int? Confidence)>(
+                DateComponentEntryWorkflowTestFixture.GermanBirthdateComponentsWithoutConfidence()));
 
         Assert.NotNull(result);
         Assert.False(result!.HasFinalResult);
@@ -31,7 +32,7 @@ public sealed class FormVoiceCommandDateComponentTranscriptBranchTests
     public async Task EscapeInitialTurn_ContributesItsOwnConfidence()
     {
         var result = await RunBranchAsync(
-            "achter januar neunzehnhundertachtzig",
+            DateComponentEntryWorkflowTestFixture.GermanSpokenBirthdate,
             initialConfidence: 62,
             followUpCaptures: new Queue<(string? Transcript, int? Confidence)>());
 
@@ -55,22 +56,11 @@ public sealed class FormVoiceCommandDateComponentTranscriptBranchTests
 
         var turnContext = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateForDateComponents();
 
-        var interpretation = new FormVoiceCommandTranscriptInterpretation(
-            new FormVoiceCommandTranscriptSource(
-                TrimmedTranscript: initialTranscript,
-                InputTranscript: initialTranscript,
-                HasExplicitCommandPrefix: false),
-            new FormVoiceCommandParsedCommand(
-                HasParsedCommand: false,
-                ParsedCommandId: string.Empty,
-                ParsedCommandArgument: null,
-                CommandSignalClass: string.Empty),
-            new FormVoiceCommandInterpretationMode(
-                IsTextField: false,
-                IsLiteralMode: false,
-                IsDigitsMode: true,
-                ShouldExecuteParsedCommand: false,
-                ShouldExecuteParsedCommandInDigitsMode: false));
+        var interpretation = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateUnparsedInterpretation(
+            initialTranscript,
+            isTextField: false,
+            isDigitsMode: true,
+            isSpellingMode: false);
 
         return await branch.TryHandleAsync(
             turnContext,
@@ -78,5 +68,4 @@ public sealed class FormVoiceCommandDateComponentTranscriptBranchTests
             initialConfidence,
             CancellationToken.None);
     }
-
 }

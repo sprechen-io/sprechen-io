@@ -52,7 +52,7 @@ public sealed class SetAccumulationStrategyTests
     {
         // Bei einer erforderlichen Auswahl wird ein vorzeitiger Abschluss abgewiesen.
         // Der angeforderte Text muss den leeren Zustand benennen, ohne eine leere Liste auszugeben.
-        var run = await RunAsync(Captures(("email", 90), ("fertig", 95)), initialTranscript: "fertig", initialConfidence: null);
+        var run = await RunAsync(CapturesEmailThenDone(), initialTranscript: "fertig", initialConfidence: null);
 
         Assert.Equal("email", run.Result.CapturedTranscript);
         Assert.Contains(run.Spoken, line => line.Contains("Noch nichts gewählt", StringComparison.Ordinal));
@@ -69,7 +69,7 @@ public sealed class SetAccumulationStrategyTests
     {
         // Wiederholtes Abschließen ohne Auswahl soll die automatische Feldhilfe auslösen.
         var run = await RunAsync(
-            Captures(("fertig", 95), ("fertig", 95), ("email", 90), ("fertig", 95)),
+            CapturesUntilDone(("fertig", 95), ("fertig", 95), ("email", 90)),
             initialTranscript: "fertig",
             initialConfidence: null);
 
@@ -88,7 +88,7 @@ public sealed class SetAccumulationStrategyTests
     public async Task EmptySetDone_SpeaksNoValueCue_AndTracksRepair_NotSilent()
     {
         // Ein Abschluss ohne erforderliche Auswahl meldet NoValue und lässt eine weitere Eingabe zu.
-        var run = await RunAsync(Captures(("email", 90), ("fertig", 95)), initialTranscript: "fertig", initialConfidence: null);
+        var run = await RunAsync(CapturesEmailThenDone(), initialTranscript: "fertig", initialConfidence: null);
 
         Assert.Equal("email", run.Result.CapturedTranscript);
         Assert.NotEmpty(run.Spoken);
@@ -130,7 +130,7 @@ public sealed class SetAccumulationStrategyTests
     {
         // Bei Mindestanzahl eins bleibt der leere Abschluss unzulässig.
         var run = await RunAsync(
-            Captures(("email", 90), ("fertig", 95)),
+            CapturesEmailThenDone(),
             initialTranscript: "fertig",
             initialConfidence: 95,
             minSelected: 1);

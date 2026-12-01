@@ -32,9 +32,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenRecordingStateChanges_UpdatesCssClass()
     {
-        var messageBus = RegisterCaptureSurface();
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
         var icon = cut.Find("button.speech-surface");
 
         Assert.DoesNotContain("recording", icon.ClassList, StringComparer.OrdinalIgnoreCase);
@@ -59,9 +57,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenEarconFamilyChanges_UpdatesCssClass()
     {
-        var messageBus = RegisterCaptureSurface();
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
         var surface = cut.Find("button.speech-surface");
 
         Assert.Contains("earcon-idle", surface.ClassList, StringComparer.OrdinalIgnoreCase);
@@ -86,9 +82,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenActivationStateChanges_UpdatesAccessibilityAndCssClass()
     {
-        var messageBus = RegisterCaptureSurface();
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
         var surface = cut.Find("button.speech-surface");
         var announcement = cut.Find("span[aria-live='polite']");
 
@@ -184,9 +178,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenWakeListeningFallbackStateChanges_UpdatesStatusAnnouncementAndTitle()
     {
-        var messageBus = RegisterCaptureSurface();
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
 
         await messageBus.PublishAsync(new SpeechAssistantActivationStateChanged(SpeechAssistantActivationState.Ready));
         await messageBus.PublishAsync(new SpeechWakeListeningFallbackStateChanged(
@@ -211,10 +203,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenReadyWithWakeWordInventory_AnnouncesWakeWordsAndHelpInAriaLiveRegion()
     {
-        await RegisterReadyCaptureSurfaceAsync();
-        Services.AddSingleton<IWakeWordProvider>(new FixedWakeWordProvider("Hey Sprechen"));
-
-        var cut = Render<SpeechCapture>();
+        var cut = await RenderReadyCaptureSurfaceWithWakeWordsAsync("Hey Sprechen");
 
         cut.WaitForAssertion(() =>
         {
@@ -228,10 +217,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenReadyWithEmptyWakeWordInventory_AnnouncesPlainReadyText()
     {
-        await RegisterReadyCaptureSurfaceAsync();
-        Services.AddSingleton<IWakeWordProvider>(new FixedWakeWordProvider());
-
-        var cut = Render<SpeechCapture>();
+        var cut = await RenderReadyCaptureSurfaceWithWakeWordsAsync();
 
         cut.WaitForAssertion(() =>
         {
@@ -275,6 +261,20 @@ public sealed class SpeechCaptureTests : TestContext
         controller.Verify(c => c.HandlePressAsync(CancellationToken.None), Times.Never);
     }
 
+
+    private (ClientMessageBus Bus, IRenderedComponent<SpeechCapture> Component) RenderRegisteredCaptureSurface()
+    {
+        var messageBus = RegisterCaptureSurface();
+        return (messageBus, Render<SpeechCapture>());
+    }
+
+    private async Task<IRenderedComponent<SpeechCapture>> RenderReadyCaptureSurfaceWithWakeWordsAsync(
+        params string[] wakeWords)
+    {
+        await RegisterReadyCaptureSurfaceAsync();
+        Services.AddSingleton<IWakeWordProvider>(new FixedWakeWordProvider(wakeWords));
+        return Render<SpeechCapture>();
+    }
 
     private (ClientMessageBus Bus, ClientMessageBusSpeechInteractionSignals Feedback) RegisterCaptureSignals()
         => Services.RegisterSpeechInteractionSignals();

@@ -43,6 +43,18 @@ internal static class SpeechCaptureAnnouncementFixture
         return ttsPlayer;
     }
 
+    public static (ClientMessageBus Bus,
+        RecordingLogger<SpeechCaptureTextToSpeechAnnouncer> Logger,
+        Mock<ITextToSpeechPlayer> Player) ArrangeGermanTranscriptPlayback(
+        IServiceCollection services,
+        Exception playbackFailure)
+    {
+        var bus = CreateGermanMessageBus(services);
+        var logger = RegisterTranscriptLogger(services);
+        var player = RegisterTranscriptPlayer(services, playbackFailure);
+        return (bus, logger, player);
+    }
+
     public static string ResolveResourceText(string resourceId, string isoCode)
     {
         Assert.True(VoiceInterfaceModelCatalog.Resources.TryGetResourceText(resourceId, isoCode, out var text));

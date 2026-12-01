@@ -13,8 +13,7 @@ public sealed class SpeechRecognitionDiagnosticsEmitterTests
     {
         var emitter = new SpeechRecognitionDiagnosticsEmitter(
             Microsoft.Extensions.Options.Options.Create(new SpeechProviderOptions()));
-        var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
-        using var meterListener = EmptyTranscriptMeterListener.Start(measurements);
+        using var meterListener = EmptyTranscriptMeterListener.Start(out var measurements);
 
         emitter.RecordEmptyTranscript("SpeechToText", "de", AudioMimeType.Pcm);
 

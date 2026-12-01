@@ -149,7 +149,7 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
         var run = await RunComponentsWithConfidenceAsync(
             "de",
             ("8", 40),
-            ("achter januar neunzehnhundertachtzig", 88));
+            (DateComponentEntryWorkflowTestFixture.GermanSpokenBirthdate, 88));
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         Assert.Equal(88, run.Result.AggregatedConfidencePercent);
@@ -161,7 +161,7 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     {
         var run = await RunAsync(
             "de",
-            initialTranscript: "achter januar neunzehnhundertachtzig",
+            initialTranscript: DateComponentEntryWorkflowTestFixture.GermanSpokenBirthdate,
             initialConfidence: 62);
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
@@ -177,9 +177,7 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
             "de",
             initialTranscript: "8",
             initialConfidence: 95,
-            ("8", null),
-            ("1", null),
-            ("1980", null));
+            DateComponentEntryWorkflowTestFixture.GermanBirthdateComponentsWithoutConfidence());
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         Assert.Null(run.Result.AggregatedConfidencePercent);
@@ -245,9 +243,7 @@ public sealed class DateComponentEntryWorkflowConfidenceTests
     {
         var run = await RunComponentsWithConfidenceAsync(
             "de",
-            ("8", null),
-            ("1", null),
-            ("1980", null));
+            DateComponentEntryWorkflowTestFixture.GermanBirthdateComponentsWithoutConfidence());
 
         Assert.Equal("1980-01-08", run.Result.CapturedIsoDate);
         Assert.Null(run.Result.AggregatedConfidencePercent);

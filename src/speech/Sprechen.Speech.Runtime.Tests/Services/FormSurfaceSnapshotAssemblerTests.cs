@@ -12,13 +12,7 @@ public sealed class FormSurfaceSnapshotAssemblerTests
     [Fact]
     public async Task CreateAsync_WithoutFocusedField_KeepsDetailedStatuses()
     {
-        var runtime = new Mock<IFormDialogSurfaceState>(MockBehavior.Strict);
-        runtime
-            .Setup(item => item.GetSurfaceFieldValuesAsync())
-            .ReturnsAsync(ImmutableDictionary<string, FormSurfaceFieldValue>.Empty);
-        runtime
-            .Setup(item => item.GetFocusedFieldIdAsync())
-            .ReturnsAsync((string?)null);
+        var runtime = CreateRuntime(focusedFieldId: null);
         runtime
             .Setup(item => item.GetDetailedStatusSnapshotAsync())
             .ReturnsAsync(new FormDetailedStatusSnapshot(
@@ -54,13 +48,7 @@ public sealed class FormSurfaceSnapshotAssemblerTests
     [Fact]
     public async Task CreateAsync_WhenDetailedStatusFaults_DoesNotTranslateToEmptyMaps()
     {
-        var runtime = new Mock<IFormDialogSurfaceState>(MockBehavior.Strict);
-        runtime
-            .Setup(item => item.GetSurfaceFieldValuesAsync())
-            .ReturnsAsync(ImmutableDictionary<string, FormSurfaceFieldValue>.Empty);
-        runtime
-            .Setup(item => item.GetFocusedFieldIdAsync())
-            .ReturnsAsync("nameField");
+        var runtime = CreateRuntime(focusedFieldId: "nameField");
         runtime
             .Setup(item => item.GetDetailedStatusSnapshotAsync())
             .ThrowsAsync(new InvalidOperationException("status projection failed"));
@@ -74,4 +62,16 @@ public sealed class FormSurfaceSnapshotAssemblerTests
 
     private static FormSurfacePublicationIdentity CreateIdentity()
         => new("de", "app", "App", "current", "Teil 1");
+
+    private static Mock<IFormDialogSurfaceState> CreateRuntime(string? focusedFieldId)
+    {
+        var runtime = new Mock<IFormDialogSurfaceState>(MockBehavior.Strict);
+        runtime
+            .Setup(item => item.GetSurfaceFieldValuesAsync())
+            .ReturnsAsync(ImmutableDictionary<string, FormSurfaceFieldValue>.Empty);
+        runtime
+            .Setup(item => item.GetFocusedFieldIdAsync())
+            .ReturnsAsync(focusedFieldId);
+        return runtime;
+    }
 }

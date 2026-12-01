@@ -1,4 +1,5 @@
 using Moq;
+using Sprechen.Service.Grpc;
 using Sprechen.Service.Tests.Grpc.Endpoints;
 using Xunit;
 using static Sprechen.Service.Tests.Grpc.Endpoints.GrpcRecognitionStreamTestData;
@@ -16,22 +17,14 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
         SetupPcmTranscription(language)
             .ReturnsAsync(new SpeechTranscript(string.Empty, null));
 
-        var service = SpeechGrpcServiceTestFactory.Create(
-            language.Object, GrpcEndpointTestFactory.CreateSupportedLanguages().Object);
-        var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
-        using var meterListener = EmptyTranscriptMeterListener.Start(measurements);
+        var service = CreateService(language.Object);
+        using var meterListener = EmptyTranscriptMeterListener.Start(out var measurements);
 
         var requestStream = CreatePcmRequestStream(audio: [0x1]);
 
         var response = await service.SpeechToText(requestStream, GrpcEndpointTestFactory.CreateContext("SpeechToText"));
 
-        Assert.Equal(string.Empty, response.Text);
-        Assert.False(response.HasConfidence);
-        Assert.Contains(
-            measurements,
-            measurement => measurement.Value == 1
-                && Equals(measurement.Tags["operation"], "SpeechToText")
-                && Equals(measurement.Tags["language_code"], "de"));
+        AssertEmptyTranscript(response, measurements, "SpeechToText");
     }
 
     [Fact]
@@ -41,10 +34,8 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
         SetupPcmConversation(language)
             .Returns(EmptyConversationFeed());
 
-        var service = SpeechGrpcServiceTestFactory.Create(
-            language.Object, GrpcEndpointTestFactory.CreateSupportedLanguages().Object);
-        var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
-        using var meterListener = EmptyTranscriptMeterListener.Start(measurements);
+        var service = CreateService(language.Object);
+        using var meterListener = EmptyTranscriptMeterListener.Start(out var measurements);
 
         var requestStream = CreatePcmRequestStream();
 
@@ -56,12 +47,23 @@ public sealed class SpeechGrpcServiceEmptyTranscriptTests
             GrpcEndpointTestFactory.CreateContext("SpeechToTextStream"));
 
         var response = Assert.Single(responseWriter.Items);
+        AssertEmptyTranscript(response, measurements, "SpeechToTextStream");
+    }
+
+    private static SpeechGrpcService CreateService(ISpeechService language)
+        => SpeechGrpcServiceTestFactory.Create(language, GrpcEndpointTestFactory.CreateSupportedLanguages().Object);
+
+    private static void AssertEmptyTranscript(
+        SprechenProto.SpeechTranscript response,
+        List<(long Value, Dictionary<string, object?> Tags)> measurements,
+        string operation)
+    {
         Assert.Equal(string.Empty, response.Text);
         Assert.False(response.HasConfidence);
         Assert.Contains(
             measurements,
             measurement => measurement.Value == 1
-                && Equals(measurement.Tags["operation"], "SpeechToTextStream")
+                && Equals(measurement.Tags["operation"], operation)
                 && Equals(measurement.Tags["language_code"], "de"));
     }
 

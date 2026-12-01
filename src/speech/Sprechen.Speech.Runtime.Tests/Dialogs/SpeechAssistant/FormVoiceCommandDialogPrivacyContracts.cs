@@ -11,11 +11,7 @@ internal static class FormVoiceCommandDialogPrivacyContracts
     {
         var contract = CreateInputModeContract(InputModes.Voice, InputModes.Keyboard);
         contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
-        contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy
-        {
-            VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputForbidden,
-            SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
-        };
+        contract.Variables[0].SensitiveDataPolicy = CreateVoiceForbiddenKeyboardPolicy();
         return contract;
     }
 
@@ -41,11 +37,7 @@ internal static class FormVoiceCommandDialogPrivacyContracts
             VariableId = VariableId.From("secret"),
             Name = "secret",
             PrivacyClass = PrivacyClass.Secret,
-            SensitiveDataPolicy = new SensitiveDataPolicy
-            {
-                VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputForbidden,
-                SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
-            },
+            SensitiveDataPolicy = CreateVoiceForbiddenKeyboardPolicy(),
             ValueType = CreateValueType("string")
         });
         contract.Fields.Insert(0, GermanFormTestBuilder.CreateField(
@@ -53,6 +45,13 @@ internal static class FormVoiceCommandDialogPrivacyContracts
         contract.FieldGroups[0].Members.Insert(0, GermanFormTestBuilder.CreateFieldMember("secretField"));
         return contract;
     }
+
+    private static SensitiveDataPolicy CreateVoiceForbiddenKeyboardPolicy()
+        => new()
+        {
+            VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputForbidden,
+            SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
+        };
 
     internal static FormContract CreateReadbackOptInContract()
     {

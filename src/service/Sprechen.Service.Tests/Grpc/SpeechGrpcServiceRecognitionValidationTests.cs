@@ -24,11 +24,7 @@ public sealed class SpeechGrpcServiceRecognitionValidationTests
             new SprechenProto.AudioChunk { Data = ByteString.CopyFrom(new byte[] { 0x1 }), LanguageCode = "de" }
         });
 
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
-            _service.SpeechToText(requestStream, GrpcEndpointTestFactory.CreateContext("SpeechToText")));
-
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired);
+        await AssertInvalidSpeechToTextAsync(requestStream, SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired);
     }
 
     [Fact]
@@ -44,11 +40,7 @@ public sealed class SpeechGrpcServiceRecognitionValidationTests
             }
         });
 
-        var ex = await Assert.ThrowsAsync<RpcException>(() =>
-            _service.SpeechToText(requestStream, GrpcEndpointTestFactory.CreateContext("SpeechToText")));
-
-        Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.AudioInputMimeTypeUnsupported);
+        await AssertInvalidSpeechToTextAsync(requestStream, SprechenProto.SprechenErrorCode.AudioInputMimeTypeUnsupported);
     }
 
     [Fact]
@@ -56,10 +48,17 @@ public sealed class SpeechGrpcServiceRecognitionValidationTests
     {
         var requestStream = SequenceAsyncStreamReader<SprechenProto.AudioChunk>.IgnoringCancellation(Array.Empty<SprechenProto.AudioChunk>());
 
+        await AssertInvalidSpeechToTextAsync(requestStream, SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired);
+    }
+
+    private async Task AssertInvalidSpeechToTextAsync(
+        IAsyncStreamReader<SprechenProto.AudioChunk> requestStream,
+        SprechenProto.SprechenErrorCode expectedError)
+    {
         var ex = await Assert.ThrowsAsync<RpcException>(() =>
             _service.SpeechToText(requestStream, GrpcEndpointTestFactory.CreateContext("SpeechToText")));
 
         Assert.Equal(StatusCode.InvalidArgument, ex.StatusCode);
-        SpeechGrpcErrorAssertions.AssertErrorCode(ex, SprechenProto.SprechenErrorCode.AudioInputMimeTypeRequired);
+        SpeechGrpcErrorAssertions.AssertErrorCode(ex, expectedError);
     }
 }

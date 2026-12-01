@@ -4,8 +4,9 @@ namespace Sprechen.Service.Tests.Grpc;
 
 internal static class EmptyTranscriptMeterListener
 {
-    internal static MeterListener Start(List<(long Value, Dictionary<string, object?> Tags)> measurements)
+    internal static MeterListener Start(out List<(long Value, Dictionary<string, object?> Tags)> measurements)
     {
+        var captured = new List<(long Value, Dictionary<string, object?> Tags)>();
         var listener = new MeterListener();
         listener.InstrumentPublished = (instrument, meterListener) =>
         {
@@ -23,9 +24,10 @@ internal static class EmptyTranscriptMeterListener
                 copiedTags[tag.Key] = tag.Value;
             }
 
-            measurements.Add((value, copiedTags));
+            captured.Add((value, copiedTags));
         });
         listener.Start();
+        measurements = captured;
         return listener;
     }
 }

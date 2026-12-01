@@ -113,12 +113,8 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
     [Fact]
     public async Task ExecuteAsync_WhenVoiceInputForbiddenFieldIsDeniedOnce_DialogAdvancesWithoutRecording()
     {
-        var (dialog, _, tts, telemetry, _) = await ArrangeOneFieldDialogAsync(
-            CreateForbiddenThenTextContract,
-            8,
-            "Max",
-            "übernehmen",
-            "absenden");
+        var (dialog, _, tts, telemetry, _) = await ArrangePrivacyDialogWithSubmissionAsync(
+            CreateForbiddenThenTextContract, 8, "Max");
 
         var result = await ExecutePrivacyDialogAsync(dialog);
 
@@ -173,8 +169,15 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
             Func<FormContract> createContract,
             int recordingCount,
             params string[] spellingTranscripts)
-        => ArrangeOneFieldDialogAsync(
-            createContract, recordingCount, [.. spellingTranscripts, "fertig", "nein", "übernehmen", "absenden"]);
+        => ArrangePrivacyDialogWithSubmissionAsync(
+            createContract, recordingCount, [.. spellingTranscripts, "fertig", "nein"]);
+
+    private static Task<DialogArrangement<QueuedSpeechInputClient, RecordingEvaluationTelemetry>>
+        ArrangePrivacyDialogWithSubmissionAsync(
+            Func<FormContract> createContract,
+            int recordingCount,
+            params string[] transcripts)
+        => ArrangeOneFieldDialogAsync(createContract, recordingCount, [.. transcripts, "übernehmen", "absenden"]);
 
     private static async Task<(
         VoiceCommandDialogResult Result,
@@ -182,8 +185,8 @@ public sealed class FormVoiceCommandDialogPrivacyAndVoiceAccessTests
         RecordingEvaluationTelemetry Telemetry,
         StructuredCapturingLogger<EvaluationTelemetry> TelemetryLogger)> ExecuteSensitiveReadbackAsync(string readbackAnswer)
     {
-        var (dialog, _, tts, telemetry, telemetryLogger) = await ArrangeOneFieldDialogAsync(
-            CreateReadbackOptInContract, 4, SensitiveSentinel, readbackAnswer, "übernehmen", "absenden");
+        var (dialog, _, tts, telemetry, telemetryLogger) = await ArrangePrivacyDialogWithSubmissionAsync(
+            CreateReadbackOptInContract, 4, SensitiveSentinel, readbackAnswer);
 
         var result = await ExecutePrivacyDialogAsync(dialog);
 

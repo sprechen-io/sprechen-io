@@ -70,11 +70,7 @@ public sealed class SpeechProxySynthesisTests
     [Fact]
     public async Task TextToSpeechToStream_BackendCodedError_PropagatesErrorCode()
     {
-        var proxy = CreateProxy([], exceptionAfterItems: CreateTextRequiredError());
-        var responseWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
-        var context = CreateContext("TextToSpeechToStream");
-
-        var request = CreateTextRequest(" ");
+        var (proxy, responseWriter, context, request) = ArrangeBackendTextRequiredError();
 
         var ex = await Assert.ThrowsAsync<RpcException>(() => proxy.TextToSpeechToStream(request, responseWriter, context));
 
@@ -86,12 +82,8 @@ public sealed class SpeechProxySynthesisTests
     [Fact]
     public async Task TextToSpeechToStream_BackendCodedError_CopiesErrorCodeOntoResponseTrailers()
     {
-
         // Der Test ruft den Proxy direkt auf; ein Transport bis zum Browser wird hier nicht ausgeführt.
-        var proxy = CreateProxy([], exceptionAfterItems: CreateTextRequiredError());
-        var responseWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
-        var context = CreateContext("TextToSpeechToStream");
-        var request = CreateTextRequest(" ");
+        var (proxy, responseWriter, context, request) = ArrangeBackendTextRequiredError();
 
         await Assert.ThrowsAsync<RpcException>(() => proxy.TextToSpeechToStream(request, responseWriter, context));
 
@@ -117,9 +109,21 @@ public sealed class SpeechProxySynthesisTests
         Assert.Equal(SprechenProto.SprechenErrorCode.ProviderFailure, code);
     }
 
-    private static RpcException CreateTextRequiredError() => new(
-        new Status(StatusCode.InvalidArgument, "Text is required."),
-        SprechenGrpcErrorMetadata.CreateTrailers(SprechenProto.SprechenErrorCode.TextRequired));
+    private static (
+        SpeechProxyService Proxy,
+        RecordingServerStreamWriter<SprechenProto.AudioResponse> ResponseWriter,
+        ServerCallContext Context,
+        SprechenProto.TextRequest Request) ArrangeBackendTextRequiredError()
+    {
+        var error = new RpcException(
+            new Status(StatusCode.InvalidArgument, "Text is required."),
+            SprechenGrpcErrorMetadata.CreateTrailers(SprechenProto.SprechenErrorCode.TextRequired));
+        var proxy = CreateProxy([], exceptionAfterItems: error);
+        var responseWriter = new RecordingServerStreamWriter<SprechenProto.AudioResponse>();
+        var context = CreateContext("TextToSpeechToStream");
+        var request = CreateTextRequest(" ");
+        return (proxy, responseWriter, context, request);
+    }
 
     private static SpeechProxyService CreateProxy(
         IReadOnlyList<SprechenProto.AudioResponse> chunks,
