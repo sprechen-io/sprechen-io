@@ -9,9 +9,15 @@ public sealed class ContinuousSegmentCursorBacklogDrainerTests
     private const int BytesPerSample = InMemorySpeechSampleRing.BytesPerSample;
 
     [Fact]
-    public async Task DrainAsync_WhenBacklogCompletesUtterance_CompletesSlotAndClearsStore()
+    public Task DrainAsync_WhenBacklogCompletesUtterance_CompletesSlotAndClearsStore()
+        => AssertBacklogCompletionAsync(new InMemorySpeechSampleRing(maxLookbackMs: 5_000));
+
+    [Fact]
+    public Task DrainAsync_WithSpanOnlyRing_CompletesSlotAndClearsStore()
+        => AssertBacklogCompletionAsync(new SpanOnlySpeechSampleRing(maxLookbackMs: 5_000));
+
+    private static async Task AssertBacklogCompletionAsync(SpeechSampleRing ring)
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
         var store = new ActiveSegmentSlotStore();
         var drainer = new ContinuousSegmentCursorBacklogDrainer(
             store,
@@ -35,9 +41,15 @@ public sealed class ContinuousSegmentCursorBacklogDrainerTests
     }
 
     [Fact]
-    public async Task DrainAsync_WhenLiveChunkArrivesBeforeBacklogDrain_PreservesRingOrder()
+    public Task DrainAsync_WhenLiveChunkArrivesBeforeBacklogDrain_PreservesRingOrder()
+        => AssertBacklogOrderAsync(new InMemorySpeechSampleRing(maxLookbackMs: 5_000));
+
+    [Fact]
+    public Task DrainAsync_WithSpanOnlyRing_PreservesRingOrder()
+        => AssertBacklogOrderAsync(new SpanOnlySpeechSampleRing(maxLookbackMs: 5_000));
+
+    private static async Task AssertBacklogOrderAsync(SpeechSampleRing ring)
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
         var store = new ActiveSegmentSlotStore();
         var drainer = new ContinuousSegmentCursorBacklogDrainer(
             store,

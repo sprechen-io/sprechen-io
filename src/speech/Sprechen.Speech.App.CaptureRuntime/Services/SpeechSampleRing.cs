@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Sprechen.Speech.App.CaptureRuntime.Services;
 
 /// <summary>
@@ -33,9 +35,39 @@ public abstract class SpeechSampleRing
     public abstract int Read(SampleCursor cursor, Span<byte> destination);
 
     /// <summary>
-    /// Reads at most <paramref name="maxBytes"/> into a new array and advances <paramref name="cursor"/>.
-    /// Returns null when no bytes are available.
+    /// Copies at most <paramref name="maxBytes"/> into a new array owned by the caller and advances
+    /// <paramref name="cursor"/> by the number of bytes copied. Returns null without advancing when no bytes are available.
     /// </summary>
+    /// <remarks>
+    /// The default implementation uses <see cref="Read"/>. Overrides can provide a direct bounded copy.
+    /// </remarks>
     public virtual byte[]? ReadRightSized(ref SampleCursor cursor, int maxBytes)
-        => throw new NotSupportedException("This ring does not provide a right-sized copy.");
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        var scratch = ArrayPool<byte>.Shared.Rent(maxBytes);
+        try
+        {
+            var destination = scratch.AsSpan(0, maxBytes);
+            destination.Clear();
+            var bytesRead = Read(cursor, destination);
+            if ((uint)bytesRead > (uint)destination.Length)
+            {
+                throw new InvalidOperationException("Ring read returned a byte count outside the destination buffer.");
+            }
+
+            if (bytesRead == 0)
+            {
+                return null;
+            }
+
+            var nextCursor = new SampleCursor(checked(cursor.SampleIndex + bytesRead));
+            var copied = destination[..bytesRead].ToArray();
+            cursor = nextCursor;
+            return copied;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(scratch, clearArray: true);
+        }
+    }
 }

@@ -16,8 +16,14 @@ public sealed class PcmSpeechCaptureSegmenterReadFromAllocationTests
 
     [Fact]
     public void ReadFrom_partial_reads_allocate_only_a_live_frame_sized_chunk()
+        => AssertPartialReadAllocation(new InMemorySpeechSampleRing(maxLookbackMs: 30_000));
+
+    [Fact]
+    public void ReadFrom_span_only_ring_partial_reads_allocate_only_a_live_frame_sized_chunk()
+        => AssertPartialReadAllocation(new SpanOnlySpeechSampleRing(maxLookbackMs: 30_000));
+
+    private static void AssertPartialReadAllocation(SpeechSampleRing ring)
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 30_000);
         var segmenter = NewSegmenter();
         var cursor = ring.OpenCursor(SampleCursorOrigin.Latest);
 
