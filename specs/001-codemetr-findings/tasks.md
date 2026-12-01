@@ -1824,6 +1824,18 @@ passed on each version with the characterization cases present.
 · [Peak recorder](../../src/speech/Sprechen.Speech.App.CaptureRuntime/Services/PcmSpeechCapturePeakLevel.cs)
 · [Characterization cases](../../src/speech/Sprechen.Speech.Runtime.Tests/Services/PcmSpeechCaptureOnsetObservationsTests.cs)
 
+### Bounded speech ring reads
+
+T010 · `SOLID-L1-RING-READ` · Alexander Bleissem. The span-based capture path
+previously worked with custom rings that implement the abstract `Read`.
+Restore this at `ReadRightSized` with a bounded default copy. Preserve the
+optimized in-memory override and explicit overrides. Validate actual capture
+registration, backlog/live order, stale offsets, caller-owned bytes, checked
+cursor movement, the existing partial-read allocation bound and scratch clearing.
+[Public ring](../../src/speech/Sprechen.Speech.App.CaptureRuntime/Services/SpeechSampleRing.cs)
+· [Registration](../../src/speech/Sprechen.Speech.App.CaptureRuntime/Extensions/SpeechCaptureRuntimeServiceCollectionExtensions.cs)
+· [Contract tests](../../src/speech/Sprechen.Speech.Runtime.Tests/Services/SpeechSampleRingRightSizedReadTests.cs)
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

@@ -9,9 +9,15 @@ public sealed class ActiveCaptureSlotStoreTests
     private const int BytesPerSample = InMemorySpeechSampleRing.BytesPerSample;
 
     [Fact]
-    public async Task DrainAsync_WhenLiveChunkArrivesBeforeBacklogDrain_PreservesRingOrder()
+    public Task DrainAsync_WhenLiveChunkArrivesBeforeBacklogDrain_PreservesRingOrder()
+        => AssertBacklogOrderAsync(new InMemorySpeechSampleRing(maxLookbackMs: 5_000));
+
+    [Fact]
+    public Task DrainAsync_WithSpanOnlyRing_PreservesRingOrder()
+        => AssertBacklogOrderAsync(new SpanOnlySpeechSampleRing(maxLookbackMs: 5_000));
+
+    private static async Task AssertBacklogOrderAsync(SpeechSampleRing ring)
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 5_000);
         var startCursor = ring.OpenCursor(SampleCursorOrigin.Latest);
         var store = new ActiveCaptureSlotStore(ring);
         var drainer = new ActiveCaptureCursorBacklogDrainer(store, new NoOpBrowserDebugConsole());
@@ -41,9 +47,15 @@ public sealed class ActiveCaptureSlotStoreTests
     }
 
     [Fact]
-    public async Task DrainAsync_WhenStartCursorIsStale_ResetsToLiveEdgeAndKeepsSlotActive()
+    public Task DrainAsync_WhenStartCursorIsStale_ResetsToLiveEdgeAndKeepsSlotActive()
+        => AssertStaleResetAsync(new InMemorySpeechSampleRing(maxLookbackMs: 100));
+
+    [Fact]
+    public Task DrainAsync_WithSpanOnlyRingAndStaleCursor_ResetsToLiveEdgeAndKeepsSlotActive()
+        => AssertStaleResetAsync(new SpanOnlySpeechSampleRing(maxLookbackMs: 100));
+
+    private static async Task AssertStaleResetAsync(SpeechSampleRing ring)
     {
-        var ring = new InMemorySpeechSampleRing(maxLookbackMs: 100);
         var staleCursor = ring.OpenCursor(SampleCursorOrigin.Earliest);
         var store = new ActiveCaptureSlotStore(ring);
         var drainer = new ActiveCaptureCursorBacklogDrainer(store, new NoOpBrowserDebugConsole());
