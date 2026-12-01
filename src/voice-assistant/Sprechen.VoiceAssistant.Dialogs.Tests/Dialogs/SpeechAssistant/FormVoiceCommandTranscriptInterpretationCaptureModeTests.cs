@@ -10,12 +10,9 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [InlineData("abbrechen", GlobalCommandIds.Cancel)]
     public void Interpret_WhenDigitsModeAndBareCommandWord_StaysContent(string transcript, string expectedCommandId)
     {
-        var interpretation = InterpretTextField(transcript, InputMode.Digits);
-
         // Die beiden Befehlswörter bleiben im Ziffernmodus ohne Aktivierungsform für die weitere Eingabeinterpretation erhalten.
-        Assert.True(interpretation.IsDigitsMode);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(expectedCommandId, interpretation.ParsedCommandId);
+        var interpretation = InterpretDigitsCommand(transcript, expectedCommandId);
+
         Assert.False(interpretation.ShouldExecuteParsedCommandInDigitsMode);
     }
 
@@ -24,11 +21,8 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
     [InlineData("okay abbrechen", GlobalCommandIds.Cancel)]
     public void Interpret_WhenDigitsModeAndOkayAnchoredCommand_Executes(string transcript, string expectedCommandId)
     {
-        var interpretation = InterpretTextField(transcript, InputMode.Digits);
+        var interpretation = InterpretDigitsCommand(transcript, expectedCommandId);
 
-        Assert.True(interpretation.IsDigitsMode);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(expectedCommandId, interpretation.ParsedCommandId);
         Assert.True(interpretation.ShouldExecuteParsedCommandInDigitsMode);
     }
 
@@ -38,8 +32,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
         var interpretation = InterpretTextField("weiter", InputMode.Literal);
 
         Assert.True(interpretation.IsLiteralMode);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Next, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Next);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -51,8 +44,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
         var interpretation = InterpretTextField(transcript, InputMode.Literal);
 
         Assert.True(interpretation.IsLiteralMode);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(expectedCommandId, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, expectedCommandId);
         Assert.True(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -65,8 +57,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
 
         // Der Befehl zum Beenden des wörtlichen Modus bleibt auch ohne Aktivierungsform ausführbar.
         Assert.True(interpretation.IsLiteralMode);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.InputModeLiteralOff, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.InputModeLiteralOff);
         Assert.True(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -77,8 +68,18 @@ public sealed class FormVoiceCommandTranscriptInterpretationCaptureModeTests
 
         // Im wörtlichen Modus wird „buchstabieren“ ohne Aktivierungsform nicht als Moduswechsel freigegeben.
         Assert.True(interpretation.IsLiteralMode);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.InputModeSpelling, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.InputModeSpelling);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
+    }
+
+    private static FormVoiceCommandTranscriptInterpretation InterpretDigitsCommand(
+        string transcript,
+        string expectedCommandId)
+    {
+        var interpretation = InterpretTextField(transcript, InputMode.Digits);
+
+        Assert.True(interpretation.IsDigitsMode);
+        AssertParsedCommand(interpretation, expectedCommandId);
+        return interpretation;
     }
 }

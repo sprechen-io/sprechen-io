@@ -11,8 +11,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
         var interpretation = InterpretTextField("kommando weiter");
 
         Assert.True(interpretation.HasExplicitCommandPrefix);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Next, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Next);
         Assert.True(interpretation.ShouldExecuteParsedCommand);
         Assert.False(interpretation.ShouldExecuteParsedCommandInDigitsMode);
         Assert.Equal(CommandSignalClass.Clear, interpretation.CommandSignalClass);
@@ -24,8 +23,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
         var interpretation = InterpretTextField("ich gehe weiter nach hause");
 
         // Das eingebettete „weiter“ wird erkannt, aber ohne Aktivierungsform nicht zur Ausführung freigegeben.
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Next, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Next);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
         Assert.Equal(CommandSignalClass.NoCommand, interpretation.CommandSignalClass);
     }
@@ -40,8 +38,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
         var interpretation = InterpretTextField(transcript);
 
         // Die vier gewöhnlichen Befehlswörter werden hier ohne Aktivierungsform nicht ausgeführt.
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(expectedCommandId, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, expectedCommandId);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
         Assert.Equal(CommandSignalClass.NoCommand, interpretation.CommandSignalClass);
     }
@@ -56,10 +53,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
         var interpretation = InterpretTextField(transcript);
 
         // Die für diesen Test konfigurierte Aktivierungsform „okay“ erlaubt die Befehlsausführung.
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(expectedCommandId, interpretation.ParsedCommandId);
-        Assert.True(interpretation.ShouldExecuteParsedCommand);
-        Assert.Equal(CommandSignalClass.Clear, interpretation.CommandSignalClass);
+        AssertClearExecutableCommand(interpretation, expectedCommandId);
     }
 
     [Fact]
@@ -67,8 +61,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
     {
         var interpretation = InterpretTextField("meine adresse ist wiederholen strasse 1");
 
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Repeat, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Repeat);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
         Assert.Equal(CommandSignalClass.NoCommand, interpretation.CommandSignalClass);
     }
@@ -79,9 +72,6 @@ public sealed class FormVoiceCommandTranscriptInterpretationServiceTests
         var interpretation = InterpretTextField("Okay weiter", wakeWordSuffixes: ["Okay"]);
 
         Assert.True(interpretation.HasExplicitCommandPrefix);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Next, interpretation.ParsedCommandId);
-        Assert.True(interpretation.ShouldExecuteParsedCommand);
-        Assert.Equal(CommandSignalClass.Clear, interpretation.CommandSignalClass);
+        AssertClearExecutableCommand(interpretation, GlobalCommandIds.Next);
     }
 }

@@ -30,17 +30,8 @@ public sealed class FormConstraintValidatorTests
         // Formularweit verankerte feldübergreifende Regeln können Meldungen
         // vervielfachen. Die Vorprüfung warnt deshalb und empfiehlt einen Feld-
         // oder Variablenbezug für eine eindeutigere Fehlerzuordnung.
-        var errors = new List<PreflightIssue>();
-        var warnings = new List<PreflightIssue>();
         var constraint = CreateDateComparison(new ConstraintTargetRef { Kind = "form" });
-
-        CreateValidator().Validate(
-            constraint,
-            "$.constraints[0]",
-            variablesById: new Dictionary<string, VariableDefinition>(),
-            fieldsById: new Dictionary<string, FieldDefinition>(),
-            errors,
-            warnings);
+        var (_, warnings) = ValidateTypedConstraint(constraint, []);
 
         Assert.Contains(warnings, issue =>
             issue.Code == PreflightCodes.WarnCrossFieldFormTarget
@@ -50,8 +41,6 @@ public sealed class FormConstraintValidatorTests
     [Fact]
     public void FieldTargetedCrossFieldConstraint_EmitsNoDuplicationWarning()
     {
-        var errors = new List<PreflightIssue>();
-        var warnings = new List<PreflightIssue>();
         var constraint = CreateDateComparison(
             new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("endDateField") });
         var fieldsById = new Dictionary<string, FieldDefinition>
@@ -59,13 +48,7 @@ public sealed class FormConstraintValidatorTests
             ["endDateField"] = new() { FieldId = FieldId.From("endDateField"), VariableId = VariableId.From("endDate") }
         };
 
-        CreateValidator().Validate(
-            constraint,
-            "$.constraints[0]",
-            variablesById: new Dictionary<string, VariableDefinition>(),
-            fieldsById,
-            errors,
-            warnings);
+        var (_, warnings) = ValidateTypedConstraint(constraint, fieldsById);
 
         Assert.DoesNotContain(warnings, issue => issue.Code == PreflightCodes.WarnCrossFieldFormTarget);
     }
@@ -93,8 +76,6 @@ public sealed class FormConstraintValidatorTests
     [Fact]
     public void Validate_WhenTypedOneOfValuesContainNull_ReturnsNullForbiddenError()
     {
-        var errors = new List<PreflightIssue>();
-        var warnings = new List<PreflightIssue>();
         var constraint = new ConstraintDefinition
         {
             ConstraintId = "constraint.oneOf",
@@ -111,13 +92,7 @@ public sealed class FormConstraintValidatorTests
             ["nameField"] = new() { FieldId = FieldId.From("nameField"), VariableId = VariableId.From("name") }
         };
 
-        CreateValidator().Validate(
-            constraint,
-            "$.constraints[0]",
-            variablesById: new Dictionary<string, VariableDefinition>(),
-            fieldsById,
-            errors,
-            warnings);
+        var (errors, _) = ValidateTypedConstraint(constraint, fieldsById);
 
         Assert.Contains(errors, issue =>
             issue.Code == PreflightCodes.ErrorNullForbidden
@@ -139,6 +114,22 @@ public sealed class FormConstraintValidatorTests
             issue.Code == PreflightCodes.ErrorNullForbidden
             && issue.Path == "$.variables[0].invariantConstraints[0].values[1]"
             && issue.Id is null);
+    }
+
+    private static (List<PreflightIssue> Errors, List<PreflightIssue> Warnings) ValidateTypedConstraint(
+        ConstraintDefinition constraint,
+        Dictionary<string, FieldDefinition> fieldsById)
+    {
+        var errors = new List<PreflightIssue>();
+        var warnings = new List<PreflightIssue>();
+        CreateValidator().Validate(
+            constraint,
+            "$.constraints[0]",
+            variablesById: new Dictionary<string, VariableDefinition>(),
+            fieldsById,
+            errors,
+            warnings);
+        return (errors, warnings);
     }
 
     private static FormConstraintValidator CreateValidator()

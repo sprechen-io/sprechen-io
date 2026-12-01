@@ -20,11 +20,7 @@ public sealed class FormContractPreflightSensitivityTests
 
         var result = FormContractPreflight.Validate(contract);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, issue =>
-            issue.Code == PreflightCodes.ErrorPrivacyGuardrailViolation
-            && issue.Id == "name"
-            && issue.Path == "$.variables[*].privacyClass");
+        AssertPrivacyGuardrailViolation(result, "name", "$.variables[*].privacyClass");
     }
 
     [Fact]
@@ -39,11 +35,7 @@ public sealed class FormContractPreflightSensitivityTests
 
         var result = FormContractPreflight.Validate(contract);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, issue =>
-            issue.Code == PreflightCodes.ErrorPrivacyGuardrailViolation
-            && issue.Id == "pin"
-            && issue.Path == "$.variables[*].sensitiveDataPolicy.voiceInputPolicy");
+        AssertPrivacyGuardrailViolation(result, "pin", "$.variables[*].sensitiveDataPolicy.voiceInputPolicy");
     }
 
     [Fact]
@@ -61,11 +53,7 @@ public sealed class FormContractPreflightSensitivityTests
 
         var result = FormContractPreflight.Validate(contract);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, issue =>
-            issue.Code == PreflightCodes.ErrorPrivacyGuardrailViolation
-            && issue.Id == "iban"
-            && issue.Path == "$.variables[*].sensitiveDataPolicy.readbackPolicy");
+        AssertPrivacyGuardrailViolation(result, "iban", "$.variables[*].sensitiveDataPolicy.readbackPolicy");
     }
 
     [Fact]

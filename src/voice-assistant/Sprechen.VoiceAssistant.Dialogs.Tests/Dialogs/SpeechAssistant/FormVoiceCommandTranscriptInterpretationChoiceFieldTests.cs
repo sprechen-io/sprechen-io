@@ -11,8 +11,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
     {
         var interpretation = InterpretChoiceField("hilfe zur pflege", CreateCareChoiceFieldSnapshot());
 
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Help, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Help);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -25,8 +24,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
 
         var interpretation = InterpretChoiceField("weiter", field);
 
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Next, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Next);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -36,8 +34,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
         var interpretation = InterpretChoiceField("hilfe", CreateCareChoiceFieldSnapshot());
 
         // Im Auswahlfeld bleibt „hilfe“ ohne Aktivierungsform Eingabe; eine Optionsauswahl wird hier noch nicht durchgeführt.
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Help, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Help);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -46,8 +43,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
     {
         var interpretation = InterpretChoiceField("okay hilfe", CreateCareChoiceFieldSnapshot());
 
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Help, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Help);
         Assert.True(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -57,8 +53,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
         var interpretation = InterpretChoiceField("befehl hilfe", CreateCareChoiceFieldSnapshot());
 
         Assert.True(interpretation.HasExplicitCommandPrefix);
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Help, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Help);
         Assert.True(interpretation.ShouldExecuteParsedCommand);
     }
 
@@ -72,8 +67,7 @@ public sealed class FormVoiceCommandTranscriptInterpretationChoiceFieldTests
         var interpretation = InterpretChoiceField("abbrechen", field);
 
         // Die Option „Abbrechen“ darf ohne Aktivierungsform keinen Abbruchbefehl auslösen.
-        Assert.True(interpretation.HasParsedCommand);
-        Assert.Equal(GlobalCommandIds.Cancel, interpretation.ParsedCommandId);
+        AssertParsedCommand(interpretation, GlobalCommandIds.Cancel);
         Assert.False(interpretation.ShouldExecuteParsedCommand);
     }
 }

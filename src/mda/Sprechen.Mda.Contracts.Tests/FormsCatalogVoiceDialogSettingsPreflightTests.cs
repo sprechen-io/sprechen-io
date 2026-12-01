@@ -11,8 +11,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
     [Fact]
     public void Validate_WhenVoiceDialogSettingsInvalid_ReturnsError()
     {
-        var catalog = CreateValidCatalog();
-        catalog.VoiceDialogSettings = new VoiceDialogSettings
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
         {
             NoInputTimeoutMs = 100,
             MaxRetries = 100,
@@ -21,9 +20,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
             CancelRefractoryMs = 10001,
             PolitenessLevel = (PolitenessLevel)123,
             ProgressCalculationBasis = (ProgressCalculationBasis)123
-        };
-
-        var result = FormsCatalogPreflight.Validate(catalog);
+        });
 
         Assert.False(result.Ok);
         Assert.Equal(7, result.Errors.Count);
@@ -67,10 +64,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
         int? confirmThreshold,
         string invalidProperty)
     {
-        var catalog = CreateValidCatalog();
-        catalog.VoiceDialogSettings = CreateConfidenceSettings(acceptThreshold, confirmThreshold);
-
-        var result = FormsCatalogPreflight.Validate(catalog);
+        var result = ValidateCatalogVoiceDialogSettings(CreateConfidenceSettings(acceptThreshold, confirmThreshold));
 
         AssertInvalidCatalogConfidenceThreshold(result, $"$.voiceDialogSettings.{invalidProperty}");
     }
@@ -83,10 +77,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
         int? acceptThreshold,
         int? confirmThreshold)
     {
-        var catalog = CreateValidCatalog();
-        catalog.VoiceDialogSettings = CreateConfidenceSettings(acceptThreshold, confirmThreshold);
-
-        var result = FormsCatalogPreflight.Validate(catalog);
+        var result = ValidateCatalogVoiceDialogSettings(CreateConfidenceSettings(acceptThreshold, confirmThreshold));
 
         AssertInvalidCatalogConfidenceThreshold(result, "$.voiceDialogSettings.sttMinConfidenceToConfirm");
     }
@@ -101,10 +92,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
         int? acceptThreshold,
         int? confirmThreshold)
     {
-        var catalog = CreateValidCatalog();
-        catalog.VoiceDialogSettings = CreateConfidenceSettings(acceptThreshold, confirmThreshold);
-
-        var result = FormsCatalogPreflight.Validate(catalog);
+        var result = ValidateCatalogVoiceDialogSettings(CreateConfidenceSettings(acceptThreshold, confirmThreshold));
 
         AssertValidConfidenceThresholds(result);
     }
@@ -130,13 +118,10 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
     [Fact]
     public void Validate_WhenPauseBetweenItemsMsIsSchemaMaximum_ReturnsOk()
     {
-        var catalog = CreateValidCatalog();
-        catalog.VoiceDialogSettings = new VoiceDialogSettings
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
         {
             PauseBetweenItemsMs = CatalogVoiceDialogSettingBounds.PauseBetweenItemsMsMax
-        };
-
-        var result = FormsCatalogPreflight.Validate(catalog);
+        });
 
         Assert.True(result.Ok);
         Assert.DoesNotContain(result.Errors, error => error.Path == "$.voiceDialogSettings.pauseBetweenItemsMs");
@@ -145,13 +130,10 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
     [Fact]
     public void Validate_WhenPauseBetweenItemsMsExceedsSchemaMaximum_ReturnsError()
     {
-        var catalog = CreateValidCatalog();
-        catalog.VoiceDialogSettings = new VoiceDialogSettings
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
         {
             PauseBetweenItemsMs = CatalogVoiceDialogSettingBounds.PauseBetweenItemsMsMax + 1
-        };
-
-        var result = FormsCatalogPreflight.Validate(catalog);
+        });
 
         Assert.False(result.Ok);
         Assert.Contains(result.Errors, error =>
@@ -162,18 +144,22 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
     [Fact]
     public void Validate_WhenCancelRefractoryMsExceedsSchemaMaximum_ReturnsError()
     {
-        var catalog = CreateValidCatalog();
-        catalog.VoiceDialogSettings = new VoiceDialogSettings
+        var result = ValidateCatalogVoiceDialogSettings(new VoiceDialogSettings
         {
             CancelRefractoryMs = CatalogVoiceDialogSettingBounds.CancelRefractoryMsMax + 1
-        };
-
-        var result = FormsCatalogPreflight.Validate(catalog);
+        });
 
         Assert.False(result.Ok);
         Assert.Contains(result.Errors, error =>
             error.Code == PreflightCodes.ErrorSettingsInvalid
             && error.Path == "$.voiceDialogSettings.cancelRefractoryMs");
+    }
+
+    private static PreflightResult ValidateCatalogVoiceDialogSettings(VoiceDialogSettings settings)
+    {
+        var catalog = CreateValidCatalog();
+        catalog.VoiceDialogSettings = settings;
+        return FormsCatalogPreflight.Validate(catalog);
     }
 
     private static VoiceDialogSettings CreateConfidenceSettings(int? acceptThreshold, int? confirmThreshold) => new()

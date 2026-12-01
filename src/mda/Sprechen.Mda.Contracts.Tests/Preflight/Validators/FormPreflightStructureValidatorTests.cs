@@ -48,11 +48,7 @@ public sealed class FormPreflightStructureValidatorTests
     [Fact]
     public void FormSupportedSubsetValidator_AllowsSupportedSubset()
     {
-        var contract = CreateStrictNameContract();
-        var errors = new List<PreflightIssue>();
-        var index = new FormIdentityValidator().Validate(contract, errors);
-
-        CreateSupportedSubsetValidator().Validate(contract, index, errors);
+        var errors = ValidateSupportedSubset(CreateStrictNameContract());
 
         Assert.Empty(errors);
     }
@@ -62,10 +58,7 @@ public sealed class FormPreflightStructureValidatorTests
     {
         var contract = CreateStrictNameContract();
         contract.Fields[0].PreferredInputModes = ["telepathy"];
-        var errors = new List<PreflightIssue>();
-        var index = new FormIdentityValidator().Validate(contract, errors);
-
-        CreateSupportedSubsetValidator().Validate(contract, index, errors);
+        var errors = ValidateSupportedSubset(contract);
 
         Assert.Contains(errors, issue => issue.Code == PreflightCodes.ErrorFeatureNotSupported && issue.Id == "nameField");
     }
@@ -101,11 +94,7 @@ public sealed class FormPreflightStructureValidatorTests
     [Fact]
     public void FormFieldGroupGraphValidator_AllowsReachableAcyclicGraph()
     {
-        var contract = CreateStrictNameContract();
-        var errors = new List<PreflightIssue>();
-        var index = new FormIdentityValidator().Validate(contract, errors);
-
-        new FormFieldGroupGraphValidator().Validate(contract.EntryFieldGroupId, index, errors);
+        var errors = ValidateFieldGroupGraph(CreateStrictNameContract());
 
         Assert.Empty(errors);
     }
@@ -115,12 +104,25 @@ public sealed class FormPreflightStructureValidatorTests
     {
         var contract = CreateStrictNameContract();
         contract.FieldGroups[0].Members.Add(new FieldGroupMember { Kind = "fieldGroup", FieldGroupId = FieldGroupId.From("main") });
-        var errors = new List<PreflightIssue>();
-        var index = new FormIdentityValidator().Validate(contract, errors);
-
-        new FormFieldGroupGraphValidator().Validate(contract.EntryFieldGroupId, index, errors);
+        var errors = ValidateFieldGroupGraph(contract);
 
         Assert.Contains(errors, issue => issue.Code == PreflightCodes.ErrorFieldGroupCycle && issue.Id == "main");
+    }
+
+    private static List<PreflightIssue> ValidateFieldGroupGraph(FormContract contract)
+    {
+        var errors = new List<PreflightIssue>();
+        var index = new FormIdentityValidator().Validate(contract, errors);
+        new FormFieldGroupGraphValidator().Validate(contract.EntryFieldGroupId, index, errors);
+        return errors;
+    }
+
+    private static List<PreflightIssue> ValidateSupportedSubset(FormContract contract)
+    {
+        var errors = new List<PreflightIssue>();
+        var index = new FormIdentityValidator().Validate(contract, errors);
+        CreateSupportedSubsetValidator().Validate(contract, index, errors);
+        return errors;
     }
 
     private static FormSupportedSubsetValidator CreateSupportedSubsetValidator()

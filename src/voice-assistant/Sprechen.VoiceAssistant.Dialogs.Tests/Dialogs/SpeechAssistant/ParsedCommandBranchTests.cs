@@ -34,13 +34,7 @@ public sealed class ParsedCommandBranchTests
     public async Task TryHandleAsync_WhenCommandConfidenceSufficient_ExecutesCommand()
     {
         SetupNextCommand(_router, result: null);
-        var (owner, turnContext) = CreateTurn();
-
-        var result = await owner.TryHandleAsync(
-            turnContext,
-            CreateNextInterpretation(isLiteralMode: false, shouldExecuteParsedCommand: true),
-            sttConfidencePercent: 85,
-            CancellationToken.None);
+        var (result, _) = await TryHandleExecutableNextAsync(sttConfidencePercent: 85);
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
@@ -59,13 +53,7 @@ public sealed class ParsedCommandBranchTests
     {
         var yesNoParser = SetupConfirmationAnswer("ja", parsedValue: true);
         SetupNextCommand(_router, result: null);
-        var (owner, turnContext) = CreateTurn(yesNoParser);
-
-        var result = await owner.TryHandleAsync(
-            turnContext,
-            CreateNextInterpretation(isLiteralMode: false, shouldExecuteParsedCommand: true),
-            sttConfidencePercent: 70,
-            CancellationToken.None);
+        var (result, _) = await TryHandleExecutableNextAsync(sttConfidencePercent: 70, yesNoParser);
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
@@ -76,13 +64,7 @@ public sealed class ParsedCommandBranchTests
     public async Task TryHandleAsync_WhenCommandConfidenceUncertainAndUserDeclines_RejectsWithReprompt()
     {
         var yesNoParser = SetupConfirmationAnswer("nein", parsedValue: false);
-        var (owner, turnContext) = CreateTurn(yesNoParser);
-
-        var result = await owner.TryHandleAsync(
-            turnContext,
-            CreateNextInterpretation(isLiteralMode: false, shouldExecuteParsedCommand: true),
-            sttConfidencePercent: 70,
-            CancellationToken.None);
+        var (result, turnContext) = await TryHandleExecutableNextAsync(sttConfidencePercent: 70, yesNoParser);
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
@@ -95,13 +77,7 @@ public sealed class ParsedCommandBranchTests
     public async Task TryHandleAsync_WhenCommandConfidenceInsufficient_RejectsWithoutExecuting()
     {
         AllowGermanFeedback(_speechService);
-        var (owner, turnContext) = CreateTurn();
-
-        var result = await owner.TryHandleAsync(
-            turnContext,
-            CreateNextInterpretation(isLiteralMode: false, shouldExecuteParsedCommand: true),
-            sttConfidencePercent: 40,
-            CancellationToken.None);
+        var (result, turnContext) = await TryHandleExecutableNextAsync(sttConfidencePercent: 40);
 
         Assert.NotNull(result);
         Assert.True(result!.HasFinalResult);
@@ -138,6 +114,18 @@ public sealed class ParsedCommandBranchTests
                 null),
             Times.Once);
         _router.VerifyNoOtherCalls();
+    }
+
+    private async Task<(FormVoiceCommandFieldOrchestrationResult? Result, FormVoiceCommandFieldTurnContext Context)>
+        TryHandleExecutableNextAsync(int sttConfidencePercent, IFormTranscriptParser? yesNoParser = null)
+    {
+        var (owner, turnContext) = CreateTurn(yesNoParser);
+        var result = await owner.TryHandleAsync(
+            turnContext,
+            CreateNextInterpretation(isLiteralMode: false, shouldExecuteParsedCommand: true),
+            sttConfidencePercent,
+            CancellationToken.None);
+        return (result, turnContext);
     }
 
     private (ParsedCommandBranch Branch, FormVoiceCommandFieldTurnContext Context) CreateTurn(

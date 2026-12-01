@@ -28,6 +28,23 @@ internal static class FormVoiceCommandTranscriptInterpretationTestScenario
         return service.Interpret(context, field, expectedInputMode, transcript);
     }
 
+    internal static void AssertParsedCommand(
+        FormVoiceCommandTranscriptInterpretation interpretation,
+        string expectedCommandId)
+    {
+        Assert.True(interpretation.HasParsedCommand);
+        Assert.Equal(expectedCommandId, interpretation.ParsedCommandId);
+    }
+
+    internal static void AssertClearExecutableCommand(
+        FormVoiceCommandTranscriptInterpretation interpretation,
+        string expectedCommandId)
+    {
+        AssertParsedCommand(interpretation, expectedCommandId);
+        Assert.True(interpretation.ShouldExecuteParsedCommand);
+        Assert.Equal(CommandSignalClass.Clear, interpretation.CommandSignalClass);
+    }
+
     internal static FormFieldSnapshot CreateCareChoiceFieldSnapshot()
     {
         return CreateSingleSelectFieldSnapshot(

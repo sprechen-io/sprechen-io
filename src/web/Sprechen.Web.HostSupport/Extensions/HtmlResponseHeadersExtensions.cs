@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Http;
 namespace Sprechen.Web.HostSupport.Extensions;
 
 /// <summary>
-/// Setzt Cacheverbote für GET- und HEAD-Anfragen mit HTML im Accept-Header, um veraltete Startseiten zu vermeiden.
+/// Setzt Antwortheader für GET- und HEAD-Anfragen mit HTML im Accept-Header.
 /// </summary>
-internal static class NoCacheExtensions
+internal static class HtmlResponseHeadersExtensions
 {
     private const string CacheControlHeaderName = "Cache-Control";
     private const string CacheControlHeaderValue = "no-store, no-cache, must-revalidate, max-age=0";
@@ -14,8 +14,33 @@ internal static class NoCacheExtensions
     private const string ExpiresHeaderValue = "0";
     private const string PragmaHeaderName = "Pragma";
     private const string PragmaHeaderValue = "no-cache";
+    private const string PermissionsPolicyHeaderName = "Permissions-Policy";
 
+    // Mikrofon und automatische Wiedergabe auf den eigenen Ursprung begrenzen.
+    // Browserfreigaben und Geräteverwaltung können die Nutzung weiterhin einschränken.
+    private const string PermissionsPolicyHeaderValue = "microphone=(self), autoplay=(self)";
+
+    /// <summary>
+    /// Verhindert das Zwischenspeichern von Antworten, um veraltete Startseiten zu vermeiden.
+    /// </summary>
     public static IApplicationBuilder UseNoCacheForHtmlResponses(this IApplicationBuilder app)
+        => UseForHtmlRequests(app, static headers =>
+        {
+            headers[CacheControlHeaderName] = CacheControlHeaderValue;
+            headers[PragmaHeaderName] = PragmaHeaderValue;
+            headers[ExpiresHeaderName] = ExpiresHeaderValue;
+        });
+
+    /// <summary>
+    /// Setzt die Permissions-Policy für Mikrofon und automatische Wiedergabe.
+    /// </summary>
+    public static IApplicationBuilder UseSpeechSecurityHeaders(this IApplicationBuilder app)
+        => UseForHtmlRequests(app, static headers =>
+            headers[PermissionsPolicyHeaderName] = PermissionsPolicyHeaderValue);
+
+    private static IApplicationBuilder UseForHtmlRequests(
+        IApplicationBuilder app,
+        Action<IHeaderDictionary> applyHeaders)
     {
         ArgumentNullException.ThrowIfNull(app);
 
@@ -26,9 +51,7 @@ internal static class NoCacheExtensions
 
             if (WantsHtmlResponse(context.Request))
             {
-                context.Response.Headers[CacheControlHeaderName] = CacheControlHeaderValue;
-                context.Response.Headers[PragmaHeaderName] = PragmaHeaderValue;
-                context.Response.Headers[ExpiresHeaderName] = ExpiresHeaderValue;
+                applyHeaders(context.Response.Headers);
             }
 
             await next(context).ConfigureAwait(false);

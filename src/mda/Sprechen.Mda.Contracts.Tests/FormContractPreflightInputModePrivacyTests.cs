@@ -15,9 +15,7 @@ public sealed class FormContractPreflightInputModePrivacyTests
     public void Validate_WhenSecretFieldPrefersAMicrophoneMode_ReturnsPrivacyGuardrailViolation(string microphoneMode)
     {
         // Geheime Felder dürfen keinen Eingabemodus bevorzugen, der eine Mikrofonaufnahme benötigt.
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
-        contract.Fields[0].PreferredInputModes = ["keyboard", microphoneMode];
+        var contract = CreateContractWithPrivacyAndInputModes(PrivacyClass.Secret, ["keyboard", microphoneMode]);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -30,9 +28,7 @@ public sealed class FormContractPreflightInputModePrivacyTests
     [Fact]
     public void Validate_WhenSecretFieldPrefersOnlyKeyboard_IsAccepted()
     {
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
-        contract.Fields[0].PreferredInputModes = ["keyboard"];
+        var contract = CreateContractWithPrivacyAndInputModes(PrivacyClass.Secret, ["keyboard"]);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -45,13 +41,7 @@ public sealed class FormContractPreflightInputModePrivacyTests
     {
         // Ein sensibles Feld darf Buchstabieren bevorzugen, während seine
         // Wiedergaberegel eine ausdrückliche Zustimmung verlangt.
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
-        contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy
-        {
-            ReadbackPolicy = SensitiveDataPolicyDefaults.ReadbackOptInRequired
-        };
-        contract.Fields[0].PreferredInputModes = ["spelling", "keyboard"];
+        var contract = CreateSensitiveSpellingContract(SensitiveDataPolicyDefaults.ReadbackOptInRequired);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -62,13 +52,7 @@ public sealed class FormContractPreflightInputModePrivacyTests
     [Fact]
     public void Validate_WhenSensitiveFieldPrefersSpellingWithoutReadbackOptIn_IsAccepted()
     {
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
-        contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy
-        {
-            ReadbackPolicy = SensitiveDataPolicyDefaults.ReadbackNever
-        };
-        contract.Fields[0].PreferredInputModes = ["spelling", "keyboard"];
+        var contract = CreateSensitiveSpellingContract(SensitiveDataPolicyDefaults.ReadbackNever);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -79,9 +63,7 @@ public sealed class FormContractPreflightInputModePrivacyTests
     [Fact]
     public void Validate_WhenSensitiveFieldPrefersVoice_IsAccepted()
     {
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].PrivacyClass = PrivacyClass.Sensitive;
-        contract.Fields[0].PreferredInputModes = ["voice", "keyboard"];
+        var contract = CreateContractWithPrivacyAndInputModes(PrivacyClass.Sensitive, ["voice", "keyboard"]);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -92,13 +74,25 @@ public sealed class FormContractPreflightInputModePrivacyTests
     [Fact]
     public void Validate_WhenPersonalFieldPrefersSpelling_IsAccepted()
     {
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].PrivacyClass = PrivacyClass.Personal;
-        contract.Fields[0].PreferredInputModes = ["spelling", "voice"];
+        var contract = CreateContractWithPrivacyAndInputModes(PrivacyClass.Personal, ["spelling", "voice"]);
 
         var result = FormContractPreflight.Validate(contract);
 
         Assert.True(result.Ok);
         Assert.Empty(result.Errors);
+    }
+
+    private static FormContract CreateContractWithPrivacyAndInputModes(PrivacyClass privacyClass, List<string> inputModes)
+    {
+        var contract = CreateStrictNameContractWithInputModes(inputModes);
+        contract.Variables[0].PrivacyClass = privacyClass;
+        return contract;
+    }
+
+    private static FormContract CreateSensitiveSpellingContract(string readbackPolicy)
+    {
+        var contract = CreateContractWithPrivacyAndInputModes(PrivacyClass.Sensitive, ["spelling", "keyboard"]);
+        contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy { ReadbackPolicy = readbackPolicy };
+        return contract;
     }
 }

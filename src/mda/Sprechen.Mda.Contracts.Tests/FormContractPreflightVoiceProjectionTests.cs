@@ -21,11 +21,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
 
         var result = FormContractPreflight.Validate(contract);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, issue =>
-            issue.Code == PreflightCodes.ErrorPrivacyGuardrailViolation
-            && issue.Id == "ibanField"
-            && issue.Path == "$.fields[*].projections.voice.confirmationStyle");
+        AssertPrivacyGuardrailViolation(result, "ibanField", "$.fields[*].projections.voice.confirmationStyle");
     }
 
     [Fact]
@@ -35,13 +31,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
             variableId: "name",
             fieldId: "nameField",
             valueTypeJson: """{"kind":"string","formatHint":"text"}""");
-        contract.Projections = new ContractProjections
-        {
-            Voice = new VoiceProjection
-            {
-                FormVoiceProfile = new FormVoiceProfile { SpeechRate = 3.0 }
-            }
-        };
+        SetVoiceProfile(contract, new FormVoiceProfile { SpeechRate = 3.0 });
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -83,11 +73,7 @@ public sealed class FormContractPreflightVoiceProjectionTests
 
         var result = FormContractPreflight.Validate(contract);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, issue =>
-            issue.Code == PreflightCodes.ErrorPrivacyGuardrailViolation
-            && issue.Id == "pinField"
-            && issue.Path == "$.fields[*].projections.voice.confirmationStyle");
+        AssertPrivacyGuardrailViolation(result, "pinField", "$.fields[*].projections.voice.confirmationStyle");
     }
 
     [Theory]

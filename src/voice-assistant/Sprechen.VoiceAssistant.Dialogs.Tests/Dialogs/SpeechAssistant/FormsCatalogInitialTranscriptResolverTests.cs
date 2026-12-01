@@ -8,15 +8,7 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
     [Fact]
     public void Resolve_WithRecognizedCatalogIntent_ReturnsTrimmedTranscript()
     {
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var resolver = CreateResolver();
-
-        var result = resolver.Resolve(
-            " eins ",
-            catalog,
-            [new ApplicationInfo("sample.catalog", "Katalog", "Katalog", [], DefaultFormId: "sample-form")],
-            "de",
-            PolitenessLevel.Formal);
+        var result = ResolveVisibleCatalogTranscript(" eins ", "de", "Katalog");
 
         Assert.Equal("eins", result);
     }
@@ -31,15 +23,7 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
         string isoCode,
         string applicationName)
     {
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var resolver = CreateResolver();
-
-        var result = resolver.Resolve(
-            $" {applicationName} ",
-            catalog,
-            [new ApplicationInfo("sample.catalog", applicationName, applicationName, [], DefaultFormId: "sample-form")],
-            isoCode,
-            PolitenessLevel.Formal);
+        var result = ResolveVisibleCatalogTranscript($" {applicationName} ", isoCode, applicationName);
 
         Assert.Equal(applicationName, result);
     }
@@ -50,15 +34,9 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
         FormsCatalogIntent intent,
         bool expectedActionable)
     {
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var resolver = CreateResolver(CreateIntentResult(intent));
-
-        var result = resolver.Resolve(
-            " phase input ",
-            catalog,
-            [new ApplicationInfo("sample.catalog", "Katalog", "Katalog", [], DefaultFormId: "sample-form")],
-            "de",
-            PolitenessLevel.Formal);
+        var result = ResolveVisibleCatalogTranscript(
+            " phase input ", "de", "Katalog",
+            CreateResolver(CreateIntentResult(intent)));
 
         if (expectedActionable)
         {
@@ -88,15 +66,7 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
     [MemberData(nameof(FormsCatalogInitialTranscriptCases.PhaseInvalidLocalizedTranscripts), MemberType = typeof(FormsCatalogInitialTranscriptCases))]
     public void Resolve_WithPhaseInvalidLocalizedIntent_ReturnsNull(string isoCode, string transcript)
     {
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var resolver = CreateResolver();
-
-        var result = resolver.Resolve(
-            transcript,
-            catalog,
-            [new ApplicationInfo("sample.catalog", "Katalog", "Katalog", [], DefaultFormId: "sample-form")],
-            isoCode,
-            PolitenessLevel.Formal);
+        var result = ResolveVisibleCatalogTranscript(transcript, isoCode, "Katalog");
 
         Assert.Null(result);
     }
@@ -105,15 +75,7 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
     [MemberData(nameof(FormsCatalogInitialTranscriptCases.EntryExecutableLocalizedTranscripts), MemberType = typeof(FormsCatalogInitialTranscriptCases))]
     public void Resolve_WithEntryExecutableLocalizedIntent_ReturnsTranscript(string isoCode, string transcript)
     {
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var resolver = CreateResolver();
-
-        var result = resolver.Resolve(
-            transcript,
-            catalog,
-            [new ApplicationInfo("sample.catalog", "Katalog", "Katalog", [], DefaultFormId: "sample-form")],
-            isoCode,
-            PolitenessLevel.Formal);
+        var result = ResolveVisibleCatalogTranscript(transcript, isoCode, "Katalog");
 
         Assert.Equal(transcript, result);
     }
@@ -140,15 +102,9 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
     [Fact]
     public void Resolve_WithSelectByNameIntentAndVisibleCandidate_ReturnsTranscript()
     {
-        var catalog = FormsCatalogIntentTestCatalog.Create();
-        var resolver = CreateResolver(new FormsCatalogIntentResult(FormsCatalogIntent.SelectByName, TargetName: "Katalog"));
-
-        var result = resolver.Resolve(
-            " Katalog ",
-            catalog,
-            [new ApplicationInfo("sample.catalog", "Katalog", "Katalog", [], DefaultFormId: "sample-form")],
-            "de",
-            PolitenessLevel.Formal);
+        var result = ResolveVisibleCatalogTranscript(
+            " Katalog ", "de", "Katalog",
+            CreateResolver(new FormsCatalogIntentResult(FormsCatalogIntent.SelectByName, TargetName: "Katalog")));
 
         Assert.Equal("Katalog", result);
     }
@@ -176,6 +132,18 @@ public sealed class FormsCatalogInitialTranscriptResolverTests
 
         Assert.Null(result);
     }
+
+    private static string? ResolveVisibleCatalogTranscript(
+        string transcript,
+        string isoCode,
+        string applicationName,
+        FormsCatalogInitialTranscriptResolver? resolver = null)
+        => (resolver ?? CreateResolver()).Resolve(
+            transcript,
+            FormsCatalogIntentTestCatalog.Create(),
+            [new ApplicationInfo("sample.catalog", applicationName, applicationName, [], DefaultFormId: "sample-form")],
+            isoCode,
+            PolitenessLevel.Formal);
 
     private static FormsCatalogInitialTranscriptResolver CreateResolver()
         => new(CatalogIntentParserFixtures.CreateParser(), new ApplicationMatcher());

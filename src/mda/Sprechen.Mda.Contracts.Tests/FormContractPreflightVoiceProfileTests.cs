@@ -71,10 +71,7 @@ public sealed class FormContractPreflightVoiceProfileTests
     private static FormContract CreateContractWithVoiceProfile(FormVoiceProfile formVoiceProfile)
     {
         var contract = CreateNameContract();
-        contract.Projections = new ContractProjections
-        {
-            Voice = new VoiceProjection { FormVoiceProfile = formVoiceProfile }
-        };
+        SetVoiceProfile(contract, formVoiceProfile);
         return contract;
     }
 }

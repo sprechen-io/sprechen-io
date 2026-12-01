@@ -1,3 +1,4 @@
+using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
@@ -9,12 +10,7 @@ public sealed class FormPreflightBindingValidatorTests
     [Fact]
     public void FormBindingValueTypeValidator_AllowsStringCodeStyleBinding()
     {
-        var contract = CreateStrictNameContract();
-        contract.Fields[0].CodeStyle = true;
-        var errors = new List<PreflightIssue>();
-        var index = new FormIdentityValidator().Validate(contract, errors);
-
-        new FormBindingValueTypeValidator().Validate(contract, index, errors);
+        var errors = ValidateCodeStyleBinding(CreateStrictNameContract());
 
         Assert.Empty(errors);
     }
@@ -22,14 +18,17 @@ public sealed class FormPreflightBindingValidatorTests
     [Fact]
     public void FormBindingValueTypeValidator_ReturnsCodeStyleMismatch()
     {
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].ValueType = ParseJsonElement("""{"kind":"integer"}""");
+        var errors = ValidateCodeStyleBinding(CreateStrictNameContract("""{"kind":"integer"}"""));
+
+        Assert.Contains(errors, issue => issue.Code == PreflightCodes.ErrorBindingTypeMismatch && issue.Id == "nameField");
+    }
+
+    private static List<PreflightIssue> ValidateCodeStyleBinding(FormContract contract)
+    {
         contract.Fields[0].CodeStyle = true;
         var errors = new List<PreflightIssue>();
         var index = new FormIdentityValidator().Validate(contract, errors);
-
         new FormBindingValueTypeValidator().Validate(contract, index, errors);
-
-        Assert.Contains(errors, issue => issue.Code == PreflightCodes.ErrorBindingTypeMismatch && issue.Id == "nameField");
+        return errors;
     }
 }

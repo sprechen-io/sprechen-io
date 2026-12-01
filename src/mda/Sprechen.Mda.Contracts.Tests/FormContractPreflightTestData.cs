@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
+using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Mda.Contracts.V1.Preflight;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -22,6 +24,15 @@ internal static class FormContractPreflightTestData
     {
         var contract = CreateNameContract(valueTypeJson);
         contract.StrictLocalization = true;
+        return contract;
+    }
+
+    internal static FormContract CreateStrictNameContractWithInputModes(
+        List<string> inputModes,
+        string valueTypeJson = StringValueType)
+    {
+        var contract = CreateStrictNameContract(valueTypeJson);
+        contract.Fields[0].PreferredInputModes = inputModes;
         return contract;
     }
 
@@ -51,6 +62,23 @@ internal static class FormContractPreflightTestData
         };
     }
 
+    internal static void SetVoiceProfile(FormContract contract, FormVoiceProfile profile)
+    {
+        contract.Projections = new ContractProjections
+        {
+            Voice = new VoiceProjection { FormVoiceProfile = profile }
+        };
+    }
+
+    internal static void AssertPrivacyGuardrailViolation(PreflightResult result, string id, string path)
+    {
+        Assert.False(result.Ok);
+        Assert.Contains(result.Errors, issue =>
+            issue.Code == PreflightCodes.ErrorPrivacyGuardrailViolation
+            && issue.Id == id
+            && issue.Path == path);
+    }
+
     internal static FormContract CreateValueTypeContract(string valueTypeJson) =>
         CreateSingleFieldContract("v1", "Var1", valueTypeJson, "f1", "Feld");
 
@@ -62,6 +90,9 @@ internal static class FormContractPreflightTestData
         contract.Rules = [rule];
         return contract;
     }
+
+    internal static JsonElement CreateCopyValueActionWithMissingVariables() =>
+        ParseJsonElement("""{"kind":"copyValue","fromVariableId":"unknownFrom","toVariableId":"unknownTo"}""");
 
     internal static RuleDefinition CreateRule(string ruleId, string scope, JsonElement whenExpression) => new()
     {

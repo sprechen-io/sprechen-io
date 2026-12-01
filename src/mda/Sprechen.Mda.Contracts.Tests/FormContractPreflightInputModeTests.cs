@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
@@ -16,8 +15,7 @@ public sealed class FormContractPreflightInputModeTests
     [Fact]
     public void Validate_WhenPreferredInputModeUnsupported_ReturnsFeatureNotSupportedError()
     {
-        var contract = CreateStrictNameContract();
-        contract.Fields[0].PreferredInputModes = ["charByChar"];
+        var contract = CreateStrictNameContractWithInputModes(["charByChar"]);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -30,8 +28,7 @@ public sealed class FormContractPreflightInputModeTests
     [Fact]
     public void Validate_WhenPreferredInputModeSpelling_IsAccepted()
     {
-        var contract = CreateStrictNameContract();
-        contract.Fields[0].PreferredInputModes = ["spelling"];
+        var contract = CreateStrictNameContractWithInputModes(["spelling"]);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -44,8 +41,7 @@ public sealed class FormContractPreflightInputModeTests
     {
         // Zifferneingabe bei einfachem Text ohne passenden Formathinweis
         // gehört nicht zu den zulässigen Kombinationen.
-        var contract = CreateStrictNameContract();
-        contract.Fields[0].PreferredInputModes = ["digits", "voice"];
+        var contract = CreateStrictNameContractWithInputModes(["digits", "voice"]);
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -58,9 +54,7 @@ public sealed class FormContractPreflightInputModeTests
     [Fact]
     public void Validate_WhenFieldPrefersDigitsWithDigitFriendlyHint_IsAccepted()
     {
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].ValueType = JsonDocument.Parse("""{"kind":"string","formatHint":"phone"}""").RootElement;
-        contract.Fields[0].PreferredInputModes = ["digits", "voice"];
+        var contract = CreateStrictNameContractWithInputModes(["digits", "voice"], """{"kind":"string","formatHint":"phone"}""");
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -71,9 +65,7 @@ public sealed class FormContractPreflightInputModeTests
     [Fact]
     public void Validate_WhenFieldPrefersSpellingOnBoolean_ReturnsTypeIncompatibleError()
     {
-        var contract = CreateStrictNameContract();
-        contract.Variables[0].ValueType = JsonDocument.Parse("""{"kind":"boolean"}""").RootElement;
-        contract.Fields[0].PreferredInputModes = ["spelling", "voice"];
+        var contract = CreateStrictNameContractWithInputModes(["spelling", "voice"], """{"kind":"boolean"}""");
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -86,8 +78,7 @@ public sealed class FormContractPreflightInputModeTests
     [Fact]
     public void Validate_WhenFieldPrefersLiteralOnText_IsAccepted()
     {
-        var contract = CreateStrictNameContract();
-        contract.Fields[0].PreferredInputModes = ["literal", "voice"];
+        var contract = CreateStrictNameContractWithInputModes(["literal", "voice"]);
 
         var result = FormContractPreflight.Validate(contract);
 
