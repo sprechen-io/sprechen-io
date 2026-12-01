@@ -69,9 +69,7 @@ public sealed class MicrophoneRecorderTransitionTests : TestContext
     [Fact]
     public async Task StopAsync_DuringRelease_AwaitsTheTerminalReleaseAndReacquiresForTheNextStart()
     {
-        var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
-        jsRuntime.CompleteAcquisition();
-        jsRuntime.HoldBrowserRelease();
+        var jsRuntime = ArrangeHeldBrowserRelease();
         var recorder = MicrophoneTestRecorder.Create(jsRuntime);
         await using var recording = await recorder.StartAsync(CancellationToken.None);
 
@@ -92,9 +90,7 @@ public sealed class MicrophoneRecorderTransitionTests : TestContext
     [Fact]
     public async Task StartAsync_DuringRelease_IsRejectedUntilReleaseCompletionIsPublished()
     {
-        var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
-        jsRuntime.CompleteAcquisition();
-        jsRuntime.HoldBrowserRelease();
+        var jsRuntime = ArrangeHeldBrowserRelease();
         var recorder = MicrophoneTestRecorder.Create(jsRuntime);
         await using var recording = await recorder.StartAsync(CancellationToken.None);
 
@@ -207,6 +203,14 @@ public sealed class MicrophoneRecorderTransitionTests : TestContext
         await using var next = await recorder.StartAsync(CancellationToken.None);
 
         Assert.Equal(2, jsRuntime.DisconnectCalls);
+    }
+
+    private static ControlledMicrophoneLifecycleJsRuntime ArrangeHeldBrowserRelease()
+    {
+        var jsRuntime = new ControlledMicrophoneLifecycleJsRuntime();
+        jsRuntime.CompleteAcquisition();
+        jsRuntime.HoldBrowserRelease();
+        return jsRuntime;
     }
 }
 

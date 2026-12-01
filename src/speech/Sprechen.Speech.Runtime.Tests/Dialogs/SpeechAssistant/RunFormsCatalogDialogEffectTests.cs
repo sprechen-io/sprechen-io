@@ -14,13 +14,12 @@ public sealed class RunFormsCatalogDialogEffectTests
         ExpectSeededCatalog(catalogDialog, seed)
             .ReturnsAsync(FormsCatalogDialogResult.Selected("app.alpha", "Alpha", 1, "form-alpha", "en"));
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = CreateDispatcher(@event => dispatchedEvent = @event);
+        var dispatch = new EnqueuedEventCapture();
 
         var effect = new RunFormsCatalogDialogEffect(SelectedIsoCode, seed);
-        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object), dispatcher.Object, CancellationToken.None);
+        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object), dispatch.Dispatcher.Object, CancellationToken.None);
 
-        var selectedEvent = Assert.IsType<SpeechAssistantApplicationSelectedEvent>(dispatchedEvent);
+        var selectedEvent = Assert.IsType<SpeechAssistantApplicationSelectedEvent>(dispatch.Event);
         Assert.Equal("app.alpha", selectedEvent.ApplicationId);
         Assert.Equal("Alpha", selectedEvent.ApplicationName);
         Assert.Equal("en", selectedEvent.NormalizedEffectiveIsoCode);
@@ -34,16 +33,15 @@ public sealed class RunFormsCatalogDialogEffectTests
         ExpectCatalogAnnouncement(catalogDialog)
             .ReturnsAsync(FormsCatalogDialogResult.Cancelled(DialogCancellationReason.UserCancelled, "en"));
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = CreateDispatcher(@event => dispatchedEvent = @event);
+        var dispatch = new EnqueuedEventCapture();
 
         var effect = new RunFormsCatalogDialogEffect(SelectedIsoCode);
-        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object), dispatcher.Object, CancellationToken.None);
+        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object), dispatch.Dispatcher.Object, CancellationToken.None);
 
-        var cancelledEvent = Assert.IsType<SpeechAssistantApplicationSelectionCancelledEvent>(dispatchedEvent);
+        var cancelledEvent = Assert.IsType<SpeechAssistantApplicationSelectionCancelledEvent>(dispatch.Event);
         Assert.Equal("en", cancelledEvent.NormalizedEffectiveIsoCode);
         catalogDialog.VerifyAll();
-        dispatcher.VerifyAll();
+        dispatch.Dispatcher.VerifyAll();
     }
 
     [Fact]
@@ -56,16 +54,15 @@ public sealed class RunFormsCatalogDialogEffectTests
         var messageBus = ExpectFailurePublication(
             SpeechErrorCode.ApplicationCatalogDialogFailed, "Application catalog dialog failed.");
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = CreateDispatcher(@event => dispatchedEvent = @event);
+        var dispatch = new EnqueuedEventCapture();
 
         var effect = new RunFormsCatalogDialogEffect(SelectedIsoCode);
-        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object, messageBus: messageBus.Object), dispatcher.Object, CancellationToken.None);
+        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object, messageBus: messageBus.Object), dispatch.Dispatcher.Object, CancellationToken.None);
 
-        Assert.IsType<SpeechAssistantApplicationSelectionCancelledEvent>(dispatchedEvent);
+        Assert.IsType<SpeechAssistantApplicationSelectionCancelledEvent>(dispatch.Event);
         catalogDialog.VerifyAll();
         messageBus.VerifyAll();
-        dispatcher.VerifyAll();
+        dispatch.Dispatcher.VerifyAll();
     }
 
     [Fact]
@@ -75,15 +72,14 @@ public sealed class RunFormsCatalogDialogEffectTests
         var messageBus = ExpectFailurePublication(
             SpeechErrorCode.ApplicationCatalogDialogFailed, "Application catalog dialog failed.");
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = CreateDispatcher(@event => dispatchedEvent = @event);
+        var dispatch = new EnqueuedEventCapture();
 
         var effect = new RunFormsCatalogDialogEffect("german");
-        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object, messageBus: messageBus.Object), dispatcher.Object, CancellationToken.None);
+        await effect.ExecuteAsync(CreateContext(catalogDialog: catalogDialog.Object, messageBus: messageBus.Object), dispatch.Dispatcher.Object, CancellationToken.None);
 
-        Assert.IsType<SpeechAssistantApplicationSelectionCancelledEvent>(dispatchedEvent);
+        Assert.IsType<SpeechAssistantApplicationSelectionCancelledEvent>(dispatch.Event);
         catalogDialog.VerifyNoOtherCalls();
         messageBus.VerifyAll();
-        dispatcher.VerifyAll();
+        dispatch.Dispatcher.VerifyAll();
     }
 }

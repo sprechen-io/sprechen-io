@@ -10,16 +10,15 @@ public sealed class FormVoiceCommandConfirmationTurnCancelExecutionTests
     [Fact]
     public async Task ExecuteAsync_WhenAnchoredCancelDeclinedDuringConfirmation_AsksSafetyQuestionAndDoesNotCancel()
     {
-        var fixture = FormVoiceCommandConfirmationTurnCancelExecutionFixture.Create(confirmed: false);
-        var telemetry = fixture.Telemetry;
+        var fixture = new FormVoiceCommandConfirmationTurnCancelExecutionFixture(confirmed: false);
 
         var result = await fixture.ExecuteCancelAsync();
 
-        fixture.VerifySafetyQuestion();
+        fixture.VerifySafetyQuestionAsked();
         Assert.True(result.ShouldContinue);
         Assert.False(result.WasSubmitted);
         Assert.Null(result.DialogResult);
-        telemetry.Verify(t => t.TrackDestructiveCommandResolved(
+        fixture.Telemetry.Verify(t => t.TrackDestructiveCommandResolved(
             fixture.Session,
             GlobalCommandIds.Cancel,
             false,
@@ -29,15 +28,14 @@ public sealed class FormVoiceCommandConfirmationTurnCancelExecutionTests
     [Fact]
     public async Task ExecuteAsync_WhenAnchoredCancelConfirmedDuringConfirmation_AsksSafetyQuestionThenCancels()
     {
-        var fixture = FormVoiceCommandConfirmationTurnCancelExecutionFixture.Create(confirmed: true);
-        var telemetry = fixture.Telemetry;
+        var fixture = new FormVoiceCommandConfirmationTurnCancelExecutionFixture(confirmed: true);
 
         var result = await fixture.ExecuteCancelAsync();
 
-        fixture.VerifySafetyQuestion();
+        fixture.VerifySafetyQuestionAsked();
         Assert.NotNull(result.DialogResult);
         Assert.True(result.DialogResult.WasCancelled);
-        telemetry.Verify(t => t.TrackDestructiveCommandResolved(
+        fixture.Telemetry.Verify(t => t.TrackDestructiveCommandResolved(
             fixture.Session,
             GlobalCommandIds.Cancel,
             true,

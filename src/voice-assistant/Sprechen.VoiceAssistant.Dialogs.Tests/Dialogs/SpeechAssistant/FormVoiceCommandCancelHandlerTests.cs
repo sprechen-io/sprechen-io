@@ -7,14 +7,6 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 public sealed class FormVoiceCommandCancelHandlerTests
 {
-    private static readonly Expression<Func<IFormVoiceCommandSpeechService, Task<bool?>>> ConfirmInGerman =
-        service => service.ConfirmYesNoAsync(
-            It.IsAny<FormVoiceCommandCaptureSettings>(),
-            It.IsAny<string>(),
-            "de",
-            It.IsAny<SpeechCaptureTelemetryContext?>(),
-            It.IsAny<CancellationToken>());
-
     private static readonly Expression<Func<IFormVoiceCommandSpeechService, Task>> SpeakRefractoryPromptInGerman =
         service => service.SpeakSafeAsync(
             FormConfirmationPromptBuilder.GetCancelRefractoryPrompt("de"),

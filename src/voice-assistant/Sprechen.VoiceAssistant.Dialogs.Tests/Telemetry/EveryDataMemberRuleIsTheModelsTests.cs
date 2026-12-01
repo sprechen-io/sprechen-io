@@ -104,7 +104,7 @@ public sealed class EveryDataMemberRuleIsTheModelsTests
         var repairMode = new string('r', 128);
         var store = new RecordingCheckpointStore();
         var telemetry = CreateTelemetry(preparedStudyRun: false, store);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var session = await EvaluationTelemetryTestFixture.StartSessionAsync(telemetry, EvaluationChannel.Voice);
 
         telemetry.TrackRepairAttempt(session, "email", repairMode);
 

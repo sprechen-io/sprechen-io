@@ -111,33 +111,21 @@ public sealed class SpeechAssistantReducerVoicePauseTests
 
     [Fact]
     public void Reduce_WhenIdleAndVoiceInputPaused_ReducesAsNoOp()
-    {
-        var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial;
-
-        var update = reducer.Reduce(state, new SpeechAssistantVoiceInputPausedEvent());
-
-        Assert.Same(state, update.State);
-        Assert.Empty(update.Effects);
-    }
+        => AssertPauseIsNoOp(SpeechAssistantState.Initial);
 
     [Fact]
     public void Reduce_WhenCompletedAndVoiceInputPaused_ReducesAsNoOp()
-    {
-        var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Completed, SelectedIsoCode = "de" };
-
-        var update = reducer.Reduce(state, new SpeechAssistantVoiceInputPausedEvent());
-
-        Assert.Same(state, update.State);
-        Assert.Empty(update.Effects);
-    }
+        => AssertPauseIsNoOp(
+            SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Completed, SelectedIsoCode = "de" });
 
     [Fact]
     public void Reduce_WhenPausedAndVoiceInputPaused_ReducesAsNoOp()
+        => AssertPauseIsNoOp(
+            SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Paused, SelectedIsoCode = "de" });
+
+    private static void AssertPauseIsNoOp(SpeechAssistantState state)
     {
         var reducer = new SpeechAssistantReducer();
-        var state = SpeechAssistantState.Initial with { Phase = SpeechAssistantPhase.Paused, SelectedIsoCode = "de" };
 
         var update = reducer.Reduce(state, new SpeechAssistantVoiceInputPausedEvent());
 

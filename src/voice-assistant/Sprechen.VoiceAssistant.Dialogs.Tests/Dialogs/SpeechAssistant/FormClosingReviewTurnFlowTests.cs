@@ -11,8 +11,7 @@ public sealed class FormClosingReviewTurnFlowTests
     [Fact]
     public async Task ExplicitSubmit_Submits_WithoutPlayingSuccessBeforeTerminalAcceptance()
     {
-        var harness = new FormClosingReviewTurnFlowTestHarness("absenden");
-        harness.Commands.RouteSubmitAsSubmitted();
+        var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit("de", "absenden");
 
         var result = await harness.RunAsync();
 
@@ -37,8 +36,7 @@ public sealed class FormClosingReviewTurnFlowTests
         string submitTranscript,
         string expectedPrompt)
     {
-        var harness = FormClosingReviewTurnFlowTestHarness.ForLanguage(isoCode, submitTranscript);
-        harness.Commands.RouteSubmitAsSubmitted();
+        var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit(isoCode, submitTranscript);
         var readbackPrompt = FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
             isoCode,
             "Kontaktkanäle",
@@ -57,8 +55,7 @@ public sealed class FormClosingReviewTurnFlowTests
     [Fact]
     public async Task CommittedValueReadbackPrompt_ReOfferUsesBareClosingPrompt()
     {
-        var harness = new FormClosingReviewTurnFlowTestHarness("<silence>", "absenden");
-        harness.Commands.RouteSubmitAsSubmitted();
+        var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit("de", "<silence>", "absenden");
         var readbackPrompt = FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
             "de",
             "Kontaktkanäle",
@@ -81,8 +78,7 @@ public sealed class FormClosingReviewTurnFlowTests
     {
         // Zwei simulierte Meldungen ohne Sprache dürfen nicht absenden.
         // Erst der nachfolgende ausdrückliche Absendeauftrag wird zur Ausführung weitergegeben.
-        var harness = new FormClosingReviewTurnFlowTestHarness("<silence>", "<silence>", "absenden");
-        harness.Commands.RouteSubmitAsSubmitted();
+        var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit("de", "<silence>", "<silence>", "absenden");
 
         var result = await harness.RunAsync();
 
@@ -96,8 +92,7 @@ public sealed class FormClosingReviewTurnFlowTests
     [Fact]
     public async Task UnrecognizedUtterance_NeverSubmits_AndReOffers()
     {
-        var harness = new FormClosingReviewTurnFlowTestHarness("dieses hier ist kein befehl", "absenden");
-        harness.Commands.RouteSubmitAsSubmitted();
+        var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit("de", "dieses hier ist kein befehl", "absenden");
 
         var result = await harness.RunAsync();
 
@@ -113,8 +108,7 @@ public sealed class FormClosingReviewTurnFlowTests
     {
         // „Weiter“ am Formularende darf nicht als Absendeauftrag wirken.
         // Der Abschlussdialog fragt erneut nach, bis der ausdrückliche Absendeauftrag folgt.
-        var harness = new FormClosingReviewTurnFlowTestHarness("weiter", "absenden");
-        harness.Commands.RouteSubmitAsSubmitted();
+        var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit("de", "weiter", "absenden");
 
         var result = await harness.RunAsync();
 
@@ -125,14 +119,14 @@ public sealed class FormClosingReviewTurnFlowTests
         // Der Navigationsbefehl wird hier nicht zur Ausführung weitergegeben.
         harness.Commands.VerifyNoCommandRoutedOtherThan("submit");
         // Die Erkennung des Navigationsbefehls bleibt in der Telemetrie von fehlender Sprache unterscheidbar.
-        harness.Commands.VerifyCommandRecognized("next", Times.Once());
+        harness.VerifyCommandRecognized("next", Times.Once());
     }
 
     [Fact]
     public async Task BackCommand_AtClosingTurn_RoutesBack_AndReturnsToFieldLoop()
     {
         var harness = new FormClosingReviewTurnFlowTestHarness("zurück");
-        harness.Commands.RouteBackAsContinue();
+        harness.Commands.RouteAsContinue("back");
         harness.FocusedLastFieldThenPrevious();
 
         var result = await harness.RunAsync();
@@ -147,7 +141,7 @@ public sealed class FormClosingReviewTurnFlowTests
     public async Task ReviewRequest_RoutesSummary_ThenReOffers_ThenSubmits()
     {
         var harness = new FormClosingReviewTurnFlowTestHarness("zusammenfassung", "absenden");
-        harness.Commands.RouteSummaryAsContinue();
+        harness.Commands.RouteAsContinue("summary");
         harness.Commands.RouteSubmitAsSubmitted();
         harness.NoFocusedField();
 
@@ -165,7 +159,7 @@ public sealed class FormClosingReviewTurnFlowTests
     public async Task ChangeRequest_JumpFocusesField_ReturnsToFieldLoop_AndLeavesProcessSummary()
     {
         var harness = new FormClosingReviewTurnFlowTestHarness("gehe zu farbe");
-        harness.Commands.RouteJumpAsContinue();
+        harness.Commands.RouteAsContinue("jumpTo");
         harness.FocusedFieldAfterJump();
 
         var result = await harness.RunAsync();

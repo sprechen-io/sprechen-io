@@ -18,7 +18,7 @@ internal static class DataMemberTelemetryScenario
         bool preparedStudyRun = true)
     {
         var telemetry = CreateTelemetry(preparedStudyRun);
-        var session = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        var session = await EvaluationTelemetryTestFixture.StartSessionAsync(telemetry, EvaluationChannel.Voice);
 
         var exception = Assert.Throws<JsonException>(() => act(telemetry, session));
 

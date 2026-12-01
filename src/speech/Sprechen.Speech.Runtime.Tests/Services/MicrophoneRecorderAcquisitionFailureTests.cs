@@ -57,7 +57,7 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
         string browserErrorName,
         MicrophoneAcquisitionFailureCode expectedCode)
     {
-        ArrangeAcquisition()
+        JSInterop.ArrangeAcquisition()
             .SetResult(new MicrophoneAcquisitionDto { ErrorName = browserErrorName });
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
@@ -79,7 +79,7 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
         string? sessionId,
         string? errorName)
     {
-        ArrangeAcquisition()
+        JSInterop.ArrangeAcquisition()
             .SetResult(new MicrophoneAcquisitionDto { SessionId = sessionId, ErrorName = errorName });
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
@@ -91,7 +91,7 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
     [Fact]
     public async Task RequestAccessAsync_WhenMalformedResultContainsSession_ReleasesBeforePublishingFailure()
     {
-        var acquisition = ArrangeAcquisition();
+        var acquisition = JSInterop.ArrangeAcquisition();
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "1", ErrorName = "NotAllowedError" });
         JSInterop.SetupVoid("micRecorder.release", invocation => invocation.Arguments[0] is string sessionId && sessionId == "1")
             .SetVoidResult();
@@ -111,7 +111,7 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
     [Fact]
     public async Task RequestAccessAsync_WhenMalformedSessionReleaseFails_QuarantinesItUntilReleaseRetry()
     {
-        var acquisition = ArrangeAcquisition();
+        var acquisition = JSInterop.ArrangeAcquisition();
         acquisition.SetResult(new MicrophoneAcquisitionDto { SessionId = "1", ErrorName = " " });
         var release = JSInterop.SetupVoid("micRecorder.release", _ => true);
         release.SetException(new JSException("teardown failed"));
@@ -134,7 +134,7 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
     [Fact]
     public async Task RequestAccessAsync_RejectsNullAcquisitionResult()
     {
-        ArrangeAcquisition().SetResult(null!);
+        JSInterop.ArrangeAcquisition().SetResult(null!);
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
         var exception = await RequestAccessFailureAsync(recorder);
@@ -145,7 +145,7 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
     [Fact]
     public async Task RequestAccessAsync_AfterAcquisitionFailure_RetriesWithAFreshAcquisition()
     {
-        var acquisition = ArrangeAcquisition();
+        var acquisition = JSInterop.ArrangeAcquisition();
         acquisition.SetException(new JSException("NotReadableError: device busy"));
         var recorder = MicrophoneTestRecorder.Create(JSInterop.JSRuntime);
 
@@ -160,9 +160,6 @@ public sealed class MicrophoneRecorderAcquisitionFailureTests : TestContext
             2,
             JSInterop.Invocations.Count(invocation => invocation.Identifier == "micRecorder.acquire"));
     }
-
-    private JSRuntimeInvocationHandler<MicrophoneAcquisitionDto> ArrangeAcquisition()
-        => JSInterop.Setup<MicrophoneAcquisitionDto>("micRecorder.acquire", _ => true);
 
     private static Task<MicrophoneAcquisitionException> RequestAccessFailureAsync(MicrophoneRecorder recorder)
         => Assert.ThrowsAsync<MicrophoneAcquisitionException>(

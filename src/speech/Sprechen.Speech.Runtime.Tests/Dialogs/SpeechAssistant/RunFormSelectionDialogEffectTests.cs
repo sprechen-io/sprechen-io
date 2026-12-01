@@ -22,16 +22,15 @@ public sealed class RunFormSelectionDialogEffectTests
         var messageBus = ExpectFailurePublication(
             SpeechErrorCode.FormSelectionDialogFailed, "Form selection dialog failed.");
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = CreateDispatcher(@event => dispatchedEvent = @event);
+        var dispatch = new EnqueuedEventCapture();
 
         var effect = CreateFormSelectionEffect(SelectedApplicationId);
-        await effect.ExecuteAsync(CreateContext(formSelectionDialog.Object, messageBus: messageBus.Object), dispatcher.Object, CancellationToken.None);
+        await effect.ExecuteAsync(CreateContext(formSelectionDialog.Object, messageBus: messageBus.Object), dispatch.Dispatcher.Object, CancellationToken.None);
 
-        Assert.IsType<SpeechAssistantFormSelectionCancelledEvent>(dispatchedEvent);
+        Assert.IsType<SpeechAssistantFormSelectionCancelledEvent>(dispatch.Event);
         formSelectionDialog.VerifyAll();
         messageBus.VerifyAll();
-        dispatcher.VerifyAll();
+        dispatch.Dispatcher.VerifyAll();
     }
 
     [Fact]
@@ -41,15 +40,14 @@ public sealed class RunFormSelectionDialogEffectTests
         var messageBus = ExpectFailurePublication(
             SpeechErrorCode.FormSelectionDialogFailed, "Form selection dialog failed.");
 
-        SpeechAssistantEvent? dispatchedEvent = null;
-        var dispatcher = CreateDispatcher(@event => dispatchedEvent = @event);
+        var dispatch = new EnqueuedEventCapture();
 
         var effect = CreateFormSelectionEffect(null);
-        await effect.ExecuteAsync(CreateContext(formSelectionDialog.Object, messageBus: messageBus.Object), dispatcher.Object, CancellationToken.None);
+        await effect.ExecuteAsync(CreateContext(formSelectionDialog.Object, messageBus: messageBus.Object), dispatch.Dispatcher.Object, CancellationToken.None);
 
-        Assert.IsType<SpeechAssistantFormSelectionCancelledEvent>(dispatchedEvent);
+        Assert.IsType<SpeechAssistantFormSelectionCancelledEvent>(dispatch.Event);
         formSelectionDialog.VerifyNoOtherCalls();
         messageBus.VerifyAll();
-        dispatcher.VerifyAll();
+        dispatch.Dispatcher.VerifyAll();
     }
 }

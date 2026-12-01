@@ -12,6 +12,15 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests;
 
 internal static class EvaluationTelemetryTestOutboxFactory
 {
+    internal static EvaluationTelemetryEnvelopeEmitter CreateEnvelopeEmitter(
+        IStudyTelemetryContext context,
+        ILogger<EvaluationTelemetryImpl> logger,
+        EvaluationTelemetryTaskOutbox? taskOutbox = null)
+        => new(
+            context,
+            taskOutbox ?? Create(context, logger),
+            new OperationalProbeSession());
+
     internal static EvaluationTelemetryTaskOutbox CreateForProbe(
         IStudyTelemetryContext studyTelemetryContext,
         IOperationalProbeSession probe,

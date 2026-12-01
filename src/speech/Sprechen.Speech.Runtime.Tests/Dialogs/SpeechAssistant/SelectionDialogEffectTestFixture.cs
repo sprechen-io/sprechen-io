@@ -52,4 +52,15 @@ internal static class SelectionDialogEffectTestFixture
             .Returns(ValueTask.CompletedTask);
         return messageBus;
     }
+
+    internal sealed class EnqueuedEventCapture
+    {
+        internal EnqueuedEventCapture()
+        {
+            Dispatcher = CreateDispatcher(@event => Event = @event);
+        }
+
+        internal Mock<IEventDispatcher<SpeechAssistantEvent>> Dispatcher { get; }
+        internal SpeechAssistantEvent? Event { get; private set; }
+    }
 }

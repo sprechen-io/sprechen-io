@@ -39,15 +39,8 @@ public sealed class CaptureDiagnosticsAdmissionTests
         using var delivery = new CaptureDiagnosticsHttpFixture(diagnosticsAdmitted: true);
 
         var payload = await delivery.SendAndReadPayloadAsync(
-            new CaptureDiagnosticsReport(
-                CaptureSeq: 1,
-                Outcome: "failed",
-                ArmedToOutcomeMs: 0,
-                CaptureMode: "Listening",
-                StartContext: "CleanListening",
-                CapturedChunks: 0,
-                PeakAmplitude: 0,
-                FaultKind: "InvalidOperationException"));
+            CreateListeningReport("failed", armedToOutcomeMs: 0, capturedChunks: 0, peakAmplitude: 0)
+                with { FaultKind = "InvalidOperationException" });
 
         Assert.True(
             payload.TryGetProperty("faultKind", out var faultKind),
@@ -62,15 +55,8 @@ public sealed class CaptureDiagnosticsAdmissionTests
         using var delivery = new CaptureDiagnosticsHttpFixture(diagnosticsAdmitted: true);
 
         var payload = await delivery.SendAndReadPayloadAsync(
-            new CaptureDiagnosticsReport(
-                CaptureSeq: 1,
-                Outcome: "speech",
-                ArmedToOutcomeMs: 800,
-                CaptureMode: "Listening",
-                StartContext: "CleanListening",
-                CapturedChunks: 12,
-                PeakAmplitude: 700,
-                TurnId: "6f2a1d4b8c3e4f5a9b0c1d2e3f405162"));
+            CreateListeningReport("speech", armedToOutcomeMs: 800, capturedChunks: 12, peakAmplitude: 700)
+                with { TurnId = "6f2a1d4b8c3e4f5a9b0c1d2e3f405162" });
 
         Assert.True(
             payload.TryGetProperty("turnId", out var turnId),
@@ -110,16 +96,8 @@ public sealed class CaptureDiagnosticsAdmissionTests
         using var delivery = new CaptureDiagnosticsHttpFixture(diagnosticsAdmitted: true);
 
         var payload = await delivery.SendAndReadPayloadAsync(
-            new CaptureDiagnosticsReport(
-                CaptureSeq: 1,
-                Outcome: "no_speech",
-                ArmedToOutcomeMs: 1200,
-                CaptureMode: "Listening",
-                StartContext: "CleanListening",
-                CapturedChunks: 183,
-                PeakAmplitude: 288,
-                EstimatedFloor: 40,
-                AppliedOnsetThreshold: 350));
+            CreateListeningReport("no_speech", armedToOutcomeMs: 1200, capturedChunks: 183, peakAmplitude: 288)
+                with { EstimatedFloor = 40, AppliedOnsetThreshold = 350 });
 
         Assert.Equal(40, payload.GetProperty("estimatedFloor").GetInt32());
         Assert.Equal(350, payload.GetProperty("appliedOnsetThreshold").GetInt32());
@@ -166,12 +144,20 @@ public sealed class CaptureDiagnosticsAdmissionTests
     }
 
     private static CaptureDiagnosticsReport CreateReport()
+        => CreateListeningReport("no_speech", armedToOutcomeMs: 1200.0d, capturedChunks: 0, peakAmplitude: 3)
+            with { StartContext = "armed" };
+
+    private static CaptureDiagnosticsReport CreateListeningReport(
+        string outcome,
+        double armedToOutcomeMs,
+        int capturedChunks,
+        int peakAmplitude)
         => new(
             CaptureSeq: 1,
-            Outcome: "no_speech",
-            ArmedToOutcomeMs: 1200.0d,
+            Outcome: outcome,
+            ArmedToOutcomeMs: armedToOutcomeMs,
             CaptureMode: "Listening",
-            StartContext: "armed",
-            CapturedChunks: 0,
-            PeakAmplitude: 3);
+            StartContext: "CleanListening",
+            CapturedChunks: capturedChunks,
+            PeakAmplitude: peakAmplitude);
 }

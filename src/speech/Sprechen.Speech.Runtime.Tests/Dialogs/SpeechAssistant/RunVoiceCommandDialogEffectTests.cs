@@ -71,15 +71,8 @@ public sealed class RunVoiceCommandDialogEffectTests
     }
 
     private static Mock<IClientMessageBus> ExpectFailurePublication()
-    {
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus
-            .Setup(bus => bus.PublishAsync(It.Is<SpeechCaptureFailed>(message =>
-                message.ErrorCode == SpeechErrorCode.VoiceCommandDialogFailed
-                && message.Message == "Voice command dialog failed.")))
-            .Returns(ValueTask.CompletedTask);
-        return messageBus;
-    }
+        => SelectionDialogEffectTestFixture.ExpectFailurePublication(
+            SpeechErrorCode.VoiceCommandDialogFailed, "Voice command dialog failed.");
 
     private static void AssertVoiceCommandRecoveryEvent(
         SpeechAssistantEvent? dispatchedEvent,
@@ -93,18 +86,12 @@ public sealed class RunVoiceCommandDialogEffectTests
     private sealed class VoiceCommandEffectFixture
     {
         public Mock<IVoiceCommandDialog> Dialog { get; } = new(MockBehavior.Strict);
-        public Mock<IEventDispatcher<SpeechAssistantEvent>> Dispatcher { get; } = new(MockBehavior.Strict);
+        public Mock<IEventDispatcher<SpeechAssistantEvent>> Dispatcher { get; }
         public SpeechAssistantEvent? DispatchedEvent { get; private set; }
 
         public VoiceCommandEffectFixture()
         {
-            Dispatcher
-                .Setup(d => d.DispatchAsync(
-                    It.IsAny<SpeechAssistantEvent>(),
-                    DispatchMode.Enqueue,
-                    It.IsAny<CancellationToken>()))
-                .Callback<SpeechAssistantEvent, DispatchMode, CancellationToken>((@event, _, _) => DispatchedEvent = @event)
-                .Returns(ValueTask.CompletedTask);
+            Dispatcher = SelectionDialogEffectTestFixture.CreateDispatcher(@event => DispatchedEvent = @event);
         }
 
         public ISetup<IVoiceCommandDialog, Task<VoiceCommandDialogResult>> ExpectDialogExecution(

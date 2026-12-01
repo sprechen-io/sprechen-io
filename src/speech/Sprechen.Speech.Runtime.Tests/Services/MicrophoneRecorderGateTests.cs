@@ -99,13 +99,7 @@ public sealed class MicrophoneRecorderGateTests : TestContext
     {
         var jsRuntime = new DelayedGateJsRuntime(firstGateFails: true);
         var recorder = MicrophoneTestRecorder.Create(jsRuntime);
-        await recorder.RequestAccessAsync(CancellationToken.None);
-
-        var staleGateWrite = recorder.SetMicGateAsync(false, CancellationToken.None);
-        await jsRuntime.WaitForFirstGateWriteAsync();
-        await recorder.ReleaseAsync(CancellationToken.None);
-        var reacquisition = recorder.RequestAccessAsync(CancellationToken.None);
-        var latestGateWrite = recorder.SetMicGateAsync(true, CancellationToken.None);
+        var (staleGateWrite, reacquisition, latestGateWrite) = await ReacquireDuringGateWriteAsync(recorder, jsRuntime);
         Assert.Equal(1, jsRuntime.GateCallCount);
 
         jsRuntime.CompleteFirstGateWrite();
@@ -124,13 +118,7 @@ public sealed class MicrophoneRecorderGateTests : TestContext
     {
         var jsRuntime = new DelayedGateJsRuntime(firstGateFails: false);
         var recorder = MicrophoneTestRecorder.Create(jsRuntime);
-        await recorder.RequestAccessAsync(CancellationToken.None);
-
-        var staleGateWrite = recorder.SetMicGateAsync(false, CancellationToken.None);
-        await jsRuntime.WaitForFirstGateWriteAsync();
-        await recorder.ReleaseAsync(CancellationToken.None);
-        var reacquisition = recorder.RequestAccessAsync(CancellationToken.None);
-        var latestGateWrite = recorder.SetMicGateAsync(true, CancellationToken.None);
+        var (staleGateWrite, reacquisition, latestGateWrite) = await ReacquireDuringGateWriteAsync(recorder, jsRuntime);
         Assert.Equal(1, jsRuntime.GateCallCount);
 
         jsRuntime.CompleteFirstGateWrite();
@@ -139,6 +127,18 @@ public sealed class MicrophoneRecorderGateTests : TestContext
         Assert.Equal(2, jsRuntime.AcquireCallCount);
         Assert.Equal(["1"], jsRuntime.ReleasedSessionIds);
         Assert.Equal([("1", false), ("2", true)], jsRuntime.MicGateCalls);
+    }
+
+    private static async Task<(Task StaleGateWrite, Task Reacquisition, Task LatestGateWrite)>
+        ReacquireDuringGateWriteAsync(MicrophoneRecorder recorder, DelayedGateJsRuntime jsRuntime)
+    {
+        await recorder.RequestAccessAsync(CancellationToken.None);
+        var staleGateWrite = recorder.SetMicGateAsync(false, CancellationToken.None);
+        await jsRuntime.WaitForFirstGateWriteAsync();
+        await recorder.ReleaseAsync(CancellationToken.None);
+        var reacquisition = recorder.RequestAccessAsync(CancellationToken.None);
+        var latestGateWrite = recorder.SetMicGateAsync(true, CancellationToken.None);
+        return (staleGateWrite, reacquisition, latestGateWrite);
     }
 
     private static async Task WaitForLifecycleVersionAsync(

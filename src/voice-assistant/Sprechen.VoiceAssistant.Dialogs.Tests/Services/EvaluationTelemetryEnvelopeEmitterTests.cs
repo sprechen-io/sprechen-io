@@ -12,9 +12,7 @@ public sealed class EvaluationTelemetryEnvelopeEmitterTests
         var logger = new CapturingLogger<EvaluationTelemetryImpl>();
         var clock = new MutableClock(new DateTimeOffset(2026, 1, 24, 12, 34, 56, TimeSpan.Zero));
         var context = new StudyTelemetryContext();
-        var emitter = new EvaluationTelemetryEnvelopeEmitter(
-            context,
-            EvaluationTelemetryTestOutboxFactory.Create(context, logger), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
+        var emitter = EvaluationTelemetryTestOutboxFactory.CreateEnvelopeEmitter(context, logger);
         var session = new EvaluationSession("session-1", EvaluationChannel.Html, "test-app", "form-1");
 
         session = await emitter.StartTaskAsync(session, cancellationToken: CancellationToken.None);
@@ -82,9 +80,7 @@ public sealed class EvaluationTelemetryEnvelopeEmitterTests
         var studyContext = new StudyTelemetryContext();
         studyContext.SetStudyContext("p942demo");
         var clock = new MutableClock(new DateTimeOffset(2026, 1, 24, 12, 34, 56, TimeSpan.Zero));
-        var emitter = new EvaluationTelemetryEnvelopeEmitter(
-            studyContext,
-            EvaluationTelemetryTestOutboxFactory.Create(studyContext, logger), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
+        var emitter = EvaluationTelemetryTestOutboxFactory.CreateEnvelopeEmitter(studyContext, logger);
 
         emitter.EmitOutsideSession(TelemetryEventNames.WakeWordMiss, WakeWordMissPayload());
 
@@ -103,9 +99,7 @@ public sealed class EvaluationTelemetryEnvelopeEmitterTests
         var studyContext = new StudyTelemetryContext();
         studyContext.SetStudyContext("x9jdln");
         var clock = new MutableClock(new DateTimeOffset(2026, 1, 24, 12, 34, 56, TimeSpan.Zero));
-        var emitter = new EvaluationTelemetryEnvelopeEmitter(
-            studyContext,
-            EvaluationTelemetryTestOutboxFactory.Create(studyContext, logger), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
+        var emitter = EvaluationTelemetryTestOutboxFactory.CreateEnvelopeEmitter(studyContext, logger);
 
         emitter.EmitOutsideSession(TelemetryEventNames.NoSpeechDetected, new Dictionary<string, object?>());
 
@@ -120,9 +114,7 @@ public sealed class EvaluationTelemetryEnvelopeEmitterTests
     {
         var clock = new MutableClock(new DateTimeOffset(2026, 1, 24, 12, 34, 56, TimeSpan.Zero));
         var context = new StudyTelemetryContext();
-        return new EvaluationTelemetryEnvelopeEmitter(
-            context,
-            EvaluationTelemetryTestOutboxFactory.Create(context, logger), new Sprechen.VoiceAssistant.EvaluationTelemetry.OperationalProbeSession());
+        return EvaluationTelemetryTestOutboxFactory.CreateEnvelopeEmitter(context, logger);
     }
 
     private static object WakeWordMissPayload()

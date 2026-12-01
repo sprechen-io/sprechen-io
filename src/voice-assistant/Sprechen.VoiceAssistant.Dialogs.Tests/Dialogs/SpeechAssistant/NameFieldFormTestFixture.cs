@@ -71,13 +71,14 @@ internal static class NameFieldFormTestFixture
         ImmutableArray<(string VariableId, string? SourceFormId)> sharedAdoptions,
         string formDisplayName = "Teil 1",
         bool includeCatalogDescriptions = true,
-        string formId = "current")
+        string formId = "current",
+        string isoCode = "de")
     {
         var form = new FormDescriptor
         {
             FormId = FormId.From(formId),
-            DisplayName = new LocalizedText { ["de"] = formDisplayName },
-            Description = includeCatalogDescriptions ? new LocalizedText { ["de"] = formDisplayName } : null,
+            DisplayName = new LocalizedText { [isoCode] = formDisplayName },
+            Description = includeCatalogDescriptions ? new LocalizedText { [isoCode] = formDisplayName } : null,
             LatestContractVersion = "1",
             AvailableContractVersions = ["1"]
         };
@@ -85,16 +86,16 @@ internal static class NameFieldFormTestFixture
         var application = new ApplicationDescriptor
         {
             ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = includeCatalogDescriptions ? new LocalizedText { ["de"] = "App" } : null,
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
+            DisplayName = new LocalizedText { [isoCode] = "App" },
+            Description = includeCatalogDescriptions ? new LocalizedText { [isoCode] = "App" } : null,
+            SupportedLanguages = [isoCode],
+            DefaultLanguage = isoCode,
             Forms = [form]
         };
 
         return new FormVoiceCommandContext(
             SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
+                IsoCode: isoCode,
                 ApplicationId: "app",
                 FormId: formId,
                 WakeWordActivationForms: []),

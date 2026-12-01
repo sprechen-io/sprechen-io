@@ -20,8 +20,7 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
             .ReturnsAsync(capture.Utterance)
             .ThrowsAsync(new NoSpeechDetectedException())
             .ReturnsAsync(capture.Utterance);
-        capture.SetupTranscripts(
-            new SpeechTranscript("eins", 98),
+        capture.SetupEinsConfirmationTranscripts(
             new SpeechTranscript("ja", 96));
 
         var result = await ExecuteConfirmAndLaunchAsync(
@@ -47,7 +46,6 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
     public async Task ExecuteAsync_WhenSilenceRepeatsInExplicitStage_PreservesStageAndRepairBudget()
     {
         var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
         capture.SetupRecordingSequence()
             .ReturnsAsync(capture.Utterance)
@@ -56,14 +54,12 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
             .ThrowsAsync(new NoSpeechDetectedException())
             .ThrowsAsync(new NoSpeechDetectedException())
             .ReturnsAsync(capture.Utterance);
-        capture.SetupTranscripts(
-            new SpeechTranscript("eins", 98),
+        capture.SetupEinsConfirmationTranscripts(
             new SpeechTranscript("ja", 64),
             new SpeechTranscript("eins", 65));
 
-        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
+        var spoken = await ExecuteEinsConfirmationAsync(capture);
 
-        Assert.Equal("selected:eins", result);
         Assert.Equal(
             [
                 "announce",
@@ -73,26 +69,22 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
                 "confirmation-repeat:eins",
                 "confirmation-repeat:eins"
             ],
-            textToSpeechPlayer.Calls.Select(static call => call.Text).ToArray());
-        Assert.DoesNotContain(
-            "confirmation-repair-exhausted:eins",
-            textToSpeechPlayer.Calls.Select(static call => call.Text));
+            spoken);
+        Assert.DoesNotContain("confirmation-repair-exhausted:eins", spoken);
     }
 
     [Fact]
     public async Task ExecuteAsync_WhenHelpThenRepeatDuringConfirmation_SpeaksContextualHelpThenReplaysStagePrompt()
     {
         var capture = new SelectionDialogRuntimeTestCapture();
-        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
 
         capture.SetupRecordedEinsConfirmation(
             new SpeechTranscript("hilfe", 98),
             new SpeechTranscript("wiederholen", 98),
             new SpeechTranscript("ja", 85));
 
-        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
+        var spoken = await ExecuteEinsConfirmationAsync(capture);
 
-        Assert.Equal("selected:eins", result);
         Assert.Equal(
             [
                 "announce",
@@ -100,7 +92,7 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
                 "confirmation-help:Initial:1:eins",
                 "confirmation-initial:eins"
             ],
-            textToSpeechPlayer.Calls.Select(static call => call.Text).ToArray());
+            spoken);
     }
 
     [Fact]
@@ -171,5 +163,14 @@ public sealed class SelectionDialogRuntimeConfirmationCommandsTests
                 "confirmation-list:1:eins|2:zwei|3:drei confirmation-initial:zwei"
             ],
             textToSpeechPlayer.Calls.Select(static call => call.Text).ToArray());
+    }
+
+    private static async Task<string[]> ExecuteEinsConfirmationAsync(SelectionDialogRuntimeTestCapture capture)
+    {
+        var textToSpeechPlayer = new RecordingTextToSpeechPlayer();
+        var result = await ExecuteConfirmAndLaunchAsync(capture, textToSpeechPlayer);
+
+        Assert.Equal("selected:eins", result);
+        return textToSpeechPlayer.Calls.Select(static call => call.Text).ToArray();
     }
 }

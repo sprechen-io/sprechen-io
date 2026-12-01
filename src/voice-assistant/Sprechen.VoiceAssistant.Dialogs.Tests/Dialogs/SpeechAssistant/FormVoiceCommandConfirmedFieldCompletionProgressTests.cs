@@ -1,6 +1,5 @@
 using Moq;
 using Sprechen.VoiceAssistant.Prompting.Dialogs.SpeechAssistant;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionClosingFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionFeedbackFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionTurnFixture;
 
@@ -34,7 +33,8 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionProgressTests
     [Fact]
     public async Task AutoAdvanceOn_WhenAnswerableTotalWalksFromEightToSeven_WithoutNextField_SpeaksChangeWithBothNumbers()
     {
-        var (closingFlow, _, _, earconPlayer) = CreateExplicitSubmitClosingFlow();
+        var review = FormClosingReviewFixture.ForExplicitSubmit(["absenden"]);
+        var earconPlayer = CreateEarconPlayer();
 
         var spoken = new List<string>();
         var completionSpeech = CreateSpeakingSpeechService(text => spoken.Add(text));
@@ -43,7 +43,7 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionProgressTests
         interpreter.Setup(i => i.GetStatusSnapshotAsync()).ReturnsAsync(CreateStatusSnapshot(allTotal: 7, fieldIndex: 7));
 
         var (flow, turnContext, stateTracker) = CreateCompletionTurn(
-            completionSpeech, earconPlayer, interpreter, field, closingFlow: closingFlow);
+            completionSpeech, earconPlayer, interpreter, field, closingFlow: review.Flow);
         stateTracker.RecordFieldEntryAnswerableTotal(8);
 
         await flow.CompleteAsync(turnContext, CancellationToken.None);

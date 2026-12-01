@@ -44,10 +44,15 @@ internal static class FormVoiceCommandStateTrackerTestFixture
         tracker.BeginInterpretation();
     }
 
-    internal static void AdvanceToConfirmation(FormVoiceCommandStateTracker tracker, string groupId)
+    internal static void AdvanceToValidation(FormVoiceCommandStateTracker tracker, string groupId)
     {
         AdvanceToInterpretation(tracker, groupId);
         tracker.BeginValidation();
+    }
+
+    internal static void AdvanceToConfirmation(FormVoiceCommandStateTracker tracker, string groupId)
+    {
+        AdvanceToValidation(tracker, groupId);
         tracker.BeginFieldConfirmation();
     }
 }

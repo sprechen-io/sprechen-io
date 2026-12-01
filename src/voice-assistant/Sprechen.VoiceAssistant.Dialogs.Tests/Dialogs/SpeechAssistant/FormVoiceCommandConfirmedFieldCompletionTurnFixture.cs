@@ -1,9 +1,5 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
-using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandConfirmedFieldCompletionClosingFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -23,7 +19,7 @@ internal static class FormVoiceCommandConfirmedFieldCompletionTurnFixture
         var flow = new FormVoiceCommandConfirmedFieldCompletionFlow(
             speech.Object,
             earcon.Object,
-            closingFlow ?? CreateNoopClosingFlow());
+            closingFlow ?? FormClosingReviewFixture.CreateNoopClosingFlow());
         var context = CreateTurnContext(voiceSettings ?? new VoiceDialogSettings(), interpreter.Object, field, out var stateTracker);
         return (flow, context, stateTracker);
     }
@@ -53,13 +49,9 @@ internal static class FormVoiceCommandConfirmedFieldCompletionTurnFixture
         out FormVoiceCommandStateTracker stateTracker)
     {
         var session = new EvaluationSession("session-completion", EvaluationChannel.Voice, "app", "app/current");
-        var context = CreateContext(voiceSettings);
+        var context = FormClosingReviewFixture.CreateContext("de", voiceSettings);
         stateTracker = new FormVoiceCommandStateTracker(Mock.Of<IEvaluationTelemetry>(), session);
-        stateTracker.BeginFieldPrompt(field.FieldGroupId);
-        stateTracker.BeginListening();
-        stateTracker.BeginInterpretation();
-        stateTracker.BeginValidation();
-        stateTracker.BeginFieldConfirmation();
+        FormVoiceCommandStateTrackerTestFixture.AdvanceToConfirmation(stateTracker, field.FieldGroupId);
 
         var autoHelp = new FormVoiceCommandAutoHelpTracker(
             voiceSettings,
@@ -83,19 +75,5 @@ internal static class FormVoiceCommandConfirmedFieldCompletionTurnFixture
         return fieldGroupId == field.FieldGroupId
             ? field
             : field with { Identity = field.Identity with { FieldGroupId = fieldGroupId } };
-    }
-
-    private static FormVoiceCommandContext CreateContext(VoiceDialogSettings voiceSettings)
-    {
-        var contract = GermanMainFormTestContract.Create(
-            applicationId: "app",
-            formId: FormId.From("current"),
-            displayName: new LocalizedText { ["de"] = "Teil 1" },
-            defaultLanguage: "de",
-            variables: [],
-            fields: [],
-            fieldGroups: []);
-
-        return NameFieldFormTestFixture.CreateContext(contract, voiceSettings, []);
     }
 }

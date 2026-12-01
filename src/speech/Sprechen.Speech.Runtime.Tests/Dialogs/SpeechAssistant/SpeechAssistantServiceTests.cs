@@ -9,9 +9,7 @@ public sealed class SpeechAssistantServiceTests
     [Fact]
     public async Task StartAsync_WhenUserLanguageAlreadySelected_DispatchesLanguageSelectedInterrupt()
     {
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        var (assistant, host, settingsWorkflow) = CreateStartupService(userLanguageState, "de");
+        var (assistant, host, settingsWorkflow) = CreateStartupServiceWithSelectedLanguage("de");
         await using var service = assistant;
 
         await service.StartAsync(CancellationToken.None);
@@ -42,9 +40,7 @@ public sealed class SpeechAssistantServiceTests
     [Fact]
     public async Task StartAsync_WhenCalledTwice_DoesNotRecreateHost()
     {
-        var userLanguageState = new UserLanguageState();
-        userLanguageState.SetSelectedIsoCode("de");
-        var (assistant, host, settingsWorkflow) = CreateStartupService(userLanguageState, "de");
+        var (assistant, host, settingsWorkflow) = CreateStartupServiceWithSelectedLanguage("de");
         await using var service = assistant;
 
         await service.StartAsync(CancellationToken.None);
@@ -60,6 +56,16 @@ public sealed class SpeechAssistantServiceTests
         settingsWorkflow.Verify(
             w => w.SaveSelectedLanguageAsync("de", It.IsAny<CancellationToken>()),
             Times.Exactly(2));
+    }
+
+    private static (
+        SpeechAssistantService Service,
+        Mock<IDialogHost<SpeechAssistantEvent>> Host,
+        Mock<IUserLanguageSettingsWorkflow> SettingsWorkflow) CreateStartupServiceWithSelectedLanguage(string isoCode)
+    {
+        var userLanguageState = new UserLanguageState();
+        userLanguageState.SetSelectedIsoCode(isoCode);
+        return CreateStartupService(userLanguageState, isoCode);
     }
 
     private static (

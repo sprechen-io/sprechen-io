@@ -1751,6 +1751,24 @@ and zero parse errors. All 72 previous affected declarations and
 7,335 original discovered cases remain. All 7,362 executed affected tests pass
 with one existing skip.
 
+### Ninety-sixth follow-up batch
+
+The comparison base is `28626d229fd0e7d77a9557a60e4bf2eeeb7a741c`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-MICROPHONE-TRANSITION-AND-FIRST-PLAYBACK-TEST-FIXTURES` | Share microphone gate and playback setup. Preserve resource ownership, callbacks, deadlines and expected first-block outcomes. |
+| T012 | `DUP-DIALOGS-CONFIRMATION-AND-CLOSING-REVIEW-TEST-FIXTURES` | Share confirmation, review and submission preparations. Keep original values and assertions. Both cancel-confirmation cases keep the same state transitions, safety-question match and telemetry. |
+| T012 | `DUP-SPEECH-ASSISTANT-DIALOG-EFFECT-TEST-FIXTURES` | Share effect, queue, and confirmation command test arrangements. Preserve mode-specific context, errors and cancellation. |
+| T012 | `DUP-TELEMETRY-ENVELOPE-AND-ADMISSION-TEST-FIXTURES` | Reuse specific telemetry session and payload arrangements. The existing outbox factory owns envelope construction with the same dependencies and preserves all payload observations. |
+
+Duplicated lines fall from 13,673 of 220,041
+(6.214%) to 13,378 of 219,818
+(6.086%). Clone groups fall from 1,038 to 1,018.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 131 previous affected declarations and
+7,102 original discovered cases remain. All 7,130 affected tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
