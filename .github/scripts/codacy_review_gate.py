@@ -3,6 +3,7 @@
 import base64
 from collections import defaultdict
 from datetime import datetime, timezone
+from http.client import HTTPException
 import json
 import logging
 import os
@@ -23,7 +24,7 @@ VERDICTS = {
 }
 API_URL = "https://api.github.com"
 LOGGER = logging.getLogger(__name__)
-API_ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError)
+API_ERRORS = (OSError, HTTPException, ValueError, KeyError, TypeError, RuntimeError)
 
 
 def review_result(head, reviews):
@@ -137,6 +138,7 @@ def collect_candidate(api, listed, branches, groups, uncertain):
         merge_sha = current["merge_commit_sha"]
         if current["mergeable"] is not True or not merge_sha:
             uncertain.add(head)
+        if not merge_sha:
             return
         if base not in branches:
             branches[base] = api.request(f"/branches/{quote(base, safe='')}")["commit"]["sha"]

@@ -1,3 +1,4 @@
+from http.client import IncompleteRead
 import os
 import unittest
 from unittest.mock import Mock, call, patch
@@ -197,7 +198,7 @@ class ReconciliationTests(unittest.TestCase):
 
         def request(path, method="GET", payload=None):
             if path == "/pulls/9":
-                raise OSError("Unrelated lookup failed.")
+                raise IncompleteRead(b"truncated")
             if method == "PATCH":
                 self.assertEqual((path, payload["conclusion"]), ("/check-runs/42", "action_required"))
                 return None
@@ -219,7 +220,7 @@ class ReconciliationTests(unittest.TestCase):
         ]
         routes = {
             "/pulls/8": pull(8),
-            "/pulls/9": pull(9, mergeable=None),
+            "/pulls/9": pull(9, mergeable=None, merge=None),
             "/branches/main": {"commit": {"sha": "base-tip"}},
             f"/git/commits/{MERGE}": {"parents": [{"sha": "base-tip"}, {"sha": HEAD}]},
         }
@@ -228,6 +229,21 @@ class ReconciliationTests(unittest.TestCase):
         path, method, payload = api.request.call_args.args
         self.assertEqual((path, method, payload["status"]), ("/check-runs", "POST", "in_progress"))
         self.assertNotIn("conclusion", payload)
+
+    def test_unknown_mergeability_revokes_success_on_verified_merge_commit(self):
+        api = fake_api()
+        api.paginate.side_effect = [
+            [pull(8)], [review(HEAD)], [check_run("completed", "success")],
+        ]
+        routes = {
+            "/pulls/8": pull(8, mergeable=None),
+            "/branches/main": {"commit": {"sha": "base-tip"}},
+            f"/git/commits/{MERGE}": {"parents": [{"sha": "base-tip"}, {"sha": HEAD}]},
+        }
+        api.request.side_effect = lambda path, method="GET", payload=None: routes[path] if method == "GET" else None
+        self.assertTrue(reconcile(api))
+        path, method, payload = api.request.call_args.args
+        self.assertEqual((path, method, payload["conclusion"]), ("/check-runs/42", "PATCH", "action_required"))
 
 
 class PublishCheckTests(unittest.TestCase):
