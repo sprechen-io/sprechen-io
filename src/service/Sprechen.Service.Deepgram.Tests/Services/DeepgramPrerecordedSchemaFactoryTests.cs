@@ -1,12 +1,10 @@
-using System.Security.Cryptography;
-using System.Text;
 using Deepgram.Models.Listen.v1.REST;
 using Sprechen.Service.Abstractions;
 using Sprechen.Service.Deepgram.Options;
 using Sprechen.Service.Deepgram.Services;
 using Xunit;
 using static Sprechen.Service.Deepgram.Tests.Services.DeepgramPrerecordedSchemaTestSetup;
-using static Sprechen.Service.Deepgram.Tests.Services.DeepgramSpeechToTextTestSetup;
+using static Sprechen.Service.Deepgram.Tests.Services.DeepgramSchemaTestSetup;
 
 namespace Sprechen.Service.Deepgram.Tests.Services;
 
@@ -104,13 +102,7 @@ public sealed class DeepgramPrerecordedSchemaServerKeytermTests
 
         PreRecordedSchema schema = factory.Compose(languageCode: "de", RecognitionProfile.Spelling).Schema;
 
-        Assert.NotNull(schema.Keyterm);
-        Assert.Equal(SpellingKeytermVocabulary.Default.Keyterms, schema.Keyterm);
-        Assert.Equal(88, schema.Keyterm!.Count);
-        Assert.Equal(
-            "C0455F3A8C91576252BD0131A3DBD864C3816CBB8BE4BD4EE41B1BAE5D920473",
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", schema.Keyterm)))));
-        Assert.Contains("anton", schema.Keyterm!);
+        AssertDerivedSpellingKeyterms(schema.Keyterm);
     }
 
     [Fact]

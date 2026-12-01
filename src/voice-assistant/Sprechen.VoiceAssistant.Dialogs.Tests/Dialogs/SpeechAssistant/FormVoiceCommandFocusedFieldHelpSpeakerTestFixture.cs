@@ -37,6 +37,18 @@ internal sealed class FormVoiceCommandFocusedFieldHelpSpeakerTestFixture
         return help.Calls;
     }
 
+    internal static async Task<(FormVoiceCommandFocusedFieldHelpSpeakerTestFixture Help, TestFormVoiceCommandDialogStateTracker StateTracker)>
+        SpeakTwiceInSameSessionAsync(FormFieldSnapshot field, int index, int total)
+    {
+        var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
+        var stateTracker = new TestFormVoiceCommandDialogStateTracker();
+        var runtime = CreateRuntime(field, index, total);
+
+        await help.SpeakAsync(runtime, stateTracker);
+        await help.SpeakAsync(runtime, stateTracker);
+        return (help, stateTracker);
+    }
+
     internal static Mock<IFormDialogRuntime> CreateRuntime(FormFieldSnapshot field, int index, int total)
     {
         var runtime = new Mock<IFormDialogRuntime>(MockBehavior.Strict);

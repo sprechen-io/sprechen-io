@@ -9,14 +9,9 @@ public sealed class FormsHostEndpointPortResolverTests
     [Fact]
     public void Resolve_WhenConfigurationIsMissing_ReturnsDefaults()
     {
-        var configuration = new ConfigurationBuilder()
-            .Build();
+        var ports = ResolveWithoutConfigurationOverrides();
 
-        var ports = FormsHostEndpointPortResolver.Resolve(configuration);
-
-        Assert.Equal(8100, ports.ApplicationPort);
-        Assert.Equal(8101, ports.HealthPort);
-        Assert.Equal(55312, ports.HttpsDevelopmentPort);
+        AssertPorts(ports, application: 8100, health: 8101, httpsDevelopment: 55312);
     }
 
     [Fact]
@@ -33,9 +28,7 @@ public sealed class FormsHostEndpointPortResolverTests
 
         var ports = FormsHostEndpointPortResolver.Resolve(configuration);
 
-        Assert.Equal(0, ports.ApplicationPort);
-        Assert.Equal(10081, ports.HealthPort);
-        Assert.Equal(10082, ports.HttpsDevelopmentPort);
+        AssertPorts(ports, application: 0, health: 10081, httpsDevelopment: 10082);
     }
 
     [Fact]
@@ -47,14 +40,9 @@ public sealed class FormsHostEndpointPortResolverTests
 
         try
         {
-            var configuration = new ConfigurationBuilder()
-                .Build();
+            var ports = ResolveWithoutConfigurationOverrides();
 
-            var ports = FormsHostEndpointPortResolver.Resolve(configuration);
-
-            Assert.Equal(0, ports.ApplicationPort);
-            Assert.Equal(10091, ports.HealthPort);
-            Assert.Equal(10092, ports.HttpsDevelopmentPort);
+            AssertPorts(ports, application: 0, health: 10091, httpsDevelopment: 10092);
         }
         finally
         {
@@ -62,5 +50,15 @@ public sealed class FormsHostEndpointPortResolverTests
             Environment.SetEnvironmentVariable(FormsHostEndpointPortResolver.HealthPortEnvironmentVariable, null);
             Environment.SetEnvironmentVariable(FormsHostEndpointPortResolver.HttpsDevelopmentPortEnvironmentVariable, null);
         }
+    }
+
+    private static FormsHostEndpointPorts ResolveWithoutConfigurationOverrides() =>
+        FormsHostEndpointPortResolver.Resolve(new ConfigurationBuilder().Build());
+
+    private static void AssertPorts(FormsHostEndpointPorts ports, int application, int health, int httpsDevelopment)
+    {
+        Assert.Equal(application, ports.ApplicationPort);
+        Assert.Equal(health, ports.HealthPort);
+        Assert.Equal(httpsDevelopment, ports.HttpsDevelopmentPort);
     }
 }

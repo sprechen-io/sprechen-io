@@ -14,21 +14,13 @@ public sealed class DeepgramTextToSpeechCancellationTests
     [InlineData(true)]
     public async Task SynthesizeAsync_CancelledConnect_ReleasesSlotForSuccessfulNextClient(bool throwCancellation)
     {
-        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var connect = new PendingWebSocketConnect(throwCancellation);
         var firstClient = new Mock<DeepgramSpeakWebSocketClient>();
         SetUpDisposal(firstClient);
         firstClient.Setup(ConnectRequest)
-            .Callback<SpeakSchema, CancellationTokenSource, Dictionary<string, string>, Dictionary<string, string>>((_, source, _, _) =>
-            {
-                var token = source.Token;
-                token.Register(() =>
-                {
-                    if (throwCancellation) pending.TrySetCanceled(token);
-                    else pending.TrySetResult(false);
-                });
-                started.TrySetResult(token);
-            }).Returns(pending.Task);
+            .Callback<SpeakSchema, CancellationTokenSource, Dictionary<string, string>, Dictionary<string, string>>(
+                (_, source, _, _) => connect.CompleteOnCancellation(source))
+            .Returns(connect.Completion);
 
         var nextClient = CreateConnectedAudioClient([4, 2], MockBehavior.Loose);
         SetUpDisposal(nextClient);
@@ -37,7 +29,7 @@ public sealed class DeepgramTextToSpeechCancellationTests
         using var caller = new CancellationTokenSource();
         using var waitingCaller = new CancellationTokenSource();
         var first = ReadSynthesisAsync(adapter, caller.Token);
-        var sdkToken = await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        var sdkToken = await connect.Started.WaitAsync(TimeSpan.FromSeconds(2));
         try
         {
             var waiting = ReadSynthesisAsync(adapter, waitingCaller.Token);
@@ -56,7 +48,7 @@ public sealed class DeepgramTextToSpeechCancellationTests
         }
         finally
         {
-            pending.TrySetCanceled();
+            connect.CancelPending();
             try { await first.WaitAsync(TimeSpan.FromSeconds(2)); }
             catch (OperationCanceledException) { }
         }

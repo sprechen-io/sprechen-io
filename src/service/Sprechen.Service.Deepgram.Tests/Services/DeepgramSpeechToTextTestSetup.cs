@@ -47,35 +47,6 @@ internal static class DeepgramSpeechToTextTestSetup
 
     public static byte[] PcmForDurationMs(int durationMs)
         => new byte[16_000 * 2 * durationMs / 1_000];
-
-    public static DeepgramOptions CreateSchemaOptions(
-        bool enableCommandKeyterms,
-        bool enableWakeWordKeyterms,
-        bool enableConfirmationKeyterms)
-    {
-        return new DeepgramOptions
-        {
-            ApiKey = "k",
-            Endpoint = "https://api.eu.deepgram.com/",
-            SttModel = "nova-3-general",
-            EnableCommandKeyterms = enableCommandKeyterms,
-            EnableWakeWordKeyterms = enableWakeWordKeyterms,
-            EnableConfirmationKeyterms = enableConfirmationKeyterms
-        };
-    }
-
-    public static string[] CreateExampleKeyterms()
-        => ["Einfaches Beispiel", "Komplexes Beispiel"];
-
-    public static CommandKeytermVocabulary CreateOverLimitCommandVocabulary()
-    {
-        return new CommandKeytermVocabulary(
-            new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal)
-            {
-                ["de"] = Enumerable.Range(0, DeepgramKeytermRequestPolicy.MaximumCount + 1)
-                    .Select(index => $"command-{index}")
-            });
-    }
 }
 
 internal sealed class PrerecordedTranscriptionTestSetup

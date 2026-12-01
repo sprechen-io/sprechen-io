@@ -8,12 +8,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerSessionTeachingTests
     [Fact]
     public async Task SpeakAsync_SecondHelpOnSameField_RepeatsFieldContentWithoutBoilerplate()
     {
-        var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
-        var stateTracker = new TestFormVoiceCommandDialogStateTracker();
-        var runtime = CreateRuntime(CreateField(), index: 3, total: 7);
-
-        await help.SpeakAsync(runtime, stateTracker);
-        await help.SpeakAsync(runtime, stateTracker);
+        var (help, _) = await SpeakTwiceInSameSessionAsync(CreateField(), index: 3, total: 7);
 
         // Beim zweiten Hilfeaufruf für dasselbe Feld bleiben die Feldinformationen erhalten; die beiden Befehlshinweise entfallen.
         Assert.Equal(10, help.Calls.Count);
@@ -63,12 +58,7 @@ public sealed class FormVoiceCommandFocusedFieldHelpSpeakerSessionTeachingTests
     [Fact]
     public async Task SpeakAsync_LatchesFieldScopedTopicKeys_ExactlyOnceAcrossTwoHelps()
     {
-        var help = new FormVoiceCommandFocusedFieldHelpSpeakerTestFixture();
-        var stateTracker = new TestFormVoiceCommandDialogStateTracker();
-        var runtime = CreateRuntime(CreateField(), index: 3, total: 7);
-
-        await help.SpeakAsync(runtime, stateTracker);
-        await help.SpeakAsync(runtime, stateTracker);
+        var (_, stateTracker) = await SpeakTwiceInSameSessionAsync(CreateField(), index: 3, total: 7);
 
         // Die beiden Themenschlüssel enthalten die Feldkennung und werden jeweils einmal im Zustandstracker hinterlegt.
         Assert.Single(stateTracker.TaughtTeachingTopics, $"{DialogTeachOnceTopics.HelpCommandsPointer}:field");

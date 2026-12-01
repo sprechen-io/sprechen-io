@@ -11,20 +11,9 @@ public sealed class FormVoiceCommandSpeechServiceTranscriptTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenConfidenceProvided_UsesConfidencePercentFromProto()
     {
-        var utterance = CreateUtterance();
-
-        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        SetupRecognition(speechClient, utterance)
-            .ReturnsAsync(new AppSpeechTranscript("hallo", 64));
-
-        var textToSpeechPlayer = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeechPlayer
-            .Setup(t => t.SpeakAsync(CapturePrompt, CaptureLanguage, 1.25d, It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var recordingService = CreateListeningRecorder(utterance);
-
-        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
+        var (service, speechClient, textToSpeechPlayer, recordingService) = ArrangeCompletedPromptCapture(
+            configureRecognition: recognition => recognition.ReturnsAsync(new AppSpeechTranscript("hallo", 64)),
+            expectedSpeechRate: 1.25d);
 
         var listeningStarted = false;
 
@@ -44,17 +33,8 @@ public sealed class FormVoiceCommandSpeechServiceTranscriptTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenConfidenceIsMissing_ReturnsNullPercent()
     {
-        var utterance = CreateUtterance();
-
-        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        SetupRecognition(speechClient, utterance)
-            .ReturnsAsync(new AppSpeechTranscript("hallo", null));
-
-        var textToSpeechPlayer = CreateCompletedPromptPlayer(CapturePrompt, CaptureLanguage);
-
-        var recordingService = CreateListeningRecorder(utterance);
-
-        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
+        var (service, speechClient, textToSpeechPlayer, recordingService) = ArrangeCompletedPromptCapture(
+            configureRecognition: recognition => recognition.ReturnsAsync(new AppSpeechTranscript("hallo", null)));
 
         var result = await CapturePromptAsync(
             service,
@@ -70,17 +50,8 @@ public sealed class FormVoiceCommandSpeechServiceTranscriptTests
     [Fact]
     public async Task CaptureTranscriptAsync_WhenRecognitionReturnsEmptyTranscript_ReturnsNoTranscriptResult()
     {
-        var utterance = CreateUtterance();
-
-        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
-        SetupRecognition(speechClient, utterance)
-            .ReturnsAsync(new AppSpeechTranscript(string.Empty, 12));
-
-        var textToSpeechPlayer = CreateCompletedPromptPlayer(CapturePrompt, CaptureLanguage);
-
-        var recordingService = CreateListeningRecorder(utterance);
-
-        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
+        var (service, speechClient, textToSpeechPlayer, recordingService) = ArrangeCompletedPromptCapture(
+            configureRecognition: recognition => recognition.ReturnsAsync(new AppSpeechTranscript(string.Empty, 12)));
 
         var result = await CapturePromptAsync(
             service,

@@ -1654,6 +1654,24 @@ and zero parse errors. All 91 previous affected declarations and
 7,253 original discovered cases remain. All 7,280 executed affected tests pass
 with one existing skip.
 
+### Ninety-first follow-up batch
+
+The comparison base is `100d99305140c8516c7f58fda2c52585e53a1c1f`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-FORM-CAPTURE-RETRY-AND-FIELD-ERROR-TEST-FIXTURES` | Share scripted capture, retry, and speech-service arrangements. Keep confidence values, initial field state, transcript attempts and all assertions. |
+| T012 | `DUP-DIALOGS-ACCUMULATION-DRIVER-AND-FIELD-HELP-TEST-FIXTURES` | Share character accumulation driver inputs and the existing field-help fixture. Preserve mode-specific progress, teaching inputs, output and assertions. |
+| T012 | `DUP-FORMS-PAGE-NAVIGATION-AND-HOST-CLIENT-TEST-FIXTURES` | Share page state, fixture documents, host settings and navigation query setup. Preserve redirects, route content, fallback and query assertions. |
+| T012 | `DUP-DEEPGRAM-ADAPTER-AND-SCHEMA-TEST-FIXTURES` | Reuse adapter setup and pending socket behavior in the tests. Keep each recognition, playback, timeout and cancellation outcome. |
+
+Duplicated lines fall from 15,470 of 220,575
+(7.013%) to 15,082 of 220,560
+(6.838%). Clone groups fall from 1,157 to 1,130.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 143 previous affected declarations and
+7,641 original discovered cases remain. All 7,669 affected tests pass.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

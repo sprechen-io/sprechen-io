@@ -10,6 +10,7 @@ using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Preflight;
+using Sprechen.Mda.Contracts.V1.Variables;
 using Xunit;
 using static Sprechen.Forms.Tests.Services.MdaFormContractDataClientTestDocuments;
 using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
@@ -22,13 +23,7 @@ public sealed class MdaFormContractDataClientTests
     public async Task GetFormContractAsync_WhenCalledTwice_CachesResolvedContractAndReferencedCatalogs()
     {
         var contractDocument = CreateContractDocument(applicationId: "sample.profile", formId: "contact demo");
-        var fieldCatalog = CreateFieldDefinitions(
-            contractDocument,
-            label: new LocalizedText { ["de"] = "E-Mail" });
-        var variableCatalog = CreateVariableDefinitions(
-            contractDocument,
-            name: "email",
-            valueTypeJson: """{"kind":"string","formatHint":"email"}""");
+        var (fieldCatalog, variableCatalog) = CreateEmailCatalogs(contractDocument);
 
         var contractJson = JsonSerializer.Serialize(contractDocument);
         var fieldCatalogJson = JsonSerializer.Serialize(fieldCatalog);
@@ -57,8 +52,8 @@ public sealed class MdaFormContractDataClientTests
         using var scope = new FormContractClientScope(handler);
         var client = scope.CreateClient();
 
-        var first = await client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None);
-        var second = await client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None);
+        var first = await LoadContactDemoAsync(client);
+        var second = await LoadContactDemoAsync(client);
 
         Assert.Same(first, second);
         Assert.Equal(1, formCalls);
@@ -81,13 +76,9 @@ public sealed class MdaFormContractDataClientTests
             valueTypeJson: """{"kind":"string"}""",
             description: new LocalizedText { ["de"] = "Name", ["fr"] = "Nom" });
 
-        var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog);
+        using var scope = new FormContractClientScope(contractDocument, fieldCatalog, variableCatalog);
 
-        using var scope = new FormContractClientScope(handler);
-        var client = scope.CreateClient();
-
-        var exception = await Assert.ThrowsAsync<FormContractLoadFailedException>(
-            () => client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None));
+        var exception = await LoadRejectedContactDemoAsync(scope);
 
         Assert.Contains(PreflightCodes.ErrorLocalizationMissing, exception.Issues.Select(issue => issue.Code));
     }
@@ -108,13 +99,7 @@ public sealed class MdaFormContractDataClientTests
             }
         };
 
-        var fieldCatalog = CreateFieldDefinitions(
-            contractDocument,
-            label: new LocalizedText { ["de"] = "E-Mail" });
-        var variableCatalog = CreateVariableDefinitions(
-            contractDocument,
-            name: "email",
-            valueTypeJson: """{"kind":"string","formatHint":"email"}""");
+        var (fieldCatalog, variableCatalog) = CreateEmailCatalogs(contractDocument);
         var formVoiceProfile = new FormVoiceProfile
         {
             SchemaVersion = "1",
@@ -124,12 +109,10 @@ public sealed class MdaFormContractDataClientTests
             SpeechRate = 1.0
         };
 
-        var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog, formVoiceProfile);
-
-        using var scope = new FormContractClientScope(handler);
+        using var scope = new FormContractClientScope(contractDocument, fieldCatalog, variableCatalog, formVoiceProfile);
         var client = scope.CreateClient();
 
-        var contract = await client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None);
+        var contract = await LoadContactDemoAsync(client);
 
         Assert.NotNull(contract.Projections?.Voice?.FormVoiceProfile);
         Assert.Equal("sample.form-voice.default", contract.Projections!.Voice!.FormVoiceProfile!.FormVoiceProfileId);
@@ -166,18 +149,23 @@ public sealed class MdaFormContractDataClientTests
             name: "email",
             valueTypeJson: """{"kind":"string"}""");
 
-        var handler = CreateContractHandler(contractDocument, fieldCatalog, variableCatalog);
+        using var scope = new FormContractClientScope(contractDocument, fieldCatalog, variableCatalog);
 
-        using var scope = new FormContractClientScope(handler);
-        var client = scope.CreateClient();
-
-        var exception = await Assert.ThrowsAsync<FormContractLoadFailedException>(
-            () => client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None));
+        var exception = await LoadRejectedContactDemoAsync(scope);
 
         Assert.Contains(exception.Issues, issue =>
             issue.Code == PreflightCodes.ErrorSettingsInvalid
             && issue.Path == "$.constraints[0].pattern"
             && issue.Id == "invalid-pattern");
+    }
+
+    private static Task<FormContract> LoadContactDemoAsync(MdaFormContractDataClient client) =>
+        client.GetFormContractAsync("sample.profile", "contact demo", "1", CancellationToken.None);
+
+    private static Task<FormContractLoadFailedException> LoadRejectedContactDemoAsync(FormContractClientScope scope)
+    {
+        var client = scope.CreateClient();
+        return Assert.ThrowsAsync<FormContractLoadFailedException>(() => LoadContactDemoAsync(client));
     }
 
     private sealed class FormContractClientScope : IDisposable
@@ -189,6 +177,15 @@ public sealed class MdaFormContractDataClientTests
         {
             _provider = CreateContractsApiClientProvider(handler);
             _scope = _provider.CreateScope();
+        }
+
+        public FormContractClientScope(
+            FormContractDocument contractDocument,
+            FieldDefinitions fieldCatalog,
+            VariableDefinitions variableCatalog,
+            FormVoiceProfile? formVoiceProfile = null)
+            : this(CreateContractHandler(contractDocument, fieldCatalog, variableCatalog, formVoiceProfile))
+        {
         }
 
         public MdaFormContractDataClient CreateClient() =>

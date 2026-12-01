@@ -1,4 +1,3 @@
-using Sprechen.Forms.Pages;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using static Sprechen.Forms.Tests.Pages.IndexModelTestData;
@@ -12,10 +11,7 @@ public sealed class IndexModelLoadingTests
     [Fact]
     public async Task OnGetAsync_WhenCatalogLoadFails_SetsErrorCode()
     {
-        var model = new IndexModel(CreateRuntime(_ => throw new InvalidOperationException("Boom")))
-        {
-            Language = "de"
-        };
+        var model = CreateGermanModel(CreateRuntime(_ => throw new InvalidOperationException("Boom")));
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -27,13 +23,9 @@ public sealed class IndexModelLoadingTests
     {
         var catalog = CreateCatalog();
 
-        var model = new IndexModel(CreateRuntime(
-            catalog,
-            (_, _, _, _) => throw new InvalidOperationException("Contract load failed")))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+        var model = CreateGermanModel(
+            CreateRuntime(catalog, (_, _, _, _) => throw new InvalidOperationException("Contract load failed")),
+            "sample.checkout");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -46,14 +38,9 @@ public sealed class IndexModelLoadingTests
         var catalog = CreateCatalog();
         var contract = CreateContract();
 
-        var model = new IndexModel(CreateRuntime(
-            catalog,
-            contract,
-            (_, _, _) => throw new InvalidOperationException("Field build failed")))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+        var model = CreateGermanModel(
+            CreateRuntime(catalog, contract, (_, _, _) => throw new InvalidOperationException("Field build failed")),
+            "sample.checkout");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -68,18 +55,13 @@ public sealed class IndexModelLoadingTests
         var contract = CreateContract();
         string? capturedLanguage = null;
 
-        var model = new IndexModel(CreateRuntime(
-            catalog,
-            contract,
-            (_, lang, _) =>
+        var model = CreateGermanModel(
+            CreateRuntime(catalog, contract, (_, lang, _) =>
             {
                 capturedLanguage = lang;
                 return CreateReferenceForm();
-            }))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+            }),
+            "sample.checkout");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -109,18 +91,13 @@ public sealed class IndexModelLoadingTests
 
         PolitenessLevel? capturedPoliteness = null;
 
-        var model = new IndexModel(CreateRuntime(
-            catalog,
-            contract,
-            (_, _, politenessLevel) =>
+        var model = CreateGermanModel(
+            CreateRuntime(catalog, contract, (_, _, politenessLevel) =>
             {
                 capturedPoliteness = politenessLevel;
                 return CreateReferenceForm();
-            }))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout"
-        };
+            }),
+            "sample.checkout");
 
         await model.OnGetAsync(CancellationToken.None);
 

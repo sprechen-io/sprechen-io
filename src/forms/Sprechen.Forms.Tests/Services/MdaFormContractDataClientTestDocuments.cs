@@ -130,6 +130,14 @@ internal static class MdaFormContractDataClientTestDocuments
         };
     }
 
+    public static (FieldDefinitions Fields, VariableDefinitions Variables) CreateEmailCatalogs(
+        FormContractDocument contractDocument) =>
+        (CreateFieldDefinitions(contractDocument, label: new LocalizedText { ["de"] = "E-Mail" }),
+         CreateVariableDefinitions(
+             contractDocument,
+             name: "email",
+             valueTypeJson: """{"kind":"string","formatHint":"email"}"""));
+
     public static VariableDefinitions CreateVariableDefinitions(
         FormContractDocument contractDocument,
         string name,

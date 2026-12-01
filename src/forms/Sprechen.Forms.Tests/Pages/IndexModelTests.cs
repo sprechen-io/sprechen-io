@@ -73,10 +73,7 @@ public sealed class IndexModelTests
     [Fact]
     public async Task OnGetAsync_WithExplicitFormId_SelectsSpecifiedForm()
     {
-        var catalog = CreateCatalogWithMultipleForms();
-        var contract = CreateContract("sample.multi", "form2");
-
-        var model = CreateGermanModel(CreateRuntime(catalog, contract), "sample.multi", "form2");
+        var model = CreateGermanMultiFormModel("form2");
 
         await model.OnGetAsync(CancellationToken.None);
 

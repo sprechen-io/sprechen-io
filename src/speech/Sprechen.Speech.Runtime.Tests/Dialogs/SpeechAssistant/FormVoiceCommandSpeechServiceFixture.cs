@@ -65,6 +65,36 @@ internal static class FormVoiceCommandSpeechServiceFixture
     internal static CapturedSpeechAudio CreateUtterance()
         => new(SpeechAudioMimeType.Pcm, [new byte[] { 0x1 }]);
 
+    internal static (
+        IFormVoiceCommandSpeechService Service,
+        Mock<ISpeechInputClient> SpeechClient,
+        Mock<ITextToSpeechPlayer> TextToSpeechPlayer,
+        Mock<IFormVoiceCommandRecordingService> RecordingService) ArrangeCompletedPromptCapture(
+        Action<ISetup<ISpeechInputClient, Task<AppSpeechTranscript>>> configureRecognition,
+        double? expectedSpeechRate = null)
+    {
+        var utterance = CreateUtterance();
+        var speechClient = new Mock<ISpeechInputClient>(MockBehavior.Strict);
+        configureRecognition(SetupRecognition(speechClient, utterance));
+
+        Mock<ITextToSpeechPlayer> textToSpeechPlayer;
+        if (expectedSpeechRate is { } speechRate)
+        {
+            textToSpeechPlayer = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
+            textToSpeechPlayer
+                .Setup(t => t.SpeakAsync(CapturePrompt, CaptureLanguage, speechRate, It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+        }
+        else
+        {
+            textToSpeechPlayer = CreateCompletedPromptPlayer(CapturePrompt, CaptureLanguage);
+        }
+
+        var recordingService = CreateListeningRecorder(utterance);
+        var service = CreateCaptureService(speechClient.Object, textToSpeechPlayer.Object, recordingService.Object);
+        return (service, speechClient, textToSpeechPlayer, recordingService);
+    }
+
     internal static ISetup<ISpeechInputClient, Task<AppSpeechTranscript>> SetupRecognition(
         Mock<ISpeechInputClient> client,
         CapturedSpeechAudio utterance)

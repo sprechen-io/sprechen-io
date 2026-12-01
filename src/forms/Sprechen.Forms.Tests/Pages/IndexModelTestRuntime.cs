@@ -23,6 +23,13 @@ internal static class IndexModelTestRuntime
             CreateRuntime(IndexModelTestData.CreateCatalog(), IndexModelTestData.CreateContract()),
             "sample.checkout");
 
+    internal static IndexModel CreateGermanMultiFormModel(string formId)
+    {
+        var catalog = IndexModelTestData.CreateCatalogWithMultipleForms();
+        var contract = IndexModelTestData.CreateContract("sample.multi", formId);
+        return CreateGermanModel(CreateRuntime(catalog, contract), "sample.multi", formId);
+    }
+
     internal static IndexPageRuntime CreateRuntime(
         FormsCatalog catalog,
         Func<string, string, string, CancellationToken, Task<FormContract>>? loadContract = null) =>
