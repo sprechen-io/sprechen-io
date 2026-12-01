@@ -31,21 +31,8 @@ internal sealed class SessionEntryLanguageOfferTurn
     /// </summary>
     public static SessionEntryLanguageOfferTurn Create(SpeechAssistantContext context)
     {
-        ArgumentNullException.ThrowIfNull(context);
-
-        var interaction = context.InteractionDependencies;
         return new SessionEntryLanguageOfferTurn(
-            new SessionEntryLanguageOfferDependencies(
-                context.SetupDependencies.UserLanguageState,
-                context.SetupDependencies.UserLanguageSettingsWorkflow,
-                interaction.TextToSpeechPlayer,
-                interaction.SpeechCaptureRecordingIndicator,
-                interaction.SpeechCaptureClient,
-                interaction.WakeWordInteractionDependencies.ModeAwareSpeechCaptureClient,
-                interaction.SpeechRecognitionWorker,
-                context.SetupDependencies.SessionEntryCancelVocabulary,
-                interaction.Logger,
-                context.EvaluationSessionTelemetry),
+            SessionEntryLanguageOfferDependencies.FromContext(context),
             VoiceInterfaceModelCatalog.SessionLanguageOfferEnabled);
     }
 

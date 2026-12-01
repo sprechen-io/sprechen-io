@@ -11,7 +11,7 @@ internal sealed class ActiveSegmentSlotStore
     private ActiveSegmentSlot? _activeSegmentSlot;
     private long _nextAttemptId;
     private long _activeAttemptId;
-    private PendingCaptureAttemptTerminal? _pendingAttemptTerminal;
+    private CaptureAttemptTerminal? _pendingAttemptTerminal;
     private SpeechSampleRing? _sampleRing;
     private SampleCursor _nextCursor;
 
@@ -29,7 +29,7 @@ internal sealed class ActiveSegmentSlotStore
     internal ActiveSegmentSlot Arm(PcmSpeechCaptureSegmenter segmenter, long attemptId = 0)
     {
         var slot = new ActiveSegmentSlot(segmenter);
-        PendingCaptureAttemptTerminal? pendingTerminal = null;
+        CaptureAttemptTerminal? pendingTerminal = null;
 
         lock (_gate)
         {
@@ -81,34 +81,19 @@ internal sealed class ActiveSegmentSlotStore
         }
     }
 
-    internal ActiveSegmentSlot? FailActiveOrPendingAttempt(Exception exception)
+    internal void ApplyTerminal(CaptureAttemptTerminal terminal)
     {
+        ActiveSegmentSlot? activeSlot;
         lock (_gate)
         {
-            var activeSlot = ClearCore();
+            activeSlot = ClearCore();
             if (activeSlot is null && _activeAttemptId != 0)
             {
-                _pendingAttemptTerminal ??= PendingCaptureAttemptTerminal.Failure(exception);
+                _pendingAttemptTerminal ??= terminal;
             }
-
-            return activeSlot;
         }
-    }
 
-    internal ActiveSegmentSlot? CancelActiveOrPendingAttempt(
-        CaptureCancellationKind kind,
-        CancellationToken cancellationToken)
-    {
-        lock (_gate)
-        {
-            var activeSlot = ClearCore();
-            if (activeSlot is null && _activeAttemptId != 0)
-            {
-                _pendingAttemptTerminal ??= PendingCaptureAttemptTerminal.Cancellation(kind, cancellationToken);
-            }
-
-            return activeSlot;
-        }
+        terminal.Complete(activeSlot);
     }
 
     internal ActiveSegmentChunkResult ProcessChunk(byte[] chunk)

@@ -5,6 +5,7 @@ using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests.Preflight.Validators;
 
@@ -13,7 +14,7 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenVoicePromptsDuplicateIds_ReturnsDuplicatePromptId()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.Projections = new ContractProjections
         {
             Voice = new VoiceProjection
@@ -48,7 +49,7 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenFieldGroupMemberKindUnsupported_ReturnsFeatureNotSupported()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.FieldGroups[0].Members.Add(new FieldGroupMember { Kind = "section", FieldId = FieldId.From("nameField") });
 
         var result = FormContractPreflight.Validate(contract);
@@ -62,20 +63,11 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenCopyValueActionReferencesUnknownVariables_ReturnsBothMissingRefs()
     {
-        var contract = CreateContract();
-        contract.Rules =
-        [
-            new RuleDefinition
-            {
-                RuleId = "copy-rule",
-                Scope = "onInit",
-                When = ParseJsonElement("""{"kind":"isSet","variableId":"name"}"""),
-                Then =
-                [
-                    ParseJsonElement("""{"kind":"copyValue","fromVariableId":"unknownFrom","toVariableId":"unknownTo"}""")
-                ]
-            }
-        ];
+        var contract = CreateStrictNameContractWithRule(
+            "copy-rule",
+            "onInit",
+            ParseJsonElement("""{"kind":"isSet","variableId":"name"}"""));
+        contract.Rules[0].Then = [CreateCopyValueActionWithMissingVariables()];
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -92,7 +84,7 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenVariableInitialValueIsNull_ReturnsNullForbidden()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.Variables[0].InitialValue = ParseJsonElement("null");
 
         var result = FormContractPreflight.Validate(contract);
@@ -106,16 +98,10 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenRuleScopeUnsupported_ReturnsFeatureNotSupported()
     {
-        var contract = CreateContract();
-        contract.Rules =
-        [
-            new RuleDefinition
-            {
-                RuleId = "scope-rule",
-                Scope = "perRender",
-                When = ParseJsonElement("""{"kind":"isSet","variableId":"name"}""")
-            }
-        ];
+        var contract = CreateStrictNameContractWithRule(
+            "scope-rule",
+            "perRender",
+            ParseJsonElement("""{"kind":"isSet","variableId":"name"}"""));
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -128,17 +114,11 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenConstValueExpressionIsNull_ReturnsNullForbidden()
     {
-        var contract = CreateContract();
-        contract.Rules =
-        [
-            new RuleDefinition
-            {
-                RuleId = "const-rule",
-                Scope = "onInit",
-                When = ParseJsonElement(
-                    """{"kind":"equals","left":{"kind":"const","value":null},"right":{"kind":"const","value":"x"}}""")
-            }
-        ];
+        var contract = CreateStrictNameContractWithRule(
+            "const-rule",
+            "onInit",
+            ParseJsonElement(
+                """{"kind":"equals","left":{"kind":"const","value":null},"right":{"kind":"const","value":"x"}}"""));
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -150,17 +130,11 @@ public sealed class FormContractPreflightRuleOwnerTests
     [Fact]
     public void Validate_WhenValueExpressionReferencesUnknownVariable_ReturnsWarning()
     {
-        var contract = CreateContract();
-        contract.Rules =
-        [
-            new RuleDefinition
-            {
-                RuleId = "value-ref-rule",
-                Scope = "onInit",
-                When = ParseJsonElement(
-                    """{"kind":"equals","left":{"kind":"var","variableId":"unknown"},"right":{"kind":"const","value":"x"}}""")
-            }
-        ];
+        var contract = CreateStrictNameContractWithRule(
+            "value-ref-rule",
+            "onInit",
+            ParseJsonElement(
+                """{"kind":"equals","left":{"kind":"var","variableId":"unknown"},"right":{"kind":"const","value":"x"}}"""));
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -170,52 +144,10 @@ public sealed class FormContractPreflightRuleOwnerTests
             && issue.Id == "unknown");
     }
 
-    private static FormContract CreateContract()
+    private static FormContract CreateStrictNameContractWithRule(string ruleId, string scope, JsonElement whenExpression)
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test-app",
-            FormId = FormId.From("test-form"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "Name",
-                    ValueType = ParseJsonElement("""{"kind":"string"}""")
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nameField") }]
-                }
-            ]
-        };
-    }
-
-    private static JsonElement ParseJsonElement(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
+        var contract = CreateStrictNameContract();
+        contract.Rules = [CreateRule(ruleId, scope, whenExpression)];
+        return contract;
     }
 }

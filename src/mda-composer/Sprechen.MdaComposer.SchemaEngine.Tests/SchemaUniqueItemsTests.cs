@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Sprechen.MdaComposer.SchemaEngine;
 
 namespace Sprechen.MdaComposer.SchemaEngine.Tests;
@@ -16,33 +15,19 @@ public sealed class SchemaUniqueItemsTests
     [Fact]
     public void UniqueItems_True_DuplicatesReported()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("unique.schema.json", UniqueArraySchema);
-        var node = sut.Introspect("unique.schema.json");
+        var errors = SchemaValidationTestSetup.Validate(
+            "unique.schema.json", UniqueArraySchema, """["alpha", "beta", "alpha"]""");
 
-        var document = JsonNode.Parse("""["alpha", "beta", "alpha"]""");
-
-        var errors = new SchemaValidator().Validate(node, document);
-
-        Assert.Contains(errors, e =>
-            e.Path == "$[2]"
-            && e.Message.Contains("Doppeltes", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(errors, IsDuplicateAtThirdItem);
     }
 
     [Fact]
     public void UniqueItems_True_AllUnique_NoError()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("unique.schema.json", UniqueArraySchema);
-        var node = sut.Introspect("unique.schema.json");
+        var errors = SchemaValidationTestSetup.Validate(
+            "unique.schema.json", UniqueArraySchema, """["alpha", "beta", "gamma"]""");
 
-        var document = JsonNode.Parse("""["alpha", "beta", "gamma"]""");
-
-        var errors = new SchemaValidator().Validate(node, document);
-
-        Assert.DoesNotContain(
-            errors,
-            e => e.Message.Contains("Doppeltes", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(errors, IsDuplicate);
     }
 
     [Fact]
@@ -55,17 +40,10 @@ public sealed class SchemaUniqueItemsTests
               "items": { "type": "string" }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("dup.schema.json", schema);
-        var node = sut.Introspect("dup.schema.json");
+        var errors = SchemaValidationTestSetup.Validate(
+            "dup.schema.json", schema, """["a", "a"]""");
 
-        var document = JsonNode.Parse("""["a", "a"]""");
-
-        var errors = new SchemaValidator().Validate(node, document);
-
-        Assert.DoesNotContain(
-            errors,
-            e => e.Message.Contains("Doppeltes", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(errors, IsDuplicate);
     }
 
     [Fact]
@@ -77,17 +55,10 @@ public sealed class SchemaUniqueItemsTests
               "items": { "type": "string" }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("default.schema.json", schema);
-        var node = sut.Introspect("default.schema.json");
+        var errors = SchemaValidationTestSetup.Validate(
+            "default.schema.json", schema, """["a", "a"]""");
 
-        var document = JsonNode.Parse("""["a", "a"]""");
-
-        var errors = new SchemaValidator().Validate(node, document);
-
-        Assert.DoesNotContain(
-            errors,
-            e => e.Message.Contains("Doppeltes", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(errors, IsDuplicate);
     }
 
     [Fact]
@@ -100,16 +71,15 @@ public sealed class SchemaUniqueItemsTests
               "items": { "type": "object" }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("objects.schema.json", schema);
-        var node = sut.Introspect("objects.schema.json");
+        var errors = SchemaValidationTestSetup.Validate(
+            "objects.schema.json", schema, """[{"x":1}, {"x":2}, {"x":1}]""");
 
-        var document = JsonNode.Parse("""[{"x":1}, {"x":2}, {"x":1}]""");
-
-        var errors = new SchemaValidator().Validate(node, document);
-
-        Assert.Contains(
-            errors,
-            e => e.Path == "$[2]" && e.Message.Contains("Doppeltes", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(errors, IsDuplicateAtThirdItem);
     }
+
+    private static bool IsDuplicateAtThirdItem(ValidationError error) =>
+        error.Path == "$[2]" && IsDuplicate(error);
+
+    private static bool IsDuplicate(ValidationError error) =>
+        error.Message.Contains("Doppeltes", StringComparison.OrdinalIgnoreCase);
 }

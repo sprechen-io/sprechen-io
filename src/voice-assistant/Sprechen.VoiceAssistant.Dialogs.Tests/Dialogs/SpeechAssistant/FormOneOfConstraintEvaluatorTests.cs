@@ -1,7 +1,5 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 using Sprechen.VoiceAssistant.InputParsing.Dialogs.SpeechAssistant;
 using Xunit;
@@ -37,100 +35,102 @@ public sealed class FormOneOfConstraintEvaluatorTests
         return document.RootElement.Clone();
     }
 
-
-
-    [Fact]
-    public void SetValue_ExactSingleElementEntry_Passes()
+    public sealed class MembershipTests
     {
-        var constraint = OneOf(El(@"""email"""));
-        var value = FormValue.FromSet(["email"]);
-        Assert.True(Evaluator.IsSatisfied(constraint, value));
+        [Fact]
+        public void SetValue_ExactSingleElementEntry_Passes()
+        {
+            var constraint = OneOf(El(@"""email"""));
+            var value = FormValue.FromSet(["email"]);
+            Assert.True(Evaluator.IsSatisfied(constraint, value));
+        }
+
+        [Fact]
+        public void SetValue_SupersetOfSingleElementEntry_Fails()
+        {
+            var constraint = OneOf(El(@"""email"""));
+            var value = FormValue.FromSet(["email", "phone"]);
+            Assert.False(Evaluator.IsSatisfied(constraint, value));
+        }
+
+        [Fact]
+        public void SetValue_SubsetOfMultiElementEntry_Fails()
+        {
+            var constraint = OneOf(El(@"[""email"", ""phone""]"));
+            var value = FormValue.FromSet(["phone"]);
+            Assert.False(Evaluator.IsSatisfied(constraint, value));
+        }
+
+        [Fact]
+        public void SetValue_ForeignElement_Fails()
+        {
+            var constraint = OneOf(El(@"[""email"", ""phone""]"));
+            var value = FormValue.FromSet(["letter"]);
+            Assert.False(Evaluator.IsSatisfied(constraint, value));
+        }
+
+        [Fact]
+        public void SetValue_OneOfSeveralEntries_PassesOnSecond()
+        {
+            var constraint = OneOf(El(@"""email"""), El(@"[""phone"", ""letter""]"));
+            var value = FormValue.FromSet(["letter", "phone"]);
+            Assert.True(Evaluator.IsSatisfied(constraint, value));
+        }
+
+        [Fact]
+        public void ScalarValue_MemberOfValues_Passes()
+        {
+            var constraint = OneOf(El(@"""gruen"""));
+            Assert.True(Evaluator.IsSatisfied(constraint, FormValue.FromString("gruen")));
+        }
+
+        [Fact]
+        public void ScalarValue_NotMember_Fails()
+        {
+            var constraint = OneOf(El(@"""gruen"""));
+            Assert.False(Evaluator.IsSatisfied(constraint, FormValue.FromString("rot")));
+        }
+
+        [Fact]
+        public void ScalarValue_NumericEntry_Passes()
+        {
+            var constraint = OneOf(El(@"3"));
+            Assert.True(Evaluator.IsSatisfied(constraint, FormValue.FromInteger(3)));
+        }
     }
 
-    [Fact]
-    public void SetValue_SupersetOfSingleElementEntry_Fails()
+    public sealed class SetNormalizationAndMissingValuesTests
     {
-        var constraint = OneOf(El(@"""email"""));
-        var value = FormValue.FromSet(["email", "phone"]);
-        Assert.False(Evaluator.IsSatisfied(constraint, value));
-    }
+        [Fact]
+        public void SetValue_SameSetDifferentOrder_Passes()
+        {
+            var constraint = OneOf(El(@"[""email"", ""phone""]"));
+            var value = FormValue.FromSet(["phone", "email"]);
+            Assert.True(Evaluator.IsSatisfied(constraint, value));
+        }
 
-    [Fact]
-    public void SetValue_SubsetOfMultiElementEntry_Fails()
-    {
-        var constraint = OneOf(El(@"[""email"", ""phone""]"));
-        var value = FormValue.FromSet(["phone"]);
-        Assert.False(Evaluator.IsSatisfied(constraint, value));
-    }
+        [Fact]
+        public void SetValue_DuplicatesNormalizedAway_Passes()
+        {
+            var constraint = OneOf(El(@"[""email"", ""phone""]"));
+            var value = FormValue.FromSet(["phone", "email", "email", "phone"]);
+            Assert.True(Evaluator.IsSatisfied(constraint, value));
+        }
 
-    [Fact]
-    public void SetValue_SameSetDifferentOrder_Passes()
-    {
-        var constraint = OneOf(El(@"[""email"", ""phone""]"));
-        var value = FormValue.FromSet(["phone", "email"]);
-        Assert.True(Evaluator.IsSatisfied(constraint, value));
-    }
+        [Fact]
+        public void SetValue_EmptySetValue_Fails()
+        {
+            var constraint = OneOf(El(@"""email"""));
+            var value = FormValue.FromSet([]);
+            Assert.False(Evaluator.IsSatisfied(constraint, value));
+        }
 
-    [Fact]
-    public void SetValue_DuplicatesNormalizedAway_Passes()
-    {
-        var constraint = OneOf(El(@"[""email"", ""phone""]"));
-        var value = FormValue.FromSet(["phone", "email", "email", "phone"]);
-        Assert.True(Evaluator.IsSatisfied(constraint, value));
-    }
-
-    [Fact]
-    public void SetValue_ForeignElement_Fails()
-    {
-        var constraint = OneOf(El(@"[""email"", ""phone""]"));
-        var value = FormValue.FromSet(["letter"]);
-        Assert.False(Evaluator.IsSatisfied(constraint, value));
-    }
-
-    [Fact]
-    public void SetValue_OneOfSeveralEntries_PassesOnSecond()
-    {
-        var constraint = OneOf(El(@"""email"""), El(@"[""phone"", ""letter""]"));
-        var value = FormValue.FromSet(["letter", "phone"]);
-        Assert.True(Evaluator.IsSatisfied(constraint, value));
-    }
-
-    [Fact]
-    public void SetValue_EmptySetValue_Fails()
-    {
-        var constraint = OneOf(El(@"""email"""));
-        var value = FormValue.FromSet([]);
-        Assert.False(Evaluator.IsSatisfied(constraint, value));
-    }
-
-
-
-    [Fact]
-    public void ScalarValue_MemberOfValues_Passes()
-    {
-        var constraint = OneOf(El(@"""gruen"""));
-        Assert.True(Evaluator.IsSatisfied(constraint, FormValue.FromString("gruen")));
-    }
-
-    [Fact]
-    public void ScalarValue_NotMember_Fails()
-    {
-        var constraint = OneOf(El(@"""gruen"""));
-        Assert.False(Evaluator.IsSatisfied(constraint, FormValue.FromString("rot")));
-    }
-
-    [Fact]
-    public void ScalarValue_NumericEntry_Passes()
-    {
-        var constraint = OneOf(El(@"3"));
-        Assert.True(Evaluator.IsSatisfied(constraint, FormValue.FromInteger(3)));
-    }
-
-    [Fact]
-    public void MissingValuesProperty_Passes()
-    {
-        using var document = JsonDocument.Parse(@"{ ""constraintId"": ""c1"", ""kind"": ""oneOf"" }");
-        var constraint = JsonSerializer.Deserialize<ConstraintDefinition>(document.RootElement.GetRawText())!;
-        Assert.True(Evaluator.IsSatisfied(constraint, FormValue.FromSet(["email"])));
+        [Fact]
+        public void MissingValuesProperty_Passes()
+        {
+            using var document = JsonDocument.Parse(@"{ ""constraintId"": ""c1"", ""kind"": ""oneOf"" }");
+            var constraint = JsonSerializer.Deserialize<ConstraintDefinition>(document.RootElement.GetRawText())!;
+            Assert.True(Evaluator.IsSatisfied(constraint, FormValue.FromSet(["email"])));
+        }
     }
 }

@@ -1,7 +1,7 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormConstraintViolationPromptTestData;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -12,29 +12,14 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// anderen Quellen wird bei fehlendem modelliertem Korrekturhinweis der allgemeine Text angehängt.
 /// Die Tests vergleichen Texte, keine tatsächliche Audioausgabe.
 /// </summary>
+[Collection(nameof(FormConstraintViolationPromptFormatterTests))]
 public sealed class FormConstraintViolationPromptFormatterTests
 {
-    private const string FieldLabel = "Betrag";
-    private const string UnderstoodValue = "zwölf";
-
-    // Eingebettete Katalogtexte, die auch ValidationRepairPromptCatalogTests prüft.
-    private const string EmbeddedFallbackFormal = "Die Eingabe ist ungültig. Bitte versuchen Sie es mit einem anderen Wert.";
-    private const string EmbeddedFallbackInformal = "Die Eingabe ist ungültig. Bitte versuch es mit einem anderen Wert.";
-    private const string RepairPromptFormal = "Bitte nennen Sie einen neuen Wert.";
-    private const string RepairPromptInformal = "Bitte nenne einen neuen Wert.";
-
-
     private const string SourceModeledBareVerdict = "modeled-bare-verdict";
     private const string SourceModeledWithContent = "modeled-with-content";
     private const string SourceTailLessContractOverride = "tail-less-contract-override";
     private const string SourceContractOverrideWithOwnTail = "contract-override-with-own-tail";
     private const string SourceEmbeddedCatalogFallback = "embedded-catalog-fallback";
-
-    private const string ModeledBareVerdictText = "Wert ungültig.";
-    private const string ModeledContentText = "Der Wert muss zwischen 1 und 10 liegen.";
-    private const string TailLessOverrideText = "Diese Eingabe passt nicht.";
-    private const string OverrideWithOwnTailText = "Diese Eingabe passt nicht. Bitte korrigieren Sie die Eingabe.";
-    private const string ModeledRemediationText = "Bitte nennen Sie einen Betrag zwischen 1 und 10.";
 
     public static IEnumerable<object?[]> FullMatrixCases()
     {
@@ -104,6 +89,69 @@ public sealed class FormConstraintViolationPromptFormatterTests
         }
     }
 
+    private static string? ModeledMessageFor(string sourceKind, string? blankModeledMessage)
+        => sourceKind switch
+        {
+            SourceModeledBareVerdict => ModeledBareVerdictText,
+            SourceModeledWithContent => ModeledContentText,
+            _ => blankModeledMessage
+        };
+
+    private static string ExpectedUtterance(string? fieldLabel, string sourceKind, string? remediation)
+    {
+        var message = sourceKind switch
+        {
+            SourceModeledBareVerdict => ModeledBareVerdictText,
+            SourceModeledWithContent => ModeledContentText,
+            SourceTailLessContractOverride => TailLessOverrideText,
+            SourceContractOverrideWithOwnTail => OverrideWithOwnTailText,
+            _ => EmbeddedFallbackFormal
+        };
+
+        var tail = !string.IsNullOrWhiteSpace(remediation)
+            ? remediation
+            : sourceKind == SourceEmbeddedCatalogFallback
+                ? null // Der eingebettete Text enthält bereits eine Handlungsaufforderung.
+                : RepairPromptFormal;
+
+        var segments = new List<string>();
+        if (!string.IsNullOrWhiteSpace(fieldLabel))
+        {
+            segments.Add($"Es gibt ein Problem mit {fieldLabel.Trim()}.");
+        }
+
+        segments.Add(message);
+        if (tail is not null)
+        {
+            segments.Add(tail);
+        }
+
+        return string.Join(" ", segments);
+    }
+
+    private static FormContract CreateContractFor(string sourceKind)
+        => sourceKind switch
+        {
+            SourceTailLessContractOverride => CreateContractWithInvalidValueOverride(TailLessOverrideText),
+            SourceContractOverrideWithOwnTail => CreateContractWithInvalidValueOverride(OverrideWithOwnTailText),
+            _ => CreateContractWithoutOverride()
+        };
+
+    private static string Describe(string? value)
+        => value switch
+        {
+            null => "<null>",
+            "" => "<empty>",
+            _ when string.IsNullOrWhiteSpace(value) => "<whitespace>",
+            _ => $"\"{value}\""
+        };
+}
+
+[Collection(nameof(FormConstraintViolationPromptFormatterTests))]
+public sealed class FormConstraintViolationFallbackPromptTests
+{
+    private const string EmbeddedFallbackInformal = "Die Eingabe ist ungültig. Bitte versuch es mit einem anderen Wert.";
+
     [Theory] // Ohne Feldbezeichnung, Meldung und Korrekturhinweis wird der eingebettete Ersatztext verwendet.
     [InlineData(null)]
     [InlineData("")]
@@ -123,39 +171,6 @@ public sealed class FormConstraintViolationPromptFormatterTests
         Assert.Equal(EmbeddedFallbackFormal, result);
     }
 
-    [Theory] // Eine modellierte Fehlermeldung ohne Korrekturhinweis erhält den allgemeinen Hinweis.
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void ModeledBareVerdict_WithoutRemediation_GetsTheRepairPromptAppended(string? remediation)
-    {
-        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreateContractWithoutOverride(),
-            "de",
-            PolitenessLevel.Formal,
-            CreateViolation(ModeledBareVerdictText, remediation),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
-
-        Assert.Equal($"{ModeledBareVerdictText} {RepairPromptFormal}", result);
-    }
-
-    [Fact] // Eine modellierte Meldung mit Korrekturhinweis bleibt erhalten.
-    public void ModeledMessage_WithRemediation_IsUnchanged()
-    {
-        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreateContractWithoutOverride(),
-            "de",
-            PolitenessLevel.Formal,
-            CreateViolation(ModeledContentText, ModeledRemediationText),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
-
-        Assert.Equal($"{ModeledContentText} {ModeledRemediationText}", result);
-    }
-
     [Fact] // Der eingebettete Ersatztext erhält keinen zweiten allgemeinen Korrekturhinweis.
     public void EmbeddedFallback_DoesNotDoubleAppendTheRepairPrompt()
     {
@@ -170,36 +185,6 @@ public sealed class FormConstraintViolationPromptFormatterTests
 
         Assert.Equal(EmbeddedFallbackFormal, result);
         Assert.DoesNotContain(RepairPromptFormal, result, StringComparison.Ordinal);
-    }
-
-    [Fact] // Die Feldbezeichnung erscheint im Kontextsatz ohne Wert.
-    public void ContextSentence_AppearsWhenLabelIsPresent_WithoutUnderstoodValue()
-    {
-        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreateContractWithoutOverride(),
-            "de",
-            PolitenessLevel.Formal,
-            CreateViolation(ModeledContentText, ModeledRemediationText),
-            FieldLabel,
-            understoodValue: null,
-            includesValue: false);
-
-        Assert.Equal($"Es gibt ein Problem mit {FieldLabel}. {ModeledContentText} {ModeledRemediationText}", result);
-    }
-
-    [Fact] // Die Feldbezeichnung und der verstandene Wert erscheinen im Kontextsatz.
-    public void ContextSentence_AppearsWhenLabelIsPresent_WithUnderstoodValue()
-    {
-        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
-            CreateContractWithoutOverride(),
-            "de",
-            PolitenessLevel.Formal,
-            CreateViolation(ModeledContentText, ModeledRemediationText),
-            FieldLabel,
-            UnderstoodValue,
-            includesValue: true);
-
-        Assert.Equal($"Für {FieldLabel} habe ich {UnderstoodValue} verstanden. {ModeledContentText} {ModeledRemediationText}", result);
     }
 
     [Theory] // Eine Vertragsüberschreibung ohne Handlungsaufforderung ersetzt den eingebetteten Text.
@@ -267,6 +252,75 @@ public sealed class FormConstraintViolationPromptFormatterTests
         Assert.Equal(EmbeddedFallbackInformal, result);
         Assert.DoesNotContain(RepairPromptInformal, result, StringComparison.Ordinal);
     }
+}
+
+[Collection(nameof(FormConstraintViolationPromptFormatterTests))]
+public sealed class FormConstraintViolationModeledPromptTests
+{
+    private const string UnderstoodValue = "zwölf";
+
+    [Theory] // Eine modellierte Fehlermeldung ohne Korrekturhinweis erhält den allgemeinen Hinweis.
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ModeledBareVerdict_WithoutRemediation_GetsTheRepairPromptAppended(string? remediation)
+    {
+        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
+            CreateContractWithoutOverride(),
+            "de",
+            PolitenessLevel.Formal,
+            CreateViolation(ModeledBareVerdictText, remediation),
+            fieldLabel: null,
+            understoodValue: null,
+            includesValue: false);
+
+        Assert.Equal($"{ModeledBareVerdictText} {RepairPromptFormal}", result);
+    }
+
+    [Fact] // Eine modellierte Meldung mit Korrekturhinweis bleibt erhalten.
+    public void ModeledMessage_WithRemediation_IsUnchanged()
+    {
+        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
+            CreateContractWithoutOverride(),
+            "de",
+            PolitenessLevel.Formal,
+            CreateViolation(ModeledContentText, ModeledRemediationText),
+            fieldLabel: null,
+            understoodValue: null,
+            includesValue: false);
+
+        Assert.Equal($"{ModeledContentText} {ModeledRemediationText}", result);
+    }
+
+    [Fact] // Die Feldbezeichnung erscheint im Kontextsatz ohne Wert.
+    public void ContextSentence_AppearsWhenLabelIsPresent_WithoutUnderstoodValue()
+    {
+        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
+            CreateContractWithoutOverride(),
+            "de",
+            PolitenessLevel.Formal,
+            CreateViolation(ModeledContentText, ModeledRemediationText),
+            FieldLabel,
+            understoodValue: null,
+            includesValue: false);
+
+        Assert.Equal($"Es gibt ein Problem mit {FieldLabel}. {ModeledContentText} {ModeledRemediationText}", result);
+    }
+
+    [Fact] // Die Feldbezeichnung und der verstandene Wert erscheinen im Kontextsatz.
+    public void ContextSentence_AppearsWhenLabelIsPresent_WithUnderstoodValue()
+    {
+        var result = FormConstraintViolationPromptFormatter.FormatViolationPrompt(
+            CreateContractWithoutOverride(),
+            "de",
+            PolitenessLevel.Formal,
+            CreateViolation(ModeledContentText, ModeledRemediationText),
+            FieldLabel,
+            UnderstoodValue,
+            includesValue: true);
+
+        Assert.Equal($"Für {FieldLabel} habe ich {UnderstoodValue} verstanden. {ModeledContentText} {ModeledRemediationText}", result);
+    }
 
     [Fact] // Auch der angehängte Korrekturhinweis berücksichtigt die Anrede.
     public void AppendedRepairPrompt_InformalRegister_ResolvesTheInformalRepairPrompt()
@@ -282,48 +336,24 @@ public sealed class FormConstraintViolationPromptFormatterTests
 
         Assert.Equal($"{ModeledBareVerdictText} {RepairPromptInformal}", result);
     }
+}
 
-    private static string? ModeledMessageFor(string sourceKind, string? blankModeledMessage)
-        => sourceKind switch
-        {
-            SourceModeledBareVerdict => ModeledBareVerdictText,
-            SourceModeledWithContent => ModeledContentText,
-            _ => blankModeledMessage
-        };
+internal static class FormConstraintViolationPromptTestData
+{
+    internal const string FieldLabel = "Betrag";
 
-    private static string ExpectedUtterance(string? fieldLabel, string sourceKind, string? remediation)
-    {
-        var message = sourceKind switch
-        {
-            SourceModeledBareVerdict => ModeledBareVerdictText,
-            SourceModeledWithContent => ModeledContentText,
-            SourceTailLessContractOverride => TailLessOverrideText,
-            SourceContractOverrideWithOwnTail => OverrideWithOwnTailText,
-            _ => EmbeddedFallbackFormal
-        };
+    // Eingebettete Katalogtexte, die auch ValidationRepairPromptCatalogTests prüft.
+    internal const string EmbeddedFallbackFormal = "Die Eingabe ist ungültig. Bitte versuchen Sie es mit einem anderen Wert.";
+    internal const string RepairPromptFormal = "Bitte nennen Sie einen neuen Wert.";
+    internal const string RepairPromptInformal = "Bitte nenne einen neuen Wert.";
 
-        var tail = !string.IsNullOrWhiteSpace(remediation)
-            ? remediation
-            : sourceKind == SourceEmbeddedCatalogFallback
-                ? null // Der eingebettete Text enthält bereits eine Handlungsaufforderung.
-                : RepairPromptFormal;
+    internal const string ModeledBareVerdictText = "Wert ungültig.";
+    internal const string ModeledContentText = "Der Wert muss zwischen 1 und 10 liegen.";
+    internal const string TailLessOverrideText = "Diese Eingabe passt nicht.";
+    internal const string OverrideWithOwnTailText = "Diese Eingabe passt nicht. Bitte korrigieren Sie die Eingabe.";
+    internal const string ModeledRemediationText = "Bitte nennen Sie einen Betrag zwischen 1 und 10.";
 
-        var segments = new List<string>();
-        if (!string.IsNullOrWhiteSpace(fieldLabel))
-        {
-            segments.Add($"Es gibt ein Problem mit {fieldLabel.Trim()}.");
-        }
-
-        segments.Add(message);
-        if (tail is not null)
-        {
-            segments.Add(tail);
-        }
-
-        return string.Join(" ", segments);
-    }
-
-    private static FormConstraintViolation CreateViolation(string? message, string? remediation)
+    internal static FormConstraintViolation CreateViolation(string? message, string? remediation)
         => new(
             "field1",
             "constraint1",
@@ -334,55 +364,9 @@ public sealed class FormConstraintViolationPromptFormatterTests
             ConstraintScopes.Field,
             null);
 
-    private static FormContract CreateContractFor(string sourceKind)
-        => sourceKind switch
-        {
-            SourceTailLessContractOverride => CreateContractWithInvalidValueOverride(TailLessOverrideText),
-            SourceContractOverrideWithOwnTail => CreateContractWithInvalidValueOverride(OverrideWithOwnTailText),
-            _ => CreateContractWithoutOverride()
-        };
+    internal static FormContract CreateContractWithInvalidValueOverride(string overrideText)
+        => FormPromptTestContract.CreatePromptContract(FormDialogPromptIds.ValidationInvalidValue, overrideText);
 
-    private static FormContract CreateContractWithInvalidValueOverride(string overrideText)
-        => CreateContractWithPrompt(FormDialogPromptIds.ValidationInvalidValue, overrideText);
-
-    private static FormContract CreateContractWithoutOverride()
-        => CreateContractWithPrompt(FormDialogPromptIds.OptionsNone, "Keine Optionen.");
-
-    private static FormContract CreateContractWithPrompt(string promptId, string deText)
-    {
-        return new FormContract
-        {
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
-            DefaultLanguage = "de",
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = promptId,
-                                Text = new LocalizedText
-                                {
-                                    ["de"] = deText
-                                }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
-    }
-
-    private static string Describe(string? value)
-        => value switch
-        {
-            null => "<null>",
-            "" => "<empty>",
-            _ when string.IsNullOrWhiteSpace(value) => "<whitespace>",
-            _ => $"\"{value}\""
-        };
+    internal static FormContract CreateContractWithoutOverride()
+        => FormPromptTestContract.CreatePromptContract(FormDialogPromptIds.OptionsNone, "Keine Optionen.");
 }

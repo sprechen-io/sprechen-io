@@ -9,12 +9,7 @@ namespace Sprechen.Service.Deepgram.Services;
 internal sealed class DeepgramPrerecordedSchemaFactory
 {
     private readonly DeepgramOptions _options;
-    private readonly SpeechKeytermPolicy _keytermPolicy = new();
-    private readonly DeepgramKeytermRequestPolicy _requestKeytermPolicy = new();
-    private readonly SpellingKeytermVocabulary _spellingKeyterms;
-    private readonly CommandKeytermVocabulary _commandKeyterms;
-    private readonly WakeWordKeytermVocabulary _wakeWordKeyterms;
-    private readonly ConfirmationKeytermVocabulary _confirmationKeyterms;
+    private readonly DeepgramKeytermRequestPolicy _requestKeytermPolicy;
 
     internal DeepgramPrerecordedSchemaFactory(
         DeepgramOptions options,
@@ -24,10 +19,7 @@ internal sealed class DeepgramPrerecordedSchemaFactory
         ConfirmationKeytermVocabulary? confirmationKeyterms = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _spellingKeyterms = spellingKeyterms ?? SpellingKeytermVocabulary.Default;
-        _commandKeyterms = commandKeyterms ?? CommandKeytermVocabulary.Default;
-        _wakeWordKeyterms = wakeWordKeyterms ?? WakeWordKeytermVocabulary.Default;
-        _confirmationKeyterms = confirmationKeyterms ?? ConfirmationKeytermVocabulary.Default;
+        _requestKeytermPolicy = new(options, spellingKeyterms, commandKeyterms, wakeWordKeyterms, confirmationKeyterms);
     }
 
     internal DeepgramPrerecordedSchemaComposition Compose(
@@ -49,18 +41,7 @@ internal sealed class DeepgramPrerecordedSchemaFactory
             schema.Numerals = numerals;
         }
 
-        IReadOnlyList<string> profileKeyterms = profile switch
-        {
-            RecognitionProfile.Spelling => _spellingKeyterms.Keyterms,
-            RecognitionProfile.Conversational => ConversationalKeytermSet.Compose(
-                _options, _commandKeyterms, _wakeWordKeyterms, _confirmationKeyterms, languageCode),
-            _ => []
-        };
-
-        var normalizedKeyterms = _keytermPolicy.Normalize(keyterms);
-        var requestedKeyterms = ConversationalKeytermSet.Union([], normalizedKeyterms?.Terms);
-        var composedKeyterms = ConversationalKeytermSet.Compose(profileKeyterms, normalizedKeyterms);
-        _requestKeytermPolicy.Validate(composedKeyterms);
+        var (composedKeyterms, normalizedRequest) = _requestKeytermPolicy.Compose(profile, languageCode, keyterms);
         if (composedKeyterms.Count > 0)
         {
             schema.Keyterm = [.. composedKeyterms];
@@ -73,10 +54,8 @@ internal sealed class DeepgramPrerecordedSchemaFactory
 
         var finalKeyterms = schema.Keyterm ?? [];
         var finalKeytermSet = new HashSet<string>(finalKeyterms, StringComparer.Ordinal);
-        IReadOnlyList<string> confirmationKeyterms =
-            profile == RecognitionProfile.Conversational && _options.EnableConfirmationKeyterms
-                ? _confirmationKeyterms.GetKeyterms(languageCode)
-                : [];
+        var confirmationKeyterms = _requestKeytermPolicy.GetConfirmationKeyterms(profile, languageCode);
+        var requestedKeyterms = ConversationalKeytermSet.Union([], normalizedRequest?.Terms);
 
         return new DeepgramPrerecordedSchemaComposition(
             schema,

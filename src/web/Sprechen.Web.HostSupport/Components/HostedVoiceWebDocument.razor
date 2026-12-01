@@ -114,7 +114,6 @@
         window.sprechenIoWeb = window.sprechenIoWeb || {};
         window.sprechenIoWeb.version = @((MarkupString)applicationVersionJson);
         console.info("[sprechen-version]", window.sprechenIoWeb.version);
-        window.sprechenIoWeb.pcmRecorderWorkletUrl = '@Assets["_content/Sprechen.Speech.App.MicrophoneRecording/js/worklets/pcmRecorderProcessor.js"]';
         // Ringpuffer und Resampler müssen vor dem Prozessor im gemeinsamen
         // AudioWorkletGlobalScope verfügbar sein.
         window.sprechenIoWeb.pcmPlaybackWorkletUrls = [
@@ -144,13 +143,14 @@
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/vendor/standardized-audio-context/sac.global.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/earcons.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/audioDsp.js"]"></script>
+    <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/playback/streamingResampler.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/playback/workletPlaybackSink.js"]"></script>
+    <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/playback/microSharpPlaybackSink.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/pcmPlayer.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/userLanguageSettings.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/themeSettings.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/voiceActivationSettings.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/speechCaptureSettings.js"]"></script>
-    <script src="@Assets["_content/Sprechen.Speech.App.MicrophoneRecording/js/microphoneRecorder.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/voiceDialogSettingsOverrides.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/browserDebugConsole.js"]"></script>
     <script src="@Assets["_content/Sprechen.Web.HostSupport/voice-support/js/evaluationTelemetryOutbox.js"]"></script>

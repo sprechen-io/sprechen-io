@@ -1,9 +1,9 @@
-using System.Collections.Immutable;
 using Moq;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -29,24 +29,12 @@ public sealed class FormVoiceCommandRepeatHandlerTests
     public async Task HandleAsync_ReplaysLastSpokenOutputVerbatim()
     {
         const string lastOutput = "Die Eingabe ist hier nicht gueltig.";
-        var replayBuffer = new Mock<IFormVoiceCommandSpokenOutputReplayBuffer>(MockBehavior.Strict);
-        replayBuffer.SetupGet(item => item.LastSpokenOutput).Returns(lastOutput);
+        var replayBuffer = CreateReplayBuffer(lastOutput);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
-        speechService
-            .Setup(item => item.SpeakSafeAsync(
-                lastOutput,
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(speechService, lastOutput);
         var promptService = new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict);
-        var handler = new FormVoiceCommandRepeatHandler(
-            replayBuffer.Object,
-            speechService.Object,
-            promptService.Object);
-        var context = CreateContext();
 
-        var result = await handler.HandleAsync(context, CancellationToken.None);
+        var (context, result) = await HandleRepeatAsync(replayBuffer, speechService, promptService);
 
         Assert.Null(result);
         speechService.Verify(
@@ -62,8 +50,7 @@ public sealed class FormVoiceCommandRepeatHandlerTests
     [Fact]
     public async Task HandleAsync_WhenNothingRecorded_ReReadsFocusedField()
     {
-        var replayBuffer = new Mock<IFormVoiceCommandSpokenOutputReplayBuffer>(MockBehavior.Strict);
-        replayBuffer.SetupGet(item => item.LastSpokenOutput).Returns((string?)null);
+        var replayBuffer = CreateReplayBuffer(null);
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         var promptService = new Mock<IFormVoiceCommandPromptService>(MockBehavior.Strict);
         promptService
@@ -74,13 +61,8 @@ public sealed class FormVoiceCommandRepeatHandlerTests
                 It.IsAny<VoiceDialogSettings>(),
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        var handler = new FormVoiceCommandRepeatHandler(
-            replayBuffer.Object,
-            speechService.Object,
-            promptService.Object);
-        var context = CreateContext();
 
-        var result = await handler.HandleAsync(context, CancellationToken.None);
+        var (context, result) = await HandleRepeatAsync(replayBuffer, speechService, promptService);
 
         Assert.Null(result);
         // Bei leerem Wiederholungsspeicher erhält der Hilfedienst den Zustandstracker der Sitzung.
@@ -96,46 +78,25 @@ public sealed class FormVoiceCommandRepeatHandlerTests
         speechService.VerifyNoOtherCalls();
     }
 
-    private static FormVoiceCommandGlobalCommandContext CreateContext()
+    private static Mock<IFormVoiceCommandSpokenOutputReplayBuffer> CreateReplayBuffer(string? lastOutput)
     {
-        var contract = CreateContract();
-        var interpreter = new FormInterpreterRuntimeOwner(
-            contract,
-            requestedIsoCode: "de",
-            ImmutableDictionary<string, string>.Empty);
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            Description = new LocalizedText { ["de"] = "Formular" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"],
-        };
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "Anwendung" },
-            Description = new LocalizedText { ["de"] = "Anwendung" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form],
-        };
+        var replayBuffer = new Mock<IFormVoiceCommandSpokenOutputReplayBuffer>(MockBehavior.Strict);
+        replayBuffer.SetupGet(item => item.LastSpokenOutput).Returns(lastOutput);
+        return replayBuffer;
+    }
 
-        return new FormVoiceCommandGlobalCommandContext(
-            Request: new FormVoiceCommandGlobalCommandRequest(
-                CommandId: GlobalCommandIds.Repeat,
-                IsoCode: "de",
-                Argument: null),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet<string>.Empty.WithComparer(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Runtime: new FormVoiceCommandGlobalCommandRuntime(
-                Interpreter: interpreter,
-                Session: new EvaluationSession("repeat-session", EvaluationChannel.Voice, "app", "form"),
-                StateTracker: new TestFormVoiceCommandDialogStateTracker()));
+    private static async Task<(FormVoiceCommandGlobalCommandContext Context, VoiceCommandDialogResult? Result)> HandleRepeatAsync(
+        Mock<IFormVoiceCommandSpokenOutputReplayBuffer> replayBuffer,
+        Mock<IFormVoiceCommandSpeechService> speechService,
+        Mock<IFormVoiceCommandPromptService> promptService)
+    {
+        var handler = new FormVoiceCommandRepeatHandler(replayBuffer.Object, speechService.Object, promptService.Object);
+        var context = FormVoiceCommandContextFixture.CreateGermanFormContext(
+            GlobalCommandIds.Repeat,
+            CreateContract(),
+            new EvaluationSession("repeat-session", EvaluationChannel.Voice, "app", "form"));
+        var result = await handler.HandleAsync(context, CancellationToken.None);
+        return (context, result);
     }
 
     private static FormContract CreateContract()

@@ -8,21 +8,24 @@ namespace Sprechen.Contracts.Tests;
 /// </summary>
 internal static class EmbeddedFormsCatalog
 {
-    private static readonly Lazy<byte[]> Composed = new(Compose);
+    public const string SelectionDialogPath =
+        "navigationsmodell/reference-contracts/application-selection-dialogs/application-selection-dialog.default.reference.json";
+    public const string SelectionDialogProfilePath =
+        "navigationsmodell/reference-contracts/application-selection-dialog-profiles/application-selection-dialog-profile.default.reference.json";
+
+    private static readonly Lazy<byte[]> Composed = new(() => Load().Artifact.Content);
 
     public static byte[] ComposedBytes()
     {
         return Composed.Value;
     }
 
-    private static byte[] Compose()
+    public static FormsCatalogReferenceArtifact Load()
     {
         var artifactReader = new MdaArtifactReader();
         var schemas = new MdaSchemaBundleFactory(artifactReader).Create();
 
         return new FormsCatalogReferenceArtifactLoader(artifactReader, new MdaReferenceJsonModelReader())
-            .Load(schemas.FormsCatalogSchema, schemas.ApplicationDistributionSchema)
-            .Artifact
-            .Content;
+            .Load(schemas.FormsCatalogSchema, schemas.ApplicationDistributionSchema);
     }
 }

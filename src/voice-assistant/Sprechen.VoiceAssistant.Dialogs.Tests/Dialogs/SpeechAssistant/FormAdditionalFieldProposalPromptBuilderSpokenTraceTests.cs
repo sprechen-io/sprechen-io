@@ -88,7 +88,7 @@ public sealed class FormAdditionalFieldProposalPromptBuilderSpokenTraceTests
             StrictLocalization = true,
             Variables =
             [
-                new VariableDefinition { VariableId = VariableId.From("city"), Name = "city", ValueType = stringValueType }
+                GermanFormTestBuilder.CreateVariable(VariableId.From("city"), "city", stringValueType)
             ],
             Fields =
             [

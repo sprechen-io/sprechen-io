@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
@@ -87,9 +86,8 @@ public sealed class CaptureThresholdResolutionOrderTests
             Options.Create(new SpeechCaptureClientOptions()),
             Options.Create(new PcmSpeechCaptureSegmenterOptions()));
 
-        return new SpeechCaptureActiveCaptureCoordinator(
+        return ActiveCaptureCoordinatorTestFactory.Create(
             new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict).Object,
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
             new InMemoryBrowserDebugConsole(),
             new SpeechCaptureSegmenterFactory(optionsFactory),
             new InMemorySpeechSampleRing(maxLookbackMs: 5_000),

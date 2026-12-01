@@ -85,7 +85,7 @@ internal sealed class EvaluationFormTelemetry(
         _pacingTelemetry.TrackNoSpeechDetected(session, fieldId);
     }
 
-    public void TrackConstraintViolation(
+    void IEvaluationFieldTelemetry.TrackConstraintViolation(
         EvaluationSession session,
         string fieldId,
         string errorCode,

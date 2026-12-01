@@ -8,14 +8,12 @@ namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNa
 /// </summary>
 internal static class FocusNavigationTransitions
 {
-    public static bool TryMoveNext(
+    public static (FieldId? PreviousFieldId, FieldId? TargetFieldId) TryMoveNext(
         FieldId? currentFieldId,
         IReadOnlyList<string> orderedFieldIds,
         Func<FieldId, bool> isFieldInputAvailable,
         FieldNavigation.TryGetFieldIndex tryGetFieldIndex,
-        Action<FieldId> setCurrentFocus,
-        out FieldId? previousFieldId,
-        out FieldId? targetFieldId)
+        Action<FieldId> setCurrentFocus)
     {
         return TryMove(
             currentFieldId,
@@ -23,19 +21,15 @@ internal static class FocusNavigationTransitions
             isFieldInputAvailable,
             tryGetFieldIndex,
             setCurrentFocus,
-            FieldNavigation.TryFindNextAvailableField,
-            out previousFieldId,
-            out targetFieldId);
+            FieldNavigation.TryFindNextAvailableField);
     }
 
-    public static bool TryMoveBack(
+    public static (FieldId? PreviousFieldId, FieldId? TargetFieldId) TryMoveBack(
         FieldId? currentFieldId,
         IReadOnlyList<string> orderedFieldIds,
         Func<FieldId, bool> isFieldInputAvailable,
         FieldNavigation.TryGetFieldIndex tryGetFieldIndex,
-        Action<FieldId> setCurrentFocus,
-        out FieldId? previousFieldId,
-        out FieldId? targetFieldId)
+        Action<FieldId> setCurrentFocus)
     {
         return TryMove(
             currentFieldId,
@@ -43,20 +37,16 @@ internal static class FocusNavigationTransitions
             isFieldInputAvailable,
             tryGetFieldIndex,
             setCurrentFocus,
-            FieldNavigation.TryFindPreviousAvailableField,
-            out previousFieldId,
-            out targetFieldId);
+            FieldNavigation.TryFindPreviousAvailableField);
     }
 
-    private static bool TryMove(
+    private static (FieldId? PreviousFieldId, FieldId? TargetFieldId) TryMove(
         FieldId? currentFieldId,
         IReadOnlyList<string> orderedFieldIds,
         Func<FieldId, bool> isFieldInputAvailable,
         FieldNavigation.TryGetFieldIndex tryGetFieldIndex,
         Action<FieldId> setCurrentFocus,
-        TryFindAdjacentField tryFindAdjacentField,
-        out FieldId? previousFieldId,
-        out FieldId? targetFieldId)
+        TryFindAdjacentField tryFindAdjacentField)
     {
         ArgumentNullException.ThrowIfNull(orderedFieldIds);
         ArgumentNullException.ThrowIfNull(isFieldInputAvailable);
@@ -64,24 +54,20 @@ internal static class FocusNavigationTransitions
         ArgumentNullException.ThrowIfNull(setCurrentFocus);
         ArgumentNullException.ThrowIfNull(tryFindAdjacentField);
 
-        previousFieldId = currentFieldId;
-        targetFieldId = null;
-
         if (!tryFindAdjacentField(
                 currentFieldId,
                 orderedFieldIds,
                 isFieldInputAvailable,
                 tryGetFieldIndex,
                 out var adjacentFieldId)
-            || previousFieldId is null
+            || currentFieldId is null
             || adjacentFieldId is not { } adjacent)
         {
-            return false;
+            return (currentFieldId, null);
         }
 
-        targetFieldId = adjacent;
         setCurrentFocus(adjacent);
-        return true;
+        return (currentFieldId, adjacent);
     }
 
     private delegate bool TryFindAdjacentField(

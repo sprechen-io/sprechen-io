@@ -1,8 +1,7 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using Sprechen.Speech.State;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestContext;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeListenerLoopTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -17,41 +16,12 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
     [Fact]
     public async Task ExecuteAsync_OkayThenHilfeAcrossTwoCycles_InWindow_StitchesIntoSingleDetectedEventAndStaysSilent()
     {
-        var speechClient = new ScriptedSpeechInputClient();
-        var utterance1 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }]);
-        var utterance2 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 2 }]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance2));
-        speechClient.EnqueueTranscript("Okay", confidencePercent: 80);
-        speechClient.EnqueueTranscript("Hilfe", confidencePercent: 94);
-
-        var window = new WakeUtteranceWindow
-        {
-            MaxInterCyclePauseMs = 1500,
-            MaxCarriedCycles = 1,
-            PrefixOnlyFirstCycleAccepted = true
-        };
-        var wakeWordProvider = new FixedWakeWordProvider(["okay hilfe"], EarconId.WakeWordNotRecognized, window);
-        var trace = new RecordingSpeechAssistantTrace();
-        var earconPlayer = new RecordingEarconPlayer();
-        var context = CreateContext(speechClient, wakeWordProvider, trace, earconPlayer);
-
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
-        dispatcher
-            .Setup(d => d.DispatchAsync(It.IsAny<SpeechAssistantEvent>(), It.IsAny<DispatchMode>(), It.IsAny<CancellationToken>()))
-            .Callback<SpeechAssistantEvent, DispatchMode, CancellationToken>((@event, _, _) =>
-            {
-                lock (dispatchedEvents)
-                {
-                    dispatchedEvents.Add(@event);
-                }
-            })
-            .Returns(ValueTask.CompletedTask);
+        var fixture = await WakeUtteranceStitchingFixture.CreateAsync("Hilfe", confidencePercent: 94, maxInterCyclePauseMs: 1500);
+        var run = fixture.Run;
+        var dispatchedEvents = run.DispatchedEvents;
 
         using var cts = new CancellationTokenSource();
-        var effect = new ListenForWakeWordEffect("de");
-        var executeTask = effect.ExecuteAsync(context, dispatcher.Object, cts.Token).AsTask();
+        var executeTask = run.StartListening(cts.Token);
 
         var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
         while (executeTask.Status == TaskStatus.WaitingForActivation
@@ -72,14 +42,7 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
             await Task.Delay(TimeSpan.FromMilliseconds(10));
         }
 
-        cts.Cancel();
-        try
-        {
-            await executeTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
+        await WakeUtteranceStitchingFixture.CancelListeningAsync(cts, executeTask);
 
         var detectedEvents = dispatchedEvents.OfType<SpeechAssistantWakeWordDetectedEvent>().ToArray();
         Assert.Single(detectedEvents);
@@ -87,170 +50,117 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
         Assert.Equal(string.Empty, detectedEvents[0].CommandText);
 
         Assert.Empty(dispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
-        Assert.Empty(earconPlayer.PlayedEarcons);
+        Assert.Empty(fixture.EarconPlayer.PlayedEarcons);
     }
 
     [Fact]
     public async Task ExecuteAsync_OkayThenHilfeAcrossTwoCycles_OutOfWindow_FallsThroughToWakeMiss()
     {
+        var fixture = await WakeUtteranceStitchingFixture.CreateAsync(
+            "Hilfe", confidencePercent: 94, maxInterCyclePauseMs: 1, secondRecordingDelay: TimeSpan.FromMilliseconds(50));
+
+        var run = await fixture.ListenThroughSecondCycleAsync();
+
+        Assert.DoesNotContain(run.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
+
+        var missEvents = run.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>().ToArray();
+        Assert.Single(missEvents);
+        Assert.Equal(nameof(WakeWordActivationStatus.MissingLeadingWakeWord), missEvents[0].Status);
+        Assert.Contains(
+            run.Trace.Entries,
+            entry => entry.Scope == SpeechAssistantTraceScope.PostWakeWordRecovery
+                && entry.Message == "wake stitch expired previousPrefixLen=4");
+
+        Assert.Single(fixture.EarconPlayer.PlayedEarcons);
+        Assert.Equal(EarconId.WakeWordNotRecognized, fixture.EarconPlayer.PlayedEarcons[0]);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_OkayThenUnrelatedTranscriptAcrossTwoCycles_EmitsNoOpTelemetryAndFallsThroughToWakeMiss()
+    {
+        var fixture = await WakeUtteranceStitchingFixture.CreateAsync("Thema", confidencePercent: 41, maxInterCyclePauseMs: 1500);
+
+        var run = await fixture.ListenThroughSecondCycleAsync();
+
+        Assert.DoesNotContain(run.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
+        Assert.Single(run.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
+        Assert.Contains(
+            run.Trace.Entries,
+            entry => entry.Scope == SpeechAssistantTraceScope.PostWakeWordRecovery
+                && entry.Message == "wake stitch noop transcriptLen=5");
+        Assert.Single(fixture.EarconPlayer.PlayedEarcons);
+        Assert.Equal(EarconId.WakeWordNotRecognized, fixture.EarconPlayer.PlayedEarcons[0]);
+    }
+}
+
+file sealed class WakeUtteranceStitchingFixture
+{
+    private WakeUtteranceStitchingFixture(ScriptedSpeechInputClient speechClient, IWakeWordProvider wakeWordProvider)
+    {
+        SpeechClient = speechClient;
+        EarconPlayer = new RecordingEarconPlayer();
+        Run = new WakeListenerEffectTestRun(speechClient, wakeWordProvider, EarconPlayer);
+    }
+
+    private ScriptedSpeechInputClient SpeechClient { get; }
+    public RecordingEarconPlayer EarconPlayer { get; }
+    public WakeListenerEffectTestRun Run { get; }
+
+    public static async Task<WakeUtteranceStitchingFixture> CreateAsync(
+        string secondTranscript,
+        int confidencePercent,
+        int maxInterCyclePauseMs,
+        TimeSpan? secondRecordingDelay = null)
+    {
         var speechClient = new ScriptedSpeechInputClient();
-        var utterance1 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }]);
-        var utterance2 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 2 }]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
-        await speechClient.EnqueueRecordStepAsync(async ct =>
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(50), ct);
-            return utterance2;
-        });
-        speechClient.EnqueueTranscript("Okay", confidencePercent: 80);
-        speechClient.EnqueueTranscript("Hilfe", confidencePercent: 94);
-
-        var window = new WakeUtteranceWindow
-        {
-            MaxInterCyclePauseMs = 1,
-            MaxCarriedCycles = 1,
-            PrefixOnlyFirstCycleAccepted = true
-        };
-        var wakeWordProvider = new FixedWakeWordProvider(["okay hilfe"], EarconId.WakeWordNotRecognized, window);
-        var trace = new RecordingSpeechAssistantTrace();
-        var earconPlayer = new RecordingEarconPlayer();
-        var context = CreateContext(speechClient, wakeWordProvider, trace, earconPlayer);
-
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
-        dispatcher
-            .Setup(d => d.DispatchAsync(It.IsAny<SpeechAssistantEvent>(), It.IsAny<DispatchMode>(), It.IsAny<CancellationToken>()))
-            .Callback<SpeechAssistantEvent, DispatchMode, CancellationToken>((@event, _, _) =>
+        var utterance1 = CreatePcmAudio(1);
+        var utterance2 = CreatePcmAudio(2);
+        await speechClient.Script.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
+        await speechClient.Script.EnqueueRecordStepAsync(secondRecordingDelay is { } delay
+            ? async ct =>
             {
-                lock (dispatchedEvents)
-                {
-                    dispatchedEvents.Add(@event);
-                }
-            })
-            .Returns(ValueTask.CompletedTask);
+                await Task.Delay(delay, ct);
+                return utterance2;
+            }
+            : _ => Task.FromResult(utterance2));
+        speechClient.Script.EnqueueTranscript("Okay", confidencePercent: 80);
+        speechClient.Script.EnqueueTranscript(secondTranscript, confidencePercent);
 
+        var wakeWordProvider = CreateTwoCycleWakeWordProvider(maxInterCyclePauseMs);
+        return new WakeUtteranceStitchingFixture(speechClient, wakeWordProvider);
+    }
+
+    public async Task<WakeListenerEffectTestRun> ListenThroughSecondCycleAsync()
+    {
         using var cts = new CancellationTokenSource();
-        var effect = new ListenForWakeWordEffect("de");
-        var executeTask = effect.ExecuteAsync(context, dispatcher.Object, cts.Token).AsTask();
+        var executeTask = Run.StartListening(cts.Token);
 
+        await WaitForSecondCycleAsync();
+        await CancelListeningAsync(cts, executeTask);
+        return Run;
+    }
+
+    public static async Task CancelListeningAsync(CancellationTokenSource cts, Task executeTask)
+    {
+        cts.Cancel();
+        try
+        {
+            await executeTask;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task WaitForSecondCycleAsync()
+    {
         var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
-        while (speechClient.SpeechToTextCallCount < 2 && DateTimeOffset.UtcNow < waitDeadline)
+        while (SpeechClient.SpeechToTextCallCount < 2 && DateTimeOffset.UtcNow < waitDeadline)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(10));
         }
 
         // Vor dem Abbruch bleibt kurz Zeit, den zweiten Erkennungsfehlschlag zu verarbeiten.
         await Task.Delay(TimeSpan.FromMilliseconds(50));
-
-        cts.Cancel();
-        try
-        {
-            await executeTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        Assert.DoesNotContain(dispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
-
-        var missEvents = dispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>().ToArray();
-        Assert.Single(missEvents);
-        Assert.Equal(nameof(WakeWordActivationStatus.MissingLeadingWakeWord), missEvents[0].Status);
-        Assert.Contains(
-            trace.Entries,
-            entry => entry.Scope == SpeechAssistantTraceScope.PostWakeWordRecovery
-                && entry.Message == "wake stitch expired previousPrefixLen=4");
-
-        Assert.Single(earconPlayer.PlayedEarcons);
-        Assert.Equal(EarconId.WakeWordNotRecognized, earconPlayer.PlayedEarcons[0]);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_OkayThenUnrelatedTranscriptAcrossTwoCycles_EmitsNoOpTelemetryAndFallsThroughToWakeMiss()
-    {
-        var speechClient = new ScriptedSpeechInputClient();
-        var utterance1 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1 }]);
-        var utterance2 = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 2 }]);
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance1));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(utterance2));
-        speechClient.EnqueueTranscript("Okay", confidencePercent: 80);
-        speechClient.EnqueueTranscript("Thema", confidencePercent: 41);
-
-        var window = new WakeUtteranceWindow
-        {
-            MaxInterCyclePauseMs = 1500,
-            MaxCarriedCycles = 1,
-            PrefixOnlyFirstCycleAccepted = true
-        };
-        var wakeWordProvider = new FixedWakeWordProvider(["okay hilfe"], EarconId.WakeWordNotRecognized, window);
-        var trace = new RecordingSpeechAssistantTrace();
-        var earconPlayer = new RecordingEarconPlayer();
-        var context = CreateContext(speechClient, wakeWordProvider, trace, earconPlayer);
-
-        var dispatchedEvents = new List<SpeechAssistantEvent>();
-        var dispatcher = new Mock<IEventDispatcher<SpeechAssistantEvent>>(MockBehavior.Strict);
-        dispatcher
-            .Setup(d => d.DispatchAsync(It.IsAny<SpeechAssistantEvent>(), It.IsAny<DispatchMode>(), It.IsAny<CancellationToken>()))
-            .Callback<SpeechAssistantEvent, DispatchMode, CancellationToken>((@event, _, _) =>
-            {
-                lock (dispatchedEvents)
-                {
-                    dispatchedEvents.Add(@event);
-                }
-            })
-            .Returns(ValueTask.CompletedTask);
-
-        using var cts = new CancellationTokenSource();
-        var effect = new ListenForWakeWordEffect("de");
-        var executeTask = effect.ExecuteAsync(context, dispatcher.Object, cts.Token).AsTask();
-
-        var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
-        while (speechClient.SpeechToTextCallCount < 2 && DateTimeOffset.UtcNow < waitDeadline)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(10));
-        }
-
-        await Task.Delay(TimeSpan.FromMilliseconds(50));
-
-        cts.Cancel();
-        try
-        {
-            await executeTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
-        Assert.DoesNotContain(dispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
-        Assert.Single(dispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
-        Assert.Contains(
-            trace.Entries,
-            entry => entry.Scope == SpeechAssistantTraceScope.PostWakeWordRecovery
-                && entry.Message == "wake stitch noop transcriptLen=5");
-        Assert.Single(earconPlayer.PlayedEarcons);
-        Assert.Equal(EarconId.WakeWordNotRecognized, earconPlayer.PlayedEarcons[0]);
-    }
-
-    private static SpeechAssistantContext CreateContext(
-        ScriptedSpeechInputClient speechClient,
-        IWakeWordProvider wakeWordProvider,
-        ISpeechAssistantTrace trace,
-        IEarconPlayer earconPlayer)
-    {
-        return SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus(),
-            new UserLanguageState(),
-            Mock.Of<IUserLanguageSettingsWorkflow>(),
-            speechClient,
-            speechClient,
-            speechClient,
-            new NoOpTextToSpeechPlayer(),
-            earconPlayer,
-            wakeWordProvider,
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            new NoOpVoiceCommandDialog(),
-            NullLogger<SpeechAssistantService>.Instance,
-            speechAssistantTrace: trace);
     }
 }

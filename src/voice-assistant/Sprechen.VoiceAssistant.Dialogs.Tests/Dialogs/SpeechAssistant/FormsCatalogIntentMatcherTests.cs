@@ -6,14 +6,15 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 public sealed class FormsCatalogIntentMatcherTests
 {
     private static readonly FormsCatalog Catalog = FormsCatalogIntentTestCatalog.Create();
-    private readonly IFormsCatalogIntentMatcher _matcher = new FormsCatalogIntentMatcher();
+    private readonly IFormsCatalogPhraseMatcher _phraseMatcher = new FormsCatalogPhraseMatcher();
+    private readonly IFormsCatalogValueMatcher _valueMatcher = new FormsCatalogValueMatcher();
 
     [Theory]
     [InlineData("de", "suche nach formular", "formular")]
     [InlineData("en", "search for service", "service")]
     public void TryExtractSearchQuery_ReturnsQuery(string isoCode, string input, string expected)
     {
-        var result = _matcher.TryExtractSearchQuery(Catalog, input, isoCode, PolitenessLevel.Formal);
+        var result = _valueMatcher.TryExtractSearchQuery(Catalog, input, isoCode, PolitenessLevel.Formal);
 
         Assert.Equal(expected, result);
     }
@@ -23,7 +24,7 @@ public sealed class FormsCatalogIntentMatcherTests
     [InlineData("en", "describe demo", "demo")]
     public void TryExtractDescribeTarget_ReturnsTarget(string isoCode, string input, string expected)
     {
-        var result = _matcher.TryExtractDescribeTarget(Catalog, input, isoCode, PolitenessLevel.Formal);
+        var result = _valueMatcher.TryExtractDescribeTarget(Catalog, input, isoCode, PolitenessLevel.Formal);
 
         Assert.Equal(expected, result);
     }
@@ -35,7 +36,7 @@ public sealed class FormsCatalogIntentMatcherTests
     [InlineData("en", "second", 2)]
     public void TryExtractNumber_ParsesExpectedNumber(string isoCode, string input, int expected)
     {
-        var result = _matcher.TryExtractNumber(Catalog, input, isoCode, PolitenessLevel.Formal);
+        var result = _valueMatcher.TryExtractNumber(Catalog, input, isoCode, PolitenessLevel.Formal);
 
         Assert.Equal(expected, result);
     }
@@ -43,7 +44,7 @@ public sealed class FormsCatalogIntentMatcherTests
     [Fact]
     public void TryExtractNumber_UnknownWord_ReturnsNull()
     {
-        var result = _matcher.TryExtractNumber(Catalog, "unbekannt", "de", PolitenessLevel.Formal);
+        var result = _valueMatcher.TryExtractNumber(Catalog, "unbekannt", "de", PolitenessLevel.Formal);
 
         Assert.Null(result);
     }
@@ -56,7 +57,7 @@ public sealed class FormsCatalogIntentMatcherTests
     [InlineData("it", "cambia lingua")]
     public void IsChangeLanguage_ReturnsTrueForSupportedLanguages(string isoCode, string input)
     {
-        var result = _matcher.IsChangeLanguage(Catalog, input, isoCode, PolitenessLevel.Formal);
+        var result = _phraseMatcher.IsChangeLanguage(Catalog, input, isoCode, PolitenessLevel.Formal);
 
         Assert.True(result);
     }
@@ -66,7 +67,7 @@ public sealed class FormsCatalogIntentMatcherTests
     [InlineData("en", "change language german", "german")]
     public void TryExtractChangeLanguageTarget_ReturnsTarget(string isoCode, string input, string expected)
     {
-        var result = _matcher.TryExtractChangeLanguageTarget(
+        var result = _valueMatcher.TryExtractChangeLanguageTarget(
             Catalog,
             input,
             isoCode,
@@ -80,7 +81,7 @@ public sealed class FormsCatalogIntentMatcherTests
     {
         var catalog = CreateCatalogWithListUtterances("uebersicht");
 
-        var result = _matcher.IsList(
+        var result = _phraseMatcher.IsList(
             catalog,
             TextNormalizer.NormalizeForPhraseMatching("ubersicht"),
             "de",
@@ -94,7 +95,7 @@ public sealed class FormsCatalogIntentMatcherTests
     {
         var catalog = CreateCatalogWithListUtterances("boeing");
 
-        var result = _matcher.IsList(
+        var result = _phraseMatcher.IsList(
             catalog,
             TextNormalizer.NormalizeForPhraseMatching("boing"),
             "de",
@@ -108,7 +109,7 @@ public sealed class FormsCatalogIntentMatcherTests
     {
         var catalog = CreateCatalogWithListUtterances("queue");
 
-        var result = _matcher.IsList(
+        var result = _phraseMatcher.IsList(
             catalog,
             TextNormalizer.NormalizeForPhraseMatching("qu"),
             "de",

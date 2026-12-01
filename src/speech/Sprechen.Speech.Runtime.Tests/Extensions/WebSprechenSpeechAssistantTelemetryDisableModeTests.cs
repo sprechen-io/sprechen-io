@@ -16,22 +16,14 @@ public sealed class WebSprechenSpeechAssistantTelemetryDisableModeTests
     [Fact]
     public async Task EvaluationTelemetry_WhenEnabledByDefault_RequiresStudyIdentityBeforePersisting()
     {
-        var services = WebSpeechClientServiceCollectionFactory.Create();
-        services
-            .AddWebSprechenClientGrpc()
-            .AddWebSprechenSpeechClient()
-            .AddWebSprechenSpeechAssistantSurfaces()
-            .AddWebSprechenDialogs(BuildConfiguration(new Dictionary<string, string?>()));
-
-        using var scope = ValidatedServiceProviderScope.Create(services);
+        using var scope = CreateTelemetryScope(BuildConfiguration(new Dictionary<string, string?>()));
 
         var options = scope.GetRequiredService<IOptions<EvaluationTelemetryOptions>>().Value;
 
         Assert.True(options.IsEnabled);
         Assert.True(options.RequireStudyContext);
 
-        var telemetry = scope.GetRequiredService<IEvaluationSessionTelemetry>();
-        _ = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        await StartVoiceSessionAsync(scope);
 
         Assert.Empty(scope.GetRequiredService<InMemoryEvaluationTelemetryOutboxStore>().Checkpoints);
         Assert.Empty(scope.GetRequiredService<RecordingEvaluationTelemetryDeliveryTransport>().Bodies);
@@ -45,17 +37,9 @@ public sealed class WebSprechenSpeechAssistantTelemetryDisableModeTests
             ["EvaluationTelemetry:RequireStudyContext"] = "false",
         });
 
-        var services = WebSpeechClientServiceCollectionFactory.Create();
-        services
-            .AddWebSprechenClientGrpc()
-            .AddWebSprechenSpeechClient()
-            .AddWebSprechenSpeechAssistantSurfaces()
-            .AddWebSprechenDialogs(configuration);
+        using var scope = CreateTelemetryScope(configuration);
 
-        using var scope = ValidatedServiceProviderScope.Create(services);
-
-        var telemetry = scope.GetRequiredService<IEvaluationSessionTelemetry>();
-        _ = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
+        await StartVoiceSessionAsync(scope);
 
         Assert.NotEmpty(scope.GetRequiredService<InMemoryEvaluationTelemetryOutboxStore>().Checkpoints);
         Assert.Single(scope.GetRequiredService<RecordingEvaluationTelemetryDeliveryTransport>().Bodies);
@@ -69,6 +53,20 @@ public sealed class WebSprechenSpeechAssistantTelemetryDisableModeTests
             ["EvaluationTelemetry:IsEnabled"] = "false",
         });
 
+        using var scope = CreateTelemetryScope(configuration);
+
+        var options = scope.GetRequiredService<IOptions<EvaluationTelemetryOptions>>().Value;
+
+        Assert.False(options.IsEnabled);
+
+        await StartVoiceSessionAsync(scope);
+
+        Assert.Empty(scope.GetRequiredService<InMemoryEvaluationTelemetryOutboxStore>().Checkpoints);
+        Assert.Empty(scope.GetRequiredService<RecordingEvaluationTelemetryDeliveryTransport>().Bodies);
+    }
+
+    private static ValidatedServiceProviderScope CreateTelemetryScope(IConfiguration configuration)
+    {
         var services = WebSpeechClientServiceCollectionFactory.Create();
         services
             .AddWebSprechenClientGrpc()
@@ -76,17 +74,13 @@ public sealed class WebSprechenSpeechAssistantTelemetryDisableModeTests
             .AddWebSprechenSpeechAssistantSurfaces()
             .AddWebSprechenDialogs(configuration);
 
-        using var scope = ValidatedServiceProviderScope.Create(services);
+        return ValidatedServiceProviderScope.Create(services);
+    }
 
-        var options = scope.GetRequiredService<IOptions<EvaluationTelemetryOptions>>().Value;
-
-        Assert.False(options.IsEnabled);
-
+    private static async Task StartVoiceSessionAsync(ValidatedServiceProviderScope scope)
+    {
         var telemetry = scope.GetRequiredService<IEvaluationSessionTelemetry>();
         _ = await telemetry.StartSessionAsync("test-app", "form-1", "de", EvaluationChannel.Voice, CancellationToken.None);
-
-        Assert.Empty(scope.GetRequiredService<InMemoryEvaluationTelemetryOutboxStore>().Checkpoints);
-        Assert.Empty(scope.GetRequiredService<RecordingEvaluationTelemetryDeliveryTransport>().Bodies);
     }
 
     private static IConfiguration BuildConfiguration(IDictionary<string, string?> values)

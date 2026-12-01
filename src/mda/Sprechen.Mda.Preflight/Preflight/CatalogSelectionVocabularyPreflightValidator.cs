@@ -10,6 +10,8 @@ namespace Sprechen.Mda.Contracts.V1.Preflight;
 /// </summary>
 internal sealed class CatalogSelectionVocabularyPreflightValidator
 {
+    private readonly record struct SelectionNameTarget(string DisplayNamePath, string Id, string Description);
+
     private readonly WakeWordActivationFormComposer _wakeWordActivationFormComposer = new();
     private readonly CatalogSelectionTextNormalizer _normalizer = new();
     private readonly CatalogSelectionNonNameIntentClassifier _classifier;
@@ -49,9 +51,7 @@ internal sealed class CatalogSelectionVocabularyPreflightValidator
                 wakeWordCatalog,
                 application.DisplayName,
                 application.SupportedLanguages,
-                applicationPath,
-                application.ApplicationId,
-                $"Application '{application.ApplicationId}'",
+                new SelectionNameTarget(applicationPath, application.ApplicationId, $"Application '{application.ApplicationId}'"),
                 applicationNames);
 
             var formNames = new Dictionary<(string Language, PolitenessLevel Politeness, string Key), string>();
@@ -66,9 +66,7 @@ internal sealed class CatalogSelectionVocabularyPreflightValidator
                     wakeWordCatalog,
                     form.DisplayName,
                     application.SupportedLanguages,
-                    formPath,
-                    formId,
-                    $"Form '{formId}' in application '{application.ApplicationId}'",
+                    new SelectionNameTarget(formPath, formId, $"Form '{formId}' in application '{application.ApplicationId}'"),
                     formNames);
             }
         }
@@ -82,9 +80,7 @@ internal sealed class CatalogSelectionVocabularyPreflightValidator
         WakeWordCatalog? wakeWordCatalog,
         IReadOnlyDictionary<string, string> displayName,
         IReadOnlyList<string> supportedLanguages,
-        string displayNamePath,
-        string id,
-        string entityDescription,
+        SelectionNameTarget target,
         Dictionary<(string Language, PolitenessLevel Politeness, string Key), string> namesByScope)
     {
         foreach (var language in supportedLanguages
@@ -98,16 +94,16 @@ internal sealed class CatalogSelectionVocabularyPreflightValidator
                     continue;
                 }
 
-                var path = $"{displayNamePath}['{resolvedKey}']";
+                var path = $"{target.DisplayNamePath}['{resolvedKey}']";
                 var register = ToWireValue(politenessLevel);
                 var compactKey = _normalizer.NormalizeForCompactMatching(resolvedName);
                 if (compactKey.Length == 0)
                 {
                     errors.Add(new PreflightIssue(
                         Code: PreflightCodes.ErrorSelectionNameEmpty,
-                        Message: $"{entityDescription} selection name for language '{language}', register '{register}', resolved key '{resolvedKey}' has empty compact-normalized key ''.",
+                        Message: $"{target.Description} selection name for language '{language}', register '{register}', resolved key '{resolvedKey}' has empty compact-normalized key ''.",
                         Path: path,
-                        Id: id));
+                        Id: target.Id));
                 }
                 else
                 {
@@ -116,9 +112,9 @@ internal sealed class CatalogSelectionVocabularyPreflightValidator
                     {
                         errors.Add(new PreflightIssue(
                             Code: PreflightCodes.ErrorSelectionNameDuplicate,
-                            Message: $"{entityDescription} selection name for language '{language}', register '{register}', normalized key '{compactKey}' duplicates the first selection name at '{firstPath}'.",
+                            Message: $"{target.Description} selection name for language '{language}', register '{register}', normalized key '{compactKey}' duplicates the first selection name at '{firstPath}'.",
                             Path: path,
-                            Id: id));
+                            Id: target.Id));
                     }
                     else
                     {
@@ -132,9 +128,9 @@ internal sealed class CatalogSelectionVocabularyPreflightValidator
                     var phraseKey = _normalizer.NormalizeForIntentMatching(resolvedName, language);
                     errors.Add(new PreflightIssue(
                         Code: PreflightCodes.ErrorSelectionNameIntentCollision,
-                        Message: $"{entityDescription} selection name for language '{language}', register '{register}', normalized key '{phraseKey}' collides with non-name intent '{intentId}'.",
+                        Message: $"{target.Description} selection name for language '{language}', register '{register}', normalized key '{phraseKey}' collides with non-name intent '{intentId}'.",
                         Path: path,
-                        Id: id));
+                        Id: target.Id));
                 }
 
                 if (wakeWordCatalog is not null
@@ -149,9 +145,9 @@ internal sealed class CatalogSelectionVocabularyPreflightValidator
                 {
                     errors.Add(new PreflightIssue(
                         Code: PreflightCodes.ErrorSelectionNameWakeCollision,
-                        Message: $"{entityDescription} selection name for language '{language}', register '{register}', normalized key '{wakeKey}' collides with wake-word role '{wakeRole}' composed from '{leadInPath}' and '{wakeWordNamePath}'.",
+                        Message: $"{target.Description} selection name for language '{language}', register '{register}', normalized key '{wakeKey}' collides with wake-word role '{wakeRole}' composed from '{leadInPath}' and '{wakeWordNamePath}'.",
                         Path: path,
-                        Id: id));
+                        Id: target.Id));
                 }
             }
         }

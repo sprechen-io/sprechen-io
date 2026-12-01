@@ -73,7 +73,7 @@ internal sealed class FormsCatalogDescribeIntentRoute(ApplicationMatcher applica
         FormsCatalogDialogTurnContext turnContext,
         string? targetName)
     {
-        var noDescribeMatchPrompt = FormsCatalogPromptBuilder.GetNoMatchPrompt(
+        var noDescribeMatchPrompt = FormsCatalogPromptBuilder.CommonIntentPrompts.GetNoMatchPrompt(
             turnContext.PromptContext,
             targetName,
             turnContext.IsoCode,

@@ -16,4 +16,20 @@ internal sealed record CharacterAccumulationContext(
     FormVoiceCommandStateTracker StateTracker,
     FormVoiceCommandAutoHelpTracker AutoHelp,
     FormVoiceCommandUnrecognizedInputEscalationPolicy Escalation,
-    CharacterAccumulationAnchoredCommandFlow AnchoredCommands);
+    CharacterAccumulationAnchoredCommandFlow AnchoredCommands)
+{
+    public CharacterAccumulationContext(
+        FormVoiceCommandFieldTurnContext turnContext,
+        CharacterAccumulationAnchoredCommandFlow anchoredCommands)
+        : this(
+            (turnContext ?? throw new ArgumentNullException(nameof(turnContext))).Context,
+            turnContext.Interpreter,
+            turnContext.Field,
+            turnContext.Session,
+            turnContext.StateTracker,
+            turnContext.AutoHelp,
+            turnContext.Escalation,
+            anchoredCommands)
+    {
+    }
+}

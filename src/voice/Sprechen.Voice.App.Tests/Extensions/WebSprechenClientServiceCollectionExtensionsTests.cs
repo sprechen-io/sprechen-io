@@ -4,9 +4,9 @@ using Microsoft.JSInterop;
 using Sprechen.Speech.App.ClientInfrastructure.Services;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
+using Sprechen.Speech.TestDoubles;
 using Sprechen.Web.SpeechClient;
 using Sprechen.Voice.App.Tests.TestDoubles;
-using Sprechen.Voice.App.Tests.Testing;
 using Sprechen.VoiceAssistant.EvaluationTelemetry;
 
 namespace Sprechen.Voice.App.Tests.Extensions;
@@ -43,7 +43,7 @@ public sealed class WebSprechenClientServiceCollectionExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<NavigationManager>(new FixedNavigationManager("https://example.test/app/"));
+        services.AddSingleton<NavigationManager>(new FixedLocationNavigation("https://example.test/app/"));
 
         var jsRuntime = new FakeJsRuntime();
         jsRuntime.SetResult("userLanguageSettings.get", new UserLanguageSettings(null, null));

@@ -3,11 +3,8 @@ using Sprechen.Speech.App.Contracts.Services;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
-/// <summary>
-/// Prüft die Umwandlung von Fallbackgründen in Schlüssel und Katalogwerte sowie die Rückrichtung.
-/// Unbekannte Eingaben werden abgewiesen; Schlüssel und Katalogwerte sind nicht austauschbar.
-/// </summary>
-public sealed class LexicalWakeFallbackReasonExtensionsTests
+[Collection(nameof(LexicalWakeFallbackReasonExtensionsTestCollection))]
+public sealed class LexicalWakeFallbackWireCodeTests
 {
     [Theory]
     [InlineData(LexicalWakeFallbackReason.CatalogFallbackOnly, "catalogFallbackOnly")]
@@ -67,6 +64,23 @@ public sealed class LexicalWakeFallbackReasonExtensionsTests
         Assert.False(LexicalWakeFallbackReasonExtensions.TryParseWireCode(wireCode, out var actual));
 
         Assert.Equal(LexicalWakeFallbackReason.None, actual);
+    }
+}
+
+[Collection(nameof(LexicalWakeFallbackReasonExtensionsTestCollection))]
+public sealed class LexicalWakeFallbackCatalogReasonCodeTests
+{
+    private static WakeWordDetectorFallbackReasonCodes BuildReferenceCatalogReasonCodes()
+    {
+        return new WakeWordDetectorFallbackReasonCodes
+        {
+            CatalogFallbackOnly = "WAKE_DETECTOR_CATALOG_FALLBACK_ONLY",
+            OverrideIneligible = "WAKE_DETECTOR_OVERRIDE_INELIGIBLE",
+            RecognitionOnlyActivation = "WAKE_DETECTOR_RECOGNITION_ONLY_ACTIVATION",
+            DetectorUnavailable = "WAKE_DETECTOR_UNAVAILABLE",
+            DetectorWarmup = "WAKE_DETECTOR_WARMUP",
+            DetectorFailure = "WAKE_DETECTOR_FAILURE",
+        };
     }
 
     [Theory]
@@ -153,17 +167,11 @@ public sealed class LexicalWakeFallbackReasonExtensionsTests
             () => LexicalWakeFallbackReasonExtensions.TryFromCatalogReasonCode(
                 "WAKE_DETECTOR_UNAVAILABLE", null!, out _));
     }
-
-    private static WakeWordDetectorFallbackReasonCodes BuildReferenceCatalogReasonCodes()
-    {
-        return new WakeWordDetectorFallbackReasonCodes
-        {
-            CatalogFallbackOnly = "WAKE_DETECTOR_CATALOG_FALLBACK_ONLY",
-            OverrideIneligible = "WAKE_DETECTOR_OVERRIDE_INELIGIBLE",
-            RecognitionOnlyActivation = "WAKE_DETECTOR_RECOGNITION_ONLY_ACTIVATION",
-            DetectorUnavailable = "WAKE_DETECTOR_UNAVAILABLE",
-            DetectorWarmup = "WAKE_DETECTOR_WARMUP",
-            DetectorFailure = "WAKE_DETECTOR_FAILURE",
-        };
-    }
 }
+
+/// <summary>
+/// Prüft die Umwandlung von Fallbackgründen in Schlüssel und Katalogwerte sowie die Rückrichtung.
+/// Unbekannte Eingaben werden abgewiesen; Schlüssel und Katalogwerte sind nicht austauschbar.
+/// </summary>
+[CollectionDefinition(nameof(LexicalWakeFallbackReasonExtensionsTestCollection))]
+public sealed class LexicalWakeFallbackReasonExtensionsTestCollection;

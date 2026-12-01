@@ -1,8 +1,6 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.VoiceCommands;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.ParsedCommandBranchTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -19,7 +17,7 @@ public sealed class FormVoiceCommandAvailableCommandsReadbackTests
                 ("back", "zurück"),
             ]);
 
-        var readback = builder.BuildReadback(CreateContract(), "de", PolitenessLevel.Formal, perGroupCap: 8);
+        var readback = builder.BuildReadback(CreateGermanCommandContract(), "de", PolitenessLevel.Formal, perGroupCap: 8);
 
         Assert.Equal(2, readback.Groups.Count);
         Assert.Equal(VoiceCommandCategory.Navigation, readback.Groups[0].Category);
@@ -43,7 +41,7 @@ public sealed class FormVoiceCommandAvailableCommandsReadbackTests
                 ("nextOpenRequiredField", "e"),
             ]);
 
-        var readback = builder.BuildReadback(CreateContract(), "de", PolitenessLevel.Formal, perGroupCap: 2);
+        var readback = builder.BuildReadback(CreateGermanCommandContract(), "de", PolitenessLevel.Formal, perGroupCap: 2);
 
         var navigation = Assert.Single(readback.Groups);
         Assert.Equal(VoiceCommandCategory.Navigation, navigation.Category);
@@ -67,7 +65,7 @@ public sealed class FormVoiceCommandAvailableCommandsReadbackTests
                 ("nextError", "weiter"),
             ]);
 
-        var readback = builder.BuildReadback(CreateContract(), "de", PolitenessLevel.Formal, perGroupCap: 8);
+        var readback = builder.BuildReadback(CreateGermanCommandContract(), "de", PolitenessLevel.Formal, perGroupCap: 8);
 
         Assert.Equal(2, readback.TotalCount);
         var navigation = readback.Groups.Single(group => group.Category == VoiceCommandCategory.Navigation);
@@ -81,25 +79,10 @@ public sealed class FormVoiceCommandAvailableCommandsReadbackTests
     {
         var builder = new FormVoiceCommandAvailableCommandsPromptBuilder((_, _, _) => []);
 
-        var readback = builder.BuildReadback(CreateContract(), "de", PolitenessLevel.Formal, perGroupCap: 8);
+        var readback = builder.BuildReadback(CreateGermanCommandContract(), "de", PolitenessLevel.Formal, perGroupCap: 8);
 
         Assert.Empty(readback.Groups);
         Assert.Equal(0, readback.TotalCount);
         Assert.False(readback.Truncated);
-    }
-
-    private static FormContract CreateContract()
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true
-        };
     }
 }

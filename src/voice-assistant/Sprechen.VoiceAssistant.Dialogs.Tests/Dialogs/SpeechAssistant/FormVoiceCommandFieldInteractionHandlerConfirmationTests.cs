@@ -1,0 +1,129 @@
+using Moq;
+using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Mda.Contracts.V1.FormContracts;
+using Sprechen.Speech.TestDoubles;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionCommandFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionHandlerFactory;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionSpeechFixture;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandFieldInteractionTestTelemetry;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
+
+[Collection(nameof(FormVoiceCommandFieldInteractionHandlerTests))]
+public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
+{
+    [Fact]
+    public async Task HandleAsync_WhenSpellingInputMode_UsesCanonicalSpellingInConfirmation()
+    {
+        var (telemetry, session) = CreateSubmitCommandTelemetry();
+
+        SetupFieldEntryTelemetry(telemetry, session, "name");
+        telemetry
+            .Setup(t => t.TrackFieldAttempt(session, "name", InputModes.Spelling, true, It.IsAny<int?>()));
+        SetupNoCommandResolutionTelemetry(telemetry, session);
+
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
+        speechService.ForwardConfirmationCaptureToValueCapture();
+        speechService.ForwardSingleAttemptCaptureToValueCapture();
+        // Auf das Buchstabieren folgen zwei leere Antworten: Die erste führt zur Rückfrage, die zweite beendet das Sammeln.
+        // Danach bestätigt „übernehmen“ den Wert.
+        var transcripts = new Queue<string?>([
+            "a wie anton b wie berta drei",
+            null,
+            null,
+            "übernehmen"
+        ]);
+        SetupQueuedValueCapture(speechService, transcripts);
+        // Der Mock erlaubt die Rückfrage nach der ersten leeren Antwort.
+        AllowGermanFeedback(speechService);
+
+        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
+
+        var contract = CreateMinimalContract([InputModes.Spelling]);
+        var context = CreateGermanCommandContext(contract);
+        var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
+
+        var result = await turn.RunAsync(handler);
+
+        Assert.Equal(EvaluationOutcome.Submitted, result.DialogResult?.Outcome);
+
+        telemetry.Verify(t => t.TrackFieldAttempt(session, "name", InputModes.Spelling, true, It.IsAny<int?>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenConfirmationActionIsEdit_RequestsCorrectionAndKeepsFieldFocus()
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
+        var session = CreateTestSession();
+
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
+        telemetry.Setup(t => t.TrackRepairAttempt(session, "name", "manual_correction"));
+        SetupNoCommandResolutionTelemetry(telemetry, session);
+
+        var transcripts = new Queue<string?>([
+            "Max",
+            "ändern"
+        ]);
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
+        speechService.ForwardConfirmationCaptureToValueCapture();
+        SetupQueuedValueCapture(speechService, transcripts);
+        AllowGermanFeedback(speechService, FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt("de"));
+
+        var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
+        var router = CreateSubmitRouter();
+        var handler = CreateFieldInteractionHandler(
+            telemetry.Object,
+            speechService.Object,
+            submissionService.Object,
+            router.Object);
+
+        var contract = CreateMinimalContract();
+        var turn = FormVoiceCommandFieldInteractionTurn.CreateForContract(contract, telemetry.Object, session);
+        var interpreter = turn.Interpreter;
+
+        var result = await turn.RunAsync(handler);
+
+        Assert.Null(result.DialogResult);
+        Assert.Equal("Max", (await interpreter.GetValuesSnapshotAsync())["name"]);
+        submissionService.Verify(s => s.TrySubmitAsync(
+            It.IsAny<IFormDialogRuntime>(),
+            It.IsAny<FormContract>(),
+            It.IsAny<EvaluationSession>(),
+            It.IsAny<string>(),
+            It.IsAny<VoiceDialogSettings>(),
+            It.IsAny<IFormVoiceCommandDialogStateTracker>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenDigitsModeUsesCorrectionCommands_AppliesEditedDigits()
+    {
+        var (telemetry, session) = CreateSubmitCommandTelemetry();
+
+        SetupCapturedNameTelemetry(telemetry, session, InputModes.Digits);
+        telemetry.Setup(t => t.TrackRepairAttempt(session, "name", It.IsAny<string>()));
+
+        var transcripts = new Queue<string?>([
+            "eins zwei drei",
+            "letzte Ziffer löschen",
+            "vier",
+            "weiter",
+            "übernehmen"
+        ]);
+        var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
+        speechService.ForwardConfirmationCaptureToValueCapture();
+        speechService.ForwardSingleAttemptCaptureToValueCapture();
+        SetupQueuedValueCapture(speechService, transcripts);
+        AllowGermanFeedback(speechService);
+
+        var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
+
+        var contract = CreateMinimalContract([InputModes.Digits], formatHint: "phone");
+        var turn = FormVoiceCommandFieldInteractionTurn.CreateForContract(contract, telemetry.Object, session);
+
+        var result = await turn.RunAsync(handler);
+
+        await turn.AssertSubmittedNameAsync(result, "124");
+    }
+}

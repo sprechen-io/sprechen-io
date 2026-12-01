@@ -9,9 +9,7 @@ public sealed class FormVoiceCommandStateTrackerNoInputTotalityTests
     [Fact]
     public void RecordNoInputTimeout_WhenCarriedErrorPrompt_NormalizesToPromptingWithoutThrowing()
     {
-        var tracker = CreateTracker();
-        tracker.BeginFieldPrompt("group");
-        tracker.BeginListening();
+        var tracker = CreateListeningTracker();
         tracker.BeginInterpretation();
         tracker.BeginValidation();
         tracker.BeginErrorPrompt();
@@ -25,9 +23,7 @@ public sealed class FormVoiceCommandStateTrackerNoInputTotalityTests
     [Fact]
     public void RecordNoInputTimeout_WhenCarriedRepair_NormalizesToPromptingWithoutThrowing()
     {
-        var tracker = CreateTracker();
-        tracker.BeginFieldPrompt("group");
-        tracker.BeginListening();
+        var tracker = CreateListeningTracker();
         tracker.BeginInterpretation();
         tracker.BeginValidation();
         tracker.BeginFieldConfirmation();
@@ -42,9 +38,7 @@ public sealed class FormVoiceCommandStateTrackerNoInputTotalityTests
     [Fact]
     public void RecordNoInputTimeout_WhenArmedListening_TakesTheModeledListeningToPromptingEdge()
     {
-        var tracker = CreateTracker();
-        tracker.BeginFieldPrompt("group");
-        tracker.BeginListening();
+        var tracker = CreateListeningTracker();
         Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
 
         tracker.RecordNoInputTimeout();
@@ -52,10 +46,13 @@ public sealed class FormVoiceCommandStateTrackerNoInputTotalityTests
         Assert.Equal(DialogMicroStateIds.Prompting, tracker.CurrentMicroState);
     }
 
-    private static FormVoiceCommandStateTracker CreateTracker()
+    private static FormVoiceCommandStateTracker CreateListeningTracker()
     {
         var telemetry = new Mock<IEvaluationSessionTelemetry>(MockBehavior.Loose);
         var session = new EvaluationSession("totality-session", EvaluationChannel.Voice, "app", "app/form");
-        return new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        tracker.BeginFieldPrompt("group");
+        tracker.BeginListening();
+        return tracker;
     }
 }

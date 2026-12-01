@@ -1,8 +1,6 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Moq;
-using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using SpeechGrpcClient = Sprechen.Proto.Speech.SpeechClient;
 using ProtoSupportedLanguagesResponse = Sprechen.Proto.SupportedLanguagesResponse;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
@@ -15,7 +13,7 @@ public sealed class SupportedLanguagesClientTests
         var response = new ProtoSupportedLanguagesResponse { DefaultIsoCode = "de" };
         response.Languages.Add(new Sprechen.Proto.SupportedLanguage { IsoCode = "de", DisplayName = "Deutsch" });
 
-        var grpcClient = new Mock<SpeechGrpcClient>(MockBehavior.Strict, new NoOpCallInvoker());
+        var grpcClient = new SpeechGrpcClientTestTransport().Client;
         grpcClient
             .Setup(client => client.GetSupportedLanguagesAsync(
                 It.IsAny<Empty>(),

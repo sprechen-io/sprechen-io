@@ -18,21 +18,21 @@ internal sealed class BrowserDebugConsole(IJSRuntime jsRuntime) : IBrowserDebugC
     private bool _diagnosticSession;
 
     public ValueTask<bool> GetEnabledAsync(CancellationToken cancellationToken)
-        => TryInvokeAsync(GetEnabledIdentifier, fallbackValue: false, cancellationToken);
+        => OptionalBrowserInterop.TryInvokeAsync(_jsRuntime, GetEnabledIdentifier, fallbackValue: false, cancellationToken);
 
     // Bei fehlender Browserantwort bleibt die Diagnose zugelassen,
     // damit eine ausgefallene Abfrage die Fehlerursache nicht verdeckt.
     public ValueTask<bool> GetDiagnosticsAdmittedAsync(CancellationToken cancellationToken)
-        => TryInvokeAsync(GetDiagnosticsAdmittedIdentifier, fallbackValue: true, cancellationToken);
+        => OptionalBrowserInterop.TryInvokeAsync(_jsRuntime, GetDiagnosticsAdmittedIdentifier, fallbackValue: true, cancellationToken);
 
     public ValueTask SetEnabledAsync(bool enabled, CancellationToken cancellationToken)
-        => TryInvokeVoidAsync(SetEnabledIdentifier, cancellationToken, enabled);
+        => OptionalBrowserInterop.TryInvokeVoidAsync(_jsRuntime, SetEnabledIdentifier, cancellationToken, enabled);
 
     public ValueTask SetDiagnosticSessionAsync(DiagnosticSessionState state, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(state);
         _diagnosticSession = state.Enabled;
-        return TryInvokeVoidAsync(SetDiagnosticSessionIdentifier, cancellationToken, state);
+        return OptionalBrowserInterop.TryInvokeVoidAsync(_jsRuntime, SetDiagnosticSessionIdentifier, cancellationToken, state);
     }
 
     public async ValueTask WriteAsync(string scope, string message, CancellationToken cancellationToken)
@@ -45,42 +45,12 @@ internal sealed class BrowserDebugConsole(IJSRuntime jsRuntime) : IBrowserDebugC
             return;
         }
 
-        await TryInvokeVoidAsync(
+        await OptionalBrowserInterop.TryInvokeVoidAsync(
+                _jsRuntime,
                 WriteIdentifier,
                 cancellationToken,
                 scope.Trim(),
                 message.Trim())
             .ConfigureAwait(false);
-    }
-
-    private async ValueTask<T> TryInvokeAsync<T>(
-        string identifier,
-        T fallbackValue,
-        CancellationToken cancellationToken,
-        params object?[] args)
-    {
-        try
-        {
-            return await _jsRuntime.InvokeAsync<T>(identifier, cancellationToken, args).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
-        {
-            return fallbackValue;
-        }
-    }
-
-    private async ValueTask TryInvokeVoidAsync(
-        string identifier,
-        CancellationToken cancellationToken,
-        params object?[] args)
-    {
-        try
-        {
-            await _jsRuntime.InvokeVoidAsync(identifier, cancellationToken, args).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
-        {
-            // Die optionale Browserdiagnose darf den Anwendungsablauf nicht unterbrechen.
-        }
     }
 }

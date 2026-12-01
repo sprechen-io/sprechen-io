@@ -34,7 +34,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
+
+      - name: Install WebAssembly tooling
+        run: dotnet workload install wasm-tools
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -53,31 +56,89 @@ jobs:
           echo "Projects: $(grep -c '\.csproj' "$RUNNER_TEMP/ci/All.slnx")"
 
       - name: Restore
-        run: dotnet restore "$RUNNER_TEMP/ci/All.slnx"
+        run: dotnet restore "$RUNNER_TEMP/ci/All.slnx" --configfile nuget.config
 
       - name: Build
         run: dotnet build "$RUNNER_TEMP/ci/All.slnx" --configuration Release --no-restore
 
+      - name: Verify PCM player queue behavior
+        run: node --test src/web/Sprechen.Web.HostSupport/Tests/pcmPlayer.test.mjs
+
       - name: Test
-        run: >
-          dotnet test "$RUNNER_TEMP/ci/All.slnx"
-          --configuration Release
-          --no-build
-          --logger trx
-          --collect "XPlat Code Coverage"
-          --results-directory "$RUNNER_TEMP/test-results"
-          --
-          DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+        run: |
+          set -euo pipefail
+          solution="$RUNNER_TEMP/ci/All.slnx"
+          dialogs="src/voice-assistant/Sprechen.VoiceAssistant.Dialogs.Tests/Sprechen.VoiceAssistant.Dialogs.Tests.csproj"
+          test_args=(
+            --configuration Release
+            --no-build
+            --filter "FullyQualifiedName!~CaptureHarnessBrowserTests"
+            --logger trx
+            --collect "XPlat Code Coverage"
+            --results-directory "$RUNNER_TEMP/test-results"
+          )
+          coverage_format=DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura
+          # Run the Dialogs collector in isolation because solution-wide runs can lose its hits.
+          dotnet sln "$solution" remove "$dialogs"
+          # Capture the last running test before a hang consumes the job's time limit.
+          timeout 4m dotnet test "$dialogs" "${test_args[@]}" \
+            --logger "console;verbosity=normal" \
+            --blame-hang --blame-hang-timeout 60s --blame-hang-dump-type none \
+            -- "$coverage_format"
+          dotnet test "$solution" "${test_args[@]}" -- "$coverage_format"
+
+      - name: Verify MicroSharp capture in Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
+        run: |
+          set -euo pipefail
+          harness_tests=src/speech/Sprechen.Speech.MicrophoneBrowserHarness.Tests
+          pwsh "$harness_tests/bin/Release/net11.0/playwright.ps1" install --with-deps chromium
+          feed="$RUNNER_TEMP/microsharp-reference"
+          mkdir -p "$feed"
+          curl --fail --silent --show-error --retry 3 \
+            https://api.nuget.org/v3-flatcontainer/microsharp.browser/0.5.1/microsharp.browser.0.5.1.nupkg \
+            --output "$feed/MicroSharp.Browser.0.5.1.nupkg"
+          bash scripts/run-microphone-browser-harness.sh "$feed" "$RUNNER_TEMP/microphone-harness" --nuget-org
+
+      - name: Verify MicroSharp playback in Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/playwright
+        run: |
+          set -euo pipefail
+          harness=src/speech/Sprechen.Speech.MicrophoneBrowserHarness.Tests
+          web=src/web/Sprechen.Web.HostSupport
+          cache="$(dotnet nuget locals global-packages --list)"
+          cache="${cache#global-packages: }"
+          endpoints=src/voice/Sprechen.Voice.Host/obj/Release/net11.0/staticwebassets.build.endpoints.json
+          jq -e '
+            any(.Endpoints[]; .Route == "_content/MicroSharp.Browser.Playback/microsharp-playback.js")
+            and any(.Endpoints[]; .Route == "_content/MicroSharp.Browser.Playback/pcm-playback-processor.js")
+            and any(.Endpoints[]; .Route == "_content/Sprechen.Web.HostSupport/voice-support/js/playback/microSharpPlaybackSink.js")
+          ' "$endpoints"
+          export NODE_PATH="$RUNNER_TEMP/playback-browser-modules"
+          mkdir -p "$NODE_PATH"
+          ln -s "$PWD/$harness/bin/Release/net11.0/.playwright/package" "$NODE_PATH/playwright"
+          node "$web/Tests/microSharpPlayback.browser.cjs" "$web/wwwroot/voice-support" \
+            "$cache/microsharp.browser.playback/0.5.1/staticwebassets"
 
       - name: Merge coverage reports
         run: |
-          dotnet tool install --global dotnet-reportgenerator-globaltool
+          set -euo pipefail
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.1
+          python3 -m venv "$RUNNER_TEMP/coverage-python"
+          coverage_python="$RUNNER_TEMP/coverage-python/bin/python"
+          "$coverage_python" -m pip --disable-pip-version-check install --require-hashes --only-binary=:all: -r scripts/coverage-requirements.txt
+          bash scripts/test-coverage-paths.sh "$coverage_python"
+          staged=$(mktemp -d "$RUNNER_TEMP/coverage-inputs.XXXXXX")
+          "$coverage_python" scripts/coverage_paths.py prepare "$RUNNER_TEMP/test-results" "$staged"
           reportgenerator \
-            "-reports:$RUNNER_TEMP/test-results/*/coverage.cobertura.xml" \
+            "-reports:$staged/*/coverage.cobertura.xml" \
             "-targetdir:$RUNNER_TEMP/coverage" \
             "-reporttypes:Cobertura;MarkdownSummaryGithub" \
             "-filefilters:-**/obj/**" \
             "-assemblyfilters:-*.TestDoubles"
+          "$coverage_python" scripts/coverage_paths.py restore "$staged" "$RUNNER_TEMP/coverage/Cobertura.xml"
           cat "$RUNNER_TEMP/coverage/SummaryGithub.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test results
@@ -87,9 +148,11 @@ jobs:
           name: test-results
           path: |
             ${{ runner.temp }}/test-results/*.trx
+            ${{ runner.temp }}/test-results/*/Sequence_*.xml
+            ${{ runner.temp }}/test-results/*/coverage.cobertura.xml
             ${{ runner.temp }}/coverage/Cobertura.xml
           if-no-files-found: ignore
 
       - name: Upload coverage to Codacy
         if: env.CODACY_PROJECT_TOKEN != ''
-        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r "$RUNNER_TEMP/coverage/Cobertura.xml"
+        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report -r "$RUNNER_TEMP/coverage/Cobertura.xml" --http-timeout 60000

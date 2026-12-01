@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.Telemetry;
 
 namespace Sprechen.Mda.Contracts.Tests.Schema;
@@ -60,40 +59,48 @@ public sealed class TelemetryStudyChannelMembershipCatalogDriftTests
     }
 
     public static IEnumerable<object[]> ExpectedMemberships() =>
-        new List<object[]>
-        {
-            new object[] { "task_start", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "task_end", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "navigation_changed", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "field_relevance_changed", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "field_completion_changed", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "field_group_relevance_changed", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "field_group_completion_changed", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "status_snapshot", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "validation_error_opened", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "validation_error_cleared", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "navigation_error", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "focus_change", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "value_change", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "manual_step", TelemetryStudyChannelMembership.ObserverOnly },
-            new object[] { "ambiguity_resolved", TelemetryStudyChannelMembership.BothChannels },
-            new object[] { "stt_error", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "intent_recognized", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "command_recognition_failed", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "no_speech_detected", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "system_feedback", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "input_mode_changed", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "destructive_command_resolved", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "barge_in", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "conversational_pacing_signal", TelemetryStudyChannelMembership.VoiceOnly },
-            new object[] { "wake_word_listener_setup", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "wake_word_acoustic_detection", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "wake_word_capture_loop", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "wake_word_transcription_rejection", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "wake_stitch", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "wake_word_miss", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "wake_word_activation", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "wake_word_fallback", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-            new object[] { "language_detected", TelemetryStudyChannelMembership.NonComparableDiagnostic },
-        };
+    [
+        ..MembershipRows(
+            TelemetryStudyChannelMembership.BothChannels,
+            "task_start",
+            "task_end",
+            "navigation_changed",
+            "field_relevance_changed",
+            "field_completion_changed",
+            "field_group_relevance_changed",
+            "field_group_completion_changed",
+            "status_snapshot",
+            "validation_error_opened",
+            "validation_error_cleared",
+            "navigation_error",
+            "focus_change",
+            "value_change"),
+        ..MembershipRows(TelemetryStudyChannelMembership.ObserverOnly, "manual_step"),
+        ..MembershipRows(TelemetryStudyChannelMembership.BothChannels, "ambiguity_resolved"),
+        ..MembershipRows(
+            TelemetryStudyChannelMembership.VoiceOnly,
+            "stt_error",
+            "intent_recognized",
+            "command_recognition_failed",
+            "no_speech_detected",
+            "system_feedback",
+            "input_mode_changed",
+            "destructive_command_resolved",
+            "barge_in",
+            "conversational_pacing_signal"),
+        ..MembershipRows(
+            TelemetryStudyChannelMembership.NonComparableDiagnostic,
+            "wake_word_listener_setup",
+            "wake_word_acoustic_detection",
+            "wake_word_capture_loop",
+            "wake_word_transcription_rejection",
+            "wake_stitch",
+            "wake_word_miss",
+            "wake_word_activation",
+            "wake_word_fallback",
+            "language_detected"),
+    ];
+
+    private static IEnumerable<object[]> MembershipRows(TelemetryStudyChannelMembership membership, params string[] eventNames) =>
+        eventNames.Select(eventName => new object[] { eventName, membership });
 }

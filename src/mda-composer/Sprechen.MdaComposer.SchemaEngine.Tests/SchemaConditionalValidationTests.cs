@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Sprechen.MdaComposer.SchemaEngine;
 
 namespace Sprechen.MdaComposer.SchemaEngine.Tests;
@@ -38,12 +37,8 @@ public sealed class SchemaConditionalValidationTests
     [InlineData("""{ "kind": "storedEntryPresence", "value": "leak" }""", false)]
     public void EveryConditionalOfAnAllOfComposition_GatesIndependently(string json, bool expectValid)
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("multi.schema.json", MultiConditionalSchema);
-        var schema = sut.Introspect("multi.schema.json");
-        var document = JsonNode.Parse(json);
-
-        var errors = new SchemaValidator().Validate(schema, document)
+        var errors = SchemaValidationTestSetup.Validate(
+            "multi.schema.json", MultiConditionalSchema, json)
             .Where(static error => error.Severity == ValidationSeverity.Error)
             .ToList();
 
@@ -82,15 +77,10 @@ public sealed class SchemaConditionalValidationTests
     [Fact]
     public void Conditional_IfMatches_ThenConstraintsApply()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("privacy.schema.json", PrivacyConditionalSchema);
-        var schema = sut.Introspect("privacy.schema.json");
-
-        var document = JsonNode.Parse("""
+        var errors = SchemaValidationTestSetup.Validate(
+            "privacy.schema.json", PrivacyConditionalSchema, """
             { "privacyClass": "secret", "voiceInputPolicy": "allowed" }
             """);
-
-        var errors = new SchemaValidator().Validate(schema, document);
 
         Assert.NotEmpty(errors);
     }
@@ -98,15 +88,10 @@ public sealed class SchemaConditionalValidationTests
     [Fact]
     public void Conditional_IfMatches_ThenConstraintsSatisfied_NoErrors()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("privacy.schema.json", PrivacyConditionalSchema);
-        var schema = sut.Introspect("privacy.schema.json");
-
-        var document = JsonNode.Parse("""
+        var errors = SchemaValidationTestSetup.Validate(
+            "privacy.schema.json", PrivacyConditionalSchema, """
             { "privacyClass": "secret", "voiceInputPolicy": "forbidden" }
             """);
-
-        var errors = new SchemaValidator().Validate(schema, document);
 
         Assert.Empty(errors);
     }
@@ -114,15 +99,10 @@ public sealed class SchemaConditionalValidationTests
     [Fact]
     public void Conditional_IfDoesNotMatch_ThenIgnored()
     {
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("privacy.schema.json", PrivacyConditionalSchema);
-        var schema = sut.Introspect("privacy.schema.json");
-
-        var document = JsonNode.Parse("""
+        var errors = SchemaValidationTestSetup.Validate(
+            "privacy.schema.json", PrivacyConditionalSchema, """
             { "privacyClass": "public", "voiceInputPolicy": "allowed" }
             """);
-
-        var errors = new SchemaValidator().Validate(schema, document);
 
         Assert.Empty(errors);
     }
@@ -150,15 +130,10 @@ public sealed class SchemaConditionalValidationTests
               }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("kindvalue.schema.json", schemaWithElse);
-        var schema = sut.Introspect("kindvalue.schema.json");
-
-        var document = JsonNode.Parse("""
+        var errors = SchemaValidationTestSetup.Validate(
+            "kindvalue.schema.json", schemaWithElse, """
             { "kind": "text", "value": "123" }
             """);
-
-        var errors = new SchemaValidator().Validate(schema, document);
 
         Assert.NotEmpty(errors);
     }
@@ -188,15 +163,10 @@ public sealed class SchemaConditionalValidationTests
               ]
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("allof-conditional.schema.json", allOfWithConditional);
-        var schema = sut.Introspect("allof-conditional.schema.json");
-
-        var document = JsonNode.Parse("""
+        var errors = SchemaValidationTestSetup.Validate(
+            "allof-conditional.schema.json", allOfWithConditional, """
             { "privacyClass": "secret", "voiceInputPolicy": "allowed" }
             """);
-
-        var errors = new SchemaValidator().Validate(schema, document);
 
         Assert.NotEmpty(errors);
     }
@@ -210,10 +180,7 @@ public sealed class SchemaConditionalValidationTests
               "properties": { "value": { "type": "string" } }
             }
             """;
-        var sut = new SchemaIntrospector();
-        sut.RegisterSchema("plain.schema.json", noConditionalSchema);
-
-        var schema = sut.Introspect("plain.schema.json");
+        var schema = SchemaValidationTestSetup.Compile("plain.schema.json", noConditionalSchema);
 
         Assert.Null(schema.If);
         Assert.Null(schema.Then);

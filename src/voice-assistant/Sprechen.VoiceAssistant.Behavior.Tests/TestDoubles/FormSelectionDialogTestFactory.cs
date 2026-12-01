@@ -6,16 +6,16 @@ namespace Sprechen.VoiceAssistant.Behavior.Tests.TestDoubles;
 
 internal static class FormSelectionDialogTestFactory
 {
-    public static FormSelectionDialog Create(
-        ISpeechInteractionSignals interactionSignals,
-        ISpeechInputClient speechInputClient,
-        ITextToSpeechPlayer textToSpeechPlayer,
+    internal static FormSelectionDialog Create(
+        FormSelectionDialogTestSpeech speech,
         IFormsCatalogDataClient formsCatalogDataClient,
         IFormsCatalogIntentParser intentParser,
         IFormSelectionMatcher matcher,
         IUserLanguageState userLanguageState,
         ISpeechAssistantTrace? speechAssistantTrace = null)
     {
+        ArgumentNullException.ThrowIfNull(speech);
+        var (interactionSignals, speechInputClient, textToSpeechPlayer) = speech;
         ArgumentNullException.ThrowIfNull(interactionSignals);
         ArgumentNullException.ThrowIfNull(speechInputClient);
         ArgumentNullException.ThrowIfNull(textToSpeechPlayer);
@@ -42,3 +42,8 @@ internal static class FormSelectionDialogTestFactory
             speechAssistantTrace ?? NullSpeechAssistantTrace.Instance);
     }
 }
+
+internal sealed record FormSelectionDialogTestSpeech(
+    ISpeechInteractionSignals InteractionSignals,
+    ISpeechInputClient SpeechInputClient,
+    ITextToSpeechPlayer TextToSpeechPlayer);

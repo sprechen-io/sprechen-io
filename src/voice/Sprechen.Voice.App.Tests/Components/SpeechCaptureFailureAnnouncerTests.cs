@@ -1,9 +1,7 @@
 using Bunit;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Web.SpeechComponents;
-using Sprechen.Voice.App.Tests.TestDoubles;
+using static Sprechen.Voice.App.Tests.Components.SpeechCaptureAnnouncementFixture;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
@@ -12,9 +10,7 @@ public sealed class SpeechCaptureFailureAnnouncerTests : TestContext
     [Fact]
     public void RendersAssertiveAlertLiveRegion()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        RegisterLanguageState("de");
+        CreateGermanMessageBus(Services);
 
         var cut = Render<SpeechCaptureFailureAnnouncer>();
 
@@ -25,9 +21,7 @@ public sealed class SpeechCaptureFailureAnnouncerTests : TestContext
     [Fact]
     public async Task OnFailed_WhenPermissionDenied_RendersLocalizedPermissionMessageWithRecoveryHint()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        RegisterLanguageState("de");
+        var messageBus = CreateGermanMessageBus(Services);
 
         var cut = Render<SpeechCaptureFailureAnnouncer>();
 
@@ -46,9 +40,7 @@ public sealed class SpeechCaptureFailureAnnouncerTests : TestContext
     [Fact]
     public async Task OnFailed_WhenMicrophoneUnavailable_RendersLocalizedUnavailableMessage()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        RegisterLanguageState("de");
+        var messageBus = CreateGermanMessageBus(Services);
 
         var cut = Render<SpeechCaptureFailureAnnouncer>();
 
@@ -67,9 +59,7 @@ public sealed class SpeechCaptureFailureAnnouncerTests : TestContext
     [Fact]
     public async Task OnFailed_WhenUnspecified_RendersGenericMessageDistinctFromPermission()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        RegisterLanguageState("de");
+        var messageBus = CreateGermanMessageBus(Services);
 
         var cut = Render<SpeechCaptureFailureAnnouncer>();
 
@@ -89,9 +79,7 @@ public sealed class SpeechCaptureFailureAnnouncerTests : TestContext
     [Fact]
     public async Task OnFailed_DoesNotRenderTheNonLocalizedDiagnosticMessage()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        RegisterLanguageState("de");
+        var messageBus = CreateGermanMessageBus(Services);
 
         var cut = Render<SpeechCaptureFailureAnnouncer>();
 
@@ -108,9 +96,7 @@ public sealed class SpeechCaptureFailureAnnouncerTests : TestContext
     [Fact]
     public async Task Dispose_UnsubscribesFromFailures()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        RegisterLanguageState("de");
+        var messageBus = CreateGermanMessageBus(Services);
 
         var cut = Render<SpeechCaptureFailureAnnouncer>();
         cut.Instance.Dispose();
@@ -119,18 +105,5 @@ public sealed class SpeechCaptureFailureAnnouncerTests : TestContext
 
         var alert = cut.Find("[role=alert]");
         Assert.Equal(string.Empty, alert.TextContent.Trim());
-    }
-
-    private void RegisterLanguageState(string isoCode)
-    {
-        var state = new UserLanguageState();
-        state.SetSelectedIsoCode(isoCode);
-        Services.AddSingleton<IUserLanguageState>(state);
-    }
-
-    private static string ResolveResourceText(string resourceId, string isoCode)
-    {
-        Assert.True(VoiceInterfaceModelCatalog.Resources.TryGetResourceText(resourceId, isoCode, out var text));
-        return text;
     }
 }

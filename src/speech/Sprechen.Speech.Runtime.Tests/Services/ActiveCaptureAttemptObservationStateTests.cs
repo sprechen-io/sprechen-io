@@ -13,16 +13,16 @@ public sealed class ActiveCaptureAttemptObservationStateTests
         state.MarkStarted(SpeechCaptureMode.Listening, SpeechCaptureStartContext.CleanListening);
         state.MarkCursorHandoff(startCursorHandedOff: true);
         state.ObserveLookbackBytes(640);
-        state.ObservePeakAmplitude(900);
-        state.ObserveOnsetDecision(estimatedFloor: 40, appliedOnsetThreshold: 90);
-        state.ObserveArrivedFrames(12);
+        state.Audio.ObservePeakAmplitude(900);
+        state.Audio.ObserveOnsetDecision(estimatedFloor: 40, appliedOnsetThreshold: 90);
+        state.Audio.ObserveArrivedFrames(12);
 
         state.MarkArmed();
 
-        Assert.Equal(0, state.PeakAmplitude);
-        Assert.Equal(0, state.EstimatedFloor);
-        Assert.Equal(0, state.AppliedOnsetThreshold);
-        Assert.Equal(0, state.ObservedFrames);
+        Assert.Equal(0, state.Audio.PeakAmplitude);
+        Assert.Equal(0, state.Audio.EstimatedFloor);
+        Assert.Equal(0, state.Audio.AppliedOnsetThreshold);
+        Assert.Equal(0, state.Audio.ObservedFrames);
         var window = state.ToWindowObservation();
         Assert.True(window.StartCursorHandedOff);
         Assert.Equal(640, window.LookbackBytes);
@@ -73,29 +73,29 @@ public sealed class ActiveCaptureAttemptObservationStateTests
         var state = new ActiveCaptureAttemptObservationState();
         state.MarkStarted(SpeechCaptureMode.Listening, SpeechCaptureStartContext.CleanListening);
         state.MarkArmed();
-        state.ObservePeakAmplitude(700);
-        state.ObserveArrivedFrames(9);
+        state.Audio.ObservePeakAmplitude(700);
+        state.Audio.ObserveArrivedFrames(9);
 
         // Dokumentiertes Verhalten: ohne Scharfstellen traegt der Folgeversuch die Werte des
         // Vorversuchs weiter, weil die Spur am Koordinator haengt und nicht am Versuch.
         state.MarkStarted(SpeechCaptureMode.Listening, SpeechCaptureStartContext.CleanListening);
 
-        Assert.Equal(700, state.PeakAmplitude);
-        Assert.Equal(9, state.ObservedFrames);
+        Assert.Equal(700, state.Audio.PeakAmplitude);
+        Assert.Equal(9, state.Audio.ObservedFrames);
     }
 
     [Fact]
     public void PeakAndFrameCountAreMaxima()
     {
         var state = new ActiveCaptureAttemptObservationState();
-        state.ObservePeakAmplitude(500);
-        state.ObserveArrivedFrames(20);
+        state.Audio.ObservePeakAmplitude(500);
+        state.Audio.ObserveArrivedFrames(20);
 
-        state.ObservePeakAmplitude(10);
-        state.ObserveArrivedFrames(3);
+        state.Audio.ObservePeakAmplitude(10);
+        state.Audio.ObserveArrivedFrames(3);
 
-        Assert.Equal(500, state.PeakAmplitude);
-        Assert.Equal(20, state.ObservedFrames);
+        Assert.Equal(500, state.Audio.PeakAmplitude);
+        Assert.Equal(20, state.Audio.ObservedFrames);
     }
 
     [Theory]
@@ -105,9 +105,9 @@ public sealed class ActiveCaptureAttemptObservationStateTests
     public void ResolveNoSpeechOutcome_SeparatesDigitalSilenceFromSilence(int frames, int peak, string expected)
     {
         var state = new ActiveCaptureAttemptObservationState();
-        state.ObserveArrivedFrames(frames);
-        state.ObservePeakAmplitude(peak);
+        state.Audio.ObserveArrivedFrames(frames);
+        state.Audio.ObservePeakAmplitude(peak);
 
-        Assert.Equal(expected, state.ResolveNoSpeechOutcome());
+        Assert.Equal(expected, state.Audio.ResolveNoSpeechOutcome());
     }
 }

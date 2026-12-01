@@ -1,14 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\_shared\TestDoubles\SequenceAsyncStreamReader.cs" Link="TestDoubles\SequenceAsyncStreamReader.cs" />
+    <Compile Include="..\..\_shared\TestDoubles\CatalogSelectionTestData.cs" Link="TestDoubles\CatalogSelectionTestData.cs" />
+    <Compile Include="..\..\_shared\TestDoubles\ControlledSpeechAudioChunkSource.cs" Link="TestDoubles\ControlledSpeechAudioChunkSource.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
-    <PackageReference Include="bunit" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.7.0" />
+    <PackageReference Include="bunit" Version="2.15.2" />
     <PackageReference Include="coverlet.collector" Version="10.0.0">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -70,4 +77,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Sprechen.Speech.Runtime.FileSystem.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\_shared\TestDoubles\CatalogIntentParserFixtures.cs" Link="TestDoubles\CatalogIntentParserFixtures.cs" />
+  </ItemGroup>
+
 </Project>

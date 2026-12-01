@@ -1,6 +1,6 @@
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Web.SpeechComponents;
 using Sprechen.Speech.App.Contracts.Services;
@@ -32,11 +32,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenRecordingStateChanges_UpdatesCssClass()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var feedback = Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
         var icon = cut.Find("button.speech-surface");
 
         Assert.DoesNotContain("recording", icon.ClassList, StringComparer.OrdinalIgnoreCase);
@@ -61,11 +57,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenEarconFamilyChanges_UpdatesCssClass()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
         var surface = cut.Find("button.speech-surface");
 
         Assert.Contains("earcon-idle", surface.ClassList, StringComparer.OrdinalIgnoreCase);
@@ -90,21 +82,12 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenActivationStateChanges_UpdatesAccessibilityAndCssClass()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
         var surface = cut.Find("button.speech-surface");
         var announcement = cut.Find("span[aria-live='polite']");
 
         Assert.Contains("activation-not-started", surface.ClassList, StringComparer.OrdinalIgnoreCase);
-        Assert.Equal(
-            SpeechCaptureSurfaceCopy.GetAriaLabel(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.NotStarted, false, null), "en"),
-            surface.GetAttribute("aria-label"));
-        Assert.Equal(
-            SpeechCaptureSurfaceCopy.GetStatusAnnouncement(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.NotStarted, false, null), "en"),
-            announcement.TextContent.Trim());
+        AssertActivationCopy(surface, announcement, SpeechAssistantActivationState.NotStarted);
         Assert.Equal("false", surface.GetAttribute("aria-busy"));
         Assert.Null(surface.GetAttribute("disabled"));
         Assert.Equal("false", surface.GetAttribute("aria-disabled"));
@@ -116,12 +99,7 @@ public sealed class SpeechCaptureTests : TestContext
             surface = cut.Find("button.speech-surface");
             announcement = cut.Find("span[aria-live='polite']");
             Assert.Contains("activation-starting", surface.ClassList, StringComparer.OrdinalIgnoreCase);
-            Assert.Equal(
-                SpeechCaptureSurfaceCopy.GetAriaLabel(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.Starting, false, null), "en"),
-                surface.GetAttribute("aria-label"));
-            Assert.Equal(
-                SpeechCaptureSurfaceCopy.GetStatusAnnouncement(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.Starting, false, null), "en"),
-                announcement.TextContent.Trim());
+            AssertActivationCopy(surface, announcement, SpeechAssistantActivationState.Starting);
             Assert.Null(surface.GetAttribute("disabled"));
             Assert.Equal("true", surface.GetAttribute("aria-disabled"));
             Assert.Equal("true", surface.GetAttribute("aria-busy"));
@@ -134,12 +112,7 @@ public sealed class SpeechCaptureTests : TestContext
             surface = cut.Find("button.speech-surface");
             announcement = cut.Find("span[aria-live='polite']");
             Assert.Contains("activation-paused", surface.ClassList, StringComparer.OrdinalIgnoreCase);
-            Assert.Equal(
-                SpeechCaptureSurfaceCopy.GetAriaLabel(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.Paused, false, null), "en"),
-                surface.GetAttribute("aria-label"));
-            Assert.Equal(
-                SpeechCaptureSurfaceCopy.GetStatusAnnouncement(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.Paused, false, null), "en"),
-                announcement.TextContent.Trim());
+            AssertActivationCopy(surface, announcement, SpeechAssistantActivationState.Paused);
             Assert.Equal("false", surface.GetAttribute("aria-busy"));
             Assert.Null(surface.GetAttribute("disabled"));
             Assert.Equal("false", surface.GetAttribute("aria-disabled"));
@@ -152,12 +125,7 @@ public sealed class SpeechCaptureTests : TestContext
             surface = cut.Find("button.speech-surface");
             announcement = cut.Find("span[aria-live='polite']");
             Assert.Contains("activation-failed", surface.ClassList, StringComparer.OrdinalIgnoreCase);
-            Assert.Equal(
-                SpeechCaptureSurfaceCopy.GetAriaLabel(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.Failed, false, null), "en"),
-                surface.GetAttribute("aria-label"));
-            Assert.Equal(
-                SpeechCaptureSurfaceCopy.GetStatusAnnouncement(new SpeechCaptureSurfaceStateSnapshot(SpeechAssistantActivationState.Failed, false, null), "en"),
-                announcement.TextContent.Trim());
+            AssertActivationCopy(surface, announcement, SpeechAssistantActivationState.Failed);
             Assert.Equal("false", surface.GetAttribute("aria-busy"));
             Assert.Null(surface.GetAttribute("disabled"));
             Assert.Equal("false", surface.GetAttribute("aria-disabled"));
@@ -167,12 +135,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenActivationStateAlreadyAvailable_UsesFeedbackStateOnInitialRender()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var feedback = Services.AddSpeechInteractionSignals(messageBus);
-
-        await feedback.SetActivationStateAsync(SpeechAssistantActivationState.Ready);
-
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
+        await RegisterReadyCaptureSurfaceAsync();
 
         var cut = Render<SpeechCapture>();
         var surface = cut.Find("button.speech-surface");
@@ -186,9 +149,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenColdStart_UsesDescriptiveAccessibleNameAndPointsAtFirstInstruction()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
+        var messageBus = RegisterCaptureSurface();
 
         var cut = Render<SpeechCapture>(parameters => parameters
             .Add(p => p.StartControlAccessibleName, "Start voice assistant - activate to begin")
@@ -217,11 +178,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenWakeListeningFallbackStateChanges_UpdatesStatusAnnouncementAndTitle()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
-
-        var cut = Render<SpeechCapture>();
+        var (messageBus, cut) = RenderRegisteredCaptureSurface();
 
         await messageBus.PublishAsync(new SpeechAssistantActivationStateChanged(SpeechAssistantActivationState.Ready));
         await messageBus.PublishAsync(new SpeechWakeListeningFallbackStateChanged(
@@ -246,13 +203,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenReadyWithWakeWordInventory_AnnouncesWakeWordsAndHelpInAriaLiveRegion()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var feedback = Services.AddSpeechInteractionSignals(messageBus);
-        await feedback.SetActivationStateAsync(SpeechAssistantActivationState.Ready);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
-        Services.AddSingleton<IWakeWordProvider>(new FixedWakeWordProvider("Hey Sprechen"));
-
-        var cut = Render<SpeechCapture>();
+        var cut = await RenderReadyCaptureSurfaceWithWakeWordsAsync("Hey Sprechen");
 
         cut.WaitForAssertion(() =>
         {
@@ -266,13 +217,7 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenReadyWithEmptyWakeWordInventory_AnnouncesPlainReadyText()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        var feedback = Services.AddSpeechInteractionSignals(messageBus);
-        await feedback.SetActivationStateAsync(SpeechAssistantActivationState.Ready);
-        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
-        Services.AddSingleton<IWakeWordProvider>(new FixedWakeWordProvider());
-
-        var cut = Render<SpeechCapture>();
+        var cut = await RenderReadyCaptureSurfaceWithWakeWordsAsync();
 
         cut.WaitForAssertion(() =>
         {
@@ -284,12 +229,8 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public void WhenPressed_DelegatesToSpeechCaptureSurfaceController()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        var controller = new Mock<ISpeechCaptureSurfacePressController>();
-        controller.Setup(c => c.HandlePressAsync(CancellationToken.None)).Returns(ValueTask.CompletedTask);
-
-        Services.AddSingleton(controller.Object);
+        RegisterCaptureSignals();
+        var controller = RegisterPressController();
 
         var cut = Render<SpeechCapture>();
 
@@ -301,12 +242,8 @@ public sealed class SpeechCaptureTests : TestContext
     [Fact]
     public async Task WhenPressedWhileStarting_SuppressesPressWithoutLosingFocusableButton()
     {
-        var messageBus = new ClientMessageBus(NullLogger<ClientMessageBus>.Instance);
-        Services.AddSpeechInteractionSignals(messageBus);
-        var controller = new Mock<ISpeechCaptureSurfacePressController>();
-        controller.Setup(c => c.HandlePressAsync(CancellationToken.None)).Returns(ValueTask.CompletedTask);
-
-        Services.AddSingleton(controller.Object);
+        var (messageBus, _) = RegisterCaptureSignals();
+        var controller = RegisterPressController();
 
         var cut = Render<SpeechCapture>();
 
@@ -323,5 +260,57 @@ public sealed class SpeechCaptureTests : TestContext
 
         controller.Verify(c => c.HandlePressAsync(CancellationToken.None), Times.Never);
     }
-}
 
+
+    private (ClientMessageBus Bus, IRenderedComponent<SpeechCapture> Component) RenderRegisteredCaptureSurface()
+    {
+        var messageBus = RegisterCaptureSurface();
+        return (messageBus, Render<SpeechCapture>());
+    }
+
+    private async Task<IRenderedComponent<SpeechCapture>> RenderReadyCaptureSurfaceWithWakeWordsAsync(
+        params string[] wakeWords)
+    {
+        await RegisterReadyCaptureSurfaceAsync();
+        Services.AddSingleton<IWakeWordProvider>(new FixedWakeWordProvider(wakeWords));
+        return Render<SpeechCapture>();
+    }
+
+    private (ClientMessageBus Bus, ClientMessageBusSpeechInteractionSignals Feedback) RegisterCaptureSignals()
+        => Services.RegisterSpeechInteractionSignals();
+
+    private ClientMessageBus RegisterCaptureSurface()
+    {
+        var (messageBus, _) = RegisterCaptureSignals();
+        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
+        return messageBus;
+    }
+
+    private async Task RegisterReadyCaptureSurfaceAsync()
+    {
+        var (_, feedback) = RegisterCaptureSignals();
+        await feedback.SetActivationStateAsync(SpeechAssistantActivationState.Ready);
+        Services.AddSingleton(Mock.Of<ISpeechCaptureSurfacePressController>());
+    }
+
+    private Mock<ISpeechCaptureSurfacePressController> RegisterPressController()
+    {
+        var controller = new Mock<ISpeechCaptureSurfacePressController>();
+        controller.Setup(c => c.HandlePressAsync(CancellationToken.None)).Returns(ValueTask.CompletedTask);
+        Services.AddSingleton(controller.Object);
+        return controller;
+    }
+
+    private static void AssertActivationCopy(
+        IElement surface,
+        IElement announcement,
+        SpeechAssistantActivationState activationState)
+    {
+        Assert.Equal(
+            SpeechCaptureSurfaceCopy.GetAriaLabel(new SpeechCaptureSurfaceStateSnapshot(activationState, false, null), "en"),
+            surface.GetAttribute("aria-label"));
+        Assert.Equal(
+            SpeechCaptureSurfaceCopy.GetStatusAnnouncement(new SpeechCaptureSurfaceStateSnapshot(activationState, false, null), "en"),
+            announcement.TextContent.Trim());
+    }
+}

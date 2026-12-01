@@ -18,23 +18,18 @@ internal sealed class SpeechTranscriptionOrchestrator
 
     public Task<SpeechTranscript> TranscribeStreamingAsync(
         IAsyncEnumerable<byte[]> chunks,
-        AudioMimeType mime,
-        CancellationToken cancellationToken,
-        string? languageCode,
-        RecognitionProfile recognitionProfile = RecognitionProfile.Conversational,
-        SpeechKeyterms? keyterms = null,
-        string? clientCorrelationId = null,
-        bool isDiagnostic = false)
+        RequestOptions options,
+        CancellationToken cancellationToken)
     {
         return _provider.TranscribeStreamingAsync(
             chunks,
-            mime,
+            options.Mime,
             cancellationToken,
-            _supportedLanguages.GetEffectiveIsoCode(languageCode),
-            recognitionProfile,
-            keyterms,
-            clientCorrelationId,
-            isDiagnostic);
+            _supportedLanguages.GetEffectiveIsoCode(options.LanguageCode),
+            options.RecognitionProfile,
+            options.Keyterms,
+            options.ClientCorrelationId,
+            options.IsDiagnostic);
     }
 
     public IAsyncEnumerable<SpeechTranscript> TranscribeStreamingFeed(
@@ -51,4 +46,12 @@ internal sealed class SpeechTranscriptionOrchestrator
             _supportedLanguages.GetEffectiveIsoCode(languageCode),
             recognitionProfile);
     }
+
+    internal readonly record struct RequestOptions(
+        AudioMimeType Mime,
+        string? LanguageCode,
+        RecognitionProfile RecognitionProfile,
+        SpeechKeyterms? Keyterms,
+        string? ClientCorrelationId,
+        bool IsDiagnostic);
 }

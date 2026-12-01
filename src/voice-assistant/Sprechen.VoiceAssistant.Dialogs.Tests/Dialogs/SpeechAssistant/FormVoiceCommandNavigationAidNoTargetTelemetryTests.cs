@@ -1,8 +1,5 @@
 using Moq;
-using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -12,33 +9,29 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 public sealed class FormVoiceCommandNavigationAidNoTargetTelemetryTests
 {
+    private readonly Mock<IEvaluationFormTelemetry> _telemetry = new();
+    private readonly IFormVoiceCommandSpeechService _speechService = CreateSpeechService();
+    private readonly Mock<IFormDialogRuntime> _interpreter = new();
+
     [Fact]
     public async Task NextError_WhenNoOpenError_EmitsNavigationAidNoTargetOnce()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextErrorAsync())
             .ReturnsAsync((FormConstraintViolation?)null);
 
-        var handler = new FormVoiceCommandErrorHandler(telemetry.Object, speechService.Object);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextError, out var session);
+        var handler = new FormVoiceCommandErrorHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextError);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(t => t.TrackNavigationAidNoTarget(session, GlobalCommandIds.NextError), Times.Once);
+        _telemetry.Verify(t => t.TrackNavigationAidNoTarget(context.Session, GlobalCommandIds.NextError), Times.Once);
     }
 
     [Fact]
     public async Task NextError_WhenErrorFound_NeverEmitsNavigationAidNoTarget()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextErrorAsync())
             .ReturnsAsync(new FormConstraintViolation(
                 FieldId: "name",
@@ -50,12 +43,12 @@ public sealed class FormVoiceCommandNavigationAidNoTargetTelemetryTests
                 Scope: "field",
                 FieldGroupId: null));
 
-        var handler = new FormVoiceCommandErrorHandler(telemetry.Object, speechService.Object);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextError, out _);
+        var handler = new FormVoiceCommandErrorHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextError);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(
+        _telemetry.Verify(
             t => t.TrackNavigationAidNoTarget(It.IsAny<EvaluationSession>(), It.IsAny<string>()),
             Times.Never);
     }
@@ -63,53 +56,45 @@ public sealed class FormVoiceCommandNavigationAidNoTargetTelemetryTests
     [Fact]
     public async Task NextOpenRequiredField_WhenNoOpenRequiredField_EmitsNavigationAidNoTargetOnce()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextOpenRequiredFieldAsync())
             .ReturnsAsync(new FocusNextOpenRequiredFieldResult(
                 FocusNextOpenRequiredFieldResultKind.NoOpenRequiredField,
                 TargetFieldId: null,
                 RemainingOpenRequiredCount: 0));
 
-        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(telemetry.Object, speechService.Object);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextOpenRequiredField, out var session);
+        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextOpenRequiredField);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(t => t.TrackNavigationAidNoTarget(session, GlobalCommandIds.NextOpenRequiredField), Times.Once);
+        _telemetry.Verify(t => t.TrackNavigationAidNoTarget(context.Session, GlobalCommandIds.NextOpenRequiredField), Times.Once);
     }
 
     [Fact]
     public async Task NextOpenRequiredField_WhenMoved_NeverEmitsNavigationAidNoTarget()
     {
-        var telemetry = new Mock<IEvaluationFormTelemetry>();
-        var speechService = CreateSpeechService();
-
-        var interpreter = new Mock<IFormDialogRuntime>();
-        interpreter
+        _interpreter
             .Setup(i => i.TryFocusNextOpenRequiredFieldAsync())
             .ReturnsAsync(new FocusNextOpenRequiredFieldResult(
                 FocusNextOpenRequiredFieldResultKind.Moved,
                 TargetFieldId: "name",
                 RemainingOpenRequiredCount: 1));
-        interpreter
+        _interpreter
             .Setup(i => i.GetFocusedFieldAsync())
-            .ReturnsAsync(CreateFieldSnapshot());
+            .ReturnsAsync(NameFieldFormTestFixture.CreateFieldSnapshot());
 
-        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(telemetry.Object, speechService.Object);
-        var context = CreateContext(interpreter.Object, GlobalCommandIds.NextOpenRequiredField, out _);
+        var handler = new FormVoiceCommandNextOpenRequiredFieldHandler(_telemetry.Object, _speechService);
+        var context = CreateContext(_interpreter.Object, GlobalCommandIds.NextOpenRequiredField);
 
         await handler.HandleAsync(context, CancellationToken.None);
 
-        telemetry.Verify(
+        _telemetry.Verify(
             t => t.TrackNavigationAidNoTarget(It.IsAny<EvaluationSession>(), It.IsAny<string>()),
             Times.Never);
     }
 
-    private static Mock<IFormVoiceCommandSpeechService> CreateSpeechService()
+    private static IFormVoiceCommandSpeechService CreateSpeechService()
     {
         var speechService = new Mock<IFormVoiceCommandSpeechService>();
         speechService
@@ -119,112 +104,19 @@ public sealed class FormVoiceCommandNavigationAidNoTargetTelemetryTests
                 It.IsAny<VoiceDialogSettings>(),
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
-        return speechService;
+        return speechService.Object;
     }
 
     private static FormVoiceCommandGlobalCommandContext CreateContext(
         IFormDialogRuntime interpreter,
-        string commandId,
-        out EvaluationSession session)
+        string commandId)
     {
-        var contract = CreateMinimalContract();
-        var (application, form) = CreateApplicationAndForm();
-        session = new EvaluationSession("test", EvaluationChannel.Voice, "test-app", "form-1");
-
-        return new FormVoiceCommandGlobalCommandContext(
-            Request: new FormVoiceCommandGlobalCommandRequest(
-                CommandId: commandId,
-                IsoCode: "de",
-                Argument: null),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Runtime: new FormVoiceCommandGlobalCommandRuntime(
-                Interpreter: interpreter,
-                Session: session,
-                StateTracker: new TestFormVoiceCommandDialogStateTracker()));
-    }
-
-    private static (ApplicationDescriptor Application, FormDescriptor Form) CreateApplicationAndForm()
-    {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("form-1"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            Description = new LocalizedText { ["de"] = "Teil 1" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "test-app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
-
-        return (application, form);
-    }
-
-    private static FormFieldSnapshot CreateFieldSnapshot()
-    {
-        return new FormFieldSnapshot(
-            new FormFieldIdentitySnapshot("name", "name", "main"),
-            new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Name",
-                HelpText: null,
-                Examples: [],
-                Options: []),
-            new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: "string",
-                SpeakValueInConfirmation: true));
-    }
-
-    private static FormContract CreateMinimalContract()
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test-app",
-            FormId = FormId.From("form-1"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("name"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("name") }
-                    ]
-                }
-            ]
-        };
+        var contract = FormVoiceCommandContextFixture.CreateNameFieldContract("test-app", "form-1");
+        var form = FormVoiceCommandContextFixture.CreateGermanForm("form-1", "Teil 1");
+        var application = FormVoiceCommandContextFixture.CreateGermanApplication("test-app", "App", form);
+        return FormVoiceCommandContextFixture.Create(
+            new FormVoiceCommandGlobalCommandRequest(commandId, IsoCode: "de", Argument: null),
+            FormVoiceCommandContextFixture.CreateSelection(application, form, contract),
+            interpreter);
     }
 }

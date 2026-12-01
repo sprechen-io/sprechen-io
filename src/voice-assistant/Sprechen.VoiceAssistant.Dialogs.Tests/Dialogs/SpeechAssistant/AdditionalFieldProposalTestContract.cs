@@ -1,0 +1,127 @@
+using System.Text.Json;
+using Sprechen.Mda.Contracts.V1;
+using Sprechen.Speech.TestDoubles;
+
+namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
+
+internal static class AdditionalFieldProposalTestContract
+{
+    internal static FormContract CreateContract(
+        FieldEditability cityEditability = FieldEditability.UserEditable,
+        bool constrainCity = false,
+        bool protectCityReadback = false,
+        bool addNonConvergingRule = false)
+        => CreateContract(
+            includeFlag: true,
+            cityEditability: cityEditability,
+            constrainCity: constrainCity,
+            protectCityReadback: protectCityReadback,
+            addNonConvergingRule: addNonConvergingRule);
+
+    internal static FormContract CreateContract(
+        bool includeFlag,
+        FieldEditability cityEditability = FieldEditability.UserEditable,
+        bool constrainCity = false,
+        bool cityIsInteger = false,
+        bool forbidCityVoiceInput = false,
+        bool protectCityReadback = false,
+        bool addNonConvergingRule = false)
+    {
+        return new FormContract
+        {
+            SchemaVersion = "1",
+            ContractVersion = "1",
+            ApplicationId = "app",
+            FormId = FormId.From("additionalField"),
+            Rules = addNonConvergingRule
+                ?
+                [
+                    new RuleDefinition
+                    {
+                        RuleId = "toggleFlag",
+                        Scope = RuleScopes.OnValueChanged,
+                        When = JsonDocument.Parse("{\"kind\":\"equals\",\"left\":{\"kind\":\"var\",\"variableId\":\"flag\"},\"right\":{\"kind\":\"const\",\"value\":true}}").RootElement,
+                        Then = [JsonDocument.Parse("{\"kind\":\"setValue\",\"variableId\":\"flag\",\"value\":false}").RootElement],
+                        Else = [JsonDocument.Parse("{\"kind\":\"setValue\",\"variableId\":\"flag\",\"value\":true}").RootElement]
+                    }
+                ]
+                : [],
+            SupportedLanguages = ["de"],
+            DefaultLanguage = "de",
+            EntryFieldGroupId = FieldGroupId.From("main"),
+            StrictLocalization = true,
+            Variables = CreateVariables(includeFlag, cityIsInteger, forbidCityVoiceInput, protectCityReadback),
+            Fields =
+            [
+                GermanFormTestBuilder.CreateField("nameField", "name", "Name", FieldEditability.UserEditable),
+                GermanFormTestBuilder.CreateField("cityField", "city", "Stadt", cityEditability),
+                GermanFormTestBuilder.CreateField("noteField", "note", "Notiz", FieldEditability.UserEditable)
+            ],
+            FieldGroups = [GermanFormTestBuilder.CreateGroup("main", "Main", "nameField", "cityField", "noteField")],
+            Constraints = constrainCity
+                ?
+                [
+                    new ConstraintDefinition
+                    {
+                        ConstraintId = "cityOneOf",
+                        Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("cityField") },
+                        Severity = ConstraintSeverity.Error,
+                        Code = "form.oneOf.invalid",
+                        Message = new LocalizedText { ["de"] = "Diese Stadt ist nicht zulässig." },
+                        Kind = ConstraintKind.OneOf,
+                        AdditionalProperties = new Dictionary<string, JsonElement>
+                        {
+                            ["values"] = JsonDocument.Parse("[\"Hamburg\"]").RootElement
+                        }
+                    }
+                ]
+                : []
+        };
+    }
+
+    private static List<VariableDefinition> CreateVariables(
+        bool includeFlag,
+        bool cityIsInteger,
+        bool forbidCityVoiceInput,
+        bool protectCityReadback)
+    {
+        var stringValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement;
+        List<VariableDefinition> variables =
+        [
+            GermanFormTestBuilder.CreateVariable(VariableId.From("name"), "name", stringValueType),
+            new VariableDefinition
+            {
+                VariableId = VariableId.From("city"),
+                Name = "city",
+                ValueType = cityIsInteger ? JsonDocument.Parse("{\"kind\":\"integer\"}").RootElement : stringValueType,
+                PrivacyClass = protectCityReadback ? PrivacyClass.Sensitive : null,
+                SensitiveDataPolicy = CreateCitySensitiveDataPolicy(forbidCityVoiceInput, protectCityReadback)
+            },
+            GermanFormTestBuilder.CreateVariable(VariableId.From("note"), "note", stringValueType)
+        ];
+
+        if (includeFlag)
+        {
+            variables.Add(GermanFormTestBuilder.CreateVariable(
+                VariableId.From("flag"), "flag", JsonDocument.Parse("{\"kind\":\"boolean\"}").RootElement));
+        }
+
+        return variables;
+    }
+
+    private static SensitiveDataPolicy? CreateCitySensitiveDataPolicy(bool forbidCityVoiceInput, bool protectCityReadback)
+    {
+        if (forbidCityVoiceInput)
+        {
+            return new SensitiveDataPolicy
+            {
+                VoiceInputPolicy = SensitiveDataPolicyDefaults.VoiceInputForbidden,
+                SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
+            };
+        }
+
+        return protectCityReadback
+            ? new SensitiveDataPolicy { ReadbackPolicy = SensitiveDataPolicyDefaults.ReadbackNever }
+            : null;
+    }
+}

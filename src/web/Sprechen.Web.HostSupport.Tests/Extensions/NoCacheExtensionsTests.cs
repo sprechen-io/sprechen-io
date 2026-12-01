@@ -11,64 +11,51 @@ public sealed class NoCacheExtensionsTests
     [Fact]
     public async Task UseNoCacheForHtmlResponses_WhenHtml_AddsNoStoreHeaders()
     {
-        var services = new ServiceCollection().BuildServiceProvider();
-        var app = new ApplicationBuilder(services);
-        app.UseNoCacheForHtmlResponses();
-        app.Run(async context =>
-        {
-            context.Response.ContentType = "text/html; charset=utf-8";
-            await context.Response.WriteAsync("ok");
-        });
+        var headers = await SendGetRequestAsync(
+            accept: "text/html",
+            contentType: "text/html; charset=utf-8",
+            body: "ok");
 
-        var pipeline = app.Build();
-
-        var context = new DefaultHttpContext
-        {
-            Response =
-            {
-                Body = new MemoryStream()
-            }
-        };
-        context.Request.Method = HttpMethods.Get;
-        context.Request.Headers.Accept = "text/html";
-
-        await pipeline(context);
-
-        Assert.Equal("no-store, no-cache, must-revalidate, max-age=0", context.Response.Headers["Cache-Control"].ToString());
-        Assert.Equal("no-cache", context.Response.Headers["Pragma"].ToString());
-        Assert.Equal("0", context.Response.Headers["Expires"].ToString());
+        Assert.Equal("no-store, no-cache, must-revalidate, max-age=0", headers["Cache-Control"].ToString());
+        Assert.Equal("no-cache", headers["Pragma"].ToString());
+        Assert.Equal("0", headers["Expires"].ToString());
     }
 
     [Fact]
     public async Task UseNoCacheForHtmlResponses_WhenNotHtml_DoesNotAddHeaders()
     {
-        var services = new ServiceCollection().BuildServiceProvider();
+        var headers = await SendGetRequestAsync(
+            accept: "application/json",
+            contentType: "application/json",
+            body: "{\"ok\":true}");
+
+        Assert.False(headers.ContainsKey("Cache-Control"));
+        Assert.False(headers.ContainsKey("Pragma"));
+        Assert.False(headers.ContainsKey("Expires"));
+    }
+
+    private static async Task<IHeaderDictionary> SendGetRequestAsync(string accept, string contentType, string body)
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
         var app = new ApplicationBuilder(services);
         app.UseNoCacheForHtmlResponses();
         app.Run(async context =>
         {
-            context.Response.ContentType = "application/json";
-            await context.Response.WriteAsync("{\"ok\":true}");
+            context.Response.ContentType = contentType;
+            await context.Response.WriteAsync(body);
         });
 
         var pipeline = app.Build();
 
-        var context = new DefaultHttpContext
-        {
-            Response =
-            {
-                Body = new MemoryStream()
-            }
-        };
+        using var responseBody = new MemoryStream();
+        var context = new DefaultHttpContext();
+        context.Response.Body = responseBody;
         context.Request.Method = HttpMethods.Get;
-        context.Request.Headers.Accept = "application/json";
+        context.Request.Headers.Accept = accept;
 
         await pipeline(context);
 
-        Assert.False(context.Response.Headers.ContainsKey("Cache-Control"));
-        Assert.False(context.Response.Headers.ContainsKey("Pragma"));
-        Assert.False(context.Response.Headers.ContainsKey("Expires"));
+        return context.Response.Headers;
     }
 }
-
 

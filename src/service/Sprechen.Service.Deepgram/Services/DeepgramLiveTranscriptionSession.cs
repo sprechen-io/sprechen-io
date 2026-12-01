@@ -33,13 +33,10 @@ internal sealed class DeepgramLiveTranscriptionSession
 
     internal async Task RunAsync(
         IAsyncEnumerable<byte[]> chunks,
-        AudioMimeType mime,
-        string? languageCode,
-        RecognitionProfile recognitionProfile,
+        RequestOptions requestOptions,
         ChannelWriter<SpeechTranscript> output,
         CancellationTokenSource clientCts,
-        CancellationTokenSource runCts,
-        SpeechKeyterms? keyterms = null)
+        CancellationTokenSource runCts)
     {
         ArgumentNullException.ThrowIfNull(chunks);
         ArgumentNullException.ThrowIfNull(output);
@@ -72,7 +69,8 @@ internal sealed class DeepgramLiveTranscriptionSession
 
         try
         {
-            var schema = _schemaFactory.CreateLowLatency(mime, languageCode, recognitionProfile, keyterms);
+            var schema = _schemaFactory.CreateLowLatency(
+                requestOptions.Mime, requestOptions.LanguageCode, requestOptions.RecognitionProfile, requestOptions.Keyterms);
             bool connected;
             using (var connectCts = CancellationTokenSource.CreateLinkedTokenSource(clientCts.Token, linkedToken))
             {
@@ -209,4 +207,10 @@ internal sealed class DeepgramLiveTranscriptionSession
             }
         }
     }
+
+    internal readonly record struct RequestOptions(
+        AudioMimeType Mime,
+        string? LanguageCode,
+        RecognitionProfile RecognitionProfile,
+        SpeechKeyterms? Keyterms);
 }

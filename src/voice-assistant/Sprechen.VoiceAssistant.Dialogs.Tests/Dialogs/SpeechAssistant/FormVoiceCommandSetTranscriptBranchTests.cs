@@ -1,8 +1,5 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Immutable;
 using Moq;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -39,7 +36,7 @@ public sealed class FormVoiceCommandSetTranscriptBranchTests
         var result = await RunBranchAsync(
             minSelected: 1,
             initialTranscript: "fertig",
-            followUpCaptures: new Queue<(string? Transcript, int? Confidence)>([("email", 90), ("fertig", 95)]));
+            followUpCaptures: SetAccumulationStrategyTestFixture.CapturesEmailThenDone());
 
         Assert.NotNull(result);
         Assert.False(result!.HasFinalResult);
@@ -71,82 +68,28 @@ public sealed class FormVoiceCommandSetTranscriptBranchTests
     {
         var formTelemetry = new Mock<IEvaluationFormTelemetry>(MockBehavior.Loose);
 
-        var parser = new Mock<IFormTranscriptParser>(MockBehavior.Loose);
-        parser
-            .Setup(p => p.ParseChoice(It.IsAny<string?>(), It.IsAny<string>(), It.IsAny<ImmutableArray<FormChoiceOption>>(), true))
-            .Returns<string?, string, ImmutableArray<FormChoiceOption>, bool>((_, transcript, _, _) =>
-                ContactOptions.Any(option => string.Equals(option.Code, transcript.Trim(), StringComparison.OrdinalIgnoreCase))
-                    ? FormTranscriptParseOutcome.Succeeded(transcript.Trim().ToLowerInvariant())
-                    : FormTranscriptParseOutcome.Failed(FormTranscriptParseFailure.NotRecognized));
-
-        var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
-        speech
-            .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
-                (_, _, _, onStartListening, _, _, _, _) =>
-                {
-                    onStartListening();
-                    var (transcript, confidence) = followUpCaptures.Dequeue();
-                    return transcript is null
-                        ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())
-                        : Task.FromResult(new SpeechCaptureResult(transcript, confidence));
-                });
-        speech.ForwardSingleAttemptCaptureToValueCapture();
-        // Die Einzelaufnahme wird an die vorbereitete Antwortfolge des Mocks weitergeleitet.
+        var parser = SetTranscriptCaptureTestSetup.CreateChoiceParser(ContactOptions);
+        var speech = SetTranscriptCaptureTestSetup.CreateSpeech((_, onStartListening, _) =>
+        {
+            onStartListening();
+            var (transcript, confidence) = followUpCaptures.Dequeue();
+            return transcript is null
+                ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())
+                : Task.FromResult(new SpeechCaptureResult(transcript, confidence));
+        });
 
         var branch = new FormVoiceCommandSetTranscriptBranch(
-            new FormVoiceCommandSetWorkflowService(
-                new CharacterAccumulationWorkflowDriver(NullLogger<CharacterAccumulationWorkflowDriver>.Instance),
-                AnchoredCommandFlowTestFactory.Create(),
-                new SetWorkflowCommandResolver(new SetWorkflowGlobalCommandMapper()),
-                new SetWorkflowCommandActionFlow(formTelemetry.Object),
-                new SetWorkflowInputRejectionFlow(
-                    new WorkflowUnrecognizedInputAnnouncer(formTelemetry.Object, speech.Object)),
-                parser.Object,
-                speech.Object));
+            AccumulationWorkflowServiceTestFactory.CreateSet(formTelemetry.Object, speech.Object, parser));
 
-        var session = new EvaluationSession("test-session", EvaluationChannel.Voice, "test-app", "form-1");
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose).Object;
-        var interpreter = new Mock<IFormDialogRuntime>(MockBehavior.Loose).Object;
-        var turnContext = new FormVoiceCommandFieldTurnContext(
-            SpellingWorkflowTestFactory.CreateContext("de"),
-            interpreter,
-            CreateSetField(minSelected),
-            session,
-            ArmInterpretedFieldLoop(new FormVoiceCommandStateTracker(telemetry, session)),
-            new FormVoiceCommandAutoHelpTracker(
-                new VoiceDialogSettings(),
-                new Mock<IFormVoiceCommandPromptService>(MockBehavior.Loose).Object,
-                new Mock<IFormVoiceCommandDialogStateTracker>(MockBehavior.Loose).Object,
-                interpreter,
-                "de"),
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
-            new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Loose).Object);
+        var turnContext = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateAccumulationTurn(
+            "de",
+            () => SetTranscriptCaptureTestSetup.CreateSetField(minSelected, ContactOptions));
 
-        var interpretation = new FormVoiceCommandTranscriptInterpretation(
-            new FormVoiceCommandTranscriptSource(
-                TrimmedTranscript: initialTranscript,
-                InputTranscript: initialTranscript,
-                HasExplicitCommandPrefix: false),
-            new FormVoiceCommandParsedCommand(
-                HasParsedCommand: false,
-                ParsedCommandId: string.Empty,
-                ParsedCommandArgument: null,
-                CommandSignalClass: string.Empty),
-            new FormVoiceCommandInterpretationMode(
-                IsTextField: false,
-                IsLiteralMode: false,
-                IsDigitsMode: false,
-                ShouldExecuteParsedCommand: false,
-                ShouldExecuteParsedCommandInDigitsMode: false));
+        var interpretation = FormVoiceCommandFieldTranscriptBranchTestTurn.CreateUnparsedInterpretation(
+            initialTranscript,
+            isTextField: false,
+            isDigitsMode: false,
+            isSpellingMode: false);
 
         return await branch.TryHandleAsync(
             turnContext,
@@ -154,32 +97,4 @@ public sealed class FormVoiceCommandSetTranscriptBranchTests
             sttConfidencePercent: 95,
             CancellationToken.None);
     }
-
-    private static FormFieldSnapshot CreateSetField(int? minSelected)
-        => new(
-            Identity: new FormFieldIdentitySnapshot(FieldId: "contactChannels", VariableId: "contactChannels", FieldGroupId: "main"),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Kontaktkanaele",
-                HelpText: null,
-                Examples: [],
-                Options: ContactOptions),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.Set,
-                SpeakValueInConfirmation: true)
-            {
-                MinSelected = minSelected,
-                MaxSelected = 3
-            });
-    private static FormVoiceCommandStateTracker ArmInterpretedFieldLoop(FormVoiceCommandStateTracker tracker)
-    {
-        tracker.BeginFieldPrompt("main");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        return tracker;
-    }
-
 }

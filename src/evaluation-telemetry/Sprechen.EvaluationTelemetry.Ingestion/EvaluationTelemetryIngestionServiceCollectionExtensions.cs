@@ -18,6 +18,7 @@ public static class EvaluationTelemetryIngestionServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<TelemetryEnvelopeSchemaValidator>();
+        services.AddSingleton<EvaluationTelemetryEnvelopeReader>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(new EvaluationTelemetryIngressCondition(ingressCondition));
         services.AddSingleton<EvaluationTelemetryEnvelopeBuilder>();

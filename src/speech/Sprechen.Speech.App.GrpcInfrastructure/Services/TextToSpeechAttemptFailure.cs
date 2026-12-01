@@ -3,34 +3,17 @@ using Grpc.Core;
 namespace Sprechen.Speech.App.GrpcInfrastructure.Services;
 
 /// <summary>
-/// Hält Versuchszähler, Transportfehler, PCM-Einreihestatus und die drei
-/// Abbruchsignale fest, auf deren Grundlage eine TTS-Wiederholung geprüft wird.
+/// Hält Versuchszähler, gRPC-Status, PCM-Einreihestatus und den Stand des
+/// gemeinsamen absichtlichen Abbruchsignals für die Wiederholungsentscheidung fest.
 /// </summary>
-internal sealed class TextToSpeechAttemptFailure
+internal sealed class TextToSpeechAttemptFailure(
+    int physicalAttempt,
+    Status transportStatus,
+    TextToSpeechPcmEnqueueState enqueueState,
+    bool intentionalCancellationRequested)
 {
-    internal TextToSpeechAttemptFailure(
-        int physicalAttempt,
-        StatusCode statusCode,
-        string detail,
-        TextToSpeechPcmEnqueueState enqueueState,
-        bool callerCancelled,
-        bool playbackSupersessionCancelled,
-        bool bargeInCancelled)
-    {
-        PhysicalAttempt = physicalAttempt;
-        StatusCode = statusCode;
-        Detail = detail ?? string.Empty;
-        EnqueueState = enqueueState;
-        CallerCancelled = callerCancelled;
-        PlaybackSupersessionCancelled = playbackSupersessionCancelled;
-        BargeInCancelled = bargeInCancelled;
-    }
-
-    internal int PhysicalAttempt { get; }
-    internal StatusCode StatusCode { get; }
-    internal string Detail { get; }
-    internal TextToSpeechPcmEnqueueState EnqueueState { get; }
-    internal bool CallerCancelled { get; }
-    internal bool PlaybackSupersessionCancelled { get; }
-    internal bool BargeInCancelled { get; }
+    internal int PhysicalAttempt { get; } = physicalAttempt;
+    internal Status TransportStatus { get; } = transportStatus;
+    internal TextToSpeechPcmEnqueueState EnqueueState { get; } = enqueueState;
+    internal bool IntentionalCancellationRequested { get; } = intentionalCancellationRequested;
 }

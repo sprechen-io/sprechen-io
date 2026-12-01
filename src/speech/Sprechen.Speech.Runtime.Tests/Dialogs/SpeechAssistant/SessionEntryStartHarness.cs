@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.App.Contracts.Services;
@@ -36,18 +34,21 @@ internal sealed class SessionEntryStartHarness
     /// <summary>
     /// Führt den Erstkontakt mit vorgegebener Annahme der aufgelösten Sitzungssprache aus.
     /// </summary>
-    public static Task<SessionEntryStartHarness> StartWithAcceptedEntryAsync(string isoCode)
-        => StartCoreAsync(isoCode, studyCatalog: null);
+    public static Task<SessionEntryStartHarness> StartWithAcceptedEntryAsync(
+        string isoCode,
+        SessionEntryTimingTrace? timing = null)
+        => StartCoreAsync(isoCode, studyCatalog: null, timing);
 
     /// <summary>
     /// Derselbe angenommene Erstkontakt mit gebundenem Studientoken und markierter Studienanwendung.
     /// </summary>
     public static Task<SessionEntryStartHarness> StartWithAcceptedStudyEntryAsync(string isoCode)
-        => StartCoreAsync(isoCode, studyCatalog: CreateStudyCatalog());
+        => StartCoreAsync(isoCode, SessionEntryStartTestSetup.CreateStudyCatalog(), timing: null);
 
     private static async Task<SessionEntryStartHarness> StartCoreAsync(
         string isoCode,
-        FormsCatalog? studyCatalog)
+        FormsCatalog? studyCatalog,
+        SessionEntryTimingTrace? timing)
     {
         var userLanguageState = new UserLanguageState();
         userLanguageState.SetSelectedIsoCode(isoCode);
@@ -60,9 +61,8 @@ internal sealed class SessionEntryStartHarness
         settingsWorkflow
             .Setup(w => w.ReadEntryOfferHeardIsoCodeAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.FromResult<string?>(null));
-        settingsWorkflow
-            .Setup(w => w.SaveEntryOfferHeardAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
+        var saveOfferMarker = settingsWorkflow
+            .Setup(w => w.SaveEntryOfferHeardAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()));
 
         var host = new Mock<IDialogHost<SpeechAssistantEvent>>(MockBehavior.Strict);
         host.Setup(h => h.StartAsync(It.IsAny<IDialogFlow<SpeechAssistantEvent>>(), It.IsAny<CancellationToken>()))
@@ -84,6 +84,18 @@ internal sealed class SessionEntryStartHarness
 
         var clock = Stopwatch.StartNew();
         var events = new List<(string, string, TimeSpan)>();
+        if (timing is null)
+        {
+            saveOfferMarker.Returns(ValueTask.CompletedTask);
+        }
+        else
+        {
+            saveOfferMarker.Returns(() =>
+            {
+                timing.Note("offer marker save mock invoked", clock.Elapsed);
+                return ValueTask.CompletedTask;
+            });
+        }
 
         var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
         textToSpeech
@@ -92,19 +104,21 @@ internal sealed class SessionEntryStartHarness
             {
                 lock (events)
                 {
-                    events.Add(("speak", text, clock.Elapsed));
+                    var at = clock.Elapsed;
+                    events.Add(("speak", text, at));
+                    timing?.Note("TTS mock invoked", at);
                 }
 
                 return Task.CompletedTask;
             });
 
         var queued = new QueuedSpeechInputClient();
-        await queued.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
 
         // Den Sprachnamen aus dem Katalog lesen, damit die Testantwort dem tatsächlichen Angebot folgt.
-        queued.EnqueueTranscript(
+        await EnqueueSpokenAnswerAsync(
+            queued,
             VoiceInterfaceLanguageCatalog.CreateDefault().GetEndonym(LanguageCode.ParseIso6391(isoCode)));
-        var speechClient = new SessionEntryLoggingSpeechInputClient(queued, events, clock);
+        var speechClient = new SessionEntryLoggingSpeechInputClient(queued, events, clock, timing);
 
         IStudyTelemetryContext? studyTelemetryContext = null;
         if (studyCatalog is not null)
@@ -114,24 +128,17 @@ internal sealed class SessionEntryStartHarness
             studyTelemetryContext = boundStudy;
         }
 
-        var context = SpeechAssistantContextTestFactory.Create(
-            SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            userLanguageState,
-            settingsWorkflow.Object,
-            speechClient,
-            speechClient,
-            speechClient,
-            textToSpeech.Object,
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance,
-            formsCatalogDataClient: studyCatalog is null
-                ? null
-                : new FixedFormsCatalogDataClient(studyCatalog),
-            studyTelemetryContext: studyTelemetryContext);
+        var context = SessionEntryStartTestSetup.CreateContext(
+            SessionEntryStartTestSetup.CreateSignals(),
+            SpeechAssistantContextTestFactory.CreateSetup(
+                userLanguageState,
+                settingsWorkflow.Object,
+                formsCatalogDataClient: studyCatalog is null
+                    ? null
+                    : new FixedFormsCatalogDataClient(studyCatalog),
+                studyTelemetryContext: studyTelemetryContext),
+            new(speechClient, speechClient, speechClient),
+            textToSpeech.Object);
 
         await using var service = new SpeechAssistantService(context, () => host.Object);
         await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
@@ -139,41 +146,9 @@ internal sealed class SessionEntryStartHarness
         return new SessionEntryStartHarness(events);
     }
 
-    private static FormsCatalog CreateStudyCatalog()
+    internal static async Task EnqueueSpokenAnswerAsync(QueuedSpeechInputClient client, string text)
     {
-        return new FormsCatalog
-        {
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "study.umfrage",
-                    DisplayName = new LocalizedText
-                    {
-                        ["de"] = "Umfrage",
-                        ["en"] = "Survey",
-                        ["fr"] = "Enquête",
-                        ["es"] = "Encuesta",
-                        ["it"] = "Sondaggio"
-                    },
-                    Description = new LocalizedText { ["de"] = "Studie" },
-                    SupportedLanguages = ["de", "en", "fr", "es", "it"],
-                    DefaultLanguage = "de",
-                    IsStudyApplication = true,
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("hintergrund-und-setup"),
-                            DisplayName = new LocalizedText { ["de"] = "Quizabend" },
-                            Description = new LocalizedText { ["de"] = "Form" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"],
-                            Sequence = 1
-                        }
-                    ]
-                }
-            ]
-        };
+        await client.Queue.EnqueuePcmRecordingAsync([1, 2]);
+        client.Queue.EnqueueTranscript(text);
     }
 }

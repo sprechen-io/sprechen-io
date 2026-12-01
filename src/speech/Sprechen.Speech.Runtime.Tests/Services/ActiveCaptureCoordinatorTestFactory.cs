@@ -14,22 +14,59 @@ internal static class ActiveCaptureCoordinatorTestFactory
         ICaptureDiagnosticsReporter reporter,
         IMicGateState micGateState)
     {
-        var optionsFactory = new SpeechCaptureSegmenterOptionsFactory(
-            Options.Create(new SpeechCaptureClientOptions()),
-            Options.Create(new PcmSpeechCaptureSegmenterOptions
+        var segmenterFactory = CreateSegmenterFactory(
+            new SpeechCaptureClientOptions(),
+            new PcmSpeechCaptureSegmenterOptions
             {
                 SpeechStartConfirmation = TimeSpan.FromMilliseconds(40),
                 TailSilence = TimeSpan.FromMilliseconds(20),
                 MaxInitialSilence = TimeSpan.FromSeconds(10),
-            }));
+            });
 
-        return new SpeechCaptureActiveCaptureCoordinator(
+        return Create(
             new Mock<IUserSpeechBargeInHandler>(MockBehavior.Strict).Object,
-            NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
-            browserDebugConsole,
-            new SpeechCaptureSegmenterFactory(optionsFactory),
+            new ActiveCaptureTrace(
+                browserDebugConsole,
+                NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance,
+                reporter),
+            segmenterFactory,
             new InMemorySpeechSampleRing(maxLookbackMs: 5_000),
-            micGateState,
-            reporter);
+            micGateState);
     }
+
+    internal static SpeechCaptureActiveCaptureCoordinator Create(
+        IUserSpeechBargeInHandler bargeInHandler,
+        IBrowserDebugConsole browserDebugConsole,
+        SpeechCaptureSegmenterFactory segmenterFactory,
+        SpeechSampleRing sampleRing,
+        IMicGateState micGateState,
+        SpeechCaptureSpeechAmplitudeThresholdResolver? speechAmplitudeThresholdResolver = null,
+        IOptions<SpeechCaptureClientOptions>? captureOptions = null)
+        => Create(
+            bargeInHandler,
+            new ActiveCaptureTrace(browserDebugConsole, NullLogger<SpeechCaptureActiveCaptureCoordinator>.Instance),
+            segmenterFactory,
+            sampleRing,
+            micGateState,
+            speechAmplitudeThresholdResolver,
+            captureOptions);
+
+    internal static SpeechCaptureActiveCaptureCoordinator Create(
+        IUserSpeechBargeInHandler bargeInHandler,
+        ActiveCaptureTrace trace,
+        SpeechCaptureSegmenterFactory segmenterFactory,
+        SpeechSampleRing sampleRing,
+        IMicGateState micGateState,
+        SpeechCaptureSpeechAmplitudeThresholdResolver? speechAmplitudeThresholdResolver = null,
+        IOptions<SpeechCaptureClientOptions>? captureOptions = null)
+        => new(
+            new ActiveCaptureRuntimeGraph(bargeInHandler, trace, segmenterFactory, sampleRing, micGateState, captureOptions),
+            speechAmplitudeThresholdResolver);
+
+    internal static SpeechCaptureSegmenterFactory CreateSegmenterFactory(
+        SpeechCaptureClientOptions captureOptions,
+        PcmSpeechCaptureSegmenterOptions segmenterOptions)
+        => new(new SpeechCaptureSegmenterOptionsFactory(
+            Options.Create(captureOptions),
+            Options.Create(segmenterOptions)));
 }

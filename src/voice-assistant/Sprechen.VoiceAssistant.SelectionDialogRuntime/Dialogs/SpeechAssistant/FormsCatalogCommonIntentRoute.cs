@@ -34,7 +34,7 @@ internal sealed class FormsCatalogCommonIntentRoute
         return new FormsCatalogIntentHandlingResult(
             SelectionDialogPhase.Listening,
             SelectionDialogCandidateTransition<ApplicationInfo>.Preserve(),
-            FormsCatalogPromptBuilder.GetUnrecognizedPrompt(
+            FormsCatalogPromptBuilder.CommonIntentPrompts.GetUnrecognizedPrompt(
                 turnContext.PromptContext,
                 turnContext.IsoCode,
                 turnContext.PolitenessLevel));

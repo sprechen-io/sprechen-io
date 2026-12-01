@@ -1,5 +1,4 @@
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.SelectionRuntime.Dialogs.SpeechAssistant;
 
@@ -39,18 +38,12 @@ internal sealed class SelectionDialogConfirmingPhase<TSelection, TResult>
                 "The confirmation phase requires a selected candidate.");
         }
 
-        var captureResult = state.PrefetchedCaptureResult ?? await _definition.Settings.Speech
-            .ListenAsync(
-                _definition.Settings.IsoCode,
-                _definition.Settings.NoInputTimeoutMs,
-                cancellationToken,
-                _definition.Settings.Keyterms?.ForConfirming(state.ConfirmationCaptureStage ?? SelectionConfirmationCaptureStage.Initial),
-                SpeechCaptureMode.ShortConfirmation)
+        var captureResult = await SelectionDialogPendingPromptTurn<TSelection, TResult>
+            .CaptureAsync(_definition.Settings, state, SpeechCaptureMode.ShortConfirmation, cancellationToken)
             .ConfigureAwait(false);
-        if (!string.IsNullOrWhiteSpace(captureResult.FailureCode))
+        if (_captureFailureHandler.ApplyIfFailedAsync(state, captureResult, cancellationToken) is { } failure)
         {
-            await _captureFailureHandler.ApplyAsync(state, captureResult.FailureCode, cancellationToken)
-                .ConfigureAwait(false);
+            await failure.ConfigureAwait(false);
             return;
         }
 
@@ -69,7 +62,9 @@ internal sealed class SelectionDialogConfirmingPhase<TSelection, TResult>
             parsedInput,
             captureResult.SttConfidencePercent,
             priorState);
-        var spokenPrompt = await ResolvePolicyPromptAsync(decision, state, cancellationToken)
+        var spokenPrompt = await SelectionDialogPendingPromptTurn<TSelection, TResult>
+            .ResolveConfirmationPromptAsync(
+                _definition.PromptProviders, decision, state, SelectionDialogPhase.Confirming, cancellationToken)
             .ConfigureAwait(false);
         state.ApplyConfirmationDecision(decision, spokenPrompt);
         state.RegisterUsableTranscript();
@@ -95,7 +90,9 @@ internal sealed class SelectionDialogConfirmingPhase<TSelection, TResult>
         var priorState = state.CreateConfirmationStateSnapshot();
         var decision = _definition.ConfirmationPolicy.EvaluateSilence(
             priorState);
-        var spokenPrompt = await ResolvePolicyPromptAsync(decision, state, cancellationToken)
+        var spokenPrompt = await SelectionDialogPendingPromptTurn<TSelection, TResult>
+            .ResolveConfirmationPromptAsync(
+                _definition.PromptProviders, decision, state, SelectionDialogPhase.Confirming, cancellationToken)
             .ConfigureAwait(false);
         state.RegisterNoInput();
         state.ApplyConfirmationDecision(decision, spokenPrompt);
@@ -120,52 +117,13 @@ internal sealed class SelectionDialogConfirmingPhase<TSelection, TResult>
             .ConfirmationDecisionAppliedAsync(decision, priorState, decisionInputs, cancellationToken)
             .ConfigureAwait(false);
 
-        if (!decision.PromptKind.HasValue || spokenPrompt is null || !spokenPrompt.HasContent)
+        if (decision.PromptKind is not { } promptKind || spokenPrompt is null || !spokenPrompt.HasContent)
         {
             return;
         }
 
-        var candidate = decision.ExpectedCandidate
-            ?? throw new SelectionCandidateStateException(
-                "A scheduled confirmation prompt requires its retained candidate.");
-        var stage = decision.NextStage ?? priorState.Stage
-            ?? throw new SelectionCandidateStateException(
-                "A scheduled confirmation prompt requires its capture stage.");
         await _definition.EvidenceTrace
-            .ConfirmationPromptScheduledAsync(
-                decision.PromptKind.Value,
-                stage,
-                candidate,
-                spokenPrompt,
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private async Task<SelectionDialogPrompt?> ResolvePolicyPromptAsync(
-        SelectionConfirmationTransitionDecision<TSelection> decision,
-        SelectionDialogRunState<TSelection> state,
-        CancellationToken cancellationToken)
-    {
-        if (!decision.PromptKind.HasValue)
-        {
-            return null;
-        }
-
-        var candidate = decision.ExpectedCandidate
-            ?? throw new SelectionCandidateStateException(
-                "A confirmation transition prompt requires the retained candidate.");
-        var stage = decision.NextStage ?? state.ConfirmationCaptureStage
-            ?? throw new SelectionCandidateStateException(
-                "A confirmation transition prompt requires one active or next capture stage.");
-        return await _definition.PromptProviders
-            .GetConfirmationPromptAsync(
-                new SelectionConfirmationPromptRequest<TSelection>(
-                    decision.PromptKind.Value,
-                    candidate,
-                    state.InitialCandidates,
-                    stage,
-                    state.ActiveConfirmationPrompt),
-                cancellationToken)
+            .ConfirmationPromptScheduledAsync(decision, promptKind, priorState.Stage, spokenPrompt, cancellationToken)
             .ConfigureAwait(false);
     }
 }

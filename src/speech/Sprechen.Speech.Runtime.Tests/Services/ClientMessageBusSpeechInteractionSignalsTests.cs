@@ -54,13 +54,7 @@ public sealed class ClientMessageBusSpeechInteractionSignalsTests
     [Fact]
     public async Task BeginRecordingAsync_WhenNested_PublishesStartedOnceAndStoppedAfterLastLease()
     {
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus
-            .Setup(bus => bus.PublishAsync(It.Is<SpeechAssistantRecordingStateChanged>(message => message.IsRecording)))
-            .Returns(ValueTask.CompletedTask);
-        messageBus
-            .Setup(bus => bus.PublishAsync(It.Is<SpeechAssistantRecordingStateChanged>(message => !message.IsRecording)))
-            .Returns(ValueTask.CompletedTask);
+        var messageBus = CreateRecordingStateMessageBus();
 
         var signals = new ClientMessageBusSpeechInteractionSignals(messageBus.Object);
 
@@ -82,13 +76,7 @@ public sealed class ClientMessageBusSpeechInteractionSignalsTests
     [Fact]
     public async Task EnsureStoppedAsync_WhenRecordingActive_PublishesStoppedAndClearsState()
     {
-        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
-        messageBus
-            .Setup(bus => bus.PublishAsync(It.Is<SpeechAssistantRecordingStateChanged>(message => message.IsRecording)))
-            .Returns(ValueTask.CompletedTask);
-        messageBus
-            .Setup(bus => bus.PublishAsync(It.Is<SpeechAssistantRecordingStateChanged>(message => !message.IsRecording)))
-            .Returns(ValueTask.CompletedTask);
+        var messageBus = CreateRecordingStateMessageBus();
 
         var signals = new ClientMessageBusSpeechInteractionSignals(messageBus.Object);
         await using var lease = await signals.BeginRecordingAsync();
@@ -124,5 +112,16 @@ public sealed class ClientMessageBusSpeechInteractionSignalsTests
         messageBus.VerifyAll();
     }
 
+    private static Mock<IClientMessageBus> CreateRecordingStateMessageBus()
+    {
+        var messageBus = new Mock<IClientMessageBus>(MockBehavior.Strict);
+        messageBus
+            .Setup(bus => bus.PublishAsync(It.Is<SpeechAssistantRecordingStateChanged>(message => message.IsRecording)))
+            .Returns(ValueTask.CompletedTask);
+        messageBus
+            .Setup(bus => bus.PublishAsync(It.Is<SpeechAssistantRecordingStateChanged>(message => !message.IsRecording)))
+            .Returns(ValueTask.CompletedTask);
+        return messageBus;
+    }
 }
 

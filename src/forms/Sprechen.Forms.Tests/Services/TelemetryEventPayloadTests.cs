@@ -1,8 +1,7 @@
 using Sprechen.EvaluationTelemetry.Ingestion;
-using Sprechen.Forms.Services;
-using Sprechen.Mda.Contracts.V1.Telemetry;
 using System.Text.Json;
 using Xunit;
+using static Sprechen.Forms.Tests.Services.EvaluationTelemetryEventPayloadFixture;
 
 namespace Sprechen.Forms.Tests.Services;
 
@@ -11,18 +10,7 @@ public sealed class TelemetryEventPayloadTests
     [Fact]
     public void RequiredProperties_MustBeSet()
     {
-        var payload = new TelemetryEventPayload
-        {
-            EventId = "0123456789abcdef0123456789abcdef",
-            SessionId = "abcdef0123456789abcdef0123456789",
-            ParticipantId = "P001",
-            Condition = "A",
-            ApplicationId = "sample.checkout",
-            TaskId = "T01",
-            RecordProvenance = TelemetryRecordProvenances.Participant,
-            Event = "task_start",
-            StateVersion = 0,
-        };
+        var payload = CreateTrialPayload();
 
         Assert.Equal("P001", payload.ParticipantId);
         Assert.Equal("A", payload.Condition);
@@ -51,18 +39,7 @@ public sealed class TelemetryEventPayloadTests
     [Fact]
     public void OptionalData_DefaultsToNull()
     {
-        var payload = new TelemetryEventPayload
-        {
-            EventId = "0123456789abcdef0123456789abcdef",
-            SessionId = "abcdef0123456789abcdef0123456789",
-            ParticipantId = "P001",
-            Condition = "A",
-            ApplicationId = "sample.checkout",
-            TaskId = "T01",
-            RecordProvenance = TelemetryRecordProvenances.Participant,
-            Event = "task_start",
-            StateVersion = 0,
-        };
+        var payload = CreateTrialPayload();
 
         Assert.Null(payload.Data);
     }
@@ -72,15 +49,10 @@ public sealed class TelemetryEventPayloadTests
     {
         var data = JsonDocument.Parse("{\"end_state\":\"process_submitted\",\"canonical_transitions\":[]}").RootElement;
 
-        var payload = new TelemetryEventPayload
+        var payload = CreateTrialPayload() with
         {
-            EventId = "0123456789abcdef0123456789abcdef",
-            SessionId = "abcdef0123456789abcdef0123456789",
-            ParticipantId = "P001",
             Condition = "B",
-            ApplicationId = "sample.checkout",
             TaskId = "T02",
-            RecordProvenance = TelemetryRecordProvenances.Participant,
             Event = "task_end",
             StateVersion = 9,
             Data = data,

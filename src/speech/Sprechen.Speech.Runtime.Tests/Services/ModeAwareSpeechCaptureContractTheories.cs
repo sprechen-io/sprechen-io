@@ -75,7 +75,7 @@ public sealed class ModeAwareSpeechCaptureContractTheories
     public async Task ScriptedDouble_RecordsLanguageProfileAndKeyterms_InsteadOfIgnoringThem()
     {
         var client = new ScriptedSpeechInputClient();
-        client.EnqueueTranscript("eins");
+        client.Script.EnqueueTranscript("eins");
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
 
         await client.SpeechToTextAsync(
@@ -108,12 +108,12 @@ public sealed class ModeAwareSpeechCaptureContractTheories
     public async Task ScriptedDouble_SpeechToTextCompletesAsynchronously()
     {
         var client = new ScriptedSpeechInputClient();
-        client.EnqueueTranscript("eins");
+        client.Script.EnqueueTranscript("eins");
         var utterance = new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
 
         // Die Freigabe steuert den Abschluss ausdrücklich, damit die Assertion keinen Threadwechsel erraten muss.
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        client.HoldCallsUntil(release.Task);
+        client.Script.HoldCallsUntil(release.Task);
 
         var task = client.SpeechToTextAsync(utterance, "de", RecognitionProfile.Conversational, CancellationToken.None);
 

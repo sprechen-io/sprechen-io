@@ -9,20 +9,17 @@ internal sealed class PcmSpeechCaptureConfirmedSpeechFlow
     private readonly PcmSpeechCaptureSegmenterOptions _options;
     private readonly PcmSpeechCaptureBufferedAudioState _bufferedAudioState;
     private readonly PcmSpeechCaptureProgressState _progressState;
-    private readonly SpeechAudioMimeType _mimeType;
     private readonly int _silenceDebounceMs;
 
     internal PcmSpeechCaptureConfirmedSpeechFlow(
         PcmSpeechCaptureSegmenterOptions options,
         PcmSpeechCaptureBufferedAudioState bufferedAudioState,
         PcmSpeechCaptureProgressState progressState,
-        SpeechAudioMimeType mimeType,
         int silenceDebounceMs)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _bufferedAudioState = bufferedAudioState ?? throw new ArgumentNullException(nameof(bufferedAudioState));
         _progressState = progressState ?? throw new ArgumentNullException(nameof(progressState));
-        _mimeType = mimeType;
         _silenceDebounceMs = silenceDebounceMs;
     }
 
@@ -35,7 +32,7 @@ internal sealed class PcmSpeechCaptureConfirmedSpeechFlow
 
         if (completedUtterance is null && HasReachedSegmentLimit())
         {
-            completedUtterance = BuildCapturedUtterance();
+            completedUtterance = _bufferedAudioState.BuildCapturedUtterance();
         }
 
         return completedUtterance is null
@@ -60,7 +57,7 @@ internal sealed class PcmSpeechCaptureConfirmedSpeechFlow
         }
 
         return _progressState.SilenceAfterSpeechMs >= _silenceDebounceMs
-            ? BuildCapturedUtterance()
+            ? _bufferedAudioState.BuildCapturedUtterance()
             : null;
     }
 
@@ -68,11 +65,6 @@ internal sealed class PcmSpeechCaptureConfirmedSpeechFlow
     {
         return _progressState.SpeechMs >= _options.MaxUtteranceDuration.TotalMilliseconds
             || _progressState.UtteranceMs >= _options.MaxTotalSegmentDuration.TotalMilliseconds;
-    }
-
-    private CapturedSpeechAudio BuildCapturedUtterance()
-    {
-        return _bufferedAudioState.BuildCapturedUtterance(_mimeType);
     }
 
     private bool IsSpeechAmplitude(int averageAmplitude)

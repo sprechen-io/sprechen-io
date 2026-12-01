@@ -1,11 +1,8 @@
-using System.Text;
-using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Contracts.ApiClient;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using Sprechen.Tests.TestDoubles;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
+using static Sprechen.Tests.TestDoubles.ContractsApiClientTestFixture;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
@@ -14,7 +11,7 @@ public sealed class FormsCatalogDataClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_WhenCalledMultipleTimes_RefreshesPointerAndCachesImmutableArtifacts()
     {
-        var document = CreateCatalogDocument();
+        var document = CreateCatalogDocument(includeSampleTag: false);
         var selectionDialog = CreateSelectionDialog();
         var profile = CreateApplicationSelectionDialogProfile();
 
@@ -27,9 +24,8 @@ public sealed class FormsCatalogDataClientTests
             $"/contracts/application-selection-dialog-profiles/{document.SelectionDialogProfile!.ProfileId}/{document.SelectionDialogProfile.ProfileVersion}",
             () => SerializeToStream(profile));
 
-        using var provider = CreateContractsApiClientProvider(handler);
-        using var scope = provider.CreateScope();
-        var client = new FormsCatalogDataClient(scope.ServiceProvider.GetRequiredService<FormsCatalogTypedClient>());
+        using var fixture = new ContractsApiClientTestFixture(handler);
+        var client = new FormsCatalogDataClient(fixture.GetClient<FormsCatalogTypedClient>());
 
         var first = await client.GetFormsCatalogAsync(CancellationToken.None);
         var second = await client.GetFormsCatalogAsync(CancellationToken.None);
@@ -47,133 +43,5 @@ public sealed class FormsCatalogDataClientTests
         Assert.Equal(
             1,
             handler.GetCallCount($"/contracts/application-selection-dialog-profiles/{document.SelectionDialogProfile!.ProfileId}/{document.SelectionDialogProfile.ProfileVersion}"));
-    }
-
-    private static FormsCatalogDocument CreateCatalogDocument()
-    {
-        return new FormsCatalogDocument
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            GeneratedAt = "2026-01-01T00:00:00Z",
-            SelectionDialog = new ApplicationSelectionDialogReference
-            {
-                SelectionDialogId = "sample.catalog.selection",
-                ModelVersion = "5"
-            },
-            SelectionDialogProfile = new ApplicationSelectionDialogProfileReference
-            {
-                ProfileId = "sample.catalog.default",
-                ProfileVersion = "1"
-            },
-            Applications =
-            [
-                new ApplicationDescriptorDocument
-                {
-                    ApplicationId = "sample.checkout",
-                    DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("address-demo"),
-                            DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                }
-            ]
-        };
-    }
-
-    private static ApplicationSelectionDialog CreateSelectionDialog()
-    {
-        return new ApplicationSelectionDialog
-        {
-            SchemaVersion = "1",
-            ModelVersion = "5",
-            SelectionDialogId = "sample.catalog.selection",
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = false,
-            Prompts =
-            [
-                new CatalogVoicePrompt
-                {
-                    PromptId = "catalog.app.help",
-                    Text = new LocalizedText { ["de"] = "Hilfe." }
-                },
-                new CatalogVoicePrompt
-                {
-                    PromptId = ApplicationSelectionRequiredPromptId.AppConfirmationRepeat,
-                    Text = new LocalizedText { ["de"] = "Bitte sagen Sie ja oder nein." }
-                },
-                new CatalogVoicePrompt
-                {
-                    PromptId = ApplicationSelectionRequiredPromptId.FormConfirmationRepeat,
-                    Text = new LocalizedText { ["de"] = "Bitte sagen Sie ja oder nein." }
-                },
-                new CatalogVoicePrompt
-                {
-                    PromptId = ApplicationSelectionRequiredPromptId.AppReListen,
-                    Text = new LocalizedText { ["de"] = "Verstanden. Ich höre weiter zu." }
-                },
-                new CatalogVoicePrompt
-                {
-                    PromptId = ApplicationSelectionRequiredPromptId.FormReListen,
-                    Text = new LocalizedText { ["de"] = "Verstanden. Ich höre weiter zu." }
-                }
-            ],
-            Intents =
-            [
-                new CatalogVoiceIntent
-                {
-                    IntentId = CatalogVoiceIntentId.Help,
-                    MatchMode = CatalogVoiceIntentMatchMode.Phrase,
-                    Utterances = [new LocalizedText { ["de"] = "hilfe" }]
-                }
-            ],
-            NumberWords =
-            [
-                new CatalogVoiceNumberWord
-                {
-                    Value = 1,
-                    Utterances = [new LocalizedText { ["de"] = "eins" }]
-                }
-            ]
-        };
-    }
-
-    private static ApplicationSelectionDialogProfile CreateApplicationSelectionDialogProfile()
-    {
-        return new ApplicationSelectionDialogProfile
-        {
-            SchemaVersion = "1",
-            ProfileVersion = "1",
-            ProfileId = "sample.catalog.default",
-            MaxRetries = 3
-        };
-    }
-
-    private static MemoryStream SerializeToStream<T>(T value)
-    {
-        return new MemoryStream(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)));
-    }
-
-    private static ServiceProvider CreateContractsApiClientProvider(HttpMessageHandler handler)
-    {
-        var services = new ServiceCollection();
-        services.AddContractsApiClient(
-            "ContractsHttp",
-            (_, httpClient) => httpClient.BaseAddress = new Uri("https://contracts.test", UriKind.Absolute));
-        services
-            .AddHttpClient("ContractsHttp")
-            .ConfigurePrimaryHttpMessageHandler(() => handler);
-        return services.BuildServiceProvider(validateScopes: true);
     }
 }

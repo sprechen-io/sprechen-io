@@ -1,51 +1,32 @@
 using System.Collections.Immutable;
-using Sprechen.Common.Cqrs;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
-using Sprechen.Mda.Contracts.V1.Identifiers;
-using Sprechen.Mda.Contracts.V1.Localization;
 using Sprechen.Speech.DialogRuntime.Contracts.Dialogs.SpeechAssistant;
-using Sprechen.Speech.ModelRuntime.Services;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Verwaltet den Formularlauf und koordiniert Fokusinitialisierung, Anfangsregeln und Befehlszugänge.
+/// Verbindet die Schnittstellen des Formularlaufs mit seinen Diensten und Befehlszugängen.
 /// </summary>
 internal sealed class FormInterpreterRuntimeOwner :
     IFormDialogRuntime,
     IFormDialogPrivacyReadbackPolicy,
     IFormDialogAdditionalFieldProposalRuntime
 {
-    private const int MaxRuleIterations = 10;
-
-    private readonly FormRuntimeComposition _composition;
-    private readonly string _sessionId;
     private readonly FormDialogRuntimeOwnedPorts _ports;
 
-    internal FormTranscriptApplicator TranscriptApplicationService => _composition.TranscriptApplicationService;
+    internal FormRuntimeComposition Composition { get; }
 
-    internal FormValidationErrorFocusPolicy ValidationErrorFocusService => _composition.ValidationErrorFocusService;
+    internal FormDialogDependencies Services => Composition.Services;
 
-    internal FormOpenRequiredFieldFocusPolicy OpenRequiredFieldFocusService => _composition.OpenRequiredFieldFocusService;
-
-    internal FormDialogDefinitionState DefinitionState => _composition.DefinitionState;
-
-    internal FormDialogDependencies Services => _composition.Services;
-
-    internal FormMutableStateStore MutableState => _composition.MutableState;
+    internal FormMutableStateStore MutableState => Composition.MutableState;
 
     internal FormInterpreterRuntimeOwner(
         FormContract contract,
         string requestedIsoCode,
         IReadOnlyDictionary<string, string> initialValuesByVariableId)
-        : this(
-            contract,
-            requestedIsoCode,
-            initialValuesByVariableId,
-            FormTranscriptParsers.CreateDefault(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
-            PolitenessLevel.Formal)
+        : this(contract, requestedIsoCode, initialValuesByVariableId, PolitenessLevel.Formal)
     {
     }
 
@@ -54,12 +35,8 @@ internal sealed class FormInterpreterRuntimeOwner :
         string requestedIsoCode,
         IReadOnlyDictionary<string, string> initialValuesByVariableId,
         PolitenessLevel politenessLevel)
-        : this(
-            contract,
-            requestedIsoCode,
-            initialValuesByVariableId,
-            FormTranscriptParsers.CreateDefault(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()),
-            politenessLevel)
+        : this(FormRuntimeCompositionFactory.CreateWithDefaultParser(
+            contract, requestedIsoCode, politenessLevel, initialValuesByVariableId))
     {
     }
 
@@ -78,159 +55,132 @@ internal sealed class FormInterpreterRuntimeOwner :
         IReadOnlyDictionary<string, string> initialValuesByVariableId,
         IFormTranscriptParser transcriptParser,
         PolitenessLevel politenessLevel,
-        string? sessionId = null,
-        IFormRuleLoopGuardFeedback? loopGuardFeedback = null)
+        string? sessionId = null)
+        : this(
+            FormRuntimeCompositionFactory.Create(
+                contract, requestedIsoCode, politenessLevel, transcriptParser, initialValuesByVariableId),
+            sessionId)
     {
-        ArgumentNullException.ThrowIfNull(contract);
-        ArgumentNullException.ThrowIfNull(transcriptParser);
-        ArgumentNullException.ThrowIfNull(initialValuesByVariableId);
-
-        _sessionId = sessionId ?? Guid.NewGuid().ToString("N");
-
-        var composition = FormRuntimeCompositionFactory.Create(
-            contract,
-            requestedIsoCode,
-            politenessLevel,
-            transcriptParser,
-            initialValuesByVariableId,
-            loopGuardFeedback ?? NullFormRuleLoopGuardFeedback.Instance,
-            MaxRuleIterations);
-
-        _composition = composition;
-        _ports = new FormDialogRuntimeOwnedPorts(composition, this, this);
-
-        EnsureFocusIsInitialized();
-        // Der Regelablauf übernimmt Wiederherstellung und Fehlerrückmeldung bei fehlender Konvergenz.
-        _ = TryApplyRules(RuleScopes.OnInit, out _);
-        EnsureFocusIsValid();
     }
 
-    public FormContract Contract => DefinitionState.Contract;
+    internal FormInterpreterRuntimeOwner(FormRuntimeComposition composition, string? sessionId = null)
+    {
+        Composition = composition;
+        _ports = new FormDialogRuntimeOwnedPorts(composition, this, this, sessionId);
+        composition.InitializeFocusAndRules();
+    }
 
-    public PolitenessLevel PolitenessLevel => DefinitionState.PolitenessLevel;
+    FormContract IFormDialogRuntimeState.Contract => Composition.Contract;
 
-    internal FormCqrsProjectionAdapter CqrsProjection => Services.CqrsProjectionService;
+    PolitenessLevel IFormDialogRuntimeState.PolitenessLevel => Composition.PolitenessLevel;
 
-    internal IEventStore EventStore => _composition.EventStore;
+    Task<ImmutableDictionary<string, string>> IFormDialogTrustedValueState.GetValuesSnapshotAsync()
+        => Composition.GetValuesSnapshotAsync();
 
-    public Task<ImmutableDictionary<string, string>> GetValuesSnapshotAsync()
-        => _composition.StatusExecutor.GetValuesSnapshotAsync();
-
-    public Task<ImmutableDictionary<string, FormSurfaceFieldValue>> GetSurfaceFieldValuesAsync()
+    Task<ImmutableDictionary<string, FormSurfaceFieldValue>> IFormDialogSurfaceState.GetSurfaceFieldValuesAsync()
         => _ports.GetSurfaceFieldValuesAsync();
 
-    public IFormDialogSilentInput SilentInput => _ports;
+    IFormDialogSilentInput IFormDialogRuntime.SilentInput => _ports;
 
-    public Task<string?> GetFocusedFieldIdAsync()
-        => Task.FromResult(_composition.MutableState.FocusedFieldId is { } fieldId ? fieldId.Value : null);
+    Task<string?> IFormDialogSurfaceState.GetFocusedFieldIdAsync()
+        => _ports.GetFocusedFieldIdAsync();
 
-    public Task<FormFieldSnapshot> GetFocusedFieldAsync()
-        => _composition.FocusExecutor.GetFocusedFieldAsync();
+    Task<FormFieldSnapshot> IFormDialogRuntimeState.GetFocusedFieldAsync()
+        => Composition.GetFocusedFieldAsync();
 
-    public Task<FormDiscoverySnapshot> GetDiscoverySnapshotAsync()
-        => _composition.StatusExecutor.GetDiscoverySnapshotAsync();
+    Task<FormDiscoverySnapshot> IFormDialogRuntimeState.GetDiscoverySnapshotAsync()
+        => Composition.GetDiscoverySnapshotAsync();
 
-    public Task<FormStatusSnapshot> GetStatusSnapshotAsync()
-        => _composition.StatusExecutor.GetStatusSnapshotAsync();
+    Task<FormStatusSnapshot> IFormDialogRuntimeState.GetStatusSnapshotAsync()
+        => Composition.GetStatusSnapshotAsync();
 
-    public Task<FormDetailedStatusSnapshot> GetDetailedStatusSnapshotAsync()
-        => _composition.StatusExecutor.GetDetailedStatusSnapshotAsync();
+    Task<FormDetailedStatusSnapshot> IFormDialogSurfaceState.GetDetailedStatusSnapshotAsync()
+        => Composition.GetDetailedStatusSnapshotAsync();
 
-    public Task<ImmutableArray<FormSummaryItem>> BuildSummaryItemsAsync()
-        => _composition.StatusExecutor.BuildSummaryItemsAsync();
+    Task<ImmutableArray<FormSummaryItem>> IFormDialogRuntimeState.BuildSummaryItemsAsync()
+        => Composition.BuildSummaryItemsAsync();
 
-    public async Task<bool> TryMoveFocusNextAsync()
-        => (await _composition.NavigationExecutor.NavigateNextAsync(_sessionId).ConfigureAwait(false)).Success;
+    Task<bool> IFormDialogRuntimeNavigation.TryMoveFocusNextAsync()
+        => _ports.TryMoveFocusNextAsync();
 
-    public async Task<bool> TryMoveFocusBackAsync()
-        => (await _composition.NavigationExecutor.NavigateBackAsync(_sessionId).ConfigureAwait(false)).Success;
+    Task<bool> IFormDialogRuntimeNavigation.TryMoveFocusBackAsync()
+        => _ports.TryMoveFocusBackAsync();
 
-    public Task<FormJumpToResult> TryJumpToAsync(string target)
+    Task<FormJumpToResult> IFormDialogRuntimeNavigation.TryJumpToAsync(string target)
         => _ports.TryJumpToAsync(target);
 
-    public async Task<bool> TryNavigateToFieldGroupAsync(string fieldGroupId)
-        => (await _composition.NavigationExecutor.NavigateToFieldGroupAsync(_sessionId, fieldGroupId).ConfigureAwait(false)).Success;
+    Task<bool> IFormDialogRuntimeNavigation.TryNavigateToFieldGroupAsync(string fieldGroupId)
+        => _ports.TryNavigateToFieldGroupAsync(fieldGroupId);
 
-    public Task<FormInputResult> TryApplyTranscriptAsync(string transcript)
-        => _composition.EditingExecutor.ApplyTranscriptAsync(transcript);
+    Task<FormInputResult> IFormDialogValueCaptureInput.TryApplyTranscriptAsync(string transcript)
+        => Composition.ApplyTranscriptAsync(transcript);
 
-    public Task<FormInputResult> TryApplyComposedValueAsync(string composedValue)
-        => _composition.EditingExecutor.ApplyComposedValueAsync(composedValue);
+    Task<FormInputResult> IFormDialogValueCaptureInput.TryApplyComposedValueAsync(string composedValue)
+        => Composition.ApplyComposedValueAsync(composedValue);
 
-    internal ImmutableArray<FormAdditionalFieldValueCandidate> ExtractAdditionalFieldCandidates(string transcript)
-        => _ports.ExtractAdditionalFieldCandidates(transcript);
+    Task<ImmutableArray<FormAdditionalFieldValueCandidate>> IFormDialogAdditionalFieldProposalRuntime.ExtractAdditionalFieldCandidatesAsync(
+        string transcript)
+        => Task.FromResult(_ports.ExtractAdditionalFieldCandidates(transcript));
 
-    public Task<ImmutableArray<FormAdditionalFieldValueCandidate>> ExtractAdditionalFieldCandidatesAsync(string transcript)
-        => Task.FromResult(ExtractAdditionalFieldCandidates(transcript));
-
-    public Task<FormAdditionalFieldProposalPreparation> PrepareAdditionalFieldProposalAsync(
+    Task<FormAdditionalFieldProposalPreparation> IFormDialogAdditionalFieldProposalRuntime.PrepareAdditionalFieldProposalAsync(
         FormAdditionalFieldValueCandidate candidate)
         => Task.FromResult(_ports.PrepareAdditionalFieldProposal(candidate));
 
-    public Task<FormAdditionalFieldValueAdoptionResult> CommitAdditionalFieldProposalAsync(
+    Task<FormAdditionalFieldValueAdoptionResult> IFormDialogAdditionalFieldProposalRuntime.CommitAdditionalFieldProposalAsync(
         FormAdditionalFieldProposalCommitToken commitToken)
         => Task.FromResult(_ports.CommitAdditionalFieldProposal(commitToken));
 
-    public Task AbandonAdditionalFieldProposalAsync(FormAdditionalFieldProposalCommitToken commitToken)
+    Task IFormDialogAdditionalFieldProposalRuntime.AbandonAdditionalFieldProposalAsync(FormAdditionalFieldProposalCommitToken commitToken)
     {
         _ports.AbandonAdditionalFieldProposal(commitToken);
         return Task.CompletedTask;
     }
 
-    public Task<ImmutableArray<FormConstraintViolation>> ValidateAllAsync()
-        => _composition.StatusExecutor.ValidateAllAsync();
+    Task<ImmutableArray<FormConstraintViolation>> IFormDialogValidationInput.ValidateAllAsync()
+        => Composition.ValidateAllAsync();
 
-    public Task<FormConstraintViolation?> TryFocusNextErrorAsync()
-        => _composition.NavigationExecutor.FocusNextErrorAsync();
+    Task<FormConstraintViolation?> IFormDialogValidationInput.TryFocusNextErrorAsync()
+        => Composition.FocusNextErrorAsync();
 
-    public Task<FocusNextOpenRequiredFieldResult> TryFocusNextOpenRequiredFieldAsync()
-        => _composition.NavigationExecutor.FocusNextOpenRequiredFieldAsync();
+    Task<FocusNextOpenRequiredFieldResult> IFormDialogRuntimeNavigation.TryFocusNextOpenRequiredFieldAsync()
+        => Composition.FocusNextOpenRequiredFieldAsync();
 
-    public Task<ImmutableArray<string>> TryApplySubmitAttemptRulesAsync()
-        => _composition.RulesExecutor.ApplySubmitAttemptRulesAsync();
+    Task<ImmutableArray<string>> IFormDialogValidationInput.TryApplySubmitAttemptRulesAsync()
+        => Composition.ApplySubmitAttemptRulesAsync();
 
-    public Task<ImmutableArray<string>> TryApplyEnterFieldGroupRulesAsync()
-        => _composition.RulesExecutor.ApplyEnterFieldGroupRulesAsync();
+    Task<ImmutableArray<string>> IFormDialogValidationInput.TryApplyEnterFieldGroupRulesAsync()
+        => Composition.ApplyEnterFieldGroupRulesAsync();
 
-    public Task<bool> TrySetFocusToFieldIdAsync(string fieldId)
-        => _composition.FocusExecutor.SetFocusToFieldIdAsync(fieldId);
+    Task<bool> IFormDialogValueCaptureInput.TrySetFocusToFieldIdAsync(string fieldId)
+        => Composition.SetFocusToFieldIdAsync(fieldId);
 
-    public Task<bool> TrySetFocusedFieldInputModeAsync(string inputMode)
-        => _composition.FocusExecutor.SetFocusedFieldInputModeAsync(inputMode);
+    Task<bool> IFormDialogValueCaptureInput.TrySetFocusedFieldInputModeAsync(string inputMode)
+        => Composition.SetFocusedFieldInputModeAsync(inputMode);
 
-    public Task<FormFieldInputModeAvailability> GetFocusedFieldInputModeAvailabilityAsync(string inputMode)
-        => _composition.FocusExecutor.GetFocusedFieldInputModeAvailabilityAsync(inputMode);
+    Task<FormFieldInputModeAvailability> IFormDialogInputModePolicyInput.GetFocusedFieldInputModeAvailabilityAsync(string inputMode)
+        => Composition.GetFocusedFieldInputModeAvailabilityAsync(inputMode);
 
-    public Task RecordDeniedFieldTurnAnnouncementAsync()
-        => _composition.FocusExecutor.RecordDeniedFieldTurnAnnouncementAsync();
+    Task IFormDialogInputModePolicyInput.RecordDeniedFieldTurnAnnouncementAsync()
+        => Composition.RecordDeniedFieldTurnAnnouncementAsync();
 
-    public Task<bool> HasDeniedFieldTurnAnnouncementAsync()
-        => _composition.FocusExecutor.HasDeniedFieldTurnAnnouncementAsync();
+    Task<bool> IFormDialogInputModePolicyInput.HasDeniedFieldTurnAnnouncementAsync()
+        => Composition.HasDeniedFieldTurnAnnouncementAsync();
 
-    public Task<VoiceInputAllowedResult> IsVoiceInputAllowedAsync(string variableId)
-        => _composition.PrivacyExecutor.IsVoiceInputAllowedAsync(variableId);
+    Task<VoiceInputAllowedResult> IFormDialogPrivacyReadbackPolicy.IsVoiceInputAllowedAsync(string variableId)
+        => Composition.IsVoiceInputAllowedAsync(variableId);
 
-    public Task<VoiceInputAllowedResult> ShouldOfferSilentInputOptionAsync(string variableId)
-        => _composition.PrivacyExecutor.ShouldOfferSilentInputOptionAsync(variableId);
+    Task<VoiceInputAllowedResult> IFormDialogPrivacyReadbackPolicy.ShouldOfferSilentInputOptionAsync(string variableId)
+        => Composition.ShouldOfferSilentInputOptionAsync(variableId);
 
-    public Task<bool> RequiresReadbackOptInAsync(string variableId)
-        => _composition.PrivacyExecutor.RequiresReadbackOptInAsync(variableId);
+    Task<bool> IFormDialogPrivacyReadbackPolicy.RequiresReadbackOptInAsync(string variableId)
+        => Composition.RequiresReadbackOptInAsync(variableId);
 
-    public Task<bool> CanSpeakValueInConfirmationAsync(string variableId, bool explicitOptIn)
-        => _composition.PrivacyExecutor.CanSpeakValueInConfirmationAsync(variableId, explicitOptIn);
+    Task<bool> IFormDialogPrivacyReadbackPolicy.CanSpeakValueInConfirmationAsync(string variableId, bool explicitOptIn)
+        => Composition.CanSpeakValueInConfirmationAsync(variableId, explicitOptIn);
 
-    public Task<bool> IsSpellOutAllowedInConfirmationAsync(string variableId)
-        => _composition.PrivacyExecutor.IsSpellOutAllowedInConfirmationAsync(variableId);
+    Task<bool> IFormDialogPrivacyReadbackPolicy.IsSpellOutAllowedInConfirmationAsync(string variableId)
+        => Composition.IsSpellOutAllowedInConfirmationAsync(variableId);
 
-    public Task<string> BuildMaskedReadbackAsync(string variableId, string value, string isoCode)
-        => _composition.PrivacyExecutor.BuildMaskedReadbackAsync(variableId, value, isoCode);
-
-    private void EnsureFocusIsInitialized()
-        => Services.Navigator.EnsureFocusIsValid();
-
-    private void EnsureFocusIsValid()
-        => Services.Navigator.EnsureFocusIsValid();
-
-    private bool TryApplyRules(string scope, out ImmutableArray<string> promptIdsToSpeak)
-        => Services.RuleOrchestrationService.TryApplyRules(scope, out promptIdsToSpeak);
+    Task<string> IFormDialogPrivacyReadbackPolicy.BuildMaskedReadbackAsync(string variableId, string value, string isoCode)
+        => Composition.BuildMaskedReadbackAsync(variableId, value, isoCode);
 }

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
@@ -5,7 +6,7 @@ using Sprechen.Mda.Contracts.V1.FormContracts;
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Liest Zusatzparameter von Bedingungen und wandelt unterstützte JSON- beziehungsweise Formularwerte in Zeichenfolgen, Ganzzahlen und Datumswerte um.
+/// Liest Zusatzparameter von Bedingungen und wandelt unterstützte JSON- beziehungsweise Formularwerte in Zeichenfolgen, Mengen, Ganzzahlen und Datumswerte um.
 /// </summary>
 internal static class FormConstraintJsonValueReader
 {
@@ -35,6 +36,46 @@ internal static class FormConstraintJsonValueReader
         }
 
         value = rawValue.Trim();
+        return true;
+    }
+
+    internal static bool TryReadSetEntry(JsonElement element, out ImmutableArray<string> entry)
+    {
+        entry = [];
+
+        if (element.ValueKind == JsonValueKind.String)
+        {
+            if (!TryGetString(element, out var single))
+            {
+                return false;
+            }
+
+            entry = FormValue.FromSet([single]).Set;
+            return true;
+        }
+
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        var items = new List<string>();
+        foreach (var item in element.EnumerateArray())
+        {
+            if (!TryGetString(item, out var text))
+            {
+                return false;
+            }
+
+            items.Add(text);
+        }
+
+        if (items.Count == 0)
+        {
+            return false;
+        }
+
+        entry = FormValue.FromSet([.. items]).Set;
         return true;
     }
 

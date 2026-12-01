@@ -53,12 +53,8 @@ public sealed class FormFieldCompletionPolicyTests
         var variablesById = ImmutableDictionary<VariableId, VariableDefinition>.Empty
             .Add(
                 VariableId.From(field.VariableId),
-                new VariableDefinition
-                {
-                    VariableId = field.VariableId,
-                    Name = field.VariableId,
-                    ValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement
-                });
+                GermanFormTestBuilder.CreateVariable(
+                    field.VariableId, field.VariableId, JsonDocument.Parse("{\"kind\":\"string\"}").RootElement));
 
         return new FormFieldCompletionPolicy(
             fieldsById,

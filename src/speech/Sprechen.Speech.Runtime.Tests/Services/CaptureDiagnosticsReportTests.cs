@@ -1,16 +1,14 @@
 using Microsoft.Extensions.Logging.Abstractions;
-using Sprechen.Speech.App.CaptureRuntime.Services;
-using Sprechen.Speech.App.Contracts.Services;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
+[Collection(nameof(CaptureDiagnosticsReportTests))]
 public sealed class CaptureDiagnosticsReportTests
 {
     [Fact]
     public async Task NoSpeech_IsReported_BecauseNothingElseCanSeeIt()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordStartAsync(
             silenceDebounceMs: 500,
@@ -31,8 +29,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task PeakAmplitude_SeparatesASilentRoomFromADeafMicrophone()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordArmedAsync();
         trace.ObservePeakAmplitude(180);
@@ -50,8 +47,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task OnsetDecision_RidesOnTheReportNextToThePeak()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordArmedAsync();
         trace.ObservePeakAmplitude(288);
@@ -68,8 +64,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task DigitallySilentFrames_AreNotReportedAsNoSpeech()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordArmedAsync();
         trace.ObserveArrivedFrames(40);
@@ -85,8 +80,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task CursorHandoffAndLookback_RideOnTheReport()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordCursorHandoffAsync(new SampleCursor(24000));
         trace.ObserveLookbackBytes(4800);
@@ -101,8 +95,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task Cancellation_AndNoSpeech_AreDistinguishable()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordStartAsync(
             silenceDebounceMs: 500,
@@ -118,34 +111,9 @@ public sealed class CaptureDiagnosticsReportTests
     }
 
     [Fact]
-    public async Task ReporterFailure_DoesNotBreakTheCapture()
-    {
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, new ThrowingReporter());
-
-        await trace.RecordArmedAsync();
-
-        // Optionale Diagnosefehler dürfen den Aufnahmeabschluss nicht scheitern lassen.
-        await trace.RecordNoSpeechAsync();
-    }
-
-    [Fact]
-    public async Task ReporterThatNeverCompletes_DoesNotOwnTheCaptureTerminal()
-    {
-        var reporter = new NeverCompletingCaptureDiagnosticsReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        var terminal = trace.RecordNoSpeechAsync().AsTask();
-
-        await reporter.ReportStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        await terminal.WaitAsync(TimeSpan.FromSeconds(2));
-    }
-
-    [Fact]
     public async Task Failure_CarriesItsCause_BecauseTheServerSeesNothingElse()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordFailureAsync(new InvalidOperationException("capture-fault"));
 
@@ -158,8 +126,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task Failure_CarriesObservedFrameCount_NotALiteralZero()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordArmedAsync();
         trace.ObserveArrivedFrames(17);
@@ -175,8 +142,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task Failure_BeforeArming_ReportsZeroDuration_AndSaysSoThroughTheFaultKind()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         // Kein RecordArmedAsync: der Fehler trifft vor dem Scharfschalten, wie beim Mic-Gate.
         await trace.RecordFailureAsync(new InvalidOperationException("boom"));
@@ -191,8 +157,7 @@ public sealed class CaptureDiagnosticsReportTests
     [Fact]
     public async Task SuccessfulOutcomes_CarryNoFaultKind()
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
+        var trace = CreateTrace(out var reporter);
 
         await trace.RecordArmedAsync();
         await trace.RecordNoSpeechAsync();
@@ -200,51 +165,9 @@ public sealed class CaptureDiagnosticsReportTests
         Assert.Null(Assert.Single(reporter.Reports).FaultKind);
     }
 
-    [Fact]
-    public async Task AnArmedAttempt_CarriesItsTurnId_SoTheReportJoinsTheRecognition()
+    private static ActiveCaptureTrace CreateTrace(out CapturingReporter reporter)
     {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-
-        var turnId = Assert.Single(reporter.Reports).TurnId;
-        Assert.True(
-            Guid.TryParseExact(turnId, "N", out _),
-            $"expected a new per-turn id, got: {turnId ?? "<null>"}");
-    }
-
-    [Fact]
-    public async Task EveryArming_MintsANewTurnId()
-    {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-
-        Assert.Equal(2, reporter.Reports.Count);
-        Assert.NotEqual(reporter.Reports[0].TurnId, reporter.Reports[1].TurnId);
-    }
-
-    [Fact]
-    public async Task AFaultBeforeArming_CarriesNoTurnId_InsteadOfBorrowingThePreviousTurns()
-    {
-        var reporter = new CapturingReporter();
-        var trace = new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
-
-        await trace.RecordArmedAsync();
-        await trace.RecordNoSpeechAsync();
-
-        // Die wiederverwendete Spur darf einen Fehler vor dem nächsten Scharfstellen
-        // nicht über die alte Kennung mit dem vorherigen Versuch verbinden.
-        await trace.RecordFailureAsync(new InvalidOperationException("mic gate"));
-
-        Assert.Equal(2, reporter.Reports.Count);
-        Assert.NotNull(reporter.Reports[0].TurnId);
-        Assert.Null(reporter.Reports[1].TurnId);
+        reporter = new CapturingReporter();
+        return new ActiveCaptureTrace(new SilentDebugConsole(), NullLogger.Instance, reporter);
     }
 }

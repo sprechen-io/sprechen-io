@@ -28,13 +28,7 @@ internal sealed class FormVoiceCommandDigitsTranscriptBranch
         }
 
         var digitsWorkflowResult = await _digitsWorkflowService.CaptureDigitsTranscriptAsync(
-                turnContext.Context,
-                turnContext.Interpreter,
-                turnContext.Field,
-                turnContext.Session,
-                turnContext.StateTracker,
-                turnContext.AutoHelp,
-                turnContext.Escalation,
+                turnContext,
                 interpretation.InputTranscript,
                 sttConfidencePercent,
                 cancellationToken)

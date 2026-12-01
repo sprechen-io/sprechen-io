@@ -1,10 +1,6 @@
 using Moq;
-using System.Collections.Immutable;
-using System.Text.Json;
-using Sprechen.Mda.Contracts.V1;
+using Moq.Language.Flow;
 using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -14,6 +10,9 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 internal static class CaptureTurnFixture
 {
+    private const string FieldId = "date_of_birth";
+    private const string FieldLabel = "Geburtsdatum";
+
     internal static (
         FormVoiceCommandFieldTranscriptCapture Capture,
         RecordingSpeechService RecordingSpeech,
@@ -31,8 +30,8 @@ internal static class CaptureTurnFixture
             telemetry, recordingSpeech, buffer, new CaptureReplayPolicy());
         var capture = new FormVoiceCommandFieldTranscriptCapture(captureSpeech, errorHandling);
 
-        var context = CreateContext();
-        var field = CreateFieldSnapshot();
+        var context = CaptureFieldFormFixture.CreateContext(FieldId, FieldLabel);
+        var field = CaptureFieldFormFixture.CreateFieldSnapshot(FieldId, FieldLabel);
         var session = evaluationSession
             ?? new EvaluationSession("session-routing", EvaluationChannel.Voice, "app", "app/form");
         var stateTracker = new FormVoiceCommandStateTracker(telemetry, session);
@@ -50,108 +49,21 @@ internal static class CaptureTurnFixture
             field,
             session,
             stateTracker,
-            autoHelp,
-            new FormVoiceCommandUnrecognizedInputEscalationPolicy(),
+            new FormVoiceCommandFieldFeedback(autoHelp, new FormVoiceCommandUnrecognizedInputEscalationPolicy()),
             Mock.Of<IFormDialogPrivacyReadbackPolicy>());
 
         return (capture, recordingSpeech, buffer, field, turnContext);
     }
 
-    private static FormFieldSnapshot CreateFieldSnapshot()
-        => new(
-            Identity: new FormFieldIdentitySnapshot(
-                FieldId: "date_of_birth",
-                VariableId: "date_of_birth",
-                FieldGroupId: "main"),
-            Presentation: new FormFieldPresentationSnapshot(
-                FieldGroupTitle: "Main",
-                Label: "Geburtsdatum",
-                HelpText: null,
-                Examples: [],
-                Options: []),
-            Interaction: new FormFieldInteractionSnapshot(
-                CodeStyle: false,
-                InputMode: InputMode.Voice,
-                Editability: EditabilityModes.UserEditable,
-                ValueTypeKind: ValueTypeKinds.String,
-                SpeakValueInConfirmation: true));
-
-    private static FormVoiceCommandContext CreateContext()
-    {
-        var form = new FormDescriptor
-        {
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-            Description = new LocalizedText { ["de"] = "Teil 1" },
-            LatestContractVersion = "1",
-            AvailableContractVersions = ["1"]
-        };
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms = [form]
-        };
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("date_of_birth"),
-                    Name = "date_of_birth",
-                    ValueType = JsonDocument.Parse("""{"kind":"string"}""").RootElement
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("date_of_birth"),
-                    VariableId = VariableId.From("date_of_birth"),
-                    Label = new LocalizedText { ["de"] = "Geburtsdatum" },
-                    Editability = FieldEditability.UserEditable
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = MemberKinds.Field, FieldId = FieldId.From("date_of_birth") }
-                    ]
-                }
-            ]
-        };
-
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "current",
-                WakeWordActivationForms: []),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings { MaxRetries = 0 },
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
-    }
+    internal static ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> SetupVoiceCapture(
+        Mock<IFormVoiceCommandSpeechService> speech)
+        => speech.Setup(s => s.CaptureTranscriptAsync(
+            It.IsAny<string>(),
+            "de",
+            It.IsAny<FormVoiceCommandCaptureSettings>(),
+            It.IsAny<Action>(),
+            It.IsAny<SpeechCaptureTelemetryContext?>(),
+            It.IsAny<RecognitionProfile>(),
+            It.IsAny<SpeechKeyterms?>(),
+            It.IsAny<CancellationToken>()));
 }

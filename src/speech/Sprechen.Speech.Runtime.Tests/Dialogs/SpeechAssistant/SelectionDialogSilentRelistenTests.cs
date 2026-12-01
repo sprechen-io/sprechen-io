@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging;
 using Sprechen.VoiceAssistant.SelectionRuntime.Dialogs.SpeechAssistant.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.InputAcceptedCueTestData;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.SelectionDialogSpeechTurnRunnerTestFactory;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 
@@ -14,44 +15,6 @@ namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
 /// </summary>
 public sealed class SelectionDialogSilentRelistenTests
 {
-    private static CapturedSpeechAudio Utterance() =>
-        new(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()]);
-
-    private static Mock<ISpeechCaptureRecordingIndicator> CreateRecordingIndicatorSpy()
-    {
-        var indicator = new Mock<ISpeechCaptureRecordingIndicator>();
-        indicator
-            .Setup(i => i.BeginRecordingAsync())
-            .Returns(new ValueTask<IAsyncDisposable>(Mock.Of<IAsyncDisposable>()));
-        indicator
-            .Setup(i => i.EnsureStoppedAsync())
-            .Returns(ValueTask.CompletedTask);
-        indicator
-            .Setup(i => i.PlayInputAcceptedCueAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.CompletedTask);
-        return indicator;
-    }
-
-    private static SelectionDialogListeningTurn CreateListeningTurn(
-        ISpeechCaptureRecordingIndicator indicator,
-        ScriptedSpeechInputClient speechClient)
-        => CreateListeningTurn(indicator, speechClient, NullLogger.Instance);
-
-    private static SelectionDialogListeningTurn CreateListeningTurn(
-        ISpeechCaptureRecordingIndicator indicator,
-        ScriptedSpeechInputClient speechClient,
-        ILogger logger)
-    {
-        var transcriber = new SelectionDialogSpeechTranscriber(new SpeechRecognitionWorker(speechClient));
-        var failureMapper = new SelectionDialogRecoverableSpeechFailureMapper(NullLogger.Instance);
-        return new SelectionDialogListeningTurn(
-            indicator,
-            speechClient,
-            transcriber,
-            failureMapper,
-            logger);
-    }
-
     [Fact]
     public async Task ListenAsync_CapturedButEmptyThenSpeech_SilentlyRelistensWithoutNewListeningCue()
     {
@@ -59,10 +22,7 @@ public sealed class SelectionDialogSilentRelistenTests
         // behalten, damit kein neuer Bereitschaftshinweis angefordert wird.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("");
-        speechClient.EnqueueTranscript("Einfaches Beispiel");
+        await EnqueueEmptyThenSpeechAsync(speechClient.Script);
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -82,11 +42,7 @@ public sealed class SelectionDialogSilentRelistenTests
         // Wiederholungen wird der Verarbeitungston gestoppt; danach entscheidet der Aufrufer über die Rückmeldung.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        for (var i = 0; i < 3; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-            speechClient.EnqueueTranscript("");
-        }
+        await EnqueueThreeEmptySpeechAttemptsAsync(speechClient.Script);
 
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
@@ -105,11 +61,7 @@ public sealed class SelectionDialogSilentRelistenTests
         // Die ausgeschöpfte Grenze muss als Warnung mit der Zahl der Versuche sichtbar sein.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        for (var i = 0; i < 3; i++)
-        {
-            await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-            speechClient.EnqueueTranscript("");
-        }
+        await EnqueueThreeEmptySpeechAttemptsAsync(speechClient.Script);
 
         var logger = new RecordingLogger<SelectionDialogSilentRelistenTests>();
         var turn = CreateListeningTurn(indicator.Object, speechClient, logger);
@@ -129,10 +81,7 @@ public sealed class SelectionDialogSilentRelistenTests
         // Ein leerer Versuch mit anschließendem brauchbarem Text ist erfolgreiche Wiederherstellung, keine Warnung über ausgeschöpfte Versuche.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueTranscript("");
-        speechClient.EnqueueTranscript("Einfaches Beispiel");
+        await EnqueueEmptyThenSpeechAsync(speechClient.Script);
 
         var logger = new RecordingLogger<SelectionDialogSilentRelistenTests>();
         var turn = CreateListeningTurn(indicator.Object, speechClient, logger);
@@ -152,8 +101,8 @@ public sealed class SelectionDialogSilentRelistenTests
         // Erkennungsergebnis. Er muss nach einer Aufnahme als behebbarer Fehler zurückkehren.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => Task.FromResult(Utterance()));
-        speechClient.EnqueueSpeechToTextFault(new OperationCanceledException("recognition did not complete"));
+        await EnqueueEmptyPcmRecordingAsync(speechClient.Script);
+        speechClient.Script.EnqueueSpeechToTextFault(new OperationCanceledException("recognition did not complete"));
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -172,7 +121,7 @@ public sealed class SelectionDialogSilentRelistenTests
         // Stille vor einem erfassten Segment liefert keinen Text und kein RecognizedAsEmpty; sie startet keine Schleife für leere Erkennungsergebnisse.
         var indicator = CreateRecordingIndicatorSpy();
         var speechClient = new ScriptedSpeechInputClient();
-        await speechClient.EnqueueRecordStepAsync(_ => throw new NoSpeechDetectedException());
+        await EnqueueNoSpeechRecordingAsync(speechClient.Script);
         var turn = CreateListeningTurn(indicator.Object, speechClient);
 
         var result = await turn.ListenAsync("de", noInputTimeoutMs: 500, CancellationToken.None);
@@ -188,14 +137,22 @@ public sealed class SelectionDialogSilentRelistenTests
         var speechClient = new ScriptedSpeechInputClient();
         var transcriber = new SelectionDialogSpeechTranscriber(new SpeechRecognitionWorker(speechClient));
 
-        speechClient.EnqueueTranscript("   ");
-        var empty = await transcriber.TranscribeAsync(Utterance(), "de", CancellationToken.None);
+        speechClient.Script.EnqueueTranscript("   ");
+        var empty = await transcriber.TranscribeAsync(EmptyAudio(), "de", CancellationToken.None);
         Assert.Null(empty.Transcript);
         Assert.True(empty.RecognizedAsEmpty);
 
-        speechClient.EnqueueTranscript("ja");
-        var speech = await transcriber.TranscribeAsync(Utterance(), "de", CancellationToken.None);
+        speechClient.Script.EnqueueTranscript("ja");
+        var speech = await transcriber.TranscribeAsync(EmptyAudio(), "de", CancellationToken.None);
         Assert.Equal("ja", speech.Transcript);
         Assert.False(speech.RecognizedAsEmpty);
+    }
+
+    private static async Task EnqueueEmptyThenSpeechAsync(SpeechInputScript script)
+    {
+        await EnqueueEmptyPcmRecordingAsync(script);
+        await EnqueueEmptyPcmRecordingAsync(script);
+        script.EnqueueTranscript("");
+        script.EnqueueTranscript("Einfaches Beispiel");
     }
 }

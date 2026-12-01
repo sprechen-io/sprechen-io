@@ -29,6 +29,7 @@ public static class WebSprechenSpeechAssistantTelemetryServiceCollectionExtensio
             optionsBuilder.Bind(configuration.GetSection(EvaluationTelemetryOptions.SectionName));
         }
 
+        services.AddScoped<EvaluationTelemetryListeningAttempts>();
         services.AddScoped<EvaluationTelemetrySessionStateStore>();
         services.AddScoped<EvaluationSessionTelemetryPayloads>();
         services.AddSingleton<TelemetryEnvelopeSchemaValidator>();

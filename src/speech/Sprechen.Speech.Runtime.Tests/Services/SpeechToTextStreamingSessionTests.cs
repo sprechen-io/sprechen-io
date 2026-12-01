@@ -3,38 +3,27 @@ using Sprechen.Proto;
 using Moq;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Speech.Tests.TestDoubles;
+using static Sprechen.Speech.Runtime.Tests.Services.SpeechStreamingTestFixture;
 using GrpcSpeechConversationEvent = Sprechen.Proto.SpeechConversationEventMessage;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
 public sealed class SpeechToTextStreamingSessionTests
 {
+    private static readonly SpeechToTextStreamingSession.RequestMetadata Request = new("de", "corr-123");
+
     [Fact]
     public async Task Events_WhenServerSendsMultipleTranscripts_YieldsThemInOrderWithoutDropping()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
-        {
-            CreateTranscriptUpdate(" first "),
-            CreateTranscriptFinalized("second")
-        });
-
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
+        using var call = CreateSpeechCall(
             requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
+            CreateTranscriptUpdate(" first "),
+            CreateTranscriptFinalized("second"));
 
-        await using var session = new SpeechToTextStreamingSession(
-            chunkSource,
-            call,
-            languageCode: "de",
-            correlationId: "corr-123",
-            trace: CreateTrace(),
-            cancellationToken: CancellationToken.None);
+        await using var session = CreateSession(chunkSource, call);
         var eventsTask = ReadEventsAsync(session);
         chunkSource.PushChunk(new byte[] { 1, 2, 3 });
         chunkSource.Complete();
@@ -58,7 +47,7 @@ public sealed class SpeechToTextStreamingSessionTests
     [Fact]
     public async Task Events_WhenResponseStreamIsCancelled_CompletesWithoutThrowing()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
 
         var responseReader = new Mock<IAsyncStreamReader<GrpcSpeechConversationEvent>>(MockBehavior.Strict);
@@ -66,24 +55,11 @@ public sealed class SpeechToTextStreamingSessionTests
             .Setup(r => r.MoveNext(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new RpcException(new Status(StatusCode.Cancelled, "cancelled")));
 
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader.Object,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
+        using var call = CreateSpeechCall(requestWriter, responseReader.Object);
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
-        await using var session = new SpeechToTextStreamingSession(
-            chunkSource,
-            call,
-            languageCode: "de",
-            correlationId: "corr-123",
-            trace: CreateTrace(browserDebugConsole),
-            cancellationToken: CancellationToken.None);
+        await using var session = CreateSession(chunkSource, call, browserDebugConsole);
         chunkSource.Complete();
 
         await session.StopAsync(CancellationToken.None);
@@ -101,28 +77,10 @@ public sealed class SpeechToTextStreamingSessionTests
     [Fact]
     public async Task StopAsync_WhenCalledTwice_ReturnsWithoutThrowing()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
-        var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
-        {
-            CreateTranscriptFinalized("ok")
-        });
+        await using var chunkSource = CreatePcmChunkSource();
+        using var call = CreateFinalTranscriptCall();
 
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
-
-        await using var session = new SpeechToTextStreamingSession(
-            chunkSource,
-            call,
-            languageCode: "de",
-            correlationId: "corr-123",
-            trace: CreateTrace(),
-            cancellationToken: CancellationToken.None);
+        await using var session = CreateSession(chunkSource, call);
         chunkSource.PushChunk(new byte[] { 1, 2 });
         chunkSource.Complete();
 
@@ -134,24 +92,14 @@ public sealed class SpeechToTextStreamingSessionTests
     public async Task StopAsync_WhenSendLoopWriteIsBlocked_CompletesWithinGraceByCancelling()
     {
         // Die Quelle beendet sich beim Stop regulär; blockiert bleibt gezielt der Schreibaufruf.
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var requestWriter = new BlockingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(
-            Array.Empty<GrpcSpeechConversationEvent>());
-
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
+        using var call = CreateSpeechCall(requestWriter);
 
         await using var session = new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            Request,
             trace: CreateTrace(),
             stopGrace: TimeSpan.FromMilliseconds(200),
             cancellationToken: CancellationToken.None);
@@ -168,24 +116,14 @@ public sealed class SpeechToTextStreamingSessionTests
     [InlineData(-50)]
     public async Task Constructor_WhenStopGraceIsNotPositive_ThrowsArgumentOutOfRange(int graceMilliseconds)
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(
-            Array.Empty<GrpcSpeechConversationEvent>());
-
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
+        using var call = CreateSpeechCall(requestWriter);
 
         var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new SpeechToTextStreamingSession(
             chunkSource,
             call,
-            languageCode: "de",
-            correlationId: "corr-123",
+            Request,
             trace: CreateTrace(),
             stopGrace: TimeSpan.FromMilliseconds(graceMilliseconds),
             cancellationToken: CancellationToken.None));
@@ -196,31 +134,10 @@ public sealed class SpeechToTextStreamingSessionTests
     [Fact]
     public async Task StopAsync_WhenCalledConcurrently_WaitsForFirstStopToFinish()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm)
-        {
-            AutoCompleteOnStop = false
-        };
-        var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
-        {
-            CreateTranscriptFinalized("ok")
-        });
+        await using var chunkSource = CreatePcmChunkSource(autoCompleteOnStop: false);
+        using var call = CreateFinalTranscriptCall();
 
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
-
-        await using var session = new SpeechToTextStreamingSession(
-            chunkSource,
-            call,
-            languageCode: "de",
-            correlationId: "corr-123",
-            trace: CreateTrace(),
-            cancellationToken: CancellationToken.None);
+        await using var session = CreateSession(chunkSource, call);
 
         var firstStopTask = session.StopAsync(CancellationToken.None);
         await Task.Yield();
@@ -237,31 +154,10 @@ public sealed class SpeechToTextStreamingSessionTests
     [Fact]
     public async Task StopAsync_WhenDisposedDuringStop_DoesNotFailBecauseSessionWasCancelledConcurrently()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm)
-        {
-            AutoCompleteOnStop = false
-        };
-        var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(new[]
-        {
-            CreateTranscriptFinalized("ok")
-        });
+        await using var chunkSource = CreatePcmChunkSource(autoCompleteOnStop: false);
+        using var call = CreateFinalTranscriptCall();
 
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
-
-        var session = new SpeechToTextStreamingSession(
-            chunkSource,
-            call,
-            languageCode: "de",
-            correlationId: "corr-123",
-            trace: CreateTrace(),
-            cancellationToken: CancellationToken.None);
+        var session = CreateSession(chunkSource, call);
 
         var stopTask = session.StopAsync(CancellationToken.None);
         await Task.Yield();
@@ -276,28 +172,13 @@ public sealed class SpeechToTextStreamingSessionTests
     [Fact]
     public async Task StopAsync_WhenServerReturnsNoTranscript_CompletesWithoutNoSpeechError()
     {
-        await using var chunkSource = new ControlledSpeechAudioChunkSource(SpeechAudioMimeType.Pcm);
+        await using var chunkSource = CreatePcmChunkSource();
         var requestWriter = new CollectingClientStreamWriter<AudioChunk>();
-        var responseReader = new SequenceAsyncStreamReader<GrpcSpeechConversationEvent>(Array.Empty<GrpcSpeechConversationEvent>());
+        using var call = CreateSpeechCall(requestWriter);
 
-        using var call = new AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent>(
-            requestWriter,
-            responseReader,
-            Task.FromResult(new Metadata()),
-            () => new Status(StatusCode.OK, string.Empty),
-            () => new Metadata(),
-            () => { });
+        var browserDebugConsole = await InMemoryBrowserDebugConsole.CreateEnabledAsync();
 
-        var browserDebugConsole = new InMemoryBrowserDebugConsole();
-        await browserDebugConsole.SetEnabledAsync(true, CancellationToken.None);
-
-        await using var session = new SpeechToTextStreamingSession(
-            chunkSource,
-            call,
-            languageCode: "de",
-            correlationId: "corr-123",
-            trace: CreateTrace(browserDebugConsole),
-            cancellationToken: CancellationToken.None);
+        await using var session = CreateSession(chunkSource, call, browserDebugConsole);
         chunkSource.PushChunk(new byte[] { 1, 2 });
         chunkSource.Complete();
 
@@ -307,28 +188,6 @@ public sealed class SpeechToTextStreamingSessionTests
             browserDebugConsole.Entries,
             entry => entry.Contains("speech-conversation: cid=corr-123", StringComparison.Ordinal)
                 && entry.Contains("speech-to-conversation-stream completed eventCount=0 transcriptCount=0", StringComparison.Ordinal));
-    }
-
-    private static SpeechConversationEventMessage CreateTranscriptUpdate(string text)
-    {
-        return new SpeechConversationEventMessage
-        {
-            TranscriptUpdate = new SpeechConversationTranscriptUpdate
-            {
-                Text = text
-            }
-        };
-    }
-
-    private static SpeechConversationEventMessage CreateTranscriptFinalized(string text)
-    {
-        return new SpeechConversationEventMessage
-        {
-            TranscriptFinalized = new SpeechConversationTranscriptFinalized
-            {
-                Text = text
-            }
-        };
     }
 
     private static async Task<List<SpeechConversationEvent>> ReadEventsAsync(SpeechToTextStreamingSession session)
@@ -342,19 +201,16 @@ public sealed class SpeechToTextStreamingSessionTests
         return events;
     }
 
-    private static BrowserDebugConsoleSpeechClientTrace CreateTrace()
+    private static SpeechToTextStreamingSession CreateSession(
+        ControlledSpeechAudioChunkSource chunkSource,
+        AsyncDuplexStreamingCall<AudioChunk, GrpcSpeechConversationEvent> call,
+        InMemoryBrowserDebugConsole? browserDebugConsole = null)
     {
-        return new BrowserDebugConsoleSpeechClientTrace(
-            new InMemoryBrowserDebugConsole(),
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
-    }
-
-    private static BrowserDebugConsoleSpeechClientTrace CreateTrace(InMemoryBrowserDebugConsole browserDebugConsole)
-    {
-        return new BrowserDebugConsoleSpeechClientTrace(
-            browserDebugConsole,
-            new RecordingLogger<BrowserDebugConsoleSpeechClientTrace>());
+        return new SpeechToTextStreamingSession(
+            chunkSource,
+            call,
+            Request,
+            trace: CreateTrace(browserDebugConsole),
+            cancellationToken: CancellationToken.None);
     }
 }
-
-

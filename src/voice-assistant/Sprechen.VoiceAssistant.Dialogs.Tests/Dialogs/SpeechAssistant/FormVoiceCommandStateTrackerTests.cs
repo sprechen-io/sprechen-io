@@ -1,8 +1,9 @@
-using Moq;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandStateTrackerTestFixture;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
-public sealed class FormVoiceCommandStateTrackerTests
+[Collection(nameof(FormVoiceCommandStateTrackerTests))]
+public sealed class FormVoiceCommandFieldGroupStateTests
 {
     [Fact]
     public void FieldGroupPromptState_TracksIntroCompletionAndNextGroupEntry()
@@ -45,11 +46,7 @@ public sealed class FormVoiceCommandStateTrackerTests
     [Fact]
     public void BeginFieldPrompt_CompletesFieldGroupIntroAndEmitsPrompting()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/form");
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var (tracker, telemetry) = CreateStrictTracker("session-1", DialogStates.Prompting);
 
         tracker.BeginFieldPrompt("group-a");
 
@@ -62,9 +59,7 @@ public sealed class FormVoiceCommandStateTrackerTests
     [Fact]
     public void ShouldAnnounceFieldGroupIntro_IsTrueOnlyForRealFieldGroupEntries()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-entry", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var tracker = CreateLooseTracker("session-entry");
 
         Assert.True(tracker.ShouldAnnounceFieldGroupIntro("group-a"));
 
@@ -75,79 +70,18 @@ public sealed class FormVoiceCommandStateTrackerTests
     }
 
     [Fact]
-    public void StructuralTeachingReteachMarker_ConsumesOnlyTheMatchingFieldAndThenClears()
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-reteach", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.ArmStructuralTeachingReteach("field-a");
-
-        Assert.False(tracker.ConsumeStructuralTeachingReteach("field-b"));
-        Assert.False(tracker.ConsumeStructuralTeachingReteach(" field-a "));
-        Assert.True(tracker.ConsumeStructuralTeachingReteach("field-a"));
-        Assert.False(tracker.ConsumeStructuralTeachingReteach("field-a"));
-    }
-
-    [Fact]
-    public void StructuralTeachingReteachMarker_ReArmOverwritesThePendingField()
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-reteach-overwrite", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.ArmStructuralTeachingReteach("field-a");
-        tracker.ArmStructuralTeachingReteach("field-b");
-
-        Assert.False(tracker.ConsumeStructuralTeachingReteach("field-a"));
-        Assert.True(tracker.ConsumeStructuralTeachingReteach("field-b"));
-    }
-
-    [Fact]
-    public void MainFieldFlow_TracksMicroStatesThroughConfirmation()
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = new EvaluationSession("session-2", EvaluationChannel.Voice, "app", "app/form");
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Validating));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Confirmation));
-
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        tracker.BeginValidation();
-        tracker.BeginFieldConfirmation();
-        tracker.CompleteConfirmedField();
-
-        Assert.Null(tracker.CurrentMicroState);
-        Assert.Equal(DialogMacroStateIds.FieldLoop, tracker.CurrentMacroState);
-        Assert.Equal(DialogStates.Confirmation, tracker.CurrentTelemetryState);
-        telemetry.VerifyAll();
-    }
-
-    [Fact]
     public void RecordAutoAdvanceToNextGroup_ReentersFieldLoopOnNextPrompt()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = new EvaluationSession("session-3", EvaluationChannel.Voice, "app", "app/form");
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Validating));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Confirmation));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
+        var (tracker, telemetry) = CreateStrictTracker(
+            "session-3",
+            DialogStates.Prompting,
+            DialogStates.Listening,
+            DialogStates.Interpreting,
+            DialogStates.Validating,
+            DialogStates.Confirmation,
+            DialogStates.Prompting);
 
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        tracker.BeginValidation();
-        tracker.BeginFieldConfirmation();
+        AdvanceToConfirmation(tracker, "group-a");
         tracker.RecordAutoAdvanceToNextGroup("group-b");
         tracker.BeginFieldPrompt("group-b");
 
@@ -160,11 +94,7 @@ public sealed class FormVoiceCommandStateTrackerTests
     [Fact]
     public void RecordSubmitted_TransitionsMacroStateToSubmitted()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = new EvaluationSession("session-4", EvaluationChannel.Voice, "app", "app/form");
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var (tracker, telemetry) = CreateStrictTracker("session-4", DialogStates.Prompting);
         tracker.BeginFieldPrompt("group-a");
 
         tracker.RecordSubmitted();
@@ -172,16 +102,37 @@ public sealed class FormVoiceCommandStateTrackerTests
         Assert.Equal(DialogMacroStateIds.Submitted, tracker.CurrentMacroState);
         telemetry.VerifyAll();
     }
+}
+
+[Collection(nameof(FormVoiceCommandStateTrackerTests))]
+public sealed class FormVoiceCommandStateTrackerTests
+{
+    [Fact]
+    public void MainFieldFlow_TracksMicroStatesThroughConfirmation()
+    {
+        var (tracker, telemetry) = CreateStrictTracker(
+            "session-2",
+            DialogStates.Prompting,
+            DialogStates.Listening,
+            DialogStates.Interpreting,
+            DialogStates.Validating,
+            DialogStates.Confirmation);
+
+        AdvanceToConfirmation(tracker, "group-a");
+        tracker.CompleteConfirmedField();
+
+        Assert.Null(tracker.CurrentMicroState);
+        Assert.Equal(DialogMacroStateIds.FieldLoop, tracker.CurrentMacroState);
+        Assert.Equal(DialogStates.Confirmation, tracker.CurrentTelemetryState);
+        telemetry.VerifyAll();
+    }
 
     [Fact]
     public void BeginListening_WhenAlreadyListening_ReArmsWithoutThrowing()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-listen-rearm", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var tracker = CreateLooseTracker("session-listen-rearm");
 
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
+        AdvanceToListening(tracker, "group-a");
         tracker.BeginListening();
 
         Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
@@ -190,9 +141,7 @@ public sealed class FormVoiceCommandStateTrackerTests
     [Fact]
     public void BeginListening_WhenPromptWasSkipped_Throws()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-5", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var tracker = CreateLooseTracker("session-5");
 
         var exception = Assert.Throws<InvalidOperationException>(() => tracker.BeginListening());
 
@@ -202,13 +151,9 @@ public sealed class FormVoiceCommandStateTrackerTests
     [Fact]
     public void BeginFieldConfirmation_WhenValidationWasSkipped_Throws()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-6", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var tracker = CreateLooseTracker("session-6");
 
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
+        AdvanceToInterpretation(tracker, "group-a");
 
         var exception = Assert.Throws<InvalidOperationException>(() => tracker.BeginFieldConfirmation());
 
@@ -218,115 +163,13 @@ public sealed class FormVoiceCommandStateTrackerTests
     [Fact]
     public void CompleteConfirmedField_WhenConfirmationWasSkipped_Throws()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-7", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var tracker = CreateLooseTracker("session-7");
 
         tracker.BeginFieldPrompt("group-a");
 
         var exception = Assert.Throws<InvalidOperationException>(() => tracker.CompleteConfirmedField());
 
         Assert.Contains("Unsupported dialog micro transition", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void RecordNoInputTimeout_ReentersPromptingAndAllowsRetryCapture()
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = new EvaluationSession("session-8", EvaluationChannel.Voice, "app", "app/form");
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-        tracker.RecordNoInputTimeout();
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-
-        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
-        Assert.Equal(DialogStates.Listening, tracker.CurrentTelemetryState);
-        telemetry.VerifyAll();
-    }
-
-    [Fact]
-    public void BeginFieldRepair_AllowsRetryListeningWithoutPromptReset()
-    {
-        // Der erneute Aufnahmeversuch durchläuft nach Confirmation die Zustände Repair und Prompting.
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = new EvaluationSession("session-9", EvaluationChannel.Voice, "app", "app/form");
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Validating));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Confirmation));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Repair));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        tracker.BeginValidation();
-        tracker.BeginFieldConfirmation();
-        tracker.BeginFieldRepair();
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-
-        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
-        Assert.Equal(DialogStates.Listening, tracker.CurrentTelemetryState);
-        telemetry.VerifyAll();
-    }
-
-    [Fact]
-    public void BeginFieldPromptRestart_PreparesRetryWithoutHiddenReset()
-    {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = new EvaluationSession("session-10", EvaluationChannel.Voice, "app", "app/form");
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Interpreting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Prompting));
-        telemetry.Setup(t => t.TrackStateEntry(session, DialogStates.Listening));
-
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        tracker.BeginFieldPromptRestart();
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-
-        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
-        Assert.Equal(DialogStates.Listening, tracker.CurrentTelemetryState);
-        telemetry.VerifyAll();
-    }
-
-    [Fact]
-    public void BeginValidation_AfterErrorPromptRelisten_ReachesValidating()
-    {
-        // Nach einer unverstandenen Eingabe steht die nächste Aufnahme im Zuhören.
-        // Die Wertübernahme muss über den modellierten Sprachzugang in die Prüfung gelangen.
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession("session-error-relisten", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
-
-        tracker.BeginFieldPrompt("group-a");
-        tracker.BeginListening();
-        tracker.BeginInterpretation();
-        tracker.BeginErrorPrompt();
-        tracker.BeginListening();
-        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
-
-        tracker.BeginValidation();
-
-        Assert.Equal(DialogMicroStateIds.Validating, tracker.CurrentMicroState);
-        Assert.Equal(DialogStates.Validating, tracker.CurrentTelemetryState);
     }
 
     [Theory]
@@ -337,9 +180,7 @@ public sealed class FormVoiceCommandStateTrackerTests
     [InlineData("unset")]
     public void BeginValidation_FromIllegalSources_Throws(string source)
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Loose);
-        var session = new EvaluationSession($"session-validate-from-{source}", EvaluationChannel.Voice, "app", "app/form");
-        var tracker = new FormVoiceCommandStateTracker(telemetry.Object, session);
+        var tracker = CreateLooseTracker($"session-validate-from-{source}");
         DriveTrackerToIllegalValidationSource(tracker, source);
 
         var exception = Assert.Throws<InvalidOperationException>(tracker.BeginValidation);
@@ -385,5 +226,118 @@ public sealed class FormVoiceCommandStateTrackerTests
         }
 
         throw new ArgumentOutOfRangeException(nameof(source), source, "Unknown illegal validation source.");
+    }
+}
+
+[Collection(nameof(FormVoiceCommandStateTrackerTests))]
+public sealed class FormVoiceCommandFieldTurnRetryStateTests
+{
+    [Fact]
+    public void RecordNoInputTimeout_ReentersPromptingAndAllowsRetryCapture()
+    {
+        var (tracker, telemetry) = CreateStrictTracker(
+            "session-8",
+            DialogStates.Prompting,
+            DialogStates.Listening,
+            DialogStates.Prompting,
+            DialogStates.Listening);
+
+        AdvanceToListening(tracker, "group-a");
+        tracker.RecordNoInputTimeout();
+        AdvanceToListening(tracker, "group-a");
+
+        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
+        Assert.Equal(DialogStates.Listening, tracker.CurrentTelemetryState);
+        telemetry.VerifyAll();
+    }
+
+    [Fact]
+    public void BeginFieldRepair_AllowsRetryListeningWithoutPromptReset()
+    {
+        // Der erneute Aufnahmeversuch durchläuft nach Confirmation die Zustände Repair und Prompting.
+        var (tracker, telemetry) = CreateStrictTracker(
+            "session-9",
+            DialogStates.Prompting,
+            DialogStates.Listening,
+            DialogStates.Interpreting,
+            DialogStates.Validating,
+            DialogStates.Confirmation,
+            DialogStates.Repair,
+            DialogStates.Listening);
+
+        AdvanceToConfirmation(tracker, "group-a");
+        tracker.BeginFieldRepair();
+        AdvanceToListening(tracker, "group-a");
+
+        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
+        Assert.Equal(DialogStates.Listening, tracker.CurrentTelemetryState);
+        telemetry.VerifyAll();
+    }
+
+    [Fact]
+    public void BeginFieldPromptRestart_PreparesRetryWithoutHiddenReset()
+    {
+        var (tracker, telemetry) = CreateStrictTracker(
+            "session-10",
+            DialogStates.Prompting,
+            DialogStates.Listening,
+            DialogStates.Interpreting,
+            DialogStates.Prompting,
+            DialogStates.Listening);
+
+        AdvanceToInterpretation(tracker, "group-a");
+        tracker.BeginFieldPromptRestart();
+        AdvanceToListening(tracker, "group-a");
+
+        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
+        Assert.Equal(DialogStates.Listening, tracker.CurrentTelemetryState);
+        telemetry.VerifyAll();
+    }
+
+    [Fact]
+    public void BeginValidation_AfterErrorPromptRelisten_ReachesValidating()
+    {
+        // Nach einer unverstandenen Eingabe steht die nächste Aufnahme im Zuhören.
+        // Die Wertübernahme muss über den modellierten Sprachzugang in die Prüfung gelangen.
+        var tracker = CreateLooseTracker("session-error-relisten");
+
+        AdvanceToInterpretation(tracker, "group-a");
+        tracker.BeginErrorPrompt();
+        tracker.BeginListening();
+        Assert.Equal(DialogMicroStateIds.Listening, tracker.CurrentMicroState);
+
+        tracker.BeginValidation();
+
+        Assert.Equal(DialogMicroStateIds.Validating, tracker.CurrentMicroState);
+        Assert.Equal(DialogStates.Validating, tracker.CurrentTelemetryState);
+    }
+}
+
+[Collection(nameof(FormVoiceCommandStateTrackerTests))]
+public sealed class FormVoiceCommandStructuralTeachingStateTests
+{
+    [Fact]
+    public void StructuralTeachingReteachMarker_ConsumesOnlyTheMatchingFieldAndThenClears()
+    {
+        var tracker = CreateLooseTracker("session-reteach");
+
+        tracker.ArmStructuralTeachingReteach("field-a");
+
+        Assert.False(tracker.ConsumeStructuralTeachingReteach("field-b"));
+        Assert.False(tracker.ConsumeStructuralTeachingReteach(" field-a "));
+        Assert.True(tracker.ConsumeStructuralTeachingReteach("field-a"));
+        Assert.False(tracker.ConsumeStructuralTeachingReteach("field-a"));
+    }
+
+    [Fact]
+    public void StructuralTeachingReteachMarker_ReArmOverwritesThePendingField()
+    {
+        var tracker = CreateLooseTracker("session-reteach-overwrite");
+
+        tracker.ArmStructuralTeachingReteach("field-a");
+        tracker.ArmStructuralTeachingReteach("field-b");
+
+        Assert.False(tracker.ConsumeStructuralTeachingReteach("field-a"));
+        Assert.True(tracker.ConsumeStructuralTeachingReteach("field-b"));
     }
 }

@@ -14,6 +14,12 @@ internal sealed class DelegatingDeepgramSpeakWebSocketClientFactory : IDeepgramS
 
     public int CreateCalls { get; private set; }
 
+    public static DelegatingDeepgramSpeakWebSocketClientFactory FromQueue(params DeepgramSpeakWebSocketClient[] clients)
+    {
+        var queue = new Queue<DeepgramSpeakWebSocketClient>(clients);
+        return new DelegatingDeepgramSpeakWebSocketClientFactory(() => queue.Dequeue());
+    }
+
     public DeepgramSpeakWebSocketClient Create()
     {
         CreateCalls++;

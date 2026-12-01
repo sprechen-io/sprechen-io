@@ -1,8 +1,7 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Sprechen.Common.Cqrs;
-using Sprechen.Proto.Transport;
+using Monstertacle.SharpQrs;
 using Sprechen.Service.Application.Cqrs.SpeechConversation;
 using Sprechen.Service.Options;
 using SprechenProto = Sprechen.Proto;
@@ -32,16 +31,11 @@ internal sealed class SpeechToConversationStreamEndpoint(
         IServerStreamWriter<SprechenProto.SpeechConversationEventMessage> responseStream,
         ServerCallContext context)
     {
-        ArgumentNullException.ThrowIfNull(requestStream);
-        ArgumentNullException.ThrowIfNull(responseStream);
-        ArgumentNullException.ThrowIfNull(context);
-
-        var clientCorrelationId = SprechenGrpcCorrelationMetadata.GetOrCreateCorrelationId(context.RequestHeaders);
+        var clientCorrelationId = SpeechRecognitionEndpointRequest.GetCorrelationId(requestStream, responseStream, context);
         try
         {
-            var ct = context.CancellationToken;
-            var audioReader = new GrpcAudioChunkStreamReader();
-            var start = await audioReader.ReadStartAsync(requestStream, ct).ConfigureAwait(false);
+            var (ct, _, startTask) = SpeechRecognitionEndpointRequest.BeginReading(requestStream, context);
+            var start = await startTask.ConfigureAwait(false);
             var timeoutMs = _conversationStreamingOptions.Value.ClientInactivityTimeoutMs;
             var conversationInputStream = new GrpcConversationAudioInputStream(TimeSpan.FromMilliseconds(timeoutMs));
             var (mimeType, isoLanguageCode) = _requestValidator.ValidateOptionalSpeechStart(start);
@@ -71,17 +65,9 @@ internal sealed class SpeechToConversationStreamEndpoint(
                 "SpeechToConversationStream request completed (provider={Provider}, languageCode={LanguageCode}, mimeType={MimeType}, timeoutMs={TimeoutMs}, eventCount={EventCount}, transcriptCount={TranscriptCount}, inputCompletionReason={InputCompletionReason}, clientCorrelationId={ClientCorrelationId}, traceId={TraceId}).",
                 provider, languageLogValue, mimeType, timeoutMs, writeResult.EventCount, writeResult.TranscriptCount, conversationInputStream.CompletionReason, clientCorrelationId, traceId);
         }
-        catch (SpeechProviderRateLimitedException ex)
+        catch (Exception ex) when (SpeechRecognitionEndpointRequest.ShouldMapProviderException(ex))
         {
-            throw _exceptionMapper.MapRateLimited(ex, "SpeechToConversationStream", "Speech-to-text", clientCorrelationId);
-        }
-        catch (RpcException ex) when (ex.StatusCode != StatusCode.Cancelled && !SprechenGrpcErrorMetadata.TryGetErrorCode(ex, out _))
-        {
-            throw _exceptionMapper.MapProviderFailure(ex, "SpeechToConversationStream", "Speech-to-text", clientCorrelationId);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException and not RpcException)
-        {
-            throw _exceptionMapper.MapProviderFailure(ex, "SpeechToConversationStream", "Speech-to-text", clientCorrelationId);
+            throw SpeechRecognitionEndpointRequest.MapProviderException(_exceptionMapper, ex, "SpeechToConversationStream", clientCorrelationId);
         }
     }
 }

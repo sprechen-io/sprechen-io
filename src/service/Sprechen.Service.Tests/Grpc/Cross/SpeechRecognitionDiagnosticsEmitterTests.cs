@@ -1,4 +1,3 @@
-using System.Diagnostics.Metrics;
 using Sprechen.Service.Grpc;
 using Sprechen.Service.Tests.Grpc;
 using Sprechen.Service.Tests.TestDoubles;
@@ -14,8 +13,7 @@ public sealed class SpeechRecognitionDiagnosticsEmitterTests
     {
         var emitter = new SpeechRecognitionDiagnosticsEmitter(
             Microsoft.Extensions.Options.Options.Create(new SpeechProviderOptions()));
-        var measurements = new List<(long Value, Dictionary<string, object?> Tags)>();
-        using var meterListener = StartEmptyTranscriptMeterListener(measurements);
+        using var meterListener = EmptyTranscriptMeterListener.Start(out var measurements);
 
         emitter.RecordEmptyTranscript("SpeechToText", "de", AudioMimeType.Pcm);
 
@@ -25,30 +23,5 @@ public sealed class SpeechRecognitionDiagnosticsEmitterTests
                 && Equals(measurement.Tags["operation"], "SpeechToText")
                 && Equals(measurement.Tags["language_code"], "de")
                 && Equals(measurement.Tags["mime_type"], "Pcm"));
-    }
-
-    private static MeterListener StartEmptyTranscriptMeterListener(List<(long Value, Dictionary<string, object?> Tags)> measurements)
-    {
-        var listener = new MeterListener();
-        listener.InstrumentPublished = (instrument, meterListener) =>
-        {
-            if (string.Equals(instrument.Meter.Name, "Sprechen.Service.SpeechRecognition", StringComparison.Ordinal)
-                && string.Equals(instrument.Name, "stt.empty_transcripts_total", StringComparison.Ordinal))
-            {
-                meterListener.EnableMeasurementEvents(instrument);
-            }
-        };
-        listener.SetMeasurementEventCallback<long>((_, value, tags, _) =>
-        {
-            var copiedTags = new Dictionary<string, object?>(StringComparer.Ordinal);
-            foreach (var tag in tags)
-            {
-                copiedTags[tag.Key] = tag.Value;
-            }
-
-            measurements.Add((value, copiedTags));
-        });
-        listener.Start();
-        return listener;
     }
 }

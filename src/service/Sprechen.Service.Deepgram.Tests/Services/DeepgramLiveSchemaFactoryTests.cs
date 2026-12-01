@@ -1,13 +1,14 @@
-using System.Security.Cryptography;
-using System.Text;
 using Deepgram.Models.Listen.v2.WebSocket;
 using Sprechen.Service.Abstractions;
 using Sprechen.Service.Deepgram.Options;
 using Sprechen.Service.Deepgram.Services;
 using Xunit;
+using static Sprechen.Service.Deepgram.Tests.Services.DeepgramLiveSchemaTestSetup;
+using static Sprechen.Service.Deepgram.Tests.Services.DeepgramSchemaTestSetup;
 
 namespace Sprechen.Service.Deepgram.Tests.Services;
 
+[Collection(nameof(DeepgramLiveSchemaFactoryTests))]
 public sealed class DeepgramLiveSchemaFactoryTests
 {
     [Fact]
@@ -42,6 +43,31 @@ public sealed class DeepgramLiveSchemaFactoryTests
         Assert.Null(schema.Extra);
     }
 
+    [Fact]
+    public void CreateLowLatency_RequestsNoNBestAlternatives()
+    {
+        var factory = CreateFactory();
+
+        LiveSchema schema = factory.CreateLowLatency(AudioMimeType.Pcm, languageCode: "de", RecognitionProfile.Conversational);
+
+        Assert.Null(schema.Alternatives);
+    }
+
+    [Fact]
+    public void CreateLowLatency_WhenMimeIsNotPcm_Throws()
+    {
+        var factory = CreateFactory();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            factory.CreateLowLatency(AudioMimeType.Wav, languageCode: null, RecognitionProfile.Conversational));
+
+        Assert.Contains("requires Pcm audio", exception.Message);
+    }
+}
+
+[Collection(nameof(DeepgramLiveSchemaFactoryTests))]
+public sealed class DeepgramLiveSchemaFormattingTests
+{
     [Fact]
     public void CreateLowLatency_WhenSpellingProfile_DisablesSmartFormatPunctuateAndNumerals()
     {
@@ -89,7 +115,11 @@ public sealed class DeepgramLiveSchemaFactoryTests
         Assert.True(schema.Punctuate);
         Assert.Null(schema.Numerals);
     }
+}
 
+[Collection(nameof(DeepgramLiveSchemaFactoryTests))]
+public sealed class DeepgramLiveSchemaServerKeytermTests
+{
     [Fact]
     public void CreateLowLatency_WhenSpellingProfile_AttachesDerivedAlphabetKeyterms()
     {
@@ -97,13 +127,7 @@ public sealed class DeepgramLiveSchemaFactoryTests
 
         LiveSchema schema = factory.CreateLowLatency(AudioMimeType.Pcm, languageCode: "de", RecognitionProfile.Spelling);
 
-        Assert.NotNull(schema.Keyterm);
-        Assert.Equal(SpellingKeytermVocabulary.Default.Keyterms, schema.Keyterm);
-        Assert.Equal(88, schema.Keyterm!.Count);
-        Assert.Equal(
-            "C0455F3A8C91576252BD0131A3DBD864C3816CBB8BE4BD4EE41B1BAE5D920473",
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", schema.Keyterm)))));
-        Assert.Contains("anton", schema.Keyterm!);
+        AssertDerivedSpellingKeyterms(schema.Keyterm);
         Assert.Contains("berta", schema.Keyterm!);
         Assert.Contains("alpha", schema.Keyterm!);
     }
@@ -158,7 +182,7 @@ public sealed class DeepgramLiveSchemaFactoryTests
     [Fact]
     public void CreateLowLatency_WhenAllConversationalKeytermsDisabled_HasNoKeyterm()
     {
-        var factory = CreateFactory(enableCommandKeyterms: false, enableWakeWordKeyterms: false, enableConfirmationKeyterms: false);
+        var factory = CreateFactoryWithoutConversationalKeyterms();
 
         LiveSchema schema = factory.CreateLowLatency(AudioMimeType.Pcm, languageCode: "de", RecognitionProfile.Conversational);
 
@@ -186,10 +210,31 @@ public sealed class DeepgramLiveSchemaFactoryTests
     }
 
     [Fact]
+    public void CreateLowLatency_WhenServerVocabularyExceedsProviderKeytermLimit_FailsClosed()
+    {
+        var factory = CreateFactory(
+            commandKeyterms: CreateOverLimitCommandVocabulary(),
+            enableWakeWordKeyterms: false,
+            enableConfirmationKeyterms: false);
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            factory.CreateLowLatency(
+                AudioMimeType.Pcm,
+                "de",
+                RecognitionProfile.Conversational));
+
+        Assert.Contains("provider limit", exception.Message, StringComparison.Ordinal);
+    }
+}
+
+[Collection(nameof(DeepgramLiveSchemaFactoryTests))]
+public sealed class DeepgramLiveSchemaRequestKeytermTests
+{
+    [Fact]
     public void CreateLowLatency_WhenKeytermsSupplied_UnionsThemWithConversationalKeyterms()
     {
         var factory = CreateFactory();
-        var keyterms = new[] { "Einfaches Beispiel", "Komplexes Beispiel" };
+        var keyterms = CreateExampleKeyterms();
 
         LiveSchema schema = factory.CreateLowLatency(
             AudioMimeType.Pcm, languageCode: "de", RecognitionProfile.Conversational, new SpeechKeyterms(keyterms, KeytermComposition.WithServerBase));
@@ -205,8 +250,8 @@ public sealed class DeepgramLiveSchemaFactoryTests
     [Fact]
     public void CreateLowLatency_WhenKeytermsSuppliedWithoutConversationalBoost_AttachesOnlyKeyterms()
     {
-        var factory = CreateFactory(enableCommandKeyterms: false, enableWakeWordKeyterms: false, enableConfirmationKeyterms: false);
-        var keyterms = new[] { "Einfaches Beispiel", "Komplexes Beispiel" };
+        var factory = CreateFactoryWithoutConversationalKeyterms();
+        var keyterms = CreateExampleKeyterms();
 
         LiveSchema schema = factory.CreateLowLatency(
             AudioMimeType.Pcm, languageCode: "de", RecognitionProfile.Conversational, new SpeechKeyterms(keyterms, KeytermComposition.WithServerBase));
@@ -217,7 +262,7 @@ public sealed class DeepgramLiveSchemaFactoryTests
     [Fact]
     public void CreateLowLatency_WhenKeytermsEmpty_LeavesSchemaUnchanged()
     {
-        var factory = CreateFactory(enableCommandKeyterms: false, enableWakeWordKeyterms: false, enableConfirmationKeyterms: false);
+        var factory = CreateFactoryWithoutConversationalKeyterms();
 
         LiveSchema schema = factory.CreateLowLatency(
             AudioMimeType.Pcm, languageCode: "de", RecognitionProfile.Conversational, keyterms: new SpeechKeyterms([], KeytermComposition.WithServerBase));
@@ -240,7 +285,7 @@ public sealed class DeepgramLiveSchemaFactoryTests
     [Fact]
     public void CreateLowLatency_WhenContextTermHasBoundaryWhitespace_SendsNormalizedTerm()
     {
-        var factory = CreateFactory(enableCommandKeyterms: false, enableWakeWordKeyterms: false, enableConfirmationKeyterms: false);
+        var factory = CreateFactoryWithoutConversationalKeyterms();
 
         var schema = factory.CreateLowLatency(
             AudioMimeType.Pcm,
@@ -250,52 +295,19 @@ public sealed class DeepgramLiveSchemaFactoryTests
 
         Assert.Equal(["Einfaches Beispiel"], schema.Keyterm);
     }
+}
 
-    [Fact]
-    public void CreateLowLatency_RequestsNoNBestAlternatives()
+internal static class DeepgramLiveSchemaTestSetup
+{
+    internal static DeepgramLiveSchemaFactory CreateFactoryWithoutConversationalKeyterms()
     {
-        var factory = CreateFactory();
-
-        LiveSchema schema = factory.CreateLowLatency(AudioMimeType.Pcm, languageCode: "de", RecognitionProfile.Conversational);
-
-        Assert.Null(schema.Alternatives);
-    }
-
-    [Fact]
-    public void CreateLowLatency_WhenMimeIsNotPcm_Throws()
-    {
-        var factory = CreateFactory();
-
-        var exception = Assert.Throws<InvalidOperationException>(() =>
-            factory.CreateLowLatency(AudioMimeType.Wav, languageCode: null, RecognitionProfile.Conversational));
-
-        Assert.Contains("requires Pcm audio", exception.Message);
-    }
-
-    [Fact]
-    public void CreateLowLatency_WhenServerVocabularyExceedsProviderKeytermLimit_FailsClosed()
-    {
-        var commands = new CommandKeytermVocabulary(
-            new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal)
-            {
-                ["de"] = Enumerable.Range(0, DeepgramKeytermRequestPolicy.MaximumCount + 1)
-                    .Select(index => $"command-{index}")
-            });
-        var factory = CreateFactory(
-            commandKeyterms: commands,
+        return CreateFactory(
+            enableCommandKeyterms: false,
             enableWakeWordKeyterms: false,
             enableConfirmationKeyterms: false);
-
-        var exception = Assert.Throws<InvalidOperationException>(() =>
-            factory.CreateLowLatency(
-                AudioMimeType.Pcm,
-                "de",
-                RecognitionProfile.Conversational));
-
-        Assert.Contains("provider limit", exception.Message, StringComparison.Ordinal);
     }
 
-    private static DeepgramLiveSchemaFactory CreateFactory(
+    internal static DeepgramLiveSchemaFactory CreateFactory(
         SpellingKeytermVocabulary? spellingKeyterms = null,
         CommandKeytermVocabulary? commandKeyterms = null,
         bool enableCommandKeyterms = true,
@@ -305,15 +317,7 @@ public sealed class DeepgramLiveSchemaFactoryTests
         ConfirmationKeytermVocabulary? confirmationKeyterms = null)
     {
         return new DeepgramLiveSchemaFactory(
-            new DeepgramOptions
-            {
-                ApiKey = "k",
-                Endpoint = "https://api.eu.deepgram.com/",
-                SttModel = "nova-3-general",
-                EnableCommandKeyterms = enableCommandKeyterms,
-                EnableWakeWordKeyterms = enableWakeWordKeyterms,
-                EnableConfirmationKeyterms = enableConfirmationKeyterms
-            },
+            CreateSchemaOptions(enableCommandKeyterms, enableWakeWordKeyterms, enableConfirmationKeyterms),
             spellingKeyterms,
             commandKeyterms,
             wakeWordKeyterms,

@@ -39,10 +39,11 @@ public static class SpeechGrpcInfrastructureServiceCollectionExtensions
         services.AddScoped<ILanguageConfirmationStreamingClient, LanguageConfirmationStreamingClient>();
         services.AddScoped<PcmAudioPlaybackLifecycle>();
         services.AddScoped<TextToSpeechPcmStreamPlayer>();
-        services.AddScoped<TextToSpeechRequestFactory>();
+        services.AddScoped<TextToSpeechStreamClient>();
         services.AddScoped(serviceProvider => ActivatorUtilities.CreateInstance<TextToSpeechEarconFeedback>(
             serviceProvider, firstPcmTimeoutEarconId));
         services.AddScoped<TextToSpeechPlaybackCancellationState>();
+        services.AddScoped<TextToSpeechPlaybackLifetime>();
         services.AddSingleton<TtsOutputLoudnessMakeup>();
         services.AddScoped(serviceProvider => ActivatorUtilities.CreateInstance<TextToSpeechPlaybackRunner>(
             serviceProvider, firstPcmEnqueueTimeout));

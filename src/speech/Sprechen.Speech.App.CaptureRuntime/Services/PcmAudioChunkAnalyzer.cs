@@ -1,74 +1,33 @@
-using System.Buffers.Binary;
-using System.Runtime.InteropServices;
+using MicroSharp;
+using MicroSharp.Processing;
 
 namespace Sprechen.Speech.App.CaptureRuntime.Services;
 
 /// <summary>
-/// Ermittelt Dauer und mittleren Absolutpegel von PCM16LE-Blöcken,
-/// damit die Segmentierung ihre Zeit- und Pegelentscheidungen auf gemeinsame Messwerte stützt.
+/// Measures duration and mean absolute amplitude for the speech segmenter.
+/// Thresholds and segment decisions stay in the segmenter options.
+/// The measurement itself is <see cref="Pcm16LeBlockAnalyzer"/>.
 /// </summary>
 internal sealed class PcmAudioChunkAnalyzer
 {
-    private readonly PcmSpeechCaptureSegmenterOptions _options;
+    private readonly int _sampleRateHz;
 
     public PcmAudioChunkAnalyzer(PcmSpeechCaptureSegmenterOptions options)
     {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.Pcm16BytesPerSample != PcmFormat.BytesPerSample || options.PcmSampleRateHz <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "PCM analysis requires signed 16-bit samples and a positive sample rate.");
+        }
+
+        _sampleRateHz = options.PcmSampleRateHz;
     }
 
     public PcmAudioChunkAnalysis Analyze(ReadOnlySpan<byte> pcm16Le)
     {
-        return new PcmAudioChunkAnalysis(
-            GetChunkDurationMs(pcm16Le),
-            GetAverageAbsoluteAmplitude(pcm16Le));
-    }
-
-    private double GetChunkDurationMs(ReadOnlySpan<byte> chunk)
-    {
-        var samples = chunk.Length / _options.Pcm16BytesPerSample;
-        if (samples <= 0)
-        {
-            return 0;
-        }
-
-        return samples * 1000d / _options.PcmSampleRateHz;
-    }
-
-    private int GetAverageAbsoluteAmplitude(ReadOnlySpan<byte> pcm16Le)
-    {
-        if (pcm16Le.Length < _options.Pcm16BytesPerSample)
-        {
-            return 0;
-        }
-
-        var sampleCount = pcm16Le.Length / _options.Pcm16BytesPerSample;
-        if (sampleCount <= 0)
-        {
-            return 0;
-        }
-
-        long sumAbs = 0;
-
-        if (BitConverter.IsLittleEndian)
-        {
-            var bytes = sampleCount * _options.Pcm16BytesPerSample;
-            var samples = MemoryMarshal.Cast<byte, short>(pcm16Le[..bytes]);
-
-            for (var i = 0; i < samples.Length; i++)
-            {
-                sumAbs += Math.Abs((int)samples[i]);
-            }
-
-            return (int)(sumAbs / sampleCount);
-        }
-
-        for (var i = 0; i < sampleCount; i++)
-        {
-            var sample = BinaryPrimitives.ReadInt16LittleEndian(
-                pcm16Le.Slice(i * _options.Pcm16BytesPerSample, _options.Pcm16BytesPerSample));
-            sumAbs += Math.Abs((int)sample);
-        }
-
-        return (int)(sumAbs / sampleCount);
+        var analysis = Pcm16LeBlockAnalyzer.Analyze(pcm16Le, _sampleRateHz);
+        return new PcmAudioChunkAnalysis(analysis.DurationMilliseconds, analysis.MeanAbsoluteAmplitude);
     }
 }

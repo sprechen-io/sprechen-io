@@ -1,6 +1,5 @@
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
-using Moq;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.App.Contracts.Dialogs.VoiceInterface;
 using Sprechen.Speech.App.Contracts.Services;
@@ -8,6 +7,7 @@ using Sprechen.Web.SpeechComponents;
 using Sprechen.Voice.App.Pages;
 using Sprechen.Voice.App.Tests.TestDoubles;
 using Xunit;
+using static Sprechen.Voice.App.Tests.Components.SessionSetupSettingsFixture;
 
 namespace Sprechen.Voice.App.Tests.Pages;
 
@@ -17,13 +17,7 @@ public sealed class SettingsTests
     public void RendersTabsAndSwitchesActiveTab()
     {
         using var ctx = new TestContext();
-        ctx.ComponentFactories.AddStub<AudioSettingsTab>();
-        ctx.ComponentFactories.AddStub<SessionSetupSettingsTab>("<div id=\"stub-session-setup\"></div>");
-        ctx.ComponentFactories.AddStub<EarconSettingsTab>("<div id=\"stub-earcon-settings\"></div>");
-        ctx.ComponentFactories.AddStub<VoiceDialogSettingsTab>();
-        ctx.ComponentFactories.AddStub<VoiceActivationSettingsTab>();
-        ctx.ComponentFactories.AddStub<SpeechCaptureSettingsTab>();
-        ctx.Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
+        StubSettingsTabs(ctx);
 
         var cut = ctx.Render<Settings>();
 
@@ -48,13 +42,7 @@ public sealed class SettingsTests
     {
         using var ctx = new TestContext();
         ctx.JSInterop.Mode = JSRuntimeMode.Loose;
-        ctx.ComponentFactories.AddStub<AudioSettingsTab>();
-        ctx.ComponentFactories.AddStub<SessionSetupSettingsTab>("<div id=\"stub-session-setup\"></div>");
-        ctx.ComponentFactories.AddStub<EarconSettingsTab>("<div id=\"stub-earcon-settings\"></div>");
-        ctx.ComponentFactories.AddStub<VoiceDialogSettingsTab>();
-        ctx.ComponentFactories.AddStub<VoiceActivationSettingsTab>();
-        ctx.ComponentFactories.AddStub<SpeechCaptureSettingsTab>();
-        ctx.Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
+        StubSettingsTabs(ctx);
 
         var cut = ctx.Render<Settings>();
         var tablist = cut.Find("ul.nav-tabs");
@@ -100,15 +88,11 @@ public sealed class SettingsTests
         userLanguageState.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
 
         UserLanguageSettings? capturedSettings = null;
-        var settingsStore = new Mock<IUserLanguageSettingsStore>(MockBehavior.Strict);
-        settingsStore
-            .Setup(store => store.SetAsync(It.IsAny<UserLanguageSettings>(), It.IsAny<CancellationToken>()))
-            .Callback<UserLanguageSettings, CancellationToken>((settings, _) => capturedSettings = settings)
-            .Returns(ValueTask.CompletedTask);
+        var settingsStore = RecordSettingsWrites(settings => capturedSettings = settings);
 
         var sessionSetupWorkflow = new InMemorySessionSetupSettingsWorkflow(
             userLanguageState,
-            settingsStore.Object);
+            settingsStore);
         var earconGuideWorkflow = new InMemoryEarconGuideWorkflow(userLanguageState);
 
         ctx.Services.AddSingleton<IUserLanguageState>(userLanguageState);
@@ -152,9 +136,14 @@ public sealed class SettingsTests
         });
     }
 
-    private static string ResolveResourceText(string resourceId, string isoCode)
+    private static void StubSettingsTabs(TestContext ctx)
     {
-        Assert.True(VoiceInterfaceModelCatalog.Resources.TryGetResourceText(resourceId, isoCode, out var text));
-        return text;
+        ctx.ComponentFactories.AddStub<AudioSettingsTab>();
+        ctx.ComponentFactories.AddStub<SessionSetupSettingsTab>("<div id=\"stub-session-setup\"></div>");
+        ctx.ComponentFactories.AddStub<EarconSettingsTab>("<div id=\"stub-earcon-settings\"></div>");
+        ctx.ComponentFactories.AddStub<VoiceDialogSettingsTab>();
+        ctx.ComponentFactories.AddStub<VoiceActivationSettingsTab>();
+        ctx.ComponentFactories.AddStub<SpeechCaptureSettingsTab>();
+        ctx.Services.AddSingleton<IUserLanguageState>(new UserLanguageState());
     }
 }

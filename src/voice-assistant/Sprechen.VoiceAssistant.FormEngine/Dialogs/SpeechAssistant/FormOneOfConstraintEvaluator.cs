@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 
@@ -24,7 +23,7 @@ internal sealed class FormOneOfConstraintEvaluator
             // genügt. Der tatsächliche Mengenwert muss bereits in kanonischer Reihenfolge vorliegen.
             if (value.Kind == FormValueKind.Set)
             {
-                if (TryReadSetEntry(element, out var expectedSet) && value.Set.SequenceEqual(expectedSet))
+                if (FormConstraintJsonValueReader.TryReadSetEntry(element, out var expectedSet) && value.Set.SequenceEqual(expectedSet))
                 {
                     return true;
                 }
@@ -44,52 +43,5 @@ internal sealed class FormOneOfConstraintEvaluator
         }
 
         return false;
-    }
-
-    private static bool TryReadSetEntry(JsonElement element, out ImmutableArray<string> entry)
-    {
-        entry = [];
-
-        if (element.ValueKind == JsonValueKind.String)
-        {
-            var single = element.GetString();
-            if (string.IsNullOrWhiteSpace(single))
-            {
-                return false;
-            }
-
-            entry = FormValue.FromSet([single]).Set;
-            return true;
-        }
-
-        if (element.ValueKind != JsonValueKind.Array)
-        {
-            return false;
-        }
-
-        var items = new List<string>();
-        foreach (var item in element.EnumerateArray())
-        {
-            if (item.ValueKind != JsonValueKind.String)
-            {
-                return false;
-            }
-
-            var text = item.GetString();
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                return false;
-            }
-
-            items.Add(text);
-        }
-
-        if (items.Count == 0)
-        {
-            return false;
-        }
-
-        entry = FormValue.FromSet([.. items]).Set;
-        return true;
     }
 }

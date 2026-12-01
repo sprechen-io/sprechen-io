@@ -10,32 +10,20 @@ internal sealed class FormVoiceCommandFieldTranscriptOrchestrator
     private readonly FormVoiceCommandTranscriptInterpretationService _transcriptInterpretationService;
     private readonly ParsedCommandBranch _parsedCommandBranch;
     private readonly FormVoiceCommandFieldEntryDependencies _fieldEntryDependencies;
-    private readonly FormVoiceCommandDateComponentTranscriptBranch _dateComponentTranscriptBranch;
-    private readonly FormVoiceCommandDigitsTranscriptBranch _digitsTranscriptBranch;
-    private readonly FormVoiceCommandSpellingTranscriptBranch _spellingTranscriptBranch;
-    private readonly FormVoiceCommandSetTranscriptBranch _setTranscriptBranch;
-    private readonly FormVoiceCommandAmbiguityTranscriptBranch _ambiguityTranscriptBranch;
+    private readonly FormVoiceCommandFieldValueTranscriptRouter _fieldValueTranscriptRouter;
 
     public FormVoiceCommandFieldTranscriptOrchestrator(
         FormVoiceCommandFieldTranscriptCapture transcriptCapture,
         FormVoiceCommandTranscriptInterpretationService transcriptInterpretationService,
         ParsedCommandBranch parsedCommandBranch,
         FormVoiceCommandFieldEntryDependencies fieldEntryDependencies,
-        FormVoiceCommandDateComponentTranscriptBranch dateComponentTranscriptBranch,
-        FormVoiceCommandDigitsTranscriptBranch digitsTranscriptBranch,
-        FormVoiceCommandSpellingTranscriptBranch spellingTranscriptBranch,
-        FormVoiceCommandSetTranscriptBranch setTranscriptBranch,
-        FormVoiceCommandAmbiguityTranscriptBranch ambiguityTranscriptBranch)
+        FormVoiceCommandFieldValueTranscriptRouter fieldValueTranscriptRouter)
     {
         _transcriptCapture = transcriptCapture ?? throw new ArgumentNullException(nameof(transcriptCapture));
         _transcriptInterpretationService = transcriptInterpretationService ?? throw new ArgumentNullException(nameof(transcriptInterpretationService));
         _parsedCommandBranch = parsedCommandBranch ?? throw new ArgumentNullException(nameof(parsedCommandBranch));
         _fieldEntryDependencies = fieldEntryDependencies ?? throw new ArgumentNullException(nameof(fieldEntryDependencies));
-        _dateComponentTranscriptBranch = dateComponentTranscriptBranch ?? throw new ArgumentNullException(nameof(dateComponentTranscriptBranch));
-        _digitsTranscriptBranch = digitsTranscriptBranch ?? throw new ArgumentNullException(nameof(digitsTranscriptBranch));
-        _spellingTranscriptBranch = spellingTranscriptBranch ?? throw new ArgumentNullException(nameof(spellingTranscriptBranch));
-        _setTranscriptBranch = setTranscriptBranch ?? throw new ArgumentNullException(nameof(setTranscriptBranch));
-        _ambiguityTranscriptBranch = ambiguityTranscriptBranch ?? throw new ArgumentNullException(nameof(ambiguityTranscriptBranch));
+        _fieldValueTranscriptRouter = fieldValueTranscriptRouter ?? throw new ArgumentNullException(nameof(fieldValueTranscriptRouter));
     }
 
     public async Task<FormVoiceCommandFieldOrchestrationResult> OrchestrateAsync(
@@ -107,57 +95,7 @@ internal sealed class FormVoiceCommandFieldTranscriptOrchestrator
             return parsedCommandResult;
         }
 
-        // Den Datumsbestandteilzweig vor dem Ziffern- und Buchstabierzweig prüfen.
-        // Er entscheidet anhand von Moduskennzeichen und effektivem Werttyp.
-        var dateComponentResult = await _dateComponentTranscriptBranch.TryHandleAsync(
-                turnContext,
-                interpretation,
-                capture.SttConfidencePercent,
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (dateComponentResult is not null)
-        {
-            return dateComponentResult;
-        }
-
-        var digitsResult = await _digitsTranscriptBranch.TryHandleAsync(
-                turnContext,
-                interpretation,
-                capture.SttConfidencePercent,
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (digitsResult is not null)
-        {
-            return digitsResult;
-        }
-
-        // Buchstabierte Eingaben über mehrere Aufnahmen sammeln, bevor der
-        // zusammengesetzte Wert übernommen wird.
-        var spellingResult = await _spellingTranscriptBranch.TryHandleAsync(
-                turnContext,
-                interpretation,
-                capture.SttConfidencePercent,
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (spellingResult is not null)
-        {
-            return spellingResult;
-        }
-
-        // Die Mehrfachauswahl schrittweise sammeln und bearbeiten, bevor sie
-        // als abgeschlossener Wert übernommen wird.
-        var setResult = await _setTranscriptBranch.TryHandleAsync(
-                turnContext,
-                interpretation,
-                capture.SttConfidencePercent,
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (setResult is not null)
-        {
-            return setResult;
-        }
-
-        return await _ambiguityTranscriptBranch.ResolveAsync(
+        return await _fieldValueTranscriptRouter.RouteAsync(
                 turnContext,
                 interpretation,
                 capture.SttConfidencePercent,

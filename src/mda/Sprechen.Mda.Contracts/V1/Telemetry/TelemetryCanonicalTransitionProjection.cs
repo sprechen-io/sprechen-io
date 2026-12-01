@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json;
 
 namespace Sprechen.Mda.Contracts.V1.Telemetry;
 
@@ -145,6 +146,35 @@ public static class TelemetryCanonicalTransitionProjection
     /// </summary>
     public static bool IsProjectionMissing(string eventName, IReadOnlyDictionary<string, object?> payload)
         => StepCapableEvents.Contains(eventName) && ForEvent(eventName, payload).IsEmpty;
+
+    /// <summary>
+    /// Bereitet ein JSON-Ereignisobjekt für die Projektion auf und setzt die bereits gelesenen Übergänge ein.
+    /// </summary>
+    /// <remarks>
+    /// Als <see cref="JsonElement"/> übernommene Werte bleiben an das ursprüngliche JSON-Dokument gebunden.
+    /// </remarks>
+    public static IReadOnlyDictionary<string, object?> ToProjectionPayload(
+        JsonElement data,
+        IReadOnlyList<TelemetryCanonicalTransition> recordedTransitions)
+    {
+        var payload = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var property in data.EnumerateObject())
+        {
+            payload[property.Name] = property.Value.ValueKind switch
+            {
+                JsonValueKind.String => property.Value.GetString(),
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.Number when property.Value.TryGetInt32(out var integer) => integer,
+                JsonValueKind.Null => null,
+                _ => property.Value,
+            };
+        }
+
+        payload[TelemetryPayloadProperties.CanonicalTransitions] =
+            recordedTransitions.Cast<object?>().ToArray();
+        return payload;
+    }
 
     /// <summary>
     /// Bildet Ereignisname und aufgezeichnete Nutzlast auf kanonische Übergänge ab.

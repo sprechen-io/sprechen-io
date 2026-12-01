@@ -63,24 +63,19 @@ public sealed class SessionEntryLanguageOfferSessionEntryTests
             });
 
         var speechClient = new QueuedSpeechInputClient();
-        await speechClient.EnqueueRecordingAsync(
-            new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
-        speechClient.EnqueueTranscript("Deutsch");
+        await SessionEntryStartHarness.EnqueueSpokenAnswerAsync(speechClient, "Deutsch");
 
         var context = SpeechAssistantContextTestFactory.Create(
             SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
-            userLanguageState,
-            settingsWorkflow.Object,
-            speechClient,
-            speechClient,
-            speechClient,
-            textToSpeech.Object,
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<IWakeWordProvider>(),
-            new NoOpFormsCatalogDialog(),
-            new NoOpFormSelectionDialog(),
-            Mock.Of<IVoiceCommandDialog>(),
-            NullLogger<SpeechAssistantService>.Instance);
+            SpeechAssistantContextTestFactory.CreateSetup(userLanguageState, settingsWorkflow.Object),
+            new(speechClient, speechClient, speechClient),
+            new(textToSpeech.Object, Mock.Of<IEarconPlayer>()),
+            SpeechAssistantContextTestFactory.CreateWakeDetection(Mock.Of<IWakeWordProvider>()),
+            SpeechAssistantContextTestFactory.CreateDialogs(
+                new NoOpFormsCatalogDialog(),
+                new NoOpFormSelectionDialog(),
+                Mock.Of<IVoiceCommandDialog>()),
+            new(NullLogger<SpeechAssistantService>.Instance));
 
         await using var service = new SpeechAssistantService(context, () => host.Object);
 

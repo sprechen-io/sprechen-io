@@ -1,14 +1,11 @@
 using Sprechen.VoiceAssistant.InputParsing.Dialogs.SpeechAssistant;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormSpokenDateTimeParserTestSetup;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
+[Collection(nameof(FormSpokenDateTimeParserTests))]
 public sealed class FormSpokenDateTimeParserTests
 {
-    private static readonly DateOnly FixedToday = new(2026, 5, 19);
-
-    private static FormTemporalTranscriptParser CreateParser()
-        => new(() => FixedToday);
-
     [Theory]
     [InlineData("heute", "2026-05-19")]
     [InlineData("morgen", "2026-05-20")]
@@ -106,28 +103,6 @@ public sealed class FormSpokenDateTimeParserTests
     }
 
     [Fact]
-    public void TryParseDate_EnglishImpossibleDate_FailsWithReason()
-    {
-        // Auch im Schaltjahr 1980 hat der Februar keinen dreißigsten Tag.
-        var outcome = CreateParser().ParseDate("en", "February thirtieth nineteen eighty");
-
-        Assert.False(outcome.Success);
-        Assert.Equal(FormTranscriptParseFailureCategory.InvalidCalendarDate, outcome.Failure!.Category);
-    }
-
-    [Theory]
-    [InlineData("29.02.")]            // Das festgelegte aktuelle Jahr 2026 ist kein Schaltjahr.
-    [InlineData("31. April 2025")]    // April hat 30 Tage.
-    [InlineData("0. Mai 2025")]
-    public void TryParseDate_InvalidCalendarDate_FailsWithReason(string input)
-    {
-        var outcome = CreateParser().ParseDate("de", input);
-
-        Assert.False(outcome.Success);
-        Assert.Equal(FormTranscriptParseFailureCategory.InvalidCalendarDate, outcome.Failure!.Category);
-    }
-
-    [Fact]
     public void TryParseDate_IsoFormat_StillWorks()
     {
         var outcome = CreateParser().ParseDate("de", "2025-07-04");
@@ -141,7 +116,11 @@ public sealed class FormSpokenDateTimeParserTests
     {
         Assert.False(CreateParser().ParseDate("en", "morgen").Success);
     }
+}
 
+[Collection(nameof(FormSpokenDateTimeParserTests))]
+public sealed class FormSpokenTimeParserTests
+{
     [Theory]
     [InlineData("14:30 Uhr", "14:30")]
     [InlineData("14.30 Uhr", "14:30")]
@@ -183,6 +162,41 @@ public sealed class FormSpokenDateTimeParserTests
         Assert.False(string.IsNullOrWhiteSpace(outcome.AssumedInterpretation));
     }
 
+    [Fact]
+    public void TryParseTime_IsoFormat_StillWorks()
+    {
+        var outcome = CreateParser().ParseTime("de", "08:45");
+
+        Assert.True(outcome.Success);
+        Assert.Equal("08:45", outcome.CanonicalValue);
+    }
+}
+
+[Collection(nameof(FormSpokenDateTimeParserTests))]
+public sealed class FormSpokenDateTimeParserInvalidInputTests
+{
+    [Fact]
+    public void TryParseDate_EnglishImpossibleDate_FailsWithReason()
+    {
+        // Auch im Schaltjahr 1980 hat der Februar keinen dreißigsten Tag.
+        var outcome = CreateParser().ParseDate("en", "February thirtieth nineteen eighty");
+
+        Assert.False(outcome.Success);
+        Assert.Equal(FormTranscriptParseFailureCategory.InvalidCalendarDate, outcome.Failure!.Category);
+    }
+
+    [Theory]
+    [InlineData("29.02.")]            // Das festgelegte aktuelle Jahr 2026 ist kein Schaltjahr.
+    [InlineData("31. April 2025")]    // April hat 30 Tage.
+    [InlineData("0. Mai 2025")]
+    public void TryParseDate_InvalidCalendarDate_FailsWithReason(string input)
+    {
+        var outcome = CreateParser().ParseDate("de", input);
+
+        Assert.False(outcome.Success);
+        Assert.Equal(FormTranscriptParseFailureCategory.InvalidCalendarDate, outcome.Failure!.Category);
+    }
+
     [Theory]
     [InlineData("25 Uhr")]
     [InlineData("14 Uhr 70")]
@@ -192,15 +206,6 @@ public sealed class FormSpokenDateTimeParserTests
 
         Assert.False(outcome.Success);
         Assert.Equal(FormTranscriptParseFailureCategory.TimeOutOfRange, outcome.Failure!.Category);
-    }
-
-    [Fact]
-    public void TryParseTime_IsoFormat_StillWorks()
-    {
-        var outcome = CreateParser().ParseTime("de", "08:45");
-
-        Assert.True(outcome.Success);
-        Assert.Equal("08:45", outcome.CanonicalValue);
     }
 
     [Fact]
@@ -220,4 +225,12 @@ public sealed class FormSpokenDateTimeParserTests
         Assert.False(outcome.Success);
         Assert.Null(outcome.CanonicalValue);
     }
+}
+
+internal static class FormSpokenDateTimeParserTestSetup
+{
+    private static readonly DateOnly FixedToday = new(2026, 5, 19);
+
+    internal static FormTemporalTranscriptParser CreateParser()
+        => new(() => FixedToday);
 }

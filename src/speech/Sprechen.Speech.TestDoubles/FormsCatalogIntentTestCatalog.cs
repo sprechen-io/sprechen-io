@@ -1,6 +1,7 @@
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using CatalogUtterances = (string German, string English, string French, string Spanish, string Italian);
 
 namespace Sprechen.Speech.TestDoubles;
 
@@ -12,7 +13,7 @@ public static class FormsCatalogIntentTestCatalog
         {
             SchemaVersion = "1",
             CatalogVersion = "1",
-            SelectionDialog = CreateSelectionDialog(),
+            SelectionDialog = CreateSelectionDialog(["de", "en", "fr", "es", "it"], IntentVariant.FormsCatalog),
             Applications =
             [
                 new ApplicationDescriptor
@@ -38,123 +39,175 @@ public static class FormsCatalogIntentTestCatalog
         };
     }
 
-    private static ApplicationSelectionDialog CreateSelectionDialog()
+    internal static ApplicationSelectionDialog CreateSelectionDialog(List<string> supportedLanguages, IntentVariant variant)
     {
-        var confirmYes = CatalogVoiceIntentId.ConfirmYes;
-        var confirmNo = CatalogVoiceIntentId.ConfirmNo;
-        var cancel = CatalogVoiceIntentId.Cancel;
-        var changeLanguage = CatalogVoiceIntentId.ChangeLanguage;
-        var repeat = CatalogVoiceIntentId.Repeat;
-        var help = CatalogVoiceIntentId.Help;
-        var list = CatalogVoiceIntentId.List;
-        var selectByNumber = CatalogVoiceIntentId.SelectByNumber;
-        var search = CatalogVoiceIntentId.Search;
-        var describe = CatalogVoiceIntentId.Describe;
-        var phrase = CatalogVoiceIntentMatchMode.Phrase;
-        var prefix = CatalogVoiceIntentMatchMode.Prefix;
-
         return new ApplicationSelectionDialog
         {
             SchemaVersion = "1",
             ModelVersion = "1",
             SelectionDialogId = "default.selectionDialog",
-            SupportedLanguages = ["de", "en", "fr", "es", "it"],
+            SupportedLanguages = supportedLanguages,
             DefaultLanguage = "de",
             StrictLocalization = true,
-            Intents =
-            [
-                CreateIntent(confirmYes, phrase, ("de", "ja"), ("en", "yes"), ("fr", "oui"), ("es", "si"), ("it", "si")),
-                CreateIntent(confirmYes, phrase, ("de", "jawohl"), ("en", "yeah"), ("fr", "oui bien sur"), ("es", "claro"), ("it", "certo")),
-                CreateIntent(confirmYes, phrase, ("de", "genau"), ("en", "correct"), ("fr", "exact"), ("es", "correcto"), ("it", "corretto")),
-                CreateIntent(confirmYes, phrase, ("de", "richtig"), ("en", "right"), ("fr", "correct"), ("es", "es correcto"), ("it", "giusto")),
-                CreateIntent(confirmYes, phrase, ("de", "korrekt"), ("en", "sure"), ("fr", "bien sur"), ("es", "claro que si"), ("it", "certamente")),
-                CreateIntent(confirmYes, phrase, ("de", "ok"), ("en", "ok"), ("fr", "ok"), ("es", "ok"), ("it", "ok")),
-                CreateIntent(confirmYes, phrase, ("de", "okay"), ("en", "okay"), ("fr", "daccord"), ("es", "vale"), ("it", "okay")),
-                CreateIntent(confirmNo, phrase, ("de", "nein"), ("en", "no"), ("fr", "non"), ("es", "no"), ("it", "no")),
-                CreateIntent(confirmNo, phrase, ("de", "ne"), ("en", "nope"), ("fr", "non merci"), ("es", "para nada"), ("it", "nope")),
-                CreateIntent(confirmNo, phrase, ("de", "falsch"), ("en", "wrong"), ("fr", "faux"), ("es", "incorrecto"), ("it", "sbagliato")),
-                CreateIntent(confirmNo, phrase, ("de", "nicht richtig"), ("en", "incorrect"), ("fr", "pas correct"), ("es", "no es correcto"), ("it", "non corretto")),
-                CreateIntent(cancel, phrase, ("de", "abbrechen"), ("en", "cancel"), ("fr", "annuler"), ("es", "cancelar"), ("it", "annulla")),
-                CreateIntent(cancel, phrase, ("de", "zurueck"), ("en", "back"), ("fr", "retour"), ("es", "atras"), ("it", "indietro")),
-                CreateIntent(cancel, phrase, ("de", "beenden"), ("en", "quit"), ("fr", "quitter"), ("es", "terminar"), ("it", "esci")),
-                CreateIntent(cancel, phrase, ("de", "stopp"), ("en", "stop"), ("fr", "stop"), ("es", "stop"), ("it", "stop")),
-                CreateIntent(changeLanguage, phrase, ("de", "sprache wechseln"), ("en", "change language"), ("fr", "changer de langue"), ("es", "cambiar idioma"), ("it", "cambia lingua")),
-                CreateIntent(changeLanguage, phrase, ("de", "sprache andern"), ("en", "switch language"), ("fr", "changer la langue"), ("es", "cambiar lengua"), ("it", "cambiare lingua")),
-                CreateIntent(changeLanguage, prefix, ("de", "sprache wechseln"), ("en", "change language"), ("fr", "changer de langue"), ("es", "cambiar idioma"), ("it", "cambia lingua")),
-                CreateIntent(changeLanguage, prefix, ("de", "sprache andern"), ("en", "switch language"), ("fr", "changer la langue"), ("es", "cambiar lengua"), ("it", "cambiare lingua")),
-                CreateIntent(repeat, phrase, ("de", "wiederholen"), ("en", "repeat"), ("fr", "repeter"), ("es", "repetir"), ("it", "ripeti")),
-                CreateIntent(repeat, phrase, ("de", "nochmal"), ("en", "again"), ("fr", "encore"), ("es", "otra vez"), ("it", "di nuovo")),
-                CreateIntent(repeat, phrase, ("de", "wie bitte"), ("en", "pardon"), ("fr", "comment"), ("es", "como dices"), ("it", "come hai detto")),
-                CreateIntent(repeat, phrase, ("de", "wiederhole"), ("en", "repeat that"), ("fr", "repete"), ("es", "repite"), ("it", "ripetilo")),
-                CreateIntent(repeat, phrase, ("de", "noch mal"), ("en", "once more"), ("fr", "encore une fois"), ("es", "una vez mas"), ("it", "ancora una volta")),
-                CreateIntent(repeat, phrase, ("de", "wie war das"), ("en", "what was that"), ("fr", "cetait quoi"), ("es", "que era eso"), ("it", "comera")),
-                CreateIntent(help, phrase, ("de", "hilfe"), ("en", "help"), ("fr", "aide"), ("es", "ayuda"), ("it", "aiuto")),
-                CreateIntent(help, phrase, ("de", "was kann ich"), ("en", "what can i"), ("fr", "que puis je dire"), ("es", "que puedo decir"), ("it", "cosa posso dire")),
-                CreateIntent(help, phrase, ("de", "optionen"), ("en", "options"), ("fr", "options"), ("es", "opciones"), ("it", "opzioni")),
-                CreateIntent(list, phrase, ("de", "alle anwendungen"), ("en", "all applications"), ("fr", "toutes les applications"), ("es", "todas las aplicaciones"), ("it", "tutte le applicazioni")),
-                CreateIntent(list, phrase, ("de", "was gibt es"), ("en", "what is available"), ("fr", "quest ce qui est disponible"), ("es", "que hay disponible"), ("it", "cosa e disponibile")),
-                CreateIntent(list, phrase, ("de", "zeige mir"), ("en", "show me"), ("fr", "montre moi"), ("es", "muestrame"), ("it", "mostrami")),
-                CreateIntent(list, phrase, ("de", "liste"), ("en", "list"), ("fr", "liste"), ("es", "lista"), ("it", "lista")),
-                CreateIntent(list, phrase, ("de", "welche anwendungen gibt es"), ("en", "which applications are there"), ("fr", "quelles applications existent"), ("es", "que aplicaciones hay"), ("it", "quali applicazioni ci sono")),
-                CreateIntent(list, phrase, ("de", "uebersicht"), ("en", "overview"), ("fr", "vue densemble"), ("es", "vision general"), ("it", "panoramica")),
-                CreateIntent(list, phrase, ("de", "welche anwendung gibt es"), ("en", "which application is there"), ("fr", "quelle application existe"), ("es", "que aplicacion hay"), ("it", "quale applicazione c e")),
-                CreateIntent(list, phrase, ("de", "die anwendungen"), ("en", "the applications"), ("fr", "les applications"), ("es", "las aplicaciones"), ("it", "le applicazioni")),
-                CreateIntent(list, phrase, ("de", "die anwendung"), ("en", "the app"), ("fr", "lapplication"), ("es", "la aplicacion"), ("it", "lapplicazione")),
-                CreateIntent(selectByNumber, prefix, ("de", "nummer"), ("en", "number"), ("fr", "numero"), ("es", "numero"), ("it", "numero")),
-                CreateIntent(search, prefix, ("de", "suche nach"), ("en", "search for"), ("fr", "rechercher"), ("es", "buscar"), ("it", "cerca")),
-                CreateIntent(search, prefix, ("de", "suche"), ("en", "search"), ("fr", "cherche"), ("es", "busca"), ("it", "cerca")),
-                CreateIntent(search, prefix, ("de", "finde"), ("en", "find"), ("fr", "trouve"), ("es", "encuentra"), ("it", "trova")),
-                CreateIntent(search, prefix, ("de", "such"), ("en", "look for"), ("fr", "cherche"), ("es", "busca"), ("it", "cerca")),
-                CreateIntent(describe, prefix, ("de", "beschreibe"), ("en", "describe"), ("fr", "decris"), ("es", "describe"), ("it", "descrivi")),
-                CreateIntent(describe, prefix, ("de", "was ist"), ("en", "what is"), ("fr", "quest ce que cest"), ("es", "que es"), ("it", "che cos e")),
-                CreateIntent(describe, prefix, ("de", "erklaere"), ("en", "explain"), ("fr", "explique"), ("es", "explica"), ("it", "spiega"))
-            ],
-            NumberWords =
-            [
-                CreateNumberWord(1, ("de", "eins"), ("en", "one"), ("fr", "un"), ("es", "uno"), ("it", "uno")),
-                CreateNumberWord(1, ("de", "erste"), ("en", "first"), ("fr", "premier"), ("es", "primero"), ("it", "primo")),
-                CreateNumberWord(2, ("de", "zwei"), ("en", "two"), ("fr", "deux"), ("es", "dos"), ("it", "due")),
-                CreateNumberWord(2, ("de", "zweite"), ("en", "second"), ("fr", "deuxieme"), ("es", "segundo"), ("it", "secondo")),
-                CreateNumberWord(3, ("de", "drei"), ("en", "three"), ("fr", "trois"), ("es", "tres"), ("it", "tre")),
-                CreateNumberWord(3, ("de", "dritte"), ("en", "third"), ("fr", "troisieme"), ("es", "tercero"), ("it", "terzo")),
-                CreateNumberWord(4, ("de", "vier"), ("en", "four"), ("fr", "quatre"), ("es", "cuatro"), ("it", "quattro")),
-                CreateNumberWord(4, ("de", "vierte"), ("en", "fourth"), ("fr", "quatrieme"), ("es", "cuarto"), ("it", "quarto")),
-                CreateNumberWord(5, ("de", "funf"), ("en", "five"), ("fr", "cinq"), ("es", "cinco"), ("it", "cinque")),
-                CreateNumberWord(5, ("de", "fuenf"), ("en", "five"), ("fr", "cinq"), ("es", "cinco"), ("it", "cinque")),
-                CreateNumberWord(5, ("de", "funfte"), ("en", "fifth"), ("fr", "cinquieme"), ("es", "quinto"), ("it", "quinto")),
-                CreateNumberWord(5, ("de", "fuenfte"), ("en", "fifth"), ("fr", "cinquieme"), ("es", "quinto"), ("it", "quinto")),
-                CreateNumberWord(6, ("de", "sechs"), ("en", "six"), ("fr", "six"), ("es", "seis"), ("it", "sei")),
-                CreateNumberWord(6, ("de", "sechste"), ("en", "sixth"), ("fr", "sixieme"), ("es", "sexto"), ("it", "sesto")),
-                CreateNumberWord(7, ("de", "sieben"), ("en", "seven"), ("fr", "sept"), ("es", "siete"), ("it", "sette")),
-                CreateNumberWord(7, ("de", "siebte"), ("en", "seventh"), ("fr", "septieme"), ("es", "septimo"), ("it", "settimo")),
-                CreateNumberWord(8, ("de", "acht"), ("en", "eight"), ("fr", "huit"), ("es", "ocho"), ("it", "otto")),
-                CreateNumberWord(8, ("de", "achte"), ("en", "eighth"), ("fr", "huitieme"), ("es", "octavo"), ("it", "ottavo")),
-                CreateNumberWord(9, ("de", "neun"), ("en", "nine"), ("fr", "neuf"), ("es", "nueve"), ("it", "nove")),
-                CreateNumberWord(9, ("de", "neunte"), ("en", "ninth"), ("fr", "neuvieme"), ("es", "noveno"), ("it", "nono")),
-                CreateNumberWord(10, ("de", "zehn"), ("en", "ten"), ("fr", "dix"), ("es", "diez"), ("it", "dieci")),
-                CreateNumberWord(10, ("de", "zehnte"), ("en", "tenth"), ("fr", "dixieme"), ("es", "decimo"), ("it", "decimo"))
-            ]
+            Intents = [.. CreateIntents(variant)],
+            NumberWords = [.. CreateNumberWords()]
         };
     }
 
-    private static CatalogVoiceIntent CreateIntent(string intentId, string matchMode, params (string Language, string Value)[] utterances)
+    public enum IntentVariant
     {
-        return new CatalogVoiceIntent
-        {
-            IntentId = intentId,
-            MatchMode = matchMode,
-            Utterances = [CreateText(utterances)]
-        };
+        FormsCatalog,
+        SpeechAssistant
     }
 
-    private static CatalogVoiceNumberWord CreateNumberWord(int value, params (string Language, string Value)[] utterances)
+    private static readonly CatalogUtterances[] ChangeLanguageUtterances =
+    [
+        ("sprache wechseln", "change language", "changer de langue", "cambiar idioma", "cambia lingua"),
+        ("sprache andern", "switch language", "changer la langue", "cambiar lengua", "cambiare lingua"),
+    ];
+
+    // The positions of the variant rows are part of the selection dialog fixture.
+    private static readonly (string IntentId, string MatchMode, IntentVariant? Variant, CatalogUtterances[] Utterances)[] IntentGroups =
+    [
+        (CatalogVoiceIntentId.ConfirmYes, CatalogVoiceIntentMatchMode.Phrase, null,
+        [
+            ("ja", "yes", "oui", "si", "si"),
+            ("jawohl", "yeah", "oui bien sur", "claro", "certo"),
+            ("genau", "correct", "exact", "correcto", "corretto"),
+            ("richtig", "right", "correct", "es correcto", "giusto"),
+            ("korrekt", "sure", "bien sur", "claro que si", "certamente"),
+            ("ok", "ok", "ok", "ok", "ok"),
+            ("okay", "okay", "daccord", "vale", "okay"),
+        ]),
+        (CatalogVoiceIntentId.ConfirmNo, CatalogVoiceIntentMatchMode.Phrase, null,
+        [
+            ("nein", "no", "non", "no", "no"),
+            ("ne", "nope", "non merci", "para nada", "nope"),
+            ("falsch", "wrong", "faux", "incorrecto", "sbagliato"),
+            ("nicht richtig", "incorrect", "pas correct", "no es correcto", "non corretto"),
+        ]),
+        (CatalogVoiceIntentId.Cancel, CatalogVoiceIntentMatchMode.Phrase, null,
+        [
+            ("abbrechen", "cancel", "annuler", "cancelar", "annulla"),
+            ("zurueck", "back", "retour", "atras", "indietro"),
+            ("beenden", "quit", "quitter", "terminar", "esci"),
+            ("stopp", "stop", "stop", "stop", "stop"),
+        ]),
+        (CatalogVoiceIntentId.ChangeLanguage, CatalogVoiceIntentMatchMode.Phrase, null, ChangeLanguageUtterances),
+        (CatalogVoiceIntentId.ChangeLanguage, CatalogVoiceIntentMatchMode.Prefix, null, ChangeLanguageUtterances),
+        (CatalogVoiceIntentId.Repeat, CatalogVoiceIntentMatchMode.Phrase, null,
+        [
+            ("wiederholen", "repeat", "repeter", "repetir", "ripeti"),
+            ("nochmal", "again", "encore", "otra vez", "di nuovo"),
+            ("wie bitte", "pardon", "comment", "como dices", "come hai detto"),
+        ]),
+        (CatalogVoiceIntentId.Repeat, CatalogVoiceIntentMatchMode.Phrase, IntentVariant.FormsCatalog,
+        [
+            ("wiederhole", "repeat that", "repete", "repite", "ripetilo"),
+            ("noch mal", "once more", "encore une fois", "una vez mas", "ancora una volta"),
+            ("wie war das", "what was that", "cetait quoi", "que era eso", "comera"),
+        ]),
+        (CatalogVoiceIntentId.Help, CatalogVoiceIntentMatchMode.Phrase, null,
+        [
+            ("hilfe", "help", "aide", "ayuda", "aiuto"),
+            ("was kann ich", "what can i", "que puis je dire", "que puedo decir", "cosa posso dire"),
+            ("optionen", "options", "options", "opciones", "opzioni"),
+        ]),
+        (CatalogVoiceIntentId.List, CatalogVoiceIntentMatchMode.Phrase, null,
+        [
+            ("alle anwendungen", "all applications", "toutes les applications", "todas las aplicaciones", "tutte le applicazioni"),
+            ("was gibt es", "what is available", "quest ce qui est disponible", "que hay disponible", "cosa e disponibile"),
+            ("zeige mir", "show me", "montre moi", "muestrame", "mostrami"),
+            ("liste", "list", "liste", "lista", "lista"),
+            ("welche anwendungen gibt es", "which applications are there", "quelles applications existent", "que aplicaciones hay", "quali applicazioni ci sono"),
+            ("uebersicht", "overview", "vue densemble", "vision general", "panoramica"),
+        ]),
+        (CatalogVoiceIntentId.List, CatalogVoiceIntentMatchMode.Phrase, IntentVariant.FormsCatalog,
+        [
+            ("welche anwendung gibt es", "which application is there", "quelle application existe", "que aplicacion hay", "quale applicazione c e"),
+            ("die anwendungen", "the applications", "les applications", "las aplicaciones", "le applicazioni"),
+            ("die anwendung", "the app", "lapplication", "la aplicacion", "lapplicazione"),
+        ]),
+        (CatalogVoiceIntentId.SelectByNumber, CatalogVoiceIntentMatchMode.Prefix, null,
+        [
+            ("nummer", "number", "numero", "numero", "numero"),
+        ]),
+        (CatalogVoiceIntentId.OpenCandidate, CatalogVoiceIntentMatchMode.Prefix, IntentVariant.SpeechAssistant,
+        [
+            ("öffnen sie", "open", "ouvrez", "abra", "apra"),
+        ]),
+        (CatalogVoiceIntentId.Search, CatalogVoiceIntentMatchMode.Prefix, null,
+        [
+            ("suche nach", "search for", "rechercher", "buscar", "cerca"),
+            ("suche", "search", "cherche", "busca", "cerca"),
+            ("finde", "find", "trouve", "encuentra", "trova"),
+            ("such", "look for", "cherche", "busca", "cerca"),
+        ]),
+        (CatalogVoiceIntentId.Describe, CatalogVoiceIntentMatchMode.Prefix, null,
+        [
+            ("beschreibe", "describe", "decris", "describe", "descrivi"),
+            ("was ist", "what is", "quest ce que cest", "que es", "che cos e"),
+            ("erklaere", "explain", "explique", "explica", "spiega"),
+        ]),
+    ];
+
+    private static readonly (int Value, CatalogUtterances Utterances)[] NumberWords =
+    [
+        (1, ("eins", "one", "un", "uno", "uno")),
+        (1, ("erste", "first", "premier", "primero", "primo")),
+        (2, ("zwei", "two", "deux", "dos", "due")),
+        (2, ("zweite", "second", "deuxieme", "segundo", "secondo")),
+        (3, ("drei", "three", "trois", "tres", "tre")),
+        (3, ("dritte", "third", "troisieme", "tercero", "terzo")),
+        (4, ("vier", "four", "quatre", "cuatro", "quattro")),
+        (4, ("vierte", "fourth", "quatrieme", "cuarto", "quarto")),
+        (5, ("funf", "five", "cinq", "cinco", "cinque")),
+        (5, ("fuenf", "five", "cinq", "cinco", "cinque")),
+        (5, ("funfte", "fifth", "cinquieme", "quinto", "quinto")),
+        (5, ("fuenfte", "fifth", "cinquieme", "quinto", "quinto")),
+        (6, ("sechs", "six", "six", "seis", "sei")),
+        (6, ("sechste", "sixth", "sixieme", "sexto", "sesto")),
+        (7, ("sieben", "seven", "sept", "siete", "sette")),
+        (7, ("siebte", "seventh", "septieme", "septimo", "settimo")),
+        (8, ("acht", "eight", "huit", "ocho", "otto")),
+        (8, ("achte", "eighth", "huitieme", "octavo", "ottavo")),
+        (9, ("neun", "nine", "neuf", "nueve", "nove")),
+        (9, ("neunte", "ninth", "neuvieme", "noveno", "nono")),
+        (10, ("zehn", "ten", "dix", "diez", "dieci")),
+        (10, ("zehnte", "tenth", "dixieme", "decimo", "decimo")),
+    ];
+
+    public static IEnumerable<CatalogVoiceIntent> CreateIntents(IntentVariant variant)
     {
-        return new CatalogVoiceNumberWord
+        foreach (var (intentId, matchMode, requiredVariant, utterances) in IntentGroups)
         {
-            Value = value,
-            Utterances = [CreateText(utterances)]
-        };
+            if (requiredVariant is not null && requiredVariant != variant)
+            {
+                continue;
+            }
+
+            foreach (var words in utterances)
+            {
+                yield return new CatalogVoiceIntent
+                {
+                    IntentId = intentId,
+                    MatchMode = matchMode,
+                    Utterances = [CreateText(words)]
+                };
+            }
+        }
     }
+
+    public static CatalogVoiceNumberWord[] CreateNumberWords()
+        => NumberWords.Select(static word => new CatalogVoiceNumberWord
+        {
+            Value = word.Value,
+            Utterances = [CreateText(word.Utterances)]
+        }).ToArray();
+
+    private static LocalizedText CreateText(CatalogUtterances words)
+        => CreateText(("de", words.German), ("en", words.English), ("fr", words.French),
+            ("es", words.Spanish), ("it", words.Italian));
 
     private static LocalizedText CreateText(params (string Language, string Value)[] values)
     {
@@ -167,5 +220,3 @@ public static class FormsCatalogIntentTestCatalog
         return text;
     }
 }
-
-

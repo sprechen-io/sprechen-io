@@ -37,10 +37,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
     [Fact]
     public async Task PendingBootstrap_ExposesNoStartControlThenAdmitsWithoutParticipant()
     {
-        var pending = new TaskCompletionSource<OperationalProbeContext>();
-        _bootstrap.Setup(client => client.BootstrapAsync(It.IsAny<CancellationToken>())).Returns(pending.Task);
-        Navigate("/umfrage/probe");
-        var cut = Render<VoiceAssistantComponent>();
+        var (cut, pending) = RenderPendingProbeEntry();
         Assert.Empty(cut.FindAll("button.speech-surface"));
         Assert.Empty(cut.FindAll("[role='alert']"));
         Assert.Single(cut.FindAll("[aria-busy='true']"));
@@ -56,8 +53,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
     public void FailedBootstrap_LeavesCaptureSuppressed()
     {
         _bootstrap.Setup(client => client.BootstrapAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new HttpRequestException("refused"));
-        Navigate("/umfrage/probe");
-        var cut = Render<VoiceAssistantComponent>();
+        var cut = RenderEntryAt("/umfrage/probe");
         Assert.Empty(cut.FindAll("button.speech-surface"));
         Assert.True(_probe.IsRequested);
         Assert.Null(_probe.Context);
@@ -71,8 +67,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
     [InlineData("/UMFRAGE/probe")]
     public void ProbeAliases_DoNotBootstrapOrExposeControl(string path)
     {
-        Navigate(path);
-        var cut = Render<VoiceAssistantComponent>();
+        var cut = RenderEntryAt(path);
         Assert.Empty(cut.FindAll("button.speech-surface"));
         _bootstrap.Verify(client => client.BootstrapAsync(It.IsAny<CancellationToken>()), Times.Never);
         Assert.Null(_participant.ParticipantId);
@@ -83,10 +78,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
     [InlineData(true)]
     public async Task LateBootstrap_AfterNavigationOrDispose_CannotAdmit(bool dispose)
     {
-        var pending = new TaskCompletionSource<OperationalProbeContext>();
-        _bootstrap.Setup(client => client.BootstrapAsync(It.IsAny<CancellationToken>())).Returns(pending.Task);
-        Navigate("/umfrage/probe");
-        var cut = Render<VoiceAssistantComponent>();
+        var (cut, pending) = RenderPendingProbeEntry();
         if (dispose) await cut.Instance.DisposeAsync();
         else await cut.InvokeAsync(() => Navigate("/umfrage/sh0rt"));
         await cut.InvokeAsync(() => pending.SetResult(Context()));
@@ -99,8 +91,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
     public async Task NavigationAway_RevokesBoundProbeAndStopsAssistant()
     {
         _bootstrap.Setup(client => client.BootstrapAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Context());
-        Navigate("/umfrage/probe");
-        var cut = Render<VoiceAssistantComponent>();
+        var cut = RenderEntryAt("/umfrage/probe");
         _probe.BindStudy(_probe.Context!, "study.umfrage", "hintergrund-und-setup");
         await cut.InvokeAsync(() => Navigate("/"));
         Assert.Null(_probe.Context);
@@ -114,8 +105,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
         _bootstrap.SetupSequence(client => client.BootstrapAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(Context())
             .ReturnsAsync(new OperationalProbeContext("probe-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "B"));
-        Navigate("/umfrage/probe");
-        var cut = Render<VoiceAssistantComponent>();
+        var cut = RenderEntryAt("/umfrage/probe");
         await cut.InvokeAsync(() => Navigate("/"));
         await cut.InvokeAsync(() => Navigate("/umfrage/probe"));
         cut.WaitForAssertion(() => Assert.Equal("probe-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", _probe.Context?.ProbeId));
@@ -128,8 +118,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
         _bootstrap.Setup(client => client.BootstrapAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Context());
         _controller.Setup(controller => controller.StopAsync(CancellationToken.None))
             .Returns(() => new ValueTask(Task.FromException(new InvalidOperationException("teardown"))));
-        Navigate("/umfrage/probe");
-        var cut = Render<VoiceAssistantComponent>();
+        var cut = RenderEntryAt("/umfrage/probe");
         await cut.InvokeAsync(() => Navigate("/"));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.speech-surface")));
         Assert.Null(_probe.Context);
@@ -140,8 +129,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
     [Fact]
     public async Task NormalNavigation_DoesNotAcquireProbeLifecycleOrStopTheAssistant()
     {
-        Navigate("/");
-        var cut = Render<VoiceAssistantComponent>();
+        var cut = RenderEntryAt("/");
         await cut.InvokeAsync(() => Navigate("/?lang=de"));
         _controller.Verify(controller => controller.StopAsync(It.IsAny<CancellationToken>()), Times.Never);
         _bootstrap.Verify(client => client.BootstrapAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -155,8 +143,7 @@ public sealed class OperationalProbeEntryTests : BunitContext
         var second = new TaskCompletionSource<OperationalProbeContext>();
         _bootstrap.SetupSequence(client => client.BootstrapAsync(It.IsAny<CancellationToken>()))
             .Returns(first.Task).Returns(second.Task);
-        Navigate("/umfrage/probe");
-        var cut = Render<VoiceAssistantComponent>();
+        var cut = RenderEntryAt("/umfrage/probe");
         await cut.InvokeAsync(() => Navigate("/"));
         await cut.InvokeAsync(() => Navigate("/umfrage/probe"));
         await cut.InvokeAsync(() => first.SetResult(Context()));
@@ -166,6 +153,20 @@ public sealed class OperationalProbeEntryTests : BunitContext
         await cut.InvokeAsync(() => second.SetResult(new OperationalProbeContext("probe-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "B")));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll("button.speech-surface")));
         Assert.Equal("probe-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", _probe.Context?.ProbeId);
+    }
+
+    private (IRenderedComponent<VoiceAssistantComponent> Cut, TaskCompletionSource<OperationalProbeContext> Pending)
+        RenderPendingProbeEntry()
+    {
+        var pending = new TaskCompletionSource<OperationalProbeContext>();
+        _bootstrap.Setup(client => client.BootstrapAsync(It.IsAny<CancellationToken>())).Returns(pending.Task);
+        return (RenderEntryAt("/umfrage/probe"), pending);
+    }
+
+    private IRenderedComponent<VoiceAssistantComponent> RenderEntryAt(string path)
+    {
+        Navigate(path);
+        return Render<VoiceAssistantComponent>();
     }
 
     private void Navigate(string path) => Services.GetRequiredService<NavigationManager>().NavigateTo(path);

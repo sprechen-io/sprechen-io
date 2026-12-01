@@ -9,13 +9,7 @@ public sealed class SpeechCaptureSpeechAmplitudeThresholdResolverTests
     [Fact]
     public async Task UnsetSetting_UsesTheModeledThreshold()
     {
-        var settings = new Mock<ISpeechCaptureAmplitudeThresholdSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(0));
-        var resolver = new SpeechCaptureSpeechAmplitudeThresholdResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSpeechAmplitudeThresholdResolver>.Instance);
+        var resolver = CreateResolver(configuredThreshold: 0);
 
         var result = await resolver.GetSpeechAmplitudeThresholdAsync(CancellationToken.None);
 
@@ -26,13 +20,7 @@ public sealed class SpeechCaptureSpeechAmplitudeThresholdResolverTests
     [Fact]
     public async Task SettingAboveTheNoiseFloor_IsKept()
     {
-        var settings = new Mock<ISpeechCaptureAmplitudeThresholdSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(200));
-        var resolver = new SpeechCaptureSpeechAmplitudeThresholdResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSpeechAmplitudeThresholdResolver>.Instance);
+        var resolver = CreateResolver(configuredThreshold: 200);
 
         var result = await resolver.GetSpeechAmplitudeThresholdAsync(CancellationToken.None);
 
@@ -42,13 +30,7 @@ public sealed class SpeechCaptureSpeechAmplitudeThresholdResolverTests
     [Fact]
     public async Task SettingBelowTheNoiseFloor_IsRaised()
     {
-        var settings = new Mock<ISpeechCaptureAmplitudeThresholdSettings>(MockBehavior.Strict);
-        settings
-            .Setup(service => service.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()))
-            .Returns(new ValueTask<int>(10));
-        var resolver = new SpeechCaptureSpeechAmplitudeThresholdResolver(
-            settings.Object,
-            NullLogger<SpeechCaptureSpeechAmplitudeThresholdResolver>.Instance);
+        var resolver = CreateResolver(configuredThreshold: 10);
 
         var result = await resolver.GetSpeechAmplitudeThresholdAsync(CancellationToken.None);
 
@@ -127,5 +109,16 @@ public sealed class SpeechCaptureSpeechAmplitudeThresholdResolverTests
 
         Assert.Equal(SpeechCaptureProfileCatalogReader.GetSegmenterProfile()!.SpeechAmplitudeThreshold,
             await resolver.GetSpeechAmplitudeThresholdAsync(CancellationToken.None));
+    }
+
+    private static SpeechCaptureSpeechAmplitudeThresholdResolver CreateResolver(int configuredThreshold)
+    {
+        var settings = new Mock<ISpeechCaptureAmplitudeThresholdSettings>(MockBehavior.Strict);
+        settings
+            .Setup(service => service.GetSpeechAmplitudeThresholdAsync(It.IsAny<CancellationToken>()))
+            .Returns(new ValueTask<int>(configuredThreshold));
+        return new SpeechCaptureSpeechAmplitudeThresholdResolver(
+            settings.Object,
+            NullLogger<SpeechCaptureSpeechAmplitudeThresholdResolver>.Instance);
     }
 }

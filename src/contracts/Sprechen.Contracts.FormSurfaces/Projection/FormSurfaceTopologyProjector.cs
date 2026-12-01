@@ -40,115 +40,97 @@ internal sealed class FormSurfaceTopologyProjector
             throw new ArgumentOutOfRangeException(nameof(politenessLevel), politenessLevel, "Unknown politeness level.");
         }
 
-        var fields = new List<FormSurfaceField>();
-        var fieldGroupsInfoById = new Dictionary<string, FormSurfaceFieldGroupInfo>(StringComparer.Ordinal);
-        var visitedFieldGroups = new HashSet<string>(StringComparer.Ordinal);
-        var addedFields = new HashSet<string>(StringComparer.Ordinal);
-
-        VisitFieldGroup(
+        var traversal = new Traversal(
+            this,
             contract,
-            entryFieldGroupId,
             requestedLanguage,
             politenessLevel,
             index,
-            constraintsByFieldId,
-            visitedFieldGroups,
-            addedFields,
-            fieldGroupsInfoById,
-            fields);
+            constraintsByFieldId);
 
-        return new FormSurfaceDefinition(entryFieldGroupId, fieldGroupsInfoById, fields);
+        return traversal.Project(entryFieldGroupId);
     }
 
-    private void VisitFieldGroup(
+    private sealed class Traversal(
+        FormSurfaceTopologyProjector projector,
         FormContract contract,
-        string fieldGroupId,
         string requestedLanguage,
         PolitenessLevel politenessLevel,
         FormSurfaceProjectionIndex index,
-        IReadOnlyDictionary<string, FieldConstraints> constraintsByFieldId,
-        HashSet<string> visitedFieldGroups,
-        HashSet<string> addedFields,
-        Dictionary<string, FormSurfaceFieldGroupInfo> fieldGroupsInfoById,
-        List<FormSurfaceField> fields)
+        IReadOnlyDictionary<string, FieldConstraints> constraintsByFieldId)
     {
-        if (!visitedFieldGroups.Add(fieldGroupId))
+        private readonly List<FormSurfaceField> _fields = new();
+        private readonly Dictionary<string, FormSurfaceFieldGroupInfo> _fieldGroupsInfoById = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _visitedFieldGroups = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _addedFields = new(StringComparer.Ordinal);
+
+        public FormSurfaceDefinition Project(string entryFieldGroupId)
         {
-            return;
+            VisitFieldGroup(entryFieldGroupId);
+            return new FormSurfaceDefinition(entryFieldGroupId, _fieldGroupsInfoById, _fields);
         }
 
-        if (!index.FieldGroupsById.TryGetValue(fieldGroupId, out var fieldGroup))
+        private void VisitFieldGroup(string fieldGroupId)
         {
-            throw new InvalidOperationException($"Form surface field group '{fieldGroupId}' was not found.");
-        }
-
-        fieldGroupsInfoById.TryAdd(
-            fieldGroupId,
-            _fieldGroupMetadataProjector.Project(contract, fieldGroup, requestedLanguage, politenessLevel));
-
-        foreach (var member in fieldGroup.Members)
-        {
-            if (member is null)
+            if (!_visitedFieldGroups.Add(fieldGroupId))
             {
-                continue;
+                return;
             }
 
-            if (string.Equals(member.Kind, MemberKinds.Field, StringComparison.OrdinalIgnoreCase))
+            if (!index.FieldGroupsById.TryGetValue(fieldGroupId, out var fieldGroup))
             {
-                AddField(contract, fieldGroupId, member, requestedLanguage, politenessLevel, index, constraintsByFieldId, addedFields, fields);
-                continue;
+                throw new InvalidOperationException($"Form surface field group '{fieldGroupId}' was not found.");
             }
 
-            if (string.Equals(member.Kind, MemberKinds.FieldGroup, StringComparison.OrdinalIgnoreCase))
+            _fieldGroupsInfoById.TryAdd(
+                fieldGroupId,
+                projector._fieldGroupMetadataProjector.Project(contract, fieldGroup, requestedLanguage, politenessLevel));
+
+            foreach (var member in fieldGroup.Members)
             {
-                VisitFieldGroup(
-                    contract,
-                    ResolveFieldGroupId(member),
-                    requestedLanguage,
-                    politenessLevel,
-                    index,
-                    constraintsByFieldId,
-                    visitedFieldGroups,
-                    addedFields,
-                    fieldGroupsInfoById,
-                    fields);
+                if (member is null)
+                {
+                    continue;
+                }
+
+                if (string.Equals(member.Kind, MemberKinds.Field, StringComparison.OrdinalIgnoreCase))
+                {
+                    AddField(fieldGroupId, member);
+                    continue;
+                }
+
+                if (string.Equals(member.Kind, MemberKinds.FieldGroup, StringComparison.OrdinalIgnoreCase))
+                {
+                    VisitFieldGroup(ResolveFieldGroupId(member));
+                }
             }
         }
-    }
 
-    private void AddField(
-        FormContract contract,
-        string fieldGroupId,
-        FieldGroupMember member,
-        string requestedLanguage,
-        PolitenessLevel politenessLevel,
-        FormSurfaceProjectionIndex index,
-        IReadOnlyDictionary<string, FieldConstraints> constraintsByFieldId,
-        HashSet<string> addedFields,
-        List<FormSurfaceField> fields)
-    {
-        var fieldId = ResolveFieldId(member);
-        if (!addedFields.Add(fieldId))
+        private void AddField(string fieldGroupId, FieldGroupMember member)
         {
-            throw new InvalidOperationException("A modeled identifier was not an exact unique canonical key.");
-        }
+            var fieldId = ResolveFieldId(member);
+            if (!_addedFields.Add(fieldId))
+            {
+                throw new InvalidOperationException("A modeled identifier was not an exact unique canonical key.");
+            }
 
-        if (!index.FieldsById.TryGetValue(fieldId, out var field))
-        {
-            throw new InvalidOperationException($"Form surface field '{fieldId}' was not found.");
-        }
+            if (!index.FieldsById.TryGetValue(fieldId, out var field))
+            {
+                throw new InvalidOperationException($"Form surface field '{fieldId}' was not found.");
+            }
 
-        var fieldConstraints = constraintsByFieldId.TryGetValue(fieldId, out var constraints)
-            ? constraints
-            : FieldConstraints.Empty;
-        fields.Add(_fieldProjector.Project(
-            contract,
-            field,
-            fieldGroupId,
-            index.VariablesById,
-            fieldConstraints,
-            requestedLanguage,
-            politenessLevel));
+            var fieldConstraints = constraintsByFieldId.TryGetValue(fieldId, out var constraints)
+                ? constraints
+                : FieldConstraints.Empty;
+            _fields.Add(projector._fieldProjector.Project(
+                contract,
+                field,
+                fieldGroupId,
+                index.VariablesById,
+                fieldConstraints,
+                requestedLanguage,
+                politenessLevel));
+        }
     }
 
     private static string ResolveFieldId(FieldGroupMember member)

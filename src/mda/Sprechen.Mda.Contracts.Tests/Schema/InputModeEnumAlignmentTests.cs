@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
@@ -22,35 +21,17 @@ public sealed class InputModeEnumAlignmentTests
     [MemberData(nameof(AllModes))]
     public void EnumValue_SerializesAsItsWireString_AndRoundTrips(InputMode mode)
     {
-        var wire = mode.ToWireValue();
-
-        // Verwendet den am Enum registrierten JsonConverter ohne zusätzliche Testoptionen.
-        Assert.Equal($"\"{wire}\"", JsonSerializer.Serialize(mode));
-        Assert.Equal(mode, JsonSerializer.Deserialize<InputMode>($"\"{wire}\""));
-
-        // Der übertragene Wert muss aus InputModes stammen; frei erfundene Werte sind unzulässig.
-        Assert.Contains(wire, InputModesConstants());
+        EnumWireAssertions.AssertRoundTrip(mode, mode.ToWireValue(), typeof(InputModes));
     }
 
     [Fact]
     public void EnumWireValues_AreBidirectionallyAligned_WithInputModesConstants()
     {
-        var enumWireValues = Enum.GetValues<InputMode>()
-            .Select(m => m.ToWireValue())
-            .ToHashSet(StringComparer.Ordinal);
-        var constants = InputModesConstants();
-
-        // Der Vergleich muss fehlende und zusätzliche Übertragungswerte erkennen.
-        Assert.True(enumWireValues.SetEquals(constants),
-            $"InputMode wire values [{string.Join(", ", enumWireValues.OrderBy(v => v))}] " +
-            $"must equal InputModes constants [{string.Join(", ", constants.OrderBy(v => v))}].");
-
-        foreach (var constant in constants)
-        {
-            Assert.True(InputModeExtensions.TryFromWireValue(constant, out var mode),
-                $"InputModes constant '{constant}' must map back to an InputMode.");
-            Assert.Equal(constant, mode.ToWireValue());
-        }
+        EnumWireAssertions.AssertBidirectionalAlignment(
+            Enum.GetValues<InputMode>(),
+            typeof(InputModes),
+            value => value.ToWireValue(),
+            InputModeExtensions.TryFromWireValue);
     }
 
     [Theory]
@@ -74,11 +55,4 @@ public sealed class InputModeEnumAlignmentTests
     {
         Assert.False(InputModeExtensions.TryFromWireValue(wire, out _));
     }
-
-    private static HashSet<string> InputModesConstants()
-        => typeof(InputModes)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))
-            .Select(f => (string)f.GetRawConstantValue()!)
-            .ToHashSet(StringComparer.Ordinal);
 }

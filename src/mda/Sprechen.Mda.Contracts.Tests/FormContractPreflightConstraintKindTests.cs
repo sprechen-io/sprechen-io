@@ -1,9 +1,9 @@
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
+using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Localization;
 using Sprechen.Mda.Contracts.V1.Preflight;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -11,55 +11,33 @@ public sealed class FormContractPreflightConstraintKindTests
 {
     public static TheoryData<ConstraintDefinition> SupportedConstraintDefinitions => new()
     {
-        CreateConstraint(ConstraintKind.Min, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("age") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.Min] = ParseJsonElement("18")
-        }),
-        CreateConstraint(ConstraintKind.Max, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("age") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.Max] = ParseJsonElement("65")
-        }),
-        CreateConstraint(ConstraintKind.Range, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("age") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.Min] = ParseJsonElement("18"),
-            [ConstraintPropertyNames.Max] = ParseJsonElement("65")
-        }),
-        CreateConstraint(ConstraintKind.DateMin, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("appointment") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.MinDate] = ParseJsonElement("\"2026-04-01\"")
-        }),
-        CreateConstraint(ConstraintKind.DateMax, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("appointment") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.MaxDate] = ParseJsonElement("\"2026-04-30\"")
-        }),
-        CreateConstraint(ConstraintKind.DateRange, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("appointment") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.MinDate] = ParseJsonElement("\"2026-04-01\""),
-            [ConstraintPropertyNames.MaxDate] = ParseJsonElement("\"2026-04-30\"")
-        }),
-        CreateConstraint(ConstraintKind.Equals, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("age") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.Value] = ParseJsonElement("42")
-        }),
-        CreateConstraint(ConstraintKind.NotEquals, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("age") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.Value] = ParseJsonElement("42")
-        }),
-        CreateConstraint(ConstraintKind.AllOrNone, new ConstraintTargetRef { Kind = TargetKinds.Form }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.VariableIds] = ParseJsonElement("[\"a\",\"b\",\"c\"]")
-        }),
-        CreateConstraint(ConstraintKind.Compare, new ConstraintTargetRef { Kind = TargetKinds.Variable, VariableId = VariableId.From("age") }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.Operator] = ParseJsonElement("\"gte\""),
-            [ConstraintPropertyNames.Value] = ParseJsonElement("18")
-        }),
-        CreateConstraint(ConstraintKind.CompareVariables, new ConstraintTargetRef { Kind = TargetKinds.Form }, new Dictionary<string, JsonElement>
-        {
-            [ConstraintPropertyNames.LeftVariableId] = ParseJsonElement("\"left\""),
-            [ConstraintPropertyNames.RightVariableId] = ParseJsonElement("\"right\""),
-            [ConstraintPropertyNames.Operator] = ParseJsonElement("\"gt\"")
-        })
+        CreateConstraint(ConstraintKind.Min, VariableTarget("age"),
+            (ConstraintPropertyNames.Min, "18")),
+        CreateConstraint(ConstraintKind.Max, VariableTarget("age"),
+            (ConstraintPropertyNames.Max, "65")),
+        CreateConstraint(ConstraintKind.Range, VariableTarget("age"),
+            (ConstraintPropertyNames.Min, "18"),
+            (ConstraintPropertyNames.Max, "65")),
+        CreateConstraint(ConstraintKind.DateMin, VariableTarget("appointment"),
+            (ConstraintPropertyNames.MinDate, "\"2026-04-01\"")),
+        CreateConstraint(ConstraintKind.DateMax, VariableTarget("appointment"),
+            (ConstraintPropertyNames.MaxDate, "\"2026-04-30\"")),
+        CreateConstraint(ConstraintKind.DateRange, VariableTarget("appointment"),
+            (ConstraintPropertyNames.MinDate, "\"2026-04-01\""),
+            (ConstraintPropertyNames.MaxDate, "\"2026-04-30\"")),
+        CreateConstraint(ConstraintKind.Equals, VariableTarget("age"),
+            (ConstraintPropertyNames.Value, "42")),
+        CreateConstraint(ConstraintKind.NotEquals, VariableTarget("age"),
+            (ConstraintPropertyNames.Value, "42")),
+        CreateConstraint(ConstraintKind.AllOrNone, new ConstraintTargetRef { Kind = TargetKinds.Form },
+            (ConstraintPropertyNames.VariableIds, "[\"a\",\"b\",\"c\"]")),
+        CreateConstraint(ConstraintKind.Compare, VariableTarget("age"),
+            (ConstraintPropertyNames.Operator, "\"gte\""),
+            (ConstraintPropertyNames.Value, "18")),
+        CreateConstraint(ConstraintKind.CompareVariables, new ConstraintTargetRef { Kind = TargetKinds.Form },
+            (ConstraintPropertyNames.LeftVariableId, "\"left\""),
+            (ConstraintPropertyNames.RightVariableId, "\"right\""),
+            (ConstraintPropertyNames.Operator, "\"gt\""))
     };
 
     [Theory]
@@ -79,10 +57,8 @@ public sealed class FormContractPreflightConstraintKindTests
     public void Validate_WhenConstraintKindIsCustomConstraint_EmitsFeatureNotSupported()
     {
         var contract = CreateMinimalContractWithConstraint(
-            CreateConstraint(ConstraintKind.CustomConstraint, new ConstraintTargetRef { Kind = TargetKinds.Form }, new Dictionary<string, JsonElement>
-            {
-                [ConstraintPropertyNames.CustomConstraintName] = ParseJsonElement("\"customRule\"")
-            }));
+            CreateConstraint(ConstraintKind.CustomConstraint, new ConstraintTargetRef { Kind = TargetKinds.Form },
+                (ConstraintPropertyNames.CustomConstraintName, "\"customRule\"")));
 
         var result = FormContractPreflight.Validate(contract);
 
@@ -107,13 +83,8 @@ public sealed class FormContractPreflightConstraintKindTests
             }
             """;
 
-        ConstraintDefinition? deserialized = null;
-        var exception = Record.Exception(() =>
-            deserialized = JsonSerializer.Deserialize<ConstraintDefinition>(constraintJson));
-
-        Assert.Null(exception);
-        Assert.NotNull(deserialized);
-        Assert.Equal(ConstraintKind.Unknown, deserialized!.Kind);
+        var deserialized = DeserializeConstraint(constraintJson);
+        Assert.Equal(ConstraintKind.Unknown, deserialized.Kind);
 
         var contract = CreateMinimalContractWithConstraint(deserialized);
 
@@ -127,70 +98,32 @@ public sealed class FormContractPreflightConstraintKindTests
 
     private static FormContract CreateMinimalContractWithConstraint(ConstraintDefinition constraint)
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test-app",
-            FormId = FormId.From("test-form"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = false,
-            Variables =
-            [
-                CreateVariable("age", "{\"kind\":\"integer\"}"),
-                CreateVariable("appointment", "{\"kind\":\"date\"}"),
-                CreateVariable("left", "{\"kind\":\"integer\"}"),
-                CreateVariable("right", "{\"kind\":\"integer\"}"),
-                CreateVariable("a", "{\"kind\":\"string\"}"),
-                CreateVariable("b", "{\"kind\":\"string\"}"),
-                CreateVariable("c", "{\"kind\":\"string\"}")
-            ],
-            Fields =
-            [
-                CreateField("ageField", "age", "Alter"),
-                CreateField("appointmentField", "appointment", "Termin")
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members =
-                    [
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("ageField") },
-                        new FieldGroupMember { Kind = "field", FieldId = FieldId.From("appointmentField") }
-                    ]
-                }
-            ],
-            Constraints = [constraint]
-        };
+        const string integer = """{"kind":"integer"}""";
+        const string date = """{"kind":"date"}""";
+        var contract = CreateSingleFieldContract("age", "age", integer, "ageField", "Alter");
+        AddBoundField(contract, "appointmentField", "Termin", CreateVariable("appointment", "appointment", date));
+        contract.Variables.AddRange(
+        [
+            CreateVariable("left", "left", integer),
+            CreateVariable("right", "right", integer),
+            CreateVariable("a", "a"),
+            CreateVariable("b", "b"),
+            CreateVariable("c", "c")
+        ]);
+        contract.Constraints = [constraint];
+        return contract;
     }
 
-    private static VariableDefinition CreateVariable(string variableId, string valueTypeJson)
+    private static ConstraintTargetRef VariableTarget(string variableId) => new()
     {
-        return new VariableDefinition
-        {
-            VariableId = VariableId.From(variableId),
-            Name = variableId,
-            ValueType = ParseJsonElement(valueTypeJson)
-        };
-    }
+        Kind = TargetKinds.Variable,
+        VariableId = VariableId.From(variableId)
+    };
 
-    private static FieldDefinition CreateField(string fieldId, string variableId, string label)
-    {
-        return new FieldDefinition
-        {
-            FieldId = FieldId.From(fieldId),
-            VariableId = VariableId.From(variableId),
-            Label = new LocalizedText { ["de"] = label },
-            Editability = FieldEditability.UserEditable
-        };
-    }
-
-    private static ConstraintDefinition CreateConstraint(ConstraintKind kind, ConstraintTargetRef target, Dictionary<string, JsonElement> additionalProperties)
+    private static ConstraintDefinition CreateConstraint(
+        ConstraintKind kind,
+        ConstraintTargetRef target,
+        params (string Name, string Json)[] properties)
     {
         return new ConstraintDefinition
         {
@@ -200,13 +133,9 @@ public sealed class FormContractPreflightConstraintKindTests
             Severity = ConstraintSeverity.Error,
             Code = "test.constraint",
             Message = new LocalizedText { ["de"] = "Constraint failed" },
-            AdditionalProperties = additionalProperties
+            AdditionalProperties = properties.ToDictionary(
+                property => property.Name,
+                property => ParseJsonElement(property.Json))
         };
-    }
-
-    private static JsonElement ParseJsonElement(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
     }
 }

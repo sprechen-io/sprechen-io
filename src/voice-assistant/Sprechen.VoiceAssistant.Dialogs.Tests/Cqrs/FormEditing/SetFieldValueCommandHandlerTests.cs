@@ -13,10 +13,8 @@ public sealed class SetFieldValueCommandHandlerTests
     [Fact]
     public async Task HandleAsync_ValidField_SetsValue()
     {
-        var state = new TestFormState(["field1"]);
-        state.SetFieldMapping("field1", "var1");
-        var eventStore = new InMemoryEventStore();
-        var handler = new SetFieldValueCommandHandler(state, eventStore);
+        var state = CreateMappedField();
+        var (handler, _) = CreateHandler(state);
 
         var result = await handler.HandleAsync(new SetFieldValueCommand("session-1", FieldId.From("field1"), "new-value"));
 
@@ -27,9 +25,7 @@ public sealed class SetFieldValueCommandHandlerTests
     [Fact]
     public async Task HandleAsync_UnknownField_ReturnsFalse()
     {
-        var state = new TestFormState(["field1"]);
-        var eventStore = new InMemoryEventStore();
-        var handler = new SetFieldValueCommandHandler(state, eventStore);
+        var (handler, _) = CreateHandler(new TestFormState(["field1"]));
 
         var result = await handler.HandleAsync(new SetFieldValueCommand("session-1", FieldId.From("unknown"), "value"));
 
@@ -39,11 +35,7 @@ public sealed class SetFieldValueCommandHandlerTests
     [Fact]
     public async Task HandleAsync_RecordsPreviousValue()
     {
-        var state = new TestFormState(["field1"]);
-        state.SetFieldMapping("field1", "var1");
-        state.SetValueDirect("var1", "old-value");
-        var eventStore = new InMemoryEventStore();
-        var handler = new SetFieldValueCommandHandler(state, eventStore);
+        var (handler, _) = CreateHandler(CreateMappedField(previousValue: "old-value"));
 
         var result = await handler.HandleAsync(new SetFieldValueCommand("session-1", FieldId.From("field1"), "new-value"));
 
@@ -55,11 +47,7 @@ public sealed class SetFieldValueCommandHandlerTests
     [Fact]
     public async Task HandleAsync_Success_RecordsFieldValueChangedEvent()
     {
-        var state = new TestFormState(["field1"]);
-        state.SetFieldMapping("field1", "var1");
-        state.SetValueDirect("var1", "old-value");
-        var eventStore = new InMemoryEventStore();
-        var handler = new SetFieldValueCommandHandler(state, eventStore);
+        var (handler, eventStore) = CreateHandler(CreateMappedField(previousValue: "old-value"));
 
         await handler.HandleAsync(new SetFieldValueCommand("session-1", FieldId.From("field1"), "new-value"));
 
@@ -75,9 +63,7 @@ public sealed class SetFieldValueCommandHandlerTests
     [Fact]
     public async Task HandleAsync_Failure_DoesNotRecordEvent()
     {
-        var state = new TestFormState(["field1"]);
-        var eventStore = new InMemoryEventStore();
-        var handler = new SetFieldValueCommandHandler(state, eventStore);
+        var (handler, eventStore) = CreateHandler(new TestFormState(["field1"]));
 
         await handler.HandleAsync(new SetFieldValueCommand("session-1", FieldId.From("unknown"), "value"));
 
@@ -88,11 +74,8 @@ public sealed class SetFieldValueCommandHandlerTests
     [Fact]
     public async Task HandleAsync_EmptyValue_SetsEmpty()
     {
-        var state = new TestFormState(["field1"]);
-        state.SetFieldMapping("field1", "var1");
-        state.SetValueDirect("var1", "old-value");
-        var eventStore = new InMemoryEventStore();
-        var handler = new SetFieldValueCommandHandler(state, eventStore);
+        var state = CreateMappedField(previousValue: "old-value");
+        var (handler, _) = CreateHandler(state);
 
         var result = await handler.HandleAsync(new SetFieldValueCommand("session-1", FieldId.From("field1"), ""));
 
@@ -102,6 +85,23 @@ public sealed class SetFieldValueCommandHandlerTests
 
     #endregion
 
+    private static TestFormState CreateMappedField(string? previousValue = null)
+    {
+        var state = new TestFormState(["field1"]);
+        state.SetFieldMapping("field1", "var1");
+        if (previousValue is not null)
+        {
+            state.SetValueDirect("var1", previousValue);
+        }
+
+        return state;
+    }
+
+    private static (SetFieldValueCommandHandler Handler, InMemoryEventStore EventStore) CreateHandler(TestFormState state)
+    {
+        var eventStore = new InMemoryEventStore();
+        return (new SetFieldValueCommandHandler(state, eventStore), eventStore);
+    }
 }
 
 

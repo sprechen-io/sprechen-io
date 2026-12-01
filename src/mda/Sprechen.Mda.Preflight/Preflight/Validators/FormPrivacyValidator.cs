@@ -47,13 +47,11 @@ internal sealed class FormPrivacyValidator
                 EffectiveSensitiveDataPolicyPreflightMapper.AddFailure(
                     errors,
                     failure,
-                    PreflightCodes.ErrorPrivacyGuardrailViolation,
-                    variable.VariableId,
-                    "$.variables[*].privacyClass",
-                    "$.variables[*].sensitiveDataPolicy.voiceInputPolicy",
-                    "$.variables[*].sensitiveDataPolicy.readbackPolicy",
-                    "$.variables[*].sensitiveDataPolicy.silentInputFallback",
-                    $"Variable '{variable.VariableId}'",
+                    new EffectiveSensitiveDataPolicyPreflightMapper.IssueTarget(
+                        Code: PreflightCodes.ErrorPrivacyGuardrailViolation,
+                        Id: variable.VariableId,
+                        VariablePath: "$.variables[*]",
+                        Subject: $"Variable '{variable.VariableId}'"),
                     variable.SensitiveDataPolicy);
             }
 

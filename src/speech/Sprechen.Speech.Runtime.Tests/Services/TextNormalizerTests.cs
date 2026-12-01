@@ -1,6 +1,7 @@
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
 
+[Collection(nameof(TextNormalizerTests))]
 public sealed class TextNormalizerTests
 {
     [Theory]
@@ -35,6 +36,59 @@ public sealed class TextNormalizerTests
         Assert.Equal(expected, result);
     }
 
+    [Fact]
+    public void NormalizeForPhraseMatching_HandlesGermanUmlauts()
+    {
+        Assert.Equal("fur alle", TextNormalizer.NormalizeForPhraseMatching("für alle"));
+        Assert.Equal("gro\u00df", TextNormalizer.NormalizeForPhraseMatching("groß")); // ß ist kein diakritisches Zeichen und bleibt erhalten.
+        Assert.Equal("mussen", TextNormalizer.NormalizeForPhraseMatching("müssen"));
+    }
+
+    [Fact]
+    public void NormalizeForCompactMatching_HandlesGermanUmlauts()
+    {
+        Assert.Equal("furalle", TextNormalizer.NormalizeForCompactMatching("für alle"));
+        Assert.Equal("gro\u00df", TextNormalizer.NormalizeForCompactMatching("groß")); // ß ist kein diakritisches Zeichen und bleibt erhalten.
+        Assert.Equal("mussen", TextNormalizer.NormalizeForCompactMatching("müssen"));
+    }
+
+    [Theory]
+    // Die Akzente unterscheiden spanisches sí und italienisches sì; der normale Phrasenvergleich führt beide zu si zusammen.
+    [InlineData("Sí.", "sí")]
+    [InlineData("Sì.", "sì")]
+    [InlineData("SÍ", "sí")]
+    public void NormalizeForAccentSensitiveMatching_KeepsTheAccent(string raw, string expected)
+    {
+        Assert.Equal(expected, TextNormalizer.NormalizeForAccentSensitiveMatching(raw));
+    }
+
+    [Fact]
+    public void NormalizeForAccentSensitiveMatching_SeparatesTwoWordsTheOrdinaryOneMerges()
+    {
+        Assert.Equal(
+            TextNormalizer.NormalizeForPhraseMatching("sí"),
+            TextNormalizer.NormalizeForPhraseMatching("sì"));
+
+        Assert.NotEqual(
+            TextNormalizer.NormalizeForAccentSensitiveMatching("sí"),
+            TextNormalizer.NormalizeForAccentSensitiveMatching("sì"));
+    }
+
+    [Theory]
+    // Kleinschreibung, Satzzeichen und Leerzeichen werden weiterhin normalisiert.
+    [InlineData("  Okay,   Álex!  ", "okay álex")]
+    [InlineData("Vuole l'italiano?", "vuole l italiano")]
+    [InlineData("", "")]
+    [InlineData("   ", "")]
+    public void NormalizeForAccentSensitiveMatching_NormalizesEverythingElse(string raw, string expected)
+    {
+        Assert.Equal(expected, TextNormalizer.NormalizeForAccentSensitiveMatching(raw));
+    }
+}
+
+[Collection(nameof(TextNormalizerTests))]
+public sealed class TextNormalizerTokenMatchingTests
+{
     [Theory]
     [InlineData("hello world", "hello", true)]
     [InlineData("hello world", "world", true)]
@@ -50,22 +104,6 @@ public sealed class TextNormalizerTests
         var result = TextNormalizer.MatchesAsWordOrPhrase(text, pattern);
 
         Assert.Equal(expected, result);
-    }
-
-    [Fact]
-    public void NormalizeForPhraseMatching_HandlesGermanUmlauts()
-    {
-        Assert.Equal("fur alle", TextNormalizer.NormalizeForPhraseMatching("für alle"));
-        Assert.Equal("gro\u00df", TextNormalizer.NormalizeForPhraseMatching("groß")); // ß ist kein diakritisches Zeichen und bleibt erhalten.
-        Assert.Equal("mussen", TextNormalizer.NormalizeForPhraseMatching("müssen"));
-    }
-
-    [Fact]
-    public void NormalizeForCompactMatching_HandlesGermanUmlauts()
-    {
-        Assert.Equal("furalle", TextNormalizer.NormalizeForCompactMatching("für alle"));
-        Assert.Equal("gro\u00df", TextNormalizer.NormalizeForCompactMatching("groß")); // ß ist kein diakritisches Zeichen und bleibt erhalten.
-        Assert.Equal("mussen", TextNormalizer.NormalizeForCompactMatching("müssen"));
     }
 
     [Fact]
@@ -102,39 +140,6 @@ public sealed class TextNormalizerTests
         var tokens = TextNormalizer.TokenizeLettersOrDigits("wake-word 2.0 okay42").ToArray();
 
         Assert.Equal(["wake", "word", "2", "0", "okay42"], tokens);
-    }
-
-    [Theory]
-    // Die Akzente unterscheiden spanisches sí und italienisches sì; der normale Phrasenvergleich führt beide zu si zusammen.
-    [InlineData("Sí.", "sí")]
-    [InlineData("Sì.", "sì")]
-    [InlineData("SÍ", "sí")]
-    public void NormalizeForAccentSensitiveMatching_KeepsTheAccent(string raw, string expected)
-    {
-        Assert.Equal(expected, TextNormalizer.NormalizeForAccentSensitiveMatching(raw));
-    }
-
-    [Fact]
-    public void NormalizeForAccentSensitiveMatching_SeparatesTwoWordsTheOrdinaryOneMerges()
-    {
-        Assert.Equal(
-            TextNormalizer.NormalizeForPhraseMatching("sí"),
-            TextNormalizer.NormalizeForPhraseMatching("sì"));
-
-        Assert.NotEqual(
-            TextNormalizer.NormalizeForAccentSensitiveMatching("sí"),
-            TextNormalizer.NormalizeForAccentSensitiveMatching("sì"));
-    }
-
-    [Theory]
-    // Kleinschreibung, Satzzeichen und Leerzeichen werden weiterhin normalisiert.
-    [InlineData("  Okay,   Álex!  ", "okay álex")]
-    [InlineData("Vuole l'italiano?", "vuole l italiano")]
-    [InlineData("", "")]
-    [InlineData("   ", "")]
-    public void NormalizeForAccentSensitiveMatching_NormalizesEverythingElse(string raw, string expected)
-    {
-        Assert.Equal(expected, TextNormalizer.NormalizeForAccentSensitiveMatching(raw));
     }
 }
 

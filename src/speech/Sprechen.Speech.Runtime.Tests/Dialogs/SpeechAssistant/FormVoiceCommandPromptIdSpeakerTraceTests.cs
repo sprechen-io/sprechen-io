@@ -1,9 +1,8 @@
 using System.Collections.Immutable;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
+using Sprechen.Speech.TestDoubles;
 using Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -15,16 +14,9 @@ public sealed class FormVoiceCommandPromptIdSpeakerTraceTests
     [Fact]
     public async Task SpeakAsync_TracesSystemPromptIdWithResolvedText()
     {
-        var trace = new RecordingSpeechAssistantTrace();
-        var speechService = new RecordingSpeechService();
-        var speaker = new FormVoiceCommandPromptIdSpeaker(speechService, new FormVoiceCommandPromptTextResolver(), trace);
-
-        await speaker.SpeakAsync(
+        var (trace, speechService) = await SpeakPromptsAsync(
             CreateContract(),
-            ImmutableArray.Create("dialog.noErrors"),
-            "de",
-            new VoiceDialogSettings(),
-            CancellationToken.None);
+            ImmutableArray.Create("dialog.noErrors"));
 
         Assert.Contains(
             trace.Entries,
@@ -35,16 +27,9 @@ public sealed class FormVoiceCommandPromptIdSpeakerTraceTests
     [Fact]
     public async Task SpeakAsync_ForValueBearingPrompt_TracesIdOnly_AndNeverLeaksValue()
     {
-        var trace = new RecordingSpeechAssistantTrace();
-        var speechService = new RecordingSpeechService();
-        var speaker = new FormVoiceCommandPromptIdSpeaker(speechService, new FormVoiceCommandPromptTextResolver(), trace);
-
-        await speaker.SpeakAsync(
+        var (trace, speechService) = await SpeakPromptsAsync(
             CreateContract(),
-            ImmutableArray.Create("dialog.summary.valueLine"),
-            "de",
-            new VoiceDialogSettings(),
-            CancellationToken.None);
+            ImmutableArray.Create("dialog.summary.valueLine"));
 
         // Die Diagnose erhält nur die Ansagekennung; der werttragende Text bleibt auf den Sprachausgabeaufruf beschränkt.
         Assert.Contains(trace.Entries, entry => entry.Message == "prompt spoken id=dialog.summary.valueLine");
@@ -62,18 +47,9 @@ public sealed class FormVoiceCommandPromptIdSpeakerTraceTests
     [InlineData("privacy.readback.sensitiveSuffix")]
     public async Task SpeakAsync_ForKnownValueBearingPromptIds_NeverAppendsResolvedText(string promptId)
     {
-        var trace = new RecordingSpeechAssistantTrace();
-        var speaker = new FormVoiceCommandPromptIdSpeaker(
-            new RecordingSpeechService(),
-            new FormVoiceCommandPromptTextResolver(),
-            trace);
-
-        await speaker.SpeakAsync(
-            CreateContractWith(promptId, $"prefix {SensitiveValue}"),
-            ImmutableArray.Create(promptId),
-            "de",
-            new VoiceDialogSettings(),
-            CancellationToken.None);
+        var (trace, _) = await SpeakPromptsAsync(
+            GermanFormTestBuilder.CreatePromptContract((promptId, $"prefix {SensitiveValue}")),
+            ImmutableArray.Create(promptId));
 
         // Auch bei diesen Ansagearten darf der aufgelöste Werttext nicht in der Diagnose erscheinen.
         Assert.Contains(trace.Entries, entry => entry.Message == $"prompt spoken id={promptId}");
@@ -83,87 +59,29 @@ public sealed class FormVoiceCommandPromptIdSpeakerTraceTests
     [Fact]
     public async Task SpeakAsync_GroupsBatchUnderSingleCorrelationId()
     {
-        var trace = new RecordingSpeechAssistantTrace();
-        var speaker = new FormVoiceCommandPromptIdSpeaker(new RecordingSpeechService(), new FormVoiceCommandPromptTextResolver(), trace);
-
-        await speaker.SpeakAsync(
+        var (trace, _) = await SpeakPromptsAsync(
             CreateContract(),
-            ImmutableArray.Create("dialog.noErrors", "dialog.summary.valueLine"),
-            "de",
-            new VoiceDialogSettings(),
-            CancellationToken.None);
+            ImmutableArray.Create("dialog.noErrors", "dialog.summary.valueLine"));
 
         var correlationIds = trace.Entries.Select(entry => entry.CorrelationId).Distinct(StringComparer.Ordinal).ToArray();
         Assert.Single(correlationIds);
         Assert.All(trace.Entries, entry => Assert.Equal(SpeechAssistantTraceScope.VoiceCommandEffect, entry.Scope));
     }
 
-    private static FormContract CreateContractWith(string promptId, string text)
+    private static async Task<(RecordingSpeechAssistantTrace Trace, RecordingSpeechService SpeechService)> SpeakPromptsAsync(
+        FormContract contract,
+        ImmutableArray<string> promptIds)
     {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = promptId,
-                                Text = new LocalizedText { ["de"] = text }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
+        var trace = new RecordingSpeechAssistantTrace();
+        var speechService = new RecordingSpeechService();
+        var speaker = new FormVoiceCommandPromptIdSpeaker(speechService, new FormVoiceCommandPromptTextResolver(), trace);
+
+        await speaker.SpeakAsync(contract, promptIds, "de", new VoiceDialogSettings(), CancellationToken.None);
+        return (trace, speechService);
     }
 
     private static FormContract CreateContract()
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "app",
-            FormId = FormId.From("current"),
-            DisplayName = new LocalizedText { ["de"] = "Formular" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Projections = new ContractProjections
-            {
-                Voice = new VoiceProjection
-                {
-                    Hints = new VoiceHintsDefinition
-                    {
-                        Prompts =
-                        [
-                            new VoicePrompt
-                            {
-                                PromptId = "dialog.noErrors",
-                                Text = new LocalizedText { ["de"] = "Keine Fehler vorhanden" }
-                            },
-                            new VoicePrompt
-                            {
-                                PromptId = "dialog.summary.valueLine",
-                                Text = new LocalizedText { ["de"] = $"Gespeicherter Wert: {SensitiveValue}" }
-                            }
-                        ]
-                    }
-                }
-            }
-        };
-    }
+        => GermanFormTestBuilder.CreatePromptContract(
+            ("dialog.noErrors", "Keine Fehler vorhanden"),
+            ("dialog.summary.valueLine", $"Gespeicherter Wert: {SensitiveValue}"));
 }

@@ -1,6 +1,4 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
 namespace Sprechen.Web.HostSupport.Endpoints;
@@ -14,12 +12,15 @@ internal static class CaptureDiagnosticsEndpoint
 {
     internal static void MapCaptureDiagnosticsEndpoint(this WebApplication app)
     {
-        app.MapPost("/api/capture-diagnostics", (
-            HttpRequest request,
-            ILoggerFactory loggerFactory,
-            CancellationToken cancellationToken) =>
-            HandleAsync(request, loggerFactory, cancellationToken))
-            .AllowAnonymous().DisableAntiforgery();
+        DiagnosticsRequestHandler.MapPost(app, "/api/capture-diagnostics",
+            (request, loggerFactory, cancellationToken) => DiagnosticsRequestHandler.HandleAsync(
+                request,
+                loggerFactory,
+                cancellationToken,
+                LoggableFields,
+                "E_CAPTURE_DIAGNOSTICS_PAYLOAD_INVALID",
+                "Sprechen.Voice.CaptureDiagnostics",
+                static (logger, report) => logger.LogInformation("capture_diagnostic {report}", report)));
     }
 
     /// <summary>
@@ -52,34 +53,4 @@ internal static class CaptureDiagnosticsEndpoint
         "clientCorrelationId",
         "operatingMode",
     ];
-    private static async Task<IResult> HandleAsync(
-        HttpRequest request,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken)
-    {
-        JsonDocument doc;
-        try
-        {
-            doc = await JsonDocument.ParseAsync(request.Body, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (JsonException)
-        {
-            return Results.BadRequest(new { error = "E_CAPTURE_DIAGNOSTICS_PAYLOAD_INVALID" });
-        }
-
-        using (doc)
-        {
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                return Results.BadRequest(new { error = "E_CAPTURE_DIAGNOSTICS_PAYLOAD_INVALID" });
-            }
-
-            loggerFactory
-                .CreateLogger("Sprechen.Voice.CaptureDiagnostics")
-                .LogInformation("capture_diagnostic {report}", DiagnosticsReportProjection.Project(doc.RootElement, LoggableFields));
-
-            return Results.NoContent();
-        }
-    }
 }

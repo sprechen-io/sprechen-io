@@ -13,7 +13,7 @@ internal sealed class FormSelectionRuntimePromptProvidersFactory
 
         return new SelectionDialogPromptProviders<FormInfo>(
             getEmptyItemsPromptAsync: (_, _) => Task.FromResult(
-                FormSelectionPromptBuilder.GetNoFormsPrompt(
+                FormSelectionPromptBuilder.CommonIntentPrompts.GetNoItemsPrompt(
                     session.PromptContext,
                     session.IsoCode,
                     session.PolitenessLevel)),
@@ -24,7 +24,7 @@ internal sealed class FormSelectionRuntimePromptProvidersFactory
                     session.IsoCode,
                     session.PolitenessLevel)),
             getNoInputPromptAsync: (_, _) => Task.FromResult(
-                FormSelectionPromptBuilder.GetNoInputPrompt(
+                FormSelectionPromptBuilder.CommonIntentPrompts.GetNoInputPrompt(
                     session.PromptContext,
                     session.IsoCode,
                     session.PolitenessLevel)),
@@ -34,7 +34,7 @@ internal sealed class FormSelectionRuntimePromptProvidersFactory
                     session.IsoCode,
                     session.PolitenessLevel)),
             getCaptureFailedTerminalPromptAsync: (_, _) => Task.FromResult(
-                FormSelectionPromptBuilder.GetCaptureFailedTerminalPrompt(
+                FormSelectionPromptBuilder.CommonIntentPrompts.GetCaptureFailedTerminalPrompt(
                     session.PromptContext,
                     session.IsoCode,
                     session.PolitenessLevel)),
@@ -42,7 +42,7 @@ internal sealed class FormSelectionRuntimePromptProvidersFactory
                 SelectionDialogPrompt.FromText(
                     RecoverableCapturePromptTextResolver.GetRecoverableFailurePrompt(session.IsoCode, session.PolitenessLevel))),
             getConfirmationPromptAsync: (request, _) => Task.FromResult(
-                FormSelectionPromptBuilder.ResolveConfirmationPrompt(
+                FormSelectionPromptBuilder.CommonIntentPrompts.ResolveConfirmationPrompt(
                     session.PromptContext,
                     request,
                     session.IsoCode,

@@ -1,4 +1,5 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
+using Sprechen.Speech.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.TestDoubles;
 

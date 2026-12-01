@@ -16,14 +16,14 @@ internal sealed class FormsCatalogAffirmativePhraseStripper
         string isoCode,
         PolitenessLevel politenessLevel)
     {
-        var useGermanTransliteration = UsesGermanTransliteration(catalog, isoCode);
+        var useGermanTransliteration = FormsCatalogPhraseMatching.UsesGermanTransliteration(catalog, isoCode);
         var patterns = _utteranceResolver.GetUtterances(
                 catalog,
                 CatalogVoiceIntentId.ConfirmYes,
                 CatalogVoiceIntentMatchMode.Phrase,
                 isoCode,
                 politenessLevel)
-            .SelectMany(value => GetPhraseMatchingForms(value, useGermanTransliteration))
+            .SelectMany(value => FormsCatalogPhraseMatching.GetPhraseMatchingForms(value, useGermanTransliteration))
             .Select(static value => value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             .Where(static tokens => tokens.Length != 0)
             .OrderByDescending(static tokens => tokens.Length)
@@ -56,39 +56,5 @@ internal sealed class FormsCatalogAffirmativePhraseStripper
 
             remainingTokens.RemoveRange(start, pattern.Count);
         }
-    }
-
-    private static IReadOnlyList<string> GetPhraseMatchingForms(
-        string normalized,
-        bool useGermanTransliteration)
-        => useGermanTransliteration
-            ? new[]
-                {
-                    normalized,
-                    GermanUmlautTransliterator.CollapseAsciiTransliterations(normalized)
-                }
-                .Distinct(StringComparer.Ordinal)
-                .ToArray()
-            : [normalized];
-
-    private static bool UsesGermanTransliteration(FormsCatalog catalog, string isoCode)
-    {
-        var promptContext = CatalogPromptContext.CreateForCatalog(catalog);
-        var requestedLanguage = GetBaseLanguage(isoCode);
-        var supportedLanguage = promptContext.SupportedLanguages.FirstOrDefault(
-            supported => string.Equals(
-                GetBaseLanguage(supported),
-                requestedLanguage,
-                StringComparison.OrdinalIgnoreCase));
-        var effectiveLanguage = supportedLanguage is null
-            ? GetBaseLanguage(promptContext.DefaultLanguage)
-            : requestedLanguage;
-        return string.Equals(effectiveLanguage, "de", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string GetBaseLanguage(string languageTag)
-    {
-        var separatorIndex = languageTag.IndexOf('-', StringComparison.Ordinal);
-        return separatorIndex <= 0 ? languageTag : languageTag[..separatorIndex];
     }
 }

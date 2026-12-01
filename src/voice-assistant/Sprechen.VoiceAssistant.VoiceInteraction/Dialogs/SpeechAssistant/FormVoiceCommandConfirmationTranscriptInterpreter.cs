@@ -48,9 +48,7 @@ internal sealed class FormVoiceCommandConfirmationTranscriptInterpreter
             }
 
             var anchored = FormVoiceCommandCommandSemantics.ShouldExecuteParsedCommand(
-                context.Contract,
-                context.IsoCode,
-                politenessLevel,
+                context,
                 FormGlobalCommandParser.TryStripCommandPrefix(
                     context.Contract,
                     normalizedTranscript,
@@ -59,8 +57,7 @@ internal sealed class FormVoiceCommandConfirmationTranscriptInterpreter
                     out _),
                 isLiteralMode: false,
                 normalizedTranscript,
-                commandId,
-                context.AcceptedCommandAnchorForms);
+                commandId);
             if (anchored)
             {
                 return decision;

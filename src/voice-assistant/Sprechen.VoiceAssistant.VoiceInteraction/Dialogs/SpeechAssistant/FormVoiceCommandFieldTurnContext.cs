@@ -12,8 +12,7 @@ internal sealed record FormVoiceCommandFieldTurnContext
         FormFieldSnapshot field,
         EvaluationSession session,
         FormVoiceCommandStateTracker stateTracker,
-        FormVoiceCommandAutoHelpTracker autoHelp,
-        FormVoiceCommandUnrecognizedInputEscalationPolicy escalation,
+        FormVoiceCommandFieldFeedback feedback,
         IFormDialogPrivacyReadbackPolicy privacyReadbackPolicy)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -21,6 +20,7 @@ internal sealed record FormVoiceCommandFieldTurnContext
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(stateTracker);
+        var (autoHelp, escalation) = feedback;
         ArgumentNullException.ThrowIfNull(autoHelp);
         ArgumentNullException.ThrowIfNull(escalation);
         ArgumentNullException.ThrowIfNull(privacyReadbackPolicy);

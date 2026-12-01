@@ -1,18 +1,9 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Sprechen.Forms.Pages;
-using Sprechen.Forms.Tests.TestDoubles;
-using Sprechen.Mda.Contracts.V1;
-using Sprechen.Mda.Contracts.V1.Catalog;
-using Sprechen.Mda.Contracts.V1.FormSurfaces;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Web.FormSurfaces;
 using Xunit;
-using ReferenceFormDefinition = Sprechen.Mda.Contracts.V1.FormSurfaces.FormSurfaceDefinition;
-using ReferenceFormField = Sprechen.Mda.Contracts.V1.FormSurfaces.FormSurfaceField;
-using ReferenceFormFieldGroupInfo = Sprechen.Mda.Contracts.V1.FormSurfaces.FormSurfaceFieldGroupInfo;
-using ReferenceFormSurfacePresenter = Sprechen.Web.FormSurfaces.FormSurfacePresenter;
-using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Forms.Tests.Pages.IndexModelTestData;
+using static Sprechen.Forms.Tests.Pages.IndexModelTestRuntime;
+using static Sprechen.Tests.TestDoubles.CatalogSelectionTestData;
 
 namespace Sprechen.Forms.Tests.Pages;
 
@@ -21,9 +12,7 @@ public sealed class IndexModelHtmlProjectionProfileTests
     [Fact]
     public async Task OnGetAsync_ContractWithoutProjections_DefaultsToA11yFirst()
     {
-        var (catalog, contract) = CreateCatalogAndContract(htmlProjectionProfile: null);
-
-        var model = BuildModel(catalog, contract);
+        var model = CreateModel(htmlProjectionProfile: null);
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -34,9 +23,7 @@ public sealed class IndexModelHtmlProjectionProfileTests
     [Fact]
     public async Task OnGetAsync_ContractWithA11yFirstProfile_ResolvesA11yFirst()
     {
-        var (catalog, contract) = CreateCatalogAndContract(htmlProjectionProfile: HtmlProjectionProfiles.A11yFirst);
-
-        var model = BuildModel(catalog, contract);
+        var model = CreateModel(htmlProjectionProfile: HtmlProjectionProfiles.A11yFirst);
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -47,9 +34,7 @@ public sealed class IndexModelHtmlProjectionProfileTests
     [Fact]
     public async Task OnGetAsync_ContractWithUnsupportedProfile_SurfacesStableErrorCode()
     {
-        var (catalog, contract) = CreateCatalogAndContract(htmlProjectionProfile: "highContrast");
-
-        var model = BuildModel(catalog, contract);
+        var model = CreateModel(htmlProjectionProfile: "highContrast");
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -59,69 +44,10 @@ public sealed class IndexModelHtmlProjectionProfileTests
         Assert.Null(model.ErrorMessage);
     }
 
-    private static IndexModel BuildModel(FormsCatalog catalog, FormContract contract)
+    private static IndexModel CreateModel(string? htmlProjectionProfile)
     {
-        return new IndexModel(new IndexModelTestFactory().CreateRuntime(
-            new DelegateFormsCatalogDataClient(_ => Task.FromResult(catalog)),
-            new DelegateFormContractDataClient((_, _, _, _) => Task.FromResult(contract)),
-            new DelegateReferenceFormFieldBuilder((_, _, _) => new ReferenceFormDefinition(
-                entryFieldGroupId: "entry",
-                fieldGroupsById: new Dictionary<string, ReferenceFormFieldGroupInfo>(StringComparer.OrdinalIgnoreCase),
-                fields: Array.Empty<ReferenceFormField>())),
-            new ReferenceFormSurfacePresenter()))
-        {
-            Language = "de",
-            ApplicationId = "sample.checkout",
-            FormId = "address-demo"
-        };
-    }
-
-    private static (FormsCatalog Catalog, FormContract Contract) CreateCatalogAndContract(string? htmlProjectionProfile)
-    {
-        var catalog = new FormsCatalog
-        {
-            SchemaVersion = "1",
-            CatalogVersion = "1",
-            Applications =
-            [
-                new ApplicationDescriptor
-                {
-                    ApplicationId = "sample.checkout",
-                    DisplayName = new LocalizedText { ["de"] = "Checkout" },
-                    Description = new LocalizedText { ["de"] = "Demo" },
-                    Tags = ["sample"],
-                    SupportedLanguages = ["de"],
-                    DefaultLanguage = "de",
-                    Forms =
-                    [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("address-demo"),
-                            DisplayName = new LocalizedText { ["de"] = "Adresse" },
-                            Description = new LocalizedText { ["de"] = "Demo" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
-                    ]
-                }
-            ]
-        };
-
-        var contract = new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "sample.checkout",
-            FormId = FormId.From("address-demo"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("entry"),
-            StrictLocalization = false,
-            Projections = htmlProjectionProfile is null
-                ? null
-                : new ContractProjections { Html = new HtmlProjection { Profile = htmlProjectionProfile } }
-        };
-
-        return (catalog, contract);
+        var catalog = CreateCatalog(CreateCheckoutApplication());
+        var contract = CreateCheckoutContractWithHtmlProjectionProfile(htmlProjectionProfile);
+        return CreateGermanModel(CreateRuntime(catalog, contract), "sample.checkout", "address-demo");
     }
 }

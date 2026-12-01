@@ -7,6 +7,7 @@ using Sprechen.Mda.Contracts.V1.SpeechCapture;
 using Sprechen.Mda.Contracts.V1.Variables;
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Xunit;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -20,9 +21,7 @@ public sealed class MdaCatalogProfilePreflightOwnerTests
 
         validator.Validate(
             errors,
-            ["de"],
-            defaultLanguage: "de",
-            strictLocalization: true,
+            new(["de"], DefaultLanguage: "de", StrictLocalization: true),
             new LocalizedText { ["de@informal"] = "hallo" },
             "$.prompts[0].text",
             "prompt.help",
@@ -87,26 +86,10 @@ public sealed class MdaCatalogProfilePreflightOwnerTests
             StrictLocalization = true,
             Prompts =
             [
-                new CatalogVoicePrompt { PromptId = "app.help", Text = new LocalizedText { ["de"] = "hilfe" } },
-                new CatalogVoicePrompt { PromptId = "APP.HELP", Text = new LocalizedText { ["de"] = "hilfe erneut" } },
-                new CatalogVoicePrompt
-                {
-                    PromptId = "catalog.app.confirmation.repeat",
-                    Text = new LocalizedText
-                    {
-                        ["de@formal"] = "Bitte sagen Sie ja oder nein.",
-                        ["de@informal"] = "Bitte sag ja oder nein."
-                    }
-                },
-                new CatalogVoicePrompt
-                {
-                    PromptId = "catalog.form.confirmation.repeat",
-                    Text = new LocalizedText
-                    {
-                        ["de@formal"] = "Bitte sagen Sie ja oder nein.",
-                        ["de@informal"] = "Bitte sag ja oder nein."
-                    }
-                }
+                CreatePrompt("app.help", "hilfe"),
+                CreatePrompt("APP.HELP", "hilfe erneut"),
+                CreateConfirmationPrompt("catalog.app.confirmation.repeat"),
+                CreateConfirmationPrompt("catalog.form.confirmation.repeat")
             ]
         };
 
@@ -148,14 +131,8 @@ public sealed class MdaCatalogProfilePreflightOwnerTests
 
         validator.Validate(
             errors,
-            referencedModelId: "voice.prompts",
-            loadedModelId: "other.prompts",
-            referencedVersion: "1",
-            loadedVersion: "1",
-            modelIdPath: "$.promptCatalog.promptCatalogModelId",
-            versionPath: "$.promptCatalog.catalogVersion",
-            modelIdNoun: "promptCatalogModelId",
-            versionNoun: "prompt catalog version");
+            modelId: new("voice.prompts", "other.prompts", "$.promptCatalog.promptCatalogModelId", "promptCatalogModelId"),
+            version: new("1", "1", "$.promptCatalog.catalogVersion", "prompt catalog version"));
 
         Assert.Contains(
             errors,

@@ -1,6 +1,6 @@
-using Moq;
 using Xunit;
 using Sprechen.Service.Application.Cqrs.SpeechConversation;
+using static Sprechen.Service.Application.Tests.SpeechRecognitionCommandTestFixture;
 
 namespace Sprechen.Service.Application.Tests;
 
@@ -9,15 +9,9 @@ public sealed class StreamSpeechConversationCommandHandlerTests
     [Fact]
     public async Task HandleAsync_StreamsAllConversationEvents()
     {
-        var conversational = new Mock<IConversationalSpeechToTextService>(MockBehavior.Strict);
-        conversational
-            .Setup(service => service.StreamConversationAsync(
-                It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                It.Is<string?>(value => value == null)))
-            .Returns(StreamEvents(new SpeechConversationCompletedEvent()));
-        var handler = new StreamSpeechConversationCommandHandler(conversational.Object);
+        var fixture = new SpeechRecognitionCommandTestFixture();
+        fixture.SetUpConversation(null, new SpeechConversationCompletedEvent());
+        var handler = new StreamSpeechConversationCommandHandler(fixture.ConversationProvider.Object);
 
         var collected = new List<SpeechConversationEvent>();
         var stream = await handler.HandleAsync(new StreamSpeechConversationCommand(EmptyChunks(), AudioMimeType.Pcm, LanguageCode: null), CancellationToken.None);
@@ -28,27 +22,12 @@ public sealed class StreamSpeechConversationCommandHandlerTests
 
         Assert.Single(collected);
         Assert.IsType<SpeechConversationCompletedEvent>(collected[0]);
-        conversational.VerifyAll();
+        fixture.ConversationProvider.VerifyAll();
     }
 
     [Fact]
     public void Constructor_WhenConversationalServiceIsNullThrows()
     {
         Assert.Throws<ArgumentNullException>(() => new StreamSpeechConversationCommandHandler(null!));
-    }
-
-    private static async IAsyncEnumerable<SpeechConversationEvent> StreamEvents(params SpeechConversationEvent[] events)
-    {
-        foreach (var conversationEvent in events)
-        {
-            await Task.Yield();
-            yield return conversationEvent;
-        }
-    }
-
-    private static async IAsyncEnumerable<byte[]> EmptyChunks()
-    {
-        await Task.Yield();
-        yield break;
     }
 }

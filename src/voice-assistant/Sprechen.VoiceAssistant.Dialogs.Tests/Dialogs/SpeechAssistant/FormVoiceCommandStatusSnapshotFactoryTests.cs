@@ -24,9 +24,10 @@ public sealed class FormVoiceCommandStatusSnapshotFactoryTests
     public void Enrich_WhenApplicationHasSingleForm_LeavesFormNavigationAbsent()
     {
         var application = CreateApplication(("form1", "Einziges Formular"));
-        var snapshot = CreateSnapshot() with
+        var snapshot = CreateSnapshot();
+        snapshot = snapshot with
         {
-            Navigation = CreateSnapshot().Navigation with
+            Navigation = snapshot.Navigation with
             {
                 CurrentFormId = "stale",
                 CurrentFormIndex = 9,
@@ -57,24 +58,5 @@ public sealed class FormVoiceCommandStatusSnapshotFactoryTests
     }
 
     private static FormStatusSnapshot CreateSnapshot()
-    {
-        return new FormStatusSnapshot(
-            Navigation: new FormStatusNavigationPosition(
-                CurrentFormId: null,
-                CurrentFormIndex: null,
-                TotalForms: null,
-                CurrentFieldGroupId: "main",
-                CurrentFieldGroupIndex: 1,
-                TotalFieldGroups: 2,
-                CurrentFieldId: "field-1"),
-            Progress: new FormStatusCompletionProgress(
-                AllFields: new FormStatusProgressDimension(1, 4),
-                RequiredFieldsOnly: new FormStatusProgressDimension(1, 2),
-                FieldGroupBased: new FormStatusProgressDimension(0, 2)),
-            CurrentFieldLabel: "Vorname",
-            CurrentFieldIndex: 1,
-            CurrentFieldGroupTitle: "Persoenliche Daten",
-            OpenRequiredFieldCount: 1,
-            ValidationErrorCount: 1);
-    }
+        => FormStatusPromptTestData.CreateFirstFieldStatus(currentFieldGroupId: "main", allFieldsCompleted: 1);
 }

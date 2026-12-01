@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using System.Collections.Immutable;
 using Sprechen.Speech.App.Contracts.Services;
 using Sprechen.Speech.State;
@@ -117,17 +116,13 @@ internal sealed class RunFormSelectionDialogEffect(
         }
         catch (Exception ex)
         {
-            context.InteractionDependencies.Logger.LogDebug(ex, FailureMessage);
-            await context.InteractionDependencies.SpeechAssistantTrace
-                .WriteIfConfiguredAsync(
+            await SpeechAssistantEffectFailure.ReportAsync(
+                    context.InteractionDependencies,
                     resolvedCorrelationId,
                     SpeechAssistantTraceScope.FormSelectionEffect,
-                    SpeechAssistantTraceLevel.Error,
+                    SpeechErrorCode.FormSelectionDialogFailed,
                     FailureMessage,
-                    SpeechAssistantTerminalCancellation.ForRequiredTerminalWork())
-                .ConfigureAwait(false);
-            await context.InteractionDependencies.SpeechInteractionSignals
-                .ReportFailureAsync(SpeechErrorCode.FormSelectionDialogFailed, FailureMessage)
+                    ex)
                 .ConfigureAwait(false);
             await dispatcher.DispatchAsync(
                     new SpeechAssistantFormSelectionCancelledEvent(),

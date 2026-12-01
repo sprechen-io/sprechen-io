@@ -6,17 +6,21 @@ namespace Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
 /// </summary>
 internal sealed class SpeechAssistantLanguageInitializer
 {
-    private readonly SpeechAssistantSetupDependencies _setupServices;
+    private readonly IUserLanguageState _userLanguageState;
+    private readonly IUserLanguageSettingsWorkflow _userLanguageSettingsWorkflow;
 
-    public SpeechAssistantLanguageInitializer(SpeechAssistantSetupDependencies setupServices)
+    public SpeechAssistantLanguageInitializer(
+        IUserLanguageState userLanguageState,
+        IUserLanguageSettingsWorkflow userLanguageSettingsWorkflow)
     {
-        _setupServices = setupServices ?? throw new ArgumentNullException(nameof(setupServices));
+        _userLanguageState = userLanguageState ?? throw new ArgumentNullException(nameof(userLanguageState));
+        _userLanguageSettingsWorkflow = userLanguageSettingsWorkflow ?? throw new ArgumentNullException(nameof(userLanguageSettingsWorkflow));
     }
 
     public async ValueTask<string> InitializeAsync(CancellationToken cancellationToken)
     {
-        var selectedIsoCode = SpeechAssistantSelectedIsoCodeResolver.Resolve(_setupServices.UserLanguageState.SelectedIsoCode);
-        await _setupServices.UserLanguageSettingsWorkflow
+        var selectedIsoCode = SpeechAssistantSelectedIsoCodeResolver.Resolve(_userLanguageState.SelectedIsoCode);
+        await _userLanguageSettingsWorkflow
             .SaveSelectedLanguageAsync(selectedIsoCode, cancellationToken)
             .ConfigureAwait(false);
 

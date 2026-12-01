@@ -24,6 +24,16 @@ internal sealed class FormPromptComposition
     internal string NormalizeIsoCode(string isoCode)
         => IsoCode.TryNormalizeIso6391(isoCode) ?? VoiceInterfaceModelCatalog.DefaultLanguage;
 
+    // Eingabebeispiele akzeptieren Sprachkennungen mit Bindestrich oder Unterstrich.
+    // Die Vorlagenauflösung erhält weiterhin die ursprüngliche Sprachkennung.
+    internal static string GetEntryExampleLanguagePrefix(string isoCode)
+    {
+        var trimmed = isoCode?.Trim() ?? string.Empty;
+        var separator = trimmed.IndexOfAny(['-', '_']);
+        var prefix = separator >= 0 ? trimmed[..separator] : trimmed;
+        return prefix.ToLowerInvariant();
+    }
+
     internal string ResolveFallbackPrompt(string isoCode, string promptId)
         => PromptTemplateFormatter.Apply(
             FormDialogPromptFallbackResolver.ResolveTemplate(NormalizeIsoCode(isoCode), promptId),
@@ -105,6 +115,32 @@ internal sealed class FormPromptComposition
         return TryResolvePolitenessVariant(promptId, isoCode, politenessLevel, templateParameters, out var variant)
             ? variant
             : fallback;
+    }
+
+    internal string? ResolveEntryExamplePrompt(
+        FormContract contract,
+        string promptId,
+        string isoCode,
+        PolitenessLevel politenessLevel,
+        string? phrase)
+    {
+        if (phrase is null)
+        {
+            return null;
+        }
+
+        var parameters = new Dictionary<string, string?>
+        {
+            [FormPromptTemplateParameterNames.Example] = phrase
+        };
+
+        return ResolvePromptOrFallback(
+            contract,
+            promptId,
+            isoCode,
+            politenessLevel,
+            ResolveFallbackPrompt(isoCode, promptId, parameters),
+            parameters);
     }
 
     internal string ResolveOrFallback(

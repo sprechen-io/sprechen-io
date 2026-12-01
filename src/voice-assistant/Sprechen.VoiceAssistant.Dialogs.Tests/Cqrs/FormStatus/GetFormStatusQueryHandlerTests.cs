@@ -15,10 +15,11 @@ public sealed class GetFormStatusQueryHandlerTests
         var state = new TestFormState(
             currentFieldId: "field2",
             currentFieldGroupId: "section1",
-            totalFields: 5,
-            totalFieldGroups: 2,
-            openRequiredCount: 3,
-            validationErrorCount: 1);
+            counts: new FormStatusCounts(
+                TotalFields: 5,
+                TotalFieldGroups: 2,
+                OpenRequiredCount: 3,
+                ValidationErrorCount: 1));
         var handler = new GetFormStatusQueryHandler(state);
 
         var result = await handler.HandleAsync(new GetFormStatusQuery());
@@ -37,10 +38,11 @@ public sealed class GetFormStatusQueryHandlerTests
         var state = new TestFormState(
             currentFieldId: null,
             currentFieldGroupId: null,
-            totalFields: 3,
-            totalFieldGroups: 1,
-            openRequiredCount: 0,
-            validationErrorCount: 0);
+            counts: new FormStatusCounts(
+                TotalFields: 3,
+                TotalFieldGroups: 1,
+                OpenRequiredCount: 0,
+                ValidationErrorCount: 0));
         var handler = new GetFormStatusQueryHandler(state);
 
         var result = await handler.HandleAsync(new GetFormStatusQuery());
@@ -55,10 +57,11 @@ public sealed class GetFormStatusQueryHandlerTests
         var state = new TestFormState(
             currentFieldId: "field3",
             currentFieldGroupId: "section1",
-            totalFields: 5,
-            totalFieldGroups: 2,
-            openRequiredCount: 0,
-            validationErrorCount: 0,
+            counts: new FormStatusCounts(
+                TotalFields: 5,
+                TotalFieldGroups: 2,
+                OpenRequiredCount: 0,
+                ValidationErrorCount: 0),
             currentFieldIndex: 2);
         var handler = new GetFormStatusQueryHandler(state);
 
@@ -73,10 +76,11 @@ public sealed class GetFormStatusQueryHandlerTests
         var state = new TestFormState(
             currentFieldId: "field1",
             currentFieldGroupId: "section2",
-            totalFields: 5,
-            totalFieldGroups: 3,
-            openRequiredCount: 0,
-            validationErrorCount: 0,
+            counts: new FormStatusCounts(
+                TotalFields: 5,
+                TotalFieldGroups: 3,
+                OpenRequiredCount: 0,
+                ValidationErrorCount: 0),
             currentFieldGroupIndex: 1);
         var handler = new GetFormStatusQueryHandler(state);
 

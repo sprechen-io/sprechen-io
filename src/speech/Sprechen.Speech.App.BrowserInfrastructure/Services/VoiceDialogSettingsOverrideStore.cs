@@ -22,14 +22,15 @@ internal sealed class VoiceDialogSettingsOverrideStore(IJSRuntime jsRuntime) : I
     private readonly IJSRuntime _jsRuntime = jsRuntime ?? throw new ArgumentNullException(nameof(jsRuntime));
 
     public ValueTask<bool?> GetDeviceAllowBargeInOverrideAsync(CancellationToken cancellationToken)
-        => TryInvokeAsync(GetDeviceAllowBargeInOverrideIdentifier, default(bool?), cancellationToken);
+        => OptionalBrowserInterop.TryInvokeAsync(_jsRuntime, GetDeviceAllowBargeInOverrideIdentifier, default(bool?), cancellationToken);
 
     public ValueTask SetDeviceAllowBargeInOverrideAsync(bool? allowBargeIn, CancellationToken cancellationToken)
-        => TryInvokeVoidAsync(SetDeviceAllowBargeInOverrideIdentifier, cancellationToken, allowBargeIn);
+        => OptionalBrowserInterop.TryInvokeVoidAsync(_jsRuntime, SetDeviceAllowBargeInOverrideIdentifier, cancellationToken, allowBargeIn);
 
     public async ValueTask<IReadOnlyDictionary<string, bool>> GetApplicationAllowBargeInOverridesAsync(CancellationToken cancellationToken)
     {
-        var overrides = await TryInvokeAsync<Dictionary<string, bool>?>(
+        var overrides = await OptionalBrowserInterop.TryInvokeAsync<Dictionary<string, bool>?>(
+                _jsRuntime,
                 GetApplicationAllowBargeInOverridesIdentifier,
                 default(Dictionary<string, bool>?),
                 cancellationToken)
@@ -44,7 +45,8 @@ internal sealed class VoiceDialogSettingsOverrideStore(IJSRuntime jsRuntime) : I
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
 
-        return TryInvokeAsync(
+        return OptionalBrowserInterop.TryInvokeAsync(
+            _jsRuntime,
             GetApplicationAllowBargeInOverrideIdentifier,
             default(bool?),
             cancellationToken,
@@ -58,7 +60,8 @@ internal sealed class VoiceDialogSettingsOverrideStore(IJSRuntime jsRuntime) : I
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
 
-        return TryInvokeVoidAsync(
+        return OptionalBrowserInterop.TryInvokeVoidAsync(
+            _jsRuntime,
             SetApplicationAllowBargeInOverrideIdentifier,
             cancellationToken,
             applicationId.Trim(),
@@ -66,14 +69,15 @@ internal sealed class VoiceDialogSettingsOverrideStore(IJSRuntime jsRuntime) : I
     }
 
     public ValueTask<bool?> GetDeviceAutoAdvanceAfterCommitOverrideAsync(CancellationToken cancellationToken)
-        => TryInvokeAsync(GetDeviceAutoAdvanceAfterCommitOverrideIdentifier, default(bool?), cancellationToken);
+        => OptionalBrowserInterop.TryInvokeAsync(_jsRuntime, GetDeviceAutoAdvanceAfterCommitOverrideIdentifier, default(bool?), cancellationToken);
 
     public ValueTask SetDeviceAutoAdvanceAfterCommitOverrideAsync(bool? autoAdvanceAfterCommit, CancellationToken cancellationToken)
-        => TryInvokeVoidAsync(SetDeviceAutoAdvanceAfterCommitOverrideIdentifier, cancellationToken, autoAdvanceAfterCommit);
+        => OptionalBrowserInterop.TryInvokeVoidAsync(_jsRuntime, SetDeviceAutoAdvanceAfterCommitOverrideIdentifier, cancellationToken, autoAdvanceAfterCommit);
 
     public async ValueTask<IReadOnlyDictionary<string, bool>> GetApplicationAutoAdvanceAfterCommitOverridesAsync(CancellationToken cancellationToken)
     {
-        var overrides = await TryInvokeAsync<Dictionary<string, bool>?>(
+        var overrides = await OptionalBrowserInterop.TryInvokeAsync<Dictionary<string, bool>?>(
+                _jsRuntime,
                 GetApplicationAutoAdvanceAfterCommitOverridesIdentifier,
                 default(Dictionary<string, bool>?),
                 cancellationToken)
@@ -88,7 +92,8 @@ internal sealed class VoiceDialogSettingsOverrideStore(IJSRuntime jsRuntime) : I
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
 
-        return TryInvokeAsync(
+        return OptionalBrowserInterop.TryInvokeAsync(
+            _jsRuntime,
             GetApplicationAutoAdvanceAfterCommitOverrideIdentifier,
             default(bool?),
             cancellationToken,
@@ -102,42 +107,12 @@ internal sealed class VoiceDialogSettingsOverrideStore(IJSRuntime jsRuntime) : I
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
 
-        return TryInvokeVoidAsync(
+        return OptionalBrowserInterop.TryInvokeVoidAsync(
+            _jsRuntime,
             SetApplicationAutoAdvanceAfterCommitOverrideIdentifier,
             cancellationToken,
             applicationId.Trim(),
             autoAdvanceAfterCommit);
-    }
-
-    private async ValueTask<T> TryInvokeAsync<T>(
-        string identifier,
-        T fallbackValue,
-        CancellationToken cancellationToken,
-        params object?[] args)
-    {
-        try
-        {
-            return await _jsRuntime.InvokeAsync<T>(identifier, cancellationToken, args).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
-        {
-            return fallbackValue;
-        }
-    }
-
-    private async ValueTask TryInvokeVoidAsync(
-        string identifier,
-        CancellationToken cancellationToken,
-        params object?[] args)
-    {
-        try
-        {
-            await _jsRuntime.InvokeVoidAsync(identifier, cancellationToken, args).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
-        {
-            // Fehlende JavaScript-Speicherfunktionen dürfen den Dialog nicht unterbrechen.
-        }
     }
 }
 

@@ -1,11 +1,11 @@
 using System.Text;
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormVoice;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Xunit;
 using Sprechen.Mda.Contracts.V1.Identifiers;
+using static Sprechen.Mda.Contracts.Tests.FormContractPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests.Preflight.Snapshots;
 
@@ -15,7 +15,7 @@ public sealed class FormContractPreflightSnapshotTests
     public void Validate_RepresentativeFixtureCorpus_MatchesDiagnosticSnapshot()
     {
         var snapshot = BuildSnapshot(
-            ("valid", CreateContract()),
+            ("valid", CreateStrictNameContract()),
             ("duplicate-and-missing-reference", CreateDuplicateAndMissingReferenceContract()),
             ("unsupported-input-mode", CreateUnsupportedInputModeContract()),
             ("binding-mismatch", CreateBindingMismatchContract()),
@@ -126,7 +126,7 @@ public sealed class FormContractPreflightSnapshotTests
 
     private static FormContract CreateDuplicateAndMissingReferenceContract()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.Fields.Add(new FieldDefinition
         {
             FieldId = FieldId.From("nameField"),
@@ -141,7 +141,7 @@ public sealed class FormContractPreflightSnapshotTests
 
     private static FormContract CreateGraphAndExpressionContract()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.FieldGroups[0].Members.Add(new FieldGroupMember { Kind = "fieldGroup", FieldGroupId = FieldGroupId.From("main") });
         contract.Rules.Add(new RuleDefinition
         {
@@ -156,7 +156,7 @@ public sealed class FormContractPreflightSnapshotTests
 
     private static FormContract CreateUnsupportedInputModeContract()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.Fields[0].PreferredInputModes = ["telepathy"];
 
         return contract;
@@ -164,7 +164,7 @@ public sealed class FormContractPreflightSnapshotTests
 
     private static FormContract CreateBindingMismatchContract()
     {
-        var contract = CreateContract(valueTypeJson: """{"kind":"integer"}""");
+        var contract = CreateStrictNameContract(valueTypeJson: """{"kind":"integer"}""");
         contract.Fields[0].CodeStyle = true;
 
         return contract;
@@ -172,26 +172,15 @@ public sealed class FormContractPreflightSnapshotTests
 
     private static FormContract CreateInvalidPatternConstraintContract()
     {
-        var contract = CreateContract();
-        contract.Constraints.Add(new ConstraintDefinition
-        {
-            ConstraintId = "constraint.pattern",
-            Kind = ConstraintKind.Pattern,
-            Scope = ConstraintScope.Field,
-            Target = new ConstraintTargetRef { Kind = "field", FieldId = FieldId.From("nameField") },
-            Message = new LocalizedText { ["de"] = "Invalid" },
-            AdditionalProperties = new Dictionary<string, JsonElement>
-            {
-                ["pattern"] = ParseJsonElement(JsonSerializer.Serialize("("))
-            }
-        });
+        var contract = CreateStrictNameContract();
+        contract.Constraints.Add(CreateNamePatternConstraint("(", "Invalid"));
 
         return contract;
     }
 
     private static FormContract CreateLocalizationWarningContract()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.StrictLocalization = false;
         contract.Fields[0].Label.Clear();
 
@@ -200,7 +189,7 @@ public sealed class FormContractPreflightSnapshotTests
 
     private static FormContract CreatePrivacyGuardrailContract()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.Variables[0].PrivacyClass = PrivacyClass.Secret;
         contract.Variables[0].SensitiveDataPolicy = new SensitiveDataPolicy { VoiceInputPolicy = "recommended" };
 
@@ -209,7 +198,7 @@ public sealed class FormContractPreflightSnapshotTests
 
     private static FormContract CreateVoiceProfileContract()
     {
-        var contract = CreateContract();
+        var contract = CreateStrictNameContract();
         contract.Projections = new ContractProjections
         {
             Voice = new VoiceProjection
@@ -223,55 +212,6 @@ public sealed class FormContractPreflightSnapshotTests
         };
 
         return contract;
-    }
-
-    private static FormContract CreateContract(string valueTypeJson = """{"kind":"string"}""")
-    {
-        return new FormContract
-        {
-            SchemaVersion = "1",
-            ContractVersion = "1",
-            ApplicationId = "test-app",
-            FormId = FormId.From("test-form"),
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            EntryFieldGroupId = FieldGroupId.From("main"),
-            StrictLocalization = true,
-            Variables =
-            [
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "Name",
-                    ValueType = ParseJsonElement(valueTypeJson)
-                }
-            ],
-            Fields =
-            [
-                new FieldDefinition
-                {
-                    FieldId = FieldId.From("nameField"),
-                    VariableId = VariableId.From("name"),
-                    Label = new LocalizedText { ["de"] = "Name" },
-                    Editability = FieldEditability.UserEditable,
-                }
-            ],
-            FieldGroups =
-            [
-                new FieldGroupDefinition
-                {
-                    FieldGroupId = FieldGroupId.From("main"),
-                    Title = new LocalizedText { ["de"] = "Main" },
-                    Members = [new FieldGroupMember { Kind = "field", FieldId = FieldId.From("nameField") }]
-                }
-            ]
-        };
-    }
-
-    private static JsonElement ParseJsonElement(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement.Clone();
     }
 
     private static string Normalize(string value)

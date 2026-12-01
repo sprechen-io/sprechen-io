@@ -1,4 +1,3 @@
-using Sprechen.Contracts.ApiClient;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Xunit;
 
@@ -31,8 +30,9 @@ public sealed class FormsCatalogTypedClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_RefreshesReleasePointerAndCachesImmutableReferenceResources()
     {
-        var handler = new EmbeddedContractsHttpMessageHandler();
-        var client = CreateClient(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture();
+        var handler = fixture.Handler;
+        var client = fixture.CreateFormsCatalogClient();
 
         var first = await client.GetFormsCatalogAsync(CancellationToken.None);
         var second = await client.GetFormsCatalogAsync(CancellationToken.None);
@@ -53,8 +53,9 @@ public sealed class FormsCatalogTypedClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_UnsupportedV2PointerFailsClosedWithoutLoadingV2Dialog()
     {
-        var handler = new EmbeddedContractsHttpMessageHandler(selectionDialogModelVersion: "2");
-        var client = CreateClient(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture(selectionDialogModelVersion: "2");
+        var handler = fixture.Handler;
+        var client = fixture.CreateFormsCatalogClient();
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => client.GetFormsCatalogAsync(CancellationToken.None));
@@ -68,8 +69,9 @@ public sealed class FormsCatalogTypedClientTests
     [Fact]
     public async Task GetFormsCatalogAsync_SameSessionObservesV5CutoverAndCannotRetainV2()
     {
-        var handler = new EmbeddedContractsHttpMessageHandler(selectionDialogModelVersion: "2");
-        var client = CreateClient(handler);
+        using var fixture = new ContractsApiTypedClientTestFixture(selectionDialogModelVersion: "2");
+        var handler = fixture.Handler;
+        var client = fixture.CreateFormsCatalogClient();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => client.GetFormsCatalogAsync(CancellationToken.None));
@@ -89,34 +91,5 @@ public sealed class FormsCatalogTypedClientTests
         {
             Assert.Single(selectionDialog.Prompts, prompt => prompt.PromptId == promptId);
         }
-    }
-
-    private static FormsCatalogTypedClient CreateClient(HttpMessageHandler handler)
-    {
-        var jsonReader = new ContractsApiJsonStreamReader();
-        var preflightFailureMapper = new ContractsApiPreflightFailureMapper();
-        var cacheKeyFactory = new ContractsApiResourceCacheKeyFactory();
-        var resources = new ContractsApiResourceStreamClient(
-            new ContractsApiResourceRoutes(),
-            new ContractsApiHttpStreamFetcher(new HttpClient(handler)
-            {
-                BaseAddress = new Uri("https://contracts.test", UriKind.Absolute)
-            }));
-        return new FormsCatalogTypedClient(
-            new FormsCatalogDocumentResourceClient(
-                resources,
-                jsonReader),
-            new ApplicationSelectionDialogResourceClient(
-                resources,
-                jsonReader,
-                preflightFailureMapper,
-                cacheKeyFactory),
-            new ApplicationSelectionDialogProfileResourceClient(
-                resources,
-                jsonReader,
-                preflightFailureMapper,
-                cacheKeyFactory),
-            new FormsCatalogProfileReferenceCollector(),
-            preflightFailureMapper);
     }
 }

@@ -3,7 +3,7 @@ using Sprechen.Speech.App.Contracts.Services;
 namespace Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Bündelt Aufnahme-, Detektor- und Rückmeldedienste der Aktivierungswort-Interaktion und stellt
+/// Bündelt Aufnahme- und Rückmeldedienste der Aktivierungswort-Interaktion und stellt
 /// für nicht konfigurierte Telemetrie einen wirkungslosen Empfänger bereit.
 /// </summary>
 internal sealed class SpeechAssistantWakeWordInteractionDependencies
@@ -11,8 +11,6 @@ internal sealed class SpeechAssistantWakeWordInteractionDependencies
     public SpeechAssistantWakeWordInteractionDependencies(
         IModeAwareSpeechCaptureClient modeAwareSpeechCaptureClient,
         IContinuousSegmentStreamSource segmentStreamSource,
-        IAcousticWakeWordScorer acousticWakeWordScorer,
-        IAcousticWakeWordTriggerPolicy acousticWakeWordTriggerPolicy,
         SpeechSampleRing? sampleRing = null,
         IWakeWordTelemetrySink? wakeWordTelemetrySink = null,
         IWakeMissDiagnosticsReporter? wakeMissDiagnosticsReporter = null)
@@ -20,8 +18,6 @@ internal sealed class SpeechAssistantWakeWordInteractionDependencies
         ModeAwareSpeechCaptureClient = modeAwareSpeechCaptureClient
             ?? throw new ArgumentNullException(nameof(modeAwareSpeechCaptureClient));
         SegmentStreamSource = segmentStreamSource ?? throw new ArgumentNullException(nameof(segmentStreamSource));
-        AcousticWakeWordScorer = acousticWakeWordScorer ?? throw new ArgumentNullException(nameof(acousticWakeWordScorer));
-        AcousticWakeWordTriggerPolicy = acousticWakeWordTriggerPolicy ?? throw new ArgumentNullException(nameof(acousticWakeWordTriggerPolicy));
         SampleRing = sampleRing;
         WakeWordTelemetrySink = wakeWordTelemetrySink ?? NoOpWakeWordTelemetrySink.Instance;
         WakeMissDiagnosticsReporter = wakeMissDiagnosticsReporter;
@@ -30,10 +26,6 @@ internal sealed class SpeechAssistantWakeWordInteractionDependencies
     public IModeAwareSpeechCaptureClient ModeAwareSpeechCaptureClient { get; }
 
     public IContinuousSegmentStreamSource SegmentStreamSource { get; }
-
-    public IAcousticWakeWordScorer AcousticWakeWordScorer { get; }
-
-    public IAcousticWakeWordTriggerPolicy AcousticWakeWordTriggerPolicy { get; }
 
     public SpeechSampleRing? SampleRing { get; }
 

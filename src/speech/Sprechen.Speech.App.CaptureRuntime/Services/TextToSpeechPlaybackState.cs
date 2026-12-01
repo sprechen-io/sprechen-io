@@ -6,48 +6,30 @@ namespace Sprechen.Speech.App.CaptureRuntime.Services;
 /// </summary>
 internal sealed class TextToSpeechPlaybackState : ITextToSpeechPlaybackState
 {
-    private readonly object _gate = new();
-    private int _activeCount;
-    private DateTimeOffset? _lastPlaybackCompletedUtc;
+    private readonly PlaybackActivity _activity;
+
+    public TextToSpeechPlaybackState()
+        : this(TimeProvider.System)
+    {
+    }
+
+    internal TextToSpeechPlaybackState(TimeProvider timeProvider)
+    {
+        _activity = new PlaybackActivity(timeProvider ?? throw new ArgumentNullException(nameof(timeProvider)));
+    }
 
     public event Action? PlaybackStateChanged;
 
-    public bool IsPlaying
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _activeCount > 0;
-            }
-        }
-    }
+    public bool IsPlaying => _activity.IsPlaying;
 
-    public bool IsPlayingOrRecentlyCompleted(TimeSpan cooldown)
-    {
-        if (cooldown < TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(cooldown), cooldown, "Cooldown must be non-negative.");
-        }
-
-        lock (_gate)
-        {
-            if (_activeCount > 0)
-            {
-                return true;
-            }
-
-            return _lastPlaybackCompletedUtc.HasValue
-                && DateTimeOffset.UtcNow - _lastPlaybackCompletedUtc.Value <= cooldown;
-        }
-    }
+    public bool IsPlayingOrRecentlyCompleted(TimeSpan cooldown) => _activity.IsPlayingOrRecentlyCompleted(cooldown);
 
     public void NotifyPlaybackStarted()
     {
         Action? handler;
-        lock (_gate)
+        lock (_activity.Gate)
         {
-            _activeCount++;
+            _activity.Start();
             handler = PlaybackStateChanged;
         }
 
@@ -57,23 +39,14 @@ internal sealed class TextToSpeechPlaybackState : ITextToSpeechPlaybackState
     public void NotifyPlaybackCompleted()
     {
         Action? handler;
-        lock (_gate)
+        lock (_activity.Gate)
         {
-            if (_activeCount == 0)
+            if (_activity.IsIdle || _activity.CompleteActivePlayback())
             {
-                _lastPlaybackCompletedUtc = DateTimeOffset.UtcNow;
-                handler = PlaybackStateChanged;
+                _activity.RecordCompletion();
             }
-            else
-            {
-                _activeCount--;
-                if (_activeCount == 0)
-                {
-                    _lastPlaybackCompletedUtc = DateTimeOffset.UtcNow;
-                }
 
-                handler = PlaybackStateChanged;
-            }
+            handler = PlaybackStateChanged;
         }
 
         handler?.Invoke();

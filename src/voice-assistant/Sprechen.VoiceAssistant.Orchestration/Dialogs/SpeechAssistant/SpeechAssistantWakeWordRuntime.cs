@@ -38,26 +38,24 @@ internal sealed class SpeechAssistantWakeWordRuntime
 
     private static WakeRuntimeContext CreateWakeRuntimeContext(SpeechAssistantContext context, string selectedIsoCode)
     {
-        var wakeWordInteractionDependencies = context.InteractionDependencies.WakeWordInteractionDependencies;
+        var interaction = context.InteractionDependencies;
+        var wakeWord = interaction.WakeWordDependencies;
+        var wakeWordInteraction = wakeWord.InteractionDependencies;
         return new WakeRuntimeContext(
-            new WakeWordDetectionDependencies(
-                context.SetupDependencies.WakeWordProvider,
-                context.SetupDependencies.AcousticWakeWordDetectorConfigurationResolver,
-                wakeWordInteractionDependencies.AcousticWakeWordScorer,
-                wakeWordInteractionDependencies.AcousticWakeWordTriggerPolicy),
+            wakeWord.CreateDetectionDependencies(),
             new WakeRuntimeCaptureDependencies(
-                context.InteractionDependencies.SpeechRecognitionWorker,
-                wakeWordInteractionDependencies.SegmentStreamSource),
+                interaction.Capture.SpeechRecognitionWorker,
+                wakeWordInteraction.SegmentStreamSource),
             new WakeRuntimeFeedbackDependencies(
-                context.InteractionDependencies.SpeechInteractionSignals,
-                wakeWordInteractionDependencies.WakeWordTelemetrySink,
-                context.InteractionDependencies.EarconPlayer,
-                context.InteractionDependencies.TextToSpeechPlayer,
+                interaction.SpeechInteractionSignals,
+                wakeWordInteraction.WakeWordTelemetrySink,
+                interaction.Playback.EarconPlayer,
+                interaction.Playback.TextToSpeechPlayer,
                 TryBuildRecoveryGuidance(context, selectedIsoCode),
                 BuildMicrophoneAvailabilityGuidance(
                     selectedIsoCode,
                     context.SetupDependencies.UserLanguageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal),
-                wakeWordInteractionDependencies.WakeMissDiagnosticsReporter));
+                wakeWordInteraction.WakeMissDiagnosticsReporter));
     }
 
     internal static MicrophoneAvailabilityGuidance BuildMicrophoneAvailabilityGuidance(

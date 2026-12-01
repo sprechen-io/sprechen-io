@@ -1,14 +1,15 @@
+using MicroSharp.Browser;
 using Microsoft.JSInterop;
 
 namespace Sprechen.Speech.Runtime.Tests.TestDoubles;
 
-internal sealed class StoppedDuringConnectJsRuntime : IJSRuntime
+internal sealed class StoppedDuringConnectJsRuntime : MicrophoneJsRuntime
 {
     private readonly TaskCompletionSource _connectEntered =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource _connectCompletion =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private MicrophoneRecording? _recording;
+    private BrowserMicrophoneSession? _session;
     private int _connectCalls;
     private int _disconnectCalls;
 
@@ -18,45 +19,33 @@ internal sealed class StoppedDuringConnectJsRuntime : IJSRuntime
         => _connectEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
     public Task EndBrowserSessionAsync()
-        => (_recording ?? throw new InvalidOperationException("The browser callback is not connected."))
-            .OnBrowserSessionEnded("MICROPHONE_TRACK_ENDED");
+        => (_session ?? throw new InvalidOperationException("The browser callback is not connected."))
+            .OnCaptureFault("MICROPHONE_TRACK_ENDED");
 
     public void CompleteConnect() => _connectCompletion.TrySetResult();
 
-    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
-        => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+    protected override ValueTask<TValue> Acquire<TValue>(CancellationToken cancellationToken)
+        => AcquiredSession<TValue>("1");
 
-    public ValueTask<TValue> InvokeAsync<TValue>(
-        string identifier,
-        CancellationToken cancellationToken,
-        object?[]? args)
-    {
-        return identifier switch
-        {
-            "micRecorder.acquire" => ValueTask.FromResult(
-                (TValue)(object)new MicrophoneAcquisitionDto { SessionId = "1" }),
-            "micRecorder.connect" => ConnectAsync<TValue>(args),
-            "micRecorder.disconnect" => Disconnect<TValue>(),
-            "micRecorder.isLive" => ValueTask.FromResult((TValue)(object)true),
-            "micRecorder.setMicGate" => ValueTask.FromResult(default(TValue)!),
-            _ => throw new InvalidOperationException($"Unexpected JS invocation '{identifier}'.")
-        };
-    }
+    protected override ValueTask<TValue> IsLive<TValue>() => ValueTask.FromResult((TValue)(object)true);
 
-    private async ValueTask<TValue> ConnectAsync<TValue>(object?[]? args)
+    protected override ValueTask<TValue> SetMicGate<TValue>(object?[]? args, CancellationToken cancellationToken)
+        => ValueTask.FromResult(default(TValue)!);
+
+    protected override async ValueTask<TValue> Connect<TValue>(object?[]? args)
     {
         var call = Interlocked.Increment(ref _connectCalls);
-        _recording = Assert.IsType<DotNetObjectReference<MicrophoneRecording>>(args![1]).Value;
+        _session = Assert.IsType<DotNetObjectReference<BrowserMicrophoneSession>>(args![1]).Value;
         if (call == 1)
         {
             _connectEntered.TrySetResult();
             await _connectCompletion.Task.ConfigureAwait(false);
         }
 
-        return (TValue)(object)"audio/pcm;rate=16000";
+        return (TValue)(object)PcmMimeType;
     }
 
-    private ValueTask<TValue> Disconnect<TValue>()
+    protected override ValueTask<TValue> Disconnect<TValue>()
     {
         if (Interlocked.Increment(ref _disconnectCalls) == 1)
         {

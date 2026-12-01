@@ -53,12 +53,8 @@ public sealed class FormFieldGroupCompletionServiceTests
             ImmutableDictionary<FieldId, string>.Empty.Add(FieldId.From("nameField"), "name"),
             ImmutableDictionary<VariableId, VariableDefinition>.Empty.Add(
                 VariableId.From("name"),
-                new VariableDefinition
-                {
-                    VariableId = VariableId.From("name"),
-                    Name = "name",
-                    ValueType = JsonDocument.Parse("{\"kind\":\"string\"}").RootElement
-                }),
+                GermanFormTestBuilder.CreateVariable(
+                    VariableId.From("name"), "name", JsonDocument.Parse("{\"kind\":\"string\"}").RootElement)),
             constraints.ToImmutableArray());
 
         return new FormFieldGroupCompletionService(

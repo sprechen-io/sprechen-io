@@ -2,11 +2,15 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using Sprechen.Mda.Contracts.V1.Preflight;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
 public sealed class FormsCatalogDocumentResolverTests
 {
+    private const string GlobalProfileId = "global.selection-dialog-profile";
+    private const string ApplicationProfileId = "application.selection-dialog-profile";
+
     [Theory]
     [InlineData(95, null, null, 90, 95, 90)]
     [InlineData(null, 50, 55, null, 55, 50)]
@@ -18,21 +22,15 @@ public sealed class FormsCatalogDocumentResolverTests
         int expectedAcceptThreshold,
         int expectedConfirmThreshold)
     {
-        var globalProfile = CreateProfile(
-            "global.selection-dialog-profile",
+        var globalProfile = CreateSelectionDialogProfile(
+            GlobalProfileId,
             globalAcceptThreshold,
             globalConfirmThreshold);
-        var applicationProfile = CreateProfile(
-            "application.selection-dialog-profile",
+        var applicationProfile = CreateSelectionDialogProfile(
+            ApplicationProfileId,
             applicationAcceptThreshold,
             applicationConfirmThreshold);
-        var document = CreateDocument(globalProfile, applicationProfile);
-        var profiles = CreateProfileIndex(globalProfile, applicationProfile);
-
-        var result = new FormsCatalogDocumentResolver().Resolve(
-            document,
-            CreateSelectionDialog(),
-            profiles);
+        var result = ResolveWithProfiles(globalProfile, applicationProfile);
 
         var applicationSettings = Assert.Single(result.Applications).VoiceDialogSettings;
         Assert.NotNull(applicationSettings);
@@ -44,15 +42,10 @@ public sealed class FormsCatalogDocumentResolverTests
     [Fact]
     public void Resolve_WhenSparseProfilesProduceInvertedEffectiveThresholds_IsRejectedByResolvedCatalogPreflight()
     {
-        var globalProfile = CreateProfile("global.selection-dialog-profile", null, 65);
-        var applicationProfile = CreateProfile("application.selection-dialog-profile", 50, null);
-        var document = CreateDocument(globalProfile, applicationProfile);
-        var profiles = CreateProfileIndex(globalProfile, applicationProfile);
+        var globalProfile = CreateSelectionDialogProfile(GlobalProfileId, null, 65);
+        var applicationProfile = CreateSelectionDialogProfile(ApplicationProfileId, 50, null);
 
-        var result = new FormsCatalogDocumentResolver().Resolve(
-            document,
-            CreateSelectionDialog(),
-            profiles);
+        var result = ResolveWithProfiles(globalProfile, applicationProfile);
         var preflight = FormsCatalogPreflight.Validate(result);
 
         var applicationSettings = Assert.Single(result.Applications).VoiceDialogSettings;
@@ -68,20 +61,28 @@ public sealed class FormsCatalogDocumentResolverTests
     [Fact]
     public void Resolve_WhenProfileSetsAutoAdvanceAfterCommit_FlowsIntoEffectiveSettings()
     {
-        var globalProfile = CreateProfile("global.selection-dialog-profile", null, null);
-        var applicationProfile = CreateProfile("application.selection-dialog-profile", null, null);
+        var globalProfile = CreateSelectionDialogProfile(GlobalProfileId, null, null);
+        var applicationProfile = CreateSelectionDialogProfile(ApplicationProfileId, null, null);
         applicationProfile.AutoAdvanceAfterCommit = false;
-        var document = CreateDocument(globalProfile, applicationProfile);
-        var profiles = CreateProfileIndex(globalProfile, applicationProfile);
 
-        var result = new FormsCatalogDocumentResolver().Resolve(
-            document,
-            CreateSelectionDialog(),
-            profiles);
+        var result = ResolveWithProfiles(globalProfile, applicationProfile);
 
         var applicationSettings = Assert.Single(result.Applications).VoiceDialogSettings;
         Assert.NotNull(applicationSettings);
         Assert.False(applicationSettings.AutoAdvanceAfterCommit);
+    }
+
+    private static FormsCatalog ResolveWithProfiles(
+        ApplicationSelectionDialogProfile globalProfile,
+        ApplicationSelectionDialogProfile applicationProfile)
+    {
+        var document = CreateDocument(globalProfile, applicationProfile);
+        var profiles = CreateProfileIndex(globalProfile, applicationProfile);
+
+        return new FormsCatalogDocumentResolver().Resolve(
+            document,
+            CreateSelectionDialog(),
+            profiles);
     }
 
     private static FormsCatalogDocument CreateDocument(
@@ -110,14 +111,7 @@ public sealed class FormsCatalogDocumentResolverTests
                     SelectionDialogProfile = CreateProfileReference(applicationProfile),
                     Forms =
                     [
-                        new FormDescriptor
-                        {
-                            FormId = FormId.From("form1"),
-                            DisplayName = new LocalizedText { ["de"] = "Form 1" },
-                            Description = new LocalizedText { ["de"] = "Form Description" },
-                            LatestContractVersion = "1",
-                            AvailableContractVersions = ["1"]
-                        }
+                        CreateGermanFormDescriptor(FormId.From("form1"), "Form 1", "Form Description")
                     ]
                 }
             ]
@@ -139,75 +133,5 @@ public sealed class FormsCatalogDocumentResolverTests
     {
         return profiles.ToDictionary(
             profile => new ApplicationSelectionDialogProfileKey(profile.ProfileId, profile.ProfileVersion));
-    }
-
-    private static ApplicationSelectionDialogProfile CreateProfile(
-        string profileId,
-        int? acceptThreshold,
-        int? confirmThreshold)
-    {
-        return new ApplicationSelectionDialogProfile
-        {
-            SchemaVersion = "1",
-            ProfileVersion = "1",
-            ProfileId = profileId,
-            SttMinConfidenceToAccept = acceptThreshold,
-            SttMinConfidenceToConfirm = confirmThreshold
-        };
-    }
-
-    private static ApplicationSelectionDialog CreateSelectionDialog()
-    {
-        return new ApplicationSelectionDialog
-        {
-            SchemaVersion = "1",
-            ModelVersion = "1",
-            SelectionDialogId = "default.selectionDialog",
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            StrictLocalization = true,
-            Prompts =
-            [
-                new CatalogVoicePrompt
-                {
-                    PromptId = "app.help",
-                    Text = new LocalizedText { ["de"] = "hilfe" }
-                },
-                CreatePrompt("catalog.app.confirmation.repeat"),
-                CreatePrompt("catalog.form.confirmation.repeat"),
-                CreatePrompt("catalog.app.reListen"),
-                CreatePrompt("catalog.form.reListen")
-            ],
-            Intents =
-            [
-                new CatalogVoiceIntent
-                {
-                    IntentId = CatalogVoiceIntentId.Help,
-                    MatchMode = CatalogVoiceIntentMatchMode.Phrase,
-                    Utterances = [new LocalizedText { ["de"] = "hilfe" }]
-                }
-            ],
-            NumberWords =
-            [
-                new CatalogVoiceNumberWord
-                {
-                    Value = 1,
-                    Utterances = [new LocalizedText { ["de"] = "eins" }]
-                }
-            ]
-        };
-    }
-
-    private static CatalogVoicePrompt CreatePrompt(string promptId)
-    {
-        return new CatalogVoicePrompt
-        {
-            PromptId = promptId,
-            Text = new LocalizedText
-            {
-                ["de@formal"] = "Bitte sagen Sie ja oder nein.",
-                ["de@informal"] = "Bitte sag ja oder nein."
-            }
-        };
     }
 }

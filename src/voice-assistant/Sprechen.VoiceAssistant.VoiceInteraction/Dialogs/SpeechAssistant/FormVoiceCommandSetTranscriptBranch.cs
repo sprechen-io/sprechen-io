@@ -32,13 +32,7 @@ internal sealed class FormVoiceCommandSetTranscriptBranch
         }
 
         var setWorkflowResult = await _setWorkflowService.CaptureSetTranscriptAsync(
-                turnContext.Context,
-                turnContext.Interpreter,
-                turnContext.Field,
-                turnContext.Session,
-                turnContext.StateTracker,
-                turnContext.AutoHelp,
-                turnContext.Escalation,
+                turnContext,
                 interpretation.InputTranscript,
                 sttConfidencePercent,
                 cancellationToken)

@@ -21,10 +21,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
 
         if (!ShouldCaptureCurrentRun(identity))
         {
-            lock (_gate)
-            {
-                _suppressedRuns.Add(proposedSession.SessionId);
-            }
+            _state.SuppressTask(proposedSession.SessionId);
 
             return proposedSession;
         }
@@ -37,33 +34,13 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         }
 
         var leaseKey = EvaluationTelemetryOutboxKeys.BuildIdentityLeaseKey(identity);
-        lock (_gate)
+        var adopted = _state.TryAdoptRegisteredTerminal(leaseKey, proposedSession, identity, CanRestoreIdentity);
+        if (adopted is not null)
         {
-            ThrowIfIdentityQuarantined(leaseKey);
-            if (_taskOwners.TryGetValue(leaseKey, out var existingOwner))
-            {
-                var existingCheckpoint = _checkpoints[existingOwner.StorageKey];
-                EnsureSessionBoundary(existingCheckpoint, identity);
-                if (existingCheckpoint.Phase is EvaluationTelemetryOutboxPhases.Ending
-                        or EvaluationTelemetryOutboxPhases.Accepted
-                        or EvaluationTelemetryOutboxPhases.Committed
-                    && existingOwner.TryConsumeRestoredTerminalAdoption())
-                {
-                    return proposedSession with
-                    {
-                        SessionId = existingOwner.SessionId,
-                        RestoredTerminal = new EvaluationSessionRestoredTerminal(
-                            existingOwner.TerminalAcceptance.Task,
-                            existingCheckpoint.TerminalIntent!.TerminationClassification
-                                .ParseParticipantTaskTerminationClassification()),
-                    };
-                }
-
-                throw new EvaluationSessionAlreadyActiveException();
-            }
+            return adopted;
         }
 
-        var lease = await _exclusiveLease.TryAcquireAsync(leaseKey, cancellationToken).ConfigureAwait(false);
+        var lease = await _infrastructure.ExclusiveLease.TryAcquireAsync(leaseKey, cancellationToken).ConfigureAwait(false);
         if (lease is null)
         {
             throw new EvaluationSessionAlreadyActiveException();
@@ -72,6 +49,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         var retainLease = false;
         try
         {
+            _state.EnsureTaskOwnerReleased(leaseKey);
             if (!ShouldCaptureCurrentRun(identity))
             {
                 throw new InvalidOperationException("The task capture context changed while acquiring its lease.");
@@ -84,7 +62,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             }
             catch (Exception exception) when (exception is JsonException or NotSupportedException)
             {
-                var quarantineFailure = QuarantineIdentity(leaseKey, exception);
+                var quarantineFailure = _state.QuarantineIdentity(leaseKey, exception);
                 throw quarantineFailure;
             }
             if (restoredCheckpoint is not null)
@@ -95,39 +73,25 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
                 }
 
                 restoredCheckpoint = CloseRestoredActiveCheckpointAsAbandoned(restoredCheckpoint);
-                var restoredOwner = RegisterTaskOwner(
+                var restoredOwner = _state.RegisterTaskOwner(
                     leaseKey,
                     restoredCheckpoint,
                     lease,
                     restoredTerminalAdoptionAvailable: true);
                 retainLease = true;
-                StartTaskOwner(restoredOwner);
-                if (restoredCheckpoint.Phase is EvaluationTelemetryOutboxPhases.Ending
-                        or EvaluationTelemetryOutboxPhases.Accepted
-                        or EvaluationTelemetryOutboxPhases.Committed
-                    && restoredOwner.TryConsumeRestoredTerminalAdoption())
+                if (restoredCheckpoint.Phase != EvaluationTelemetryOutboxPhases.Committed)
                 {
-                    return proposedSession with
-                    {
-                        SessionId = restoredOwner.SessionId,
-                        RestoredTerminal = new EvaluationSessionRestoredTerminal(
-                            restoredOwner.TerminalAcceptance.Task,
-                            restoredCheckpoint.TerminalIntent!.TerminationClassification
-                                .ParseParticipantTaskTerminationClassification()),
-                    };
+                    StartTaskOwner(restoredOwner);
                 }
 
-                throw new EvaluationSessionAlreadyActiveException();
+                return _state.AdoptRestoredTerminal(proposedSession, restoredOwner, restoredCheckpoint);
             }
 
             var checkpoint = _eventFactory.CreateTaskCheckpoint(proposedSession.SessionId, identity, taskStartPayload);
-            lock (_gate)
-            {
-                Persist(checkpoint);
-            }
+            _state.SaveCheckpoint(checkpoint);
 
             LogEnqueued(checkpoint.PendingEvents[0]);
-            var owner = RegisterTaskOwner(
+            var owner = _state.RegisterTaskOwner(
                 leaseKey,
                 checkpoint,
                 lease,
@@ -155,49 +119,10 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(outcome);
 
-        EvaluationTelemetryStoredEvent? terminalEvent = null;
-        EvaluationTelemetryTaskOwner owner;
-        lock (_gate)
+        var (owner, terminalEvent) = _state.BeginTaskEnd(session, identity, outcome, CanRestoreIdentity);
+        if (owner is null)
         {
-            if (_suppressedRuns.Remove(session.SessionId))
-            {
-                return null;
-            }
-
-            owner = FindTaskOwner(session.SessionId)!;
-            if (owner is null)
-            {
-                var unownedCheckpoint = FindTaskCheckpoint(session.SessionId);
-                if (unownedCheckpoint?.Phase == EvaluationTelemetryOutboxPhases.Faulted)
-                {
-                    throw new EvaluationTelemetryDeliveryRejectedException(unownedCheckpoint.PermanentFailureStatusCode);
-                }
-
-                throw new InvalidOperationException("The evaluation task does not own its identity lease.");
-            }
-            var checkpoint = _checkpoints[owner.StorageKey];
-            EnsureSessionBoundary(checkpoint, identity);
-            if (checkpoint.Phase == EvaluationTelemetryOutboxPhases.Faulted)
-            {
-                throw new EvaluationTelemetryDeliveryRejectedException(checkpoint.PermanentFailureStatusCode);
-            }
-
-            if (checkpoint.Phase != EvaluationTelemetryOutboxPhases.Active)
-            {
-                throw new InvalidOperationException("Evaluation task completion was already requested.");
-            }
-
-            checkpoint = checkpoint with
-            {
-                Phase = EvaluationTelemetryOutboxPhases.Ending,
-                TerminalIntent = outcome,
-            };
-            if (checkpoint.PendingEvents.Count == 0)
-            {
-                (checkpoint, terminalEvent) = _eventFactory.AppendTerminalEvent(checkpoint);
-            }
-
-            Persist(checkpoint);
+            return null;
         }
 
         if (terminalEvent is not null)
@@ -205,7 +130,7 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
             LogEnqueued(terminalEvent);
         }
 
-        SignalCheckpoint(owner.StorageKey);
+        _state.SignalCheckpoint(owner.StorageKey);
         return await owner.TerminalAcceptance.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -216,45 +141,13 @@ internal sealed partial class EvaluationTelemetryTaskOutbox
         ArgumentNullException.ThrowIfNull(acceptance);
         cancellationToken.ThrowIfCancellationRequested();
 
-        EvaluationTelemetryTaskOwner owner;
-        var resumeCommittedOwner = false;
-        lock (_gate)
-        {
-            owner = FindTaskOwner(acceptance.SessionId)
-                ?? throw new InvalidOperationException("The accepted evaluation task no longer owns its identity lease.");
-            var checkpoint = _checkpoints[owner.StorageKey];
-            if (checkpoint.Phase is not (EvaluationTelemetryOutboxPhases.Accepted or EvaluationTelemetryOutboxPhases.Committed)
-                || checkpoint.AcceptedReceipt is null
-                || !string.Equals(checkpoint.SessionId, acceptance.SessionId, StringComparison.Ordinal)
-                || !string.Equals(checkpoint.AcceptedReceipt.EventId, acceptance.EventId, StringComparison.Ordinal)
-                || !string.Equals(checkpoint.AcceptedReceipt.BodySha256, acceptance.BodySha256, StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException("The application commit does not match the durable accepted receipt.");
-            }
-
-            try
-            {
-                if (checkpoint.Phase == EvaluationTelemetryOutboxPhases.Accepted)
-                {
-                    Persist(checkpoint with { Phase = EvaluationTelemetryOutboxPhases.Committed });
-                }
-                else
-                {
-                    resumeCommittedOwner = true;
-                }
-            }
-            catch (Exception exception) when (exception is IOException or InvalidOperationException)
-            {
-                throw new EvaluationLocalCommitUnavailableException(exception);
-            }
-        }
-
+        var (owner, resumeCommittedOwner) = _state.CommitAcceptedTask(acceptance);
         if (resumeCommittedOwner)
         {
             StartTaskOwner(owner);
         }
 
-        SignalCheckpoint(owner.StorageKey);
+        _state.SignalCheckpoint(owner.StorageKey);
         await owner.LocalCommit.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 }

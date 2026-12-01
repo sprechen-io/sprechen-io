@@ -53,31 +53,10 @@ public sealed class TextToSpeechPrePcmEnqueueRetryPolicyTests
     }
 
     [Fact]
-    public void Evaluate_CallerCancelled_IsIneligible()
+    public void Evaluate_IntentionalCancellationRequested_IsIneligible()
     {
         var result = _policy.Evaluate(
-            Failure(1, StatusCode.Internal, MeasuredDetail, TextToSpeechPcmEnqueueState.NotStarted, callerCancelled: true));
-        Assert.Equal(TextToSpeechRetryEligibility.Ineligible, result);
-    }
-
-    [Fact]
-    public void Evaluate_PlaybackSupersessionCancelled_IsIneligible()
-    {
-        var result = _policy.Evaluate(
-            Failure(
-                1,
-                StatusCode.Internal,
-                MeasuredDetail,
-                TextToSpeechPcmEnqueueState.NotStarted,
-                playbackCancelled: true));
-        Assert.Equal(TextToSpeechRetryEligibility.Ineligible, result);
-    }
-
-    [Fact]
-    public void Evaluate_BargeInCancelled_IsIneligible()
-    {
-        var result = _policy.Evaluate(
-            Failure(1, StatusCode.Internal, MeasuredDetail, TextToSpeechPcmEnqueueState.NotStarted, bargeInCancelled: true));
+            Failure(1, StatusCode.Internal, MeasuredDetail, TextToSpeechPcmEnqueueState.NotStarted, intentionalCancellationRequested: true));
         Assert.Equal(TextToSpeechRetryEligibility.Ineligible, result);
     }
 
@@ -105,17 +84,12 @@ public sealed class TextToSpeechPrePcmEnqueueRetryPolicyTests
         StatusCode status,
         string detail,
         TextToSpeechPcmEnqueueState enqueue,
-        bool callerCancelled = false,
-        bool playbackCancelled = false,
-        bool bargeInCancelled = false)
+        bool intentionalCancellationRequested = false)
     {
         return new TextToSpeechAttemptFailure(
             attempt,
-            status,
-            detail,
+            new Status(status, detail),
             enqueue,
-            callerCancelled,
-            playbackCancelled,
-            bargeInCancelled);
+            intentionalCancellationRequested);
     }
 }

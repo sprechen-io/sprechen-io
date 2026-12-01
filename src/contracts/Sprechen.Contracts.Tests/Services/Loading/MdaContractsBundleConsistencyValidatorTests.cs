@@ -3,6 +3,7 @@ using Sprechen.Contracts.Services.Loading;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Xunit;
+using static Sprechen.Contracts.Tests.EmbeddedContractsArtifacts;
 
 namespace Sprechen.Contracts.Tests.Services.Loading;
 
@@ -11,7 +12,7 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
     [Fact]
     public void Validate_WhenEmbeddedReferencesAreConsistent_ReturnsBundle()
     {
-        var (schemas, references) = LoadEmbeddedPipeline();
+        var (schemas, references) = LoadReferences();
 
         var bundle = new MdaContractsBundleConsistencyValidator().Validate(schemas, references);
 
@@ -24,7 +25,7 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
     [Fact]
     public void Validate_WhenCatalogReferencesPreviousSelectionDialogVersion_Throws()
     {
-        var (schemas, references) = LoadEmbeddedPipeline();
+        var (schemas, references) = LoadReferences();
         references.FormsCatalogDocument.SelectionDialog.ModelVersion = "2";
 
         var ex = Assert.Throws<InvalidOperationException>(
@@ -39,7 +40,7 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
     [Fact]
     public void Validate_WhenUnreferencedHistoricalSelectionDialogIsPresent_Throws()
     {
-        var (schemas, references) = LoadEmbeddedPipeline();
+        var (schemas, references) = LoadReferences();
         var sourceKey = new SelectionDialogKey("sample.application-selection-dialog", "5");
         var extraKey = new SelectionDialogKey("sample.application-selection-dialog", "3");
         var artifacts = references.SelectionDialogs.Artifacts.ToDictionary(static pair => pair.Key, static pair => pair.Value);
@@ -61,7 +62,7 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
     [Fact]
     public void ApplicationSelectionDialogValidator_WhenCatalogReferencesMissingSelectionDialog_Throws()
     {
-        var (_, references) = LoadEmbeddedPipeline();
+        var (_, references) = LoadReferences();
         references = references with
         {
             SelectionDialogs = new ArtifactSet<SelectionDialogKey, ApplicationSelectionDialog>(
@@ -78,7 +79,7 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
     [Fact]
     public void Validate_WhenCatalogReferencesMissingFormContract_Throws()
     {
-        var (schemas, references) = LoadEmbeddedPipeline();
+        var (schemas, references) = LoadReferences();
         var contractKey = MdaArtifactKeyFactory.CreateContractKey("sample.simple", "two-groups", "1");
         var contractArtifacts = references.FormContracts.Artifacts.ToDictionary(static pair => pair.Key, static pair => pair.Value);
         var contractModels = references.FormContracts.Models.ToDictionary(static pair => pair.Key, static pair => pair.Value);
@@ -100,7 +101,7 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
     [Fact]
     public void FormContractValidator_WhenLoadedContractIsNotCatalogReferenced_Throws()
     {
-        var (_, references) = LoadEmbeddedPipeline();
+        var (_, references) = LoadReferences();
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => new FormContractBundleConsistencyValidator().Validate(new HashSet<FormContractKey>(), references));
@@ -111,7 +112,7 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
     [Fact]
     public void PresenceValidator_WhenArtifactIsNotReferenced_Throws()
     {
-        var (_, references) = LoadEmbeddedPipeline();
+        var (_, references) = LoadReferences();
 
         var ex = Assert.Throws<InvalidOperationException>(
             () => new MdaReferenceArtifactPresenceValidator().EnsureNoUnreferencedArtifacts(
@@ -121,14 +122,5 @@ public sealed class MdaContractsBundleConsistencyValidatorTests
                 key => $"fieldDefinitionsId='{key.FieldDefinitionsId}', catalogVersion='{key.CatalogVersion}'"));
 
         Assert.Contains("Runtime bundle contains FieldDefinitions not referenced", ex.Message, StringComparison.Ordinal);
-    }
-
-    private static (MdaSchemaBundle Schemas, MdaReferenceArtifacts References) LoadEmbeddedPipeline()
-    {
-        var artifactReader = new MdaArtifactReader();
-        var schemas = new MdaSchemaBundleFactory(artifactReader).Create();
-        var references = new MdaReferenceArtifactLoader(artifactReader).Load(schemas);
-
-        return (schemas, references);
     }
 }

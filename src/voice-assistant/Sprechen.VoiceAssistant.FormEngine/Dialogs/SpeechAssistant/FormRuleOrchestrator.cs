@@ -13,8 +13,7 @@ internal sealed class FormRuleOrchestrator
     private readonly FormContract _contract;
     private readonly FormRuleEngine _ruleEngine;
     private readonly FormActionExecutor _actionExecutor;
-    private readonly Func<FormDialogStateSnapshot> _takeSnapshot;
-    private readonly Action<FormDialogStateSnapshot> _restoreSnapshot;
+    private readonly IFormRuleRollback _rollback;
     private readonly IFormRuleLoopGuardFeedback _loopGuardFeedback;
     private readonly int _maxRuleIterations;
 
@@ -22,24 +21,21 @@ internal sealed class FormRuleOrchestrator
         FormContract contract,
         FormRuleEngine ruleEngine,
         FormActionExecutor actionExecutor,
-        Func<FormDialogStateSnapshot> takeSnapshot,
-        Action<FormDialogStateSnapshot> restoreSnapshot,
+        IFormRuleRollback rollback,
         IFormRuleLoopGuardFeedback loopGuardFeedback,
         int maxRuleIterations)
     {
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentNullException.ThrowIfNull(ruleEngine);
         ArgumentNullException.ThrowIfNull(actionExecutor);
-        ArgumentNullException.ThrowIfNull(takeSnapshot);
-        ArgumentNullException.ThrowIfNull(restoreSnapshot);
+        ArgumentNullException.ThrowIfNull(rollback);
         ArgumentNullException.ThrowIfNull(loopGuardFeedback);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxRuleIterations, 1);
 
         _contract = contract;
         _ruleEngine = ruleEngine;
         _actionExecutor = actionExecutor;
-        _takeSnapshot = takeSnapshot;
-        _restoreSnapshot = restoreSnapshot;
+        _rollback = rollback;
         _loopGuardFeedback = loopGuardFeedback;
         _maxRuleIterations = maxRuleIterations;
     }
@@ -54,7 +50,7 @@ internal sealed class FormRuleOrchestrator
             return true;
         }
 
-        var snapshot = _takeSnapshot();
+        var snapshot = _rollback.TakeSnapshot();
         var prompts = new List<string>();
 
         for (var iteration = 0; iteration < _maxRuleIterations; iteration++)
@@ -84,7 +80,7 @@ internal sealed class FormRuleOrchestrator
             }
         }
 
-        _restoreSnapshot(snapshot);
+        _rollback.RestoreSnapshot(snapshot);
         // Nach fehlender Konvergenz ist der Zustand vor diesem Regelereignis wiederhergestellt.
         // Die konfigurierte Fehlerrückmeldung anfordern. Ob sie hörbar ausgegeben oder
         // protokolliert wird, hängt vom übergebenen Empfänger ab.

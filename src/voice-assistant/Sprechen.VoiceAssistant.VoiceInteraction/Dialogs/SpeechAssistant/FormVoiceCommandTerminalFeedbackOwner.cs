@@ -1,13 +1,8 @@
-using Sprechen.Contracts.FormSurfaces;
-using Sprechen.Mda.Contracts.V1.FormSurfaces;
-using Sprechen.Speech.App.Contracts.Services;
-
 namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Koordiniert Rückmeldungen, lokale Abschlussbestätigung und Oberflächenzustände
-/// beim Sitzungsabschluss. Die vorgelagerte dauerhafte Annahme wird hier nicht
-/// selbst erzwungen. Sie gehört zum aufrufenden Abschlussablauf.
+/// Meldet den Fortschritt der dauerhaften Annahme, wiederholt vorübergehend
+/// gescheiterte lokale Festschreibungen und spricht den Sitzungsabschluss an.
 /// </summary>
 internal sealed class FormVoiceCommandTerminalFeedbackOwner
 {
@@ -15,43 +10,19 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
     private static readonly TimeSpan DeliveryReannouncementInterval = TimeSpan.FromSeconds(30); // arch-allow: owner-bypass-execution-mechanic
     private readonly IFormVoiceCommandSpeechService _speechService;
     private readonly IEarconPlayer _earconPlayer;
-    private readonly FormVoiceCommandSessionSurfacePublisher _surfacePublisher;
     private readonly FormVoiceCommandTerminalWorkLifetime _terminalWorkLifetime;
 
     public FormVoiceCommandTerminalFeedbackOwner(
         IFormVoiceCommandSpeechService speechService,
         IEarconPlayer earconPlayer,
-        FormVoiceCommandSessionSurfacePublisher surfacePublisher,
         FormVoiceCommandTerminalWorkLifetime terminalWorkLifetime)
     {
         _speechService = speechService ?? throw new ArgumentNullException(nameof(speechService));
         _earconPlayer = earconPlayer ?? throw new ArgumentNullException(nameof(earconPlayer));
-        _surfacePublisher = surfacePublisher ?? throw new ArgumentNullException(nameof(surfacePublisher));
         _terminalWorkLifetime = terminalWorkLifetime ?? throw new ArgumentNullException(nameof(terminalWorkLifetime));
     }
 
     internal CancellationToken RequiredWorkToken => _terminalWorkLifetime.RequiredWorkToken;
-
-    internal Task PublishSurfaceAsync(
-        FormVoiceCommandSessionRunResult result,
-        FormSurfacePublicationSession publication,
-        FormVoiceCommandContext context,
-        IFormDialogRuntime runtime,
-        FormSurfaceDefinition projection)
-    {
-        ArgumentNullException.ThrowIfNull(result);
-        ArgumentNullException.ThrowIfNull(publication);
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(runtime);
-        ArgumentNullException.ThrowIfNull(projection);
-
-        return _surfacePublisher.TryPublishTerminalAsync(
-            publication,
-            context,
-            runtime,
-            projection,
-            result.SurfaceStage);
-    }
 
     internal Task AnnounceAsync(
         FormVoiceCommandContext context,

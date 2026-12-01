@@ -1,6 +1,6 @@
-using System.Reflection;
 using Sprechen.Web.HostSupport.Endpoints;
 using Xunit;
+using static Sprechen.Web.HostSupport.Tests.Endpoints.DiagnosticsFieldCoverage;
 
 namespace Sprechen.Web.HostSupport.Tests.Endpoints;
 
@@ -12,12 +12,13 @@ public sealed class PlaybackDiagnosticsFieldCoverageTests
 {
     private static readonly string[] SentByTheClient =
     [
-        "event",
+        EventField,
         "utteranceSeq",
-        "ts",
+        TimestampField,
         "writtenSeconds",
         "playedOutSeconds",
         "underruns",
+        "underrunOutputFrames",
         "silentOutputWindows",
         "maxContiguousSilentMs",
         "outputSampleRate",
@@ -35,52 +36,30 @@ public sealed class PlaybackDiagnosticsFieldCoverageTests
         "ctxState",
         "ctxStateEvents",
         "visibilityEvents",
-        "sessionId",
-        "clientCorrelationId",
-        "operatingMode",
+        ..DiagnosticModeFields,
     ];
-
-    private static readonly string[] SentOnlyInDiagnosticMode =
-    [
-        "sessionId",
-        "clientCorrelationId",
-        "operatingMode",
-    ];
-
-    private static string[] LoggableFields()
-    {
-        var field = typeof(PlaybackDiagnosticsEndpoint)
-            .GetField("LoggableFields", BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(field);
-        return Assert.IsType<string[]>(field!.GetValue(null));
-    }
 
     [Fact]
     public void EverySentFieldIsDecidedAbout()
     {
-        var allowed = LoggableFields();
-        var dropped = SentByTheClient.Where(name => !allowed.Contains(name)).ToList();
-        Assert.True(
-            dropped.Count == 0,
-            "The player sends fields the host drops: " + string.Join(", ", dropped));
+        AssertAllSentFieldsAreLoggable(
+            typeof(PlaybackDiagnosticsEndpoint),
+            SentByTheClient,
+            "The player sends fields the host drops: ");
     }
 
     [Fact]
     public void SessionModeAndRunAreLoggable_BecauseAFieldTheListDoesNotKnowIsDropped()
     {
-        var allowed = LoggableFields();
-        foreach (var field in SentOnlyInDiagnosticMode)
-        {
-            Assert.Contains(field, allowed);
-        }
+        AssertDiagnosticModeFieldsAreLoggable(typeof(PlaybackDiagnosticsEndpoint));
     }
 
     [Fact]
     public void TheAllowListNamesNothingTheClientDoesNotSend()
     {
-        var orphaned = LoggableFields().Where(name => !SentByTheClient.Contains(name)).ToList();
-        Assert.True(
-            orphaned.Count == 0,
-            "Allow-list names fields nobody sends: " + string.Join(", ", orphaned));
+        AssertAllLoggableFieldsAreSent(
+            typeof(PlaybackDiagnosticsEndpoint),
+            SentByTheClient,
+            "Allow-list names fields nobody sends: ");
     }
 }

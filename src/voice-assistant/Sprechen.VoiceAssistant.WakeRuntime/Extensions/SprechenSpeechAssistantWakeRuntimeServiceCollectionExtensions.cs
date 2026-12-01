@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.App.Runtime.Services;
 using Sprechen.VoiceAssistant.WakeRuntime.Dialogs.SpeechAssistant;
 
 namespace Sprechen.VoiceAssistant.WakeRuntime.Extensions;
@@ -31,16 +30,10 @@ public static class SprechenSpeechAssistantWakeRuntimeServiceCollectionExtension
         // Eine eigene Regel für Wiederholungsabstände hält den Aktivierungsablauf unabhängig
         // von der Registrierung des Erkennungsworkers. Wachsendes Warten verhindert
         // enge Schleifen bei sofortigen Fehlern.
-        services.AddScoped<LexicalWakeListenerCoordinator>(provider => new LexicalWakeListenerCoordinator(
-            provider.GetRequiredService<IWakeArbitrator>(),
-            provider.GetRequiredService<WakeAcousticDetectionPath>(),
-            provider.GetRequiredService<WakeWordLexicalActivationDispatcher>(),
-            provider.GetRequiredService<WakeWordMissOutcomeHandler>(),
-            provider.GetRequiredService<WakeRecoveryGuidanceGate>(),
-            new ExponentialBackoffPolicy(),
-            new TaskWakeCaptureRetryPacer(),
+        services.AddScoped<WakeListenerRetryFlow>(provider => WakeListenerRetryFlow.CreateDefault(
             provider.GetRequiredService<MicrophoneAvailabilityGate>(),
             provider.GetRequiredService<WakeCaptureUnavailableHandler>()));
+        services.AddScoped<LexicalWakeListenerCoordinator>();
         services.AddScoped<WakeWordRuntime>(provider => new WakeWordRuntime(
             provider.GetRequiredService<LexicalWakeListenerCoordinator>(),
             provider.GetRequiredService<WakeListeningFallbackStatePublisher>()));

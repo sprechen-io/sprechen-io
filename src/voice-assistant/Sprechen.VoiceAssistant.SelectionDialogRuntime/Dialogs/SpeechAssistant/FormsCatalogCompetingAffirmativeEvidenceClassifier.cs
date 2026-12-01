@@ -10,7 +10,7 @@ namespace Sprechen.VoiceAssistant.SelectionDialogRuntime.Dialogs.SpeechAssistant
 /// </summary>
 internal sealed class FormsCatalogCompetingAffirmativeEvidenceClassifier
 {
-    private readonly IFormsCatalogIntentMatcher _matcher;
+    private readonly IFormsCatalogPhraseMatcher _phraseMatcher;
     private readonly FormsCatalogAffirmativePhraseStripper _affirmativeStripper = new();
     private readonly FormsCatalogLanguageIntentClassifier _languageIntents;
     private readonly FormsCatalogNavigationIntentClassifier _navigationIntents;
@@ -23,16 +23,21 @@ internal sealed class FormsCatalogCompetingAffirmativeEvidenceClassifier
         TextNormalizer.NormalizeForCompactMatching);
 
     public FormsCatalogCompetingAffirmativeEvidenceClassifier(
-        IFormsCatalogIntentMatcher matcher,
+        IFormsCatalogPhraseMatcher phraseMatcher,
+        IFormsCatalogValueMatcher valueMatcher,
         LanguageChangeTargetResolver languageTargets,
         IReadOnlyList<string> supportedIsoCodes)
     {
-        _matcher = matcher ?? throw new ArgumentNullException(nameof(matcher));
-        _languageIntents = new FormsCatalogLanguageIntentClassifier(matcher, languageTargets, supportedIsoCodes);
-        _navigationIntents = new FormsCatalogNavigationIntentClassifier(matcher);
-        _queryIntents = new FormsCatalogQueryIntentClassifier(matcher);
-        _openCandidateIntents = new FormsCatalogOpenCandidateIntentClassifier(matcher);
-        _selectionIntents = new FormsCatalogSelectionIntentClassifier(matcher);
+        _phraseMatcher = phraseMatcher ?? throw new ArgumentNullException(nameof(phraseMatcher));
+        _languageIntents = new FormsCatalogLanguageIntentClassifier(
+            phraseMatcher,
+            valueMatcher,
+            languageTargets,
+            supportedIsoCodes);
+        _navigationIntents = new FormsCatalogNavigationIntentClassifier(phraseMatcher);
+        _queryIntents = new FormsCatalogQueryIntentClassifier(valueMatcher);
+        _openCandidateIntents = new FormsCatalogOpenCandidateIntentClassifier(valueMatcher);
+        _selectionIntents = new FormsCatalogSelectionIntentClassifier(valueMatcher);
     }
 
     public bool HasEvidence(
@@ -65,8 +70,8 @@ internal sealed class FormsCatalogCompetingAffirmativeEvidenceClassifier
             return false;
         }
 
-        return _matcher.IsConfirmNo(catalog, normalized, isoCode, politenessLevel)
-            || _matcher.IsCancel(catalog, normalized, isoCode, politenessLevel)
+        return _phraseMatcher.IsConfirmNo(catalog, normalized, isoCode, politenessLevel)
+            || _phraseMatcher.IsCancel(catalog, normalized, isoCode, politenessLevel)
             || _languageIntents.TryClassify(catalog, normalized, isoCode, politenessLevel) is not null
             || _navigationIntents.TryClassify(catalog, normalized, isoCode, politenessLevel) is not null
             || _queryIntents.TryClassify(catalog, normalized, isoCode, politenessLevel) is not null

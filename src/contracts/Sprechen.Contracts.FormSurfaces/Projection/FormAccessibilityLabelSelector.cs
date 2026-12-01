@@ -1,6 +1,5 @@
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
-using Sprechen.Mda.Contracts.V1.Localization;
 
 namespace Sprechen.Contracts.FormSurfaces;
 
@@ -19,9 +18,7 @@ internal sealed class FormAccessibilityLabelSelector
         ValidateInputs(contract, field, requestedLanguage, politenessLevel);
 
         var fieldId = field.FieldId.Value;
-        return TryResolveTrimmed(contract, field.Label, requestedLanguage, politenessLevel, out var label)
-            ? label
-            : fieldId;
+        return FormSurfaceLocalizedText.ResolveTrimmed(contract, field.Label, requestedLanguage, politenessLevel) ?? fieldId;
     }
 
     public string? SelectHelpText(
@@ -32,10 +29,7 @@ internal sealed class FormAccessibilityLabelSelector
     {
         ValidateInputs(contract, field, requestedLanguage, politenessLevel);
 
-        return field.HelpText is not null
-            && TryResolveTrimmed(contract, field.HelpText, requestedLanguage, politenessLevel, out var helpText)
-                ? helpText
-                : null;
+        return FormSurfaceLocalizedText.ResolveOptionalTrimmed(contract, field.HelpText, requestedLanguage, politenessLevel);
     }
 
     public string? SelectPlaceholder(
@@ -46,10 +40,7 @@ internal sealed class FormAccessibilityLabelSelector
     {
         ValidateInputs(contract, field, requestedLanguage, politenessLevel);
 
-        return field.Placeholder is not null
-            && TryResolveTrimmed(contract, field.Placeholder, requestedLanguage, politenessLevel, out var placeholder)
-                ? placeholder
-                : null;
+        return FormSurfaceLocalizedText.ResolveOptionalTrimmed(contract, field.Placeholder, requestedLanguage, politenessLevel);
     }
 
     public IReadOnlyList<string>? SelectExamples(
@@ -68,8 +59,7 @@ internal sealed class FormAccessibilityLabelSelector
         var examples = new List<string>(field.Examples.Count);
         foreach (var example in field.Examples)
         {
-            if (example is not null
-                && TryResolveTrimmed(contract, example, requestedLanguage, politenessLevel, out var resolvedExample))
+            if (FormSurfaceLocalizedText.ResolveOptionalTrimmed(contract, example, requestedLanguage, politenessLevel) is { } resolvedExample)
             {
                 examples.Add(resolvedExample);
             }
@@ -86,15 +76,11 @@ internal sealed class FormAccessibilityLabelSelector
     {
         ValidateInputs(contract, field, requestedLanguage, politenessLevel);
 
-        return field.Projections?.Html?.AccessibleDescription is not null
-            && TryResolveTrimmed(
-                contract,
-                field.Projections.Html.AccessibleDescription,
-                requestedLanguage,
-                politenessLevel,
-                out var accessibleDescription)
-                ? accessibleDescription
-                : null;
+        return FormSurfaceLocalizedText.ResolveOptionalTrimmed(
+            contract,
+            field.Projections?.Html?.AccessibleDescription,
+            requestedLanguage,
+            politenessLevel);
     }
 
     private static void ValidateInputs(
@@ -110,36 +96,6 @@ internal sealed class FormAccessibilityLabelSelector
             throw new ArgumentException("FieldId must be provided.", nameof(field));
         }
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(requestedLanguage);
-
-        if (!Enum.IsDefined(politenessLevel))
-        {
-            throw new ArgumentOutOfRangeException(nameof(politenessLevel), politenessLevel, "Unknown politeness level.");
-        }
-    }
-
-    private static bool TryResolveTrimmed(
-        FormContract contract,
-        IReadOnlyDictionary<string, string> text,
-        string requestedLanguage,
-        PolitenessLevel politenessLevel,
-        out string resolved)
-    {
-        resolved = string.Empty;
-        if (!LocalizedTextResolver.TryResolve(
-                text,
-                requestedLanguage,
-                contract.DefaultLanguage,
-                contract.SupportedLanguages,
-                contract.StrictLocalization,
-                politenessLevel,
-                out var candidate)
-            || string.IsNullOrWhiteSpace(candidate))
-        {
-            return false;
-        }
-
-        resolved = candidate.Trim();
-        return true;
+        FormSurfaceLocalizedText.ValidateLanguageAndPoliteness(requestedLanguage, politenessLevel);
     }
 }

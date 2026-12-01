@@ -36,110 +36,123 @@ internal sealed class CharacterAccumulationWorkflowDriver
         // Erkennungsfehler. Mindestens eine Wiederholung bleibt erlaubt, selbst
         // wenn der konfigurierte Wert null ist.
         var recognizerFaultBudget = Math.Max(context.Context.VoiceSettings.GetMaxRetries(), 1);
-        var consecutiveRecognizerFaults = 0;
 
         while (true)
         {
             var outcome = await strategy.ProcessTurnAsync(context, currentTranscript, cancellationToken)
                 .ConfigureAwait(false);
-            // Ein Befehl beendet die Eingabe mit einem Dialogergebnis oder nach Fokus-
-            // oder Moduswechsel. Der bisherige Puffer wird dabei nicht übernommen.
-            if (outcome.DialogResult is { } dialogResult)
+            if (ResolveTurnOutcome(strategy, outcome) is { } terminal)
             {
-                return CharacterAccumulationResult.CommandExecuted(dialogResult);
+                return terminal;
             }
 
-            if (outcome.ExitedOnFocusOrModeChange)
-            {
-                return CharacterAccumulationResult.FocusOrModeChanged();
-            }
-
-            if (outcome.Finalized)
-            {
-                // Eine ausdrückliche Übernahme gesondert weitergeben, damit die Feldbestätigung
-                // sie berücksichtigen kann. Der Abschluss nach fehlender Sprache setzt
-                // dieses Kennzeichen nicht.
-                return outcome.FinalizedByExplicitAccept
-                    ? CharacterAccumulationResult.CapturedByExplicitAccept(
-                        strategy.GetFinalizedValue(),
-                        strategy.AggregatedConfidencePercent)
-                    : CharacterAccumulationResult.Captured(
-                        strategy.GetFinalizedValue(),
-                        strategy.AggregatedConfidencePercent);
-            }
-
-            var nextCapture = await strategy.CaptureNextTurnAsync(context, cancellationToken)
+            var next = await CaptureNextTranscriptAsync(strategy, context, recognizerFaultBudget, cancellationToken)
                 .ConfigureAwait(false);
-
-            // Bei vorhandenem Inhalt nach der ersten als Stille eingestuften Aufnahme
-            // nachfragen. Erst die zweite solche Aufnahme in Folge schließt den Wert ab. Bei leerem Puffer
-            // die Feldhilfe verstärken und weiter aufnehmen.
-            var rePromptedThisSilence = false;
-            while (nextCapture.Kind != CharacterAccumulationCaptureKind.Transcribed)
+            if (next.Terminal is { } captureTerminal)
             {
-                // Erkennungsfehler zählen nicht als Stille und setzen die Nachfragefolge
-                // zurück. Begrenzt wiederholen, danach ohne Wert zurückkehren. Keine
-                // Feldhilfe auslösen, da der Fehler keine unverstandene Nutzereingabe belegt.
-                if (nextCapture.Kind == CharacterAccumulationCaptureKind.RecognizerUnavailable)
+                return captureTerminal;
+            }
+
+            currentTranscript = next.Transcript!;
+        }
+    }
+
+    private static CharacterAccumulationResult? ResolveTurnOutcome(
+        ICharacterAccumulationStrategy strategy,
+        CharacterAccumulationTurnOutcome outcome)
+    {
+        // Befehle mit Dialogergebnis oder Fokus-/Moduswechsel verwerfen den bisherigen Puffer.
+        if (outcome.DialogResult is { } dialogResult)
+        {
+            return CharacterAccumulationResult.CommandExecuted(dialogResult);
+        }
+
+        if (outcome.ExitedOnFocusOrModeChange)
+        {
+            return CharacterAccumulationResult.FocusOrModeChanged();
+        }
+
+        if (!outcome.Finalized)
+        {
+            return null;
+        }
+
+        // Eine ausdrückliche Übernahme wird für die nachfolgende Feldbestätigung gekennzeichnet.
+        var value = strategy.GetFinalizedValue();
+        var confidence = strategy.AggregatedConfidencePercent;
+        return outcome.FinalizedByExplicitAccept
+            ? CharacterAccumulationResult.CapturedByExplicitAccept(value, confidence)
+            : CharacterAccumulationResult.Captured(value, confidence);
+    }
+
+    private async Task<(string? Transcript, CharacterAccumulationResult? Terminal)> CaptureNextTranscriptAsync(
+        ICharacterAccumulationStrategy strategy,
+        CharacterAccumulationContext context,
+        int recognizerFaultBudget,
+        CancellationToken cancellationToken)
+    {
+        // Jedes gelieferte Transkript beginnt einen neuen Aufnahmezyklus mit eigener Fehlergrenze.
+        var recognizerFaults = 0;
+        var rePromptedThisSilence = false;
+        while (true)
+        {
+            var capture = await strategy.CaptureNextTurnAsync(context, cancellationToken).ConfigureAwait(false);
+            if (capture.Kind == CharacterAccumulationCaptureKind.Transcribed)
+            {
+                return (capture.Transcript, null);
+            }
+
+            // Erkennungsfehler unterbrechen die Nachfragefolge und lösen keine Feldhilfe aus.
+            if (capture.Kind == CharacterAccumulationCaptureKind.RecognizerUnavailable)
+            {
+                if (++recognizerFaults > recognizerFaultBudget)
                 {
-                    if (++consecutiveRecognizerFaults > recognizerFaultBudget)
-                    {
-                        // Den Neustart ankündigen, damit ein zuvor diktierter Teilwert nicht als
-                        // weiterhin vorhanden gilt. Scheitert diese Ansage ebenfalls, trotzdem ohne
-                        // Wert zurückkehren. Einen angeforderten Abbruch dagegen weitergeben.
-                        try
-                        {
-                            await strategy.AnnounceRecognizerUnavailableAsync(context, cancellationToken)
-                                .ConfigureAwait(false);
-                        }
-                        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                        {
-                            throw;
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(
-                                ex,
-                                "Recognizer-unavailable announcement failed; handing the field back uncaptured anyway.");
-                        }
-
-                        return CharacterAccumulationResult.NotCaptured();
-                    }
-
-                    rePromptedThisSilence = false;
-                    nextCapture = await strategy.CaptureNextTurnAsync(context, cancellationToken)
-                        .ConfigureAwait(false);
-                    continue;
+                    await AnnounceRecognizerUnavailableAsync(strategy, context, cancellationToken).ConfigureAwait(false);
+                    return (null, CharacterAccumulationResult.NotCaptured());
                 }
 
-                if (strategy.HasContent)
-                {
-                    if (!rePromptedThisSilence)
-                    {
-                        rePromptedThisSilence = true;
-                        await strategy.AnnounceContinueOrDoneAsync(context, cancellationToken)
-                            .ConfigureAwait(false);
-                        nextCapture = await strategy.CaptureNextTurnAsync(context, cancellationToken)
-                            .ConfigureAwait(false);
-                        continue;
-                    }
+                rePromptedThisSilence = false;
+                continue;
+            }
 
-                    return CharacterAccumulationResult.Captured(
-                        strategy.GetFinalizedValue(),
-                        strategy.AggregatedConfidencePercent);
-                }
-
+            if (!strategy.HasContent)
+            {
                 await context.AutoHelp.RegisterFailureAsync(context.Field.FieldId, cancellationToken)
                     .ConfigureAwait(false);
-                nextCapture = await strategy.CaptureNextTurnAsync(context, cancellationToken)
-                    .ConfigureAwait(false);
+                continue;
             }
 
-            // Ein geliefertes Transkript setzt den Fehlerzähler zurück. Einzelne
-            // Erkennungsfehler zwischen erfolgreichen Aufnahmen verbrauchen dadurch
-            // keine gemeinsame Gesamtgrenze.
-            consecutiveRecognizerFaults = 0;
-            currentTranscript = nextCapture.Transcript!;
+            if (rePromptedThisSilence)
+            {
+                return (null, CharacterAccumulationResult.Captured(
+                    strategy.GetFinalizedValue(),
+                    strategy.AggregatedConfidencePercent));
+            }
+
+            rePromptedThisSilence = true;
+            await strategy.AnnounceContinueOrDoneAsync(context, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task AnnounceRecognizerUnavailableAsync(
+        ICharacterAccumulationStrategy strategy,
+        CharacterAccumulationContext context,
+        CancellationToken cancellationToken)
+    {
+        // Der Hinweis kündigt den Neustart ohne den zuvor diktierten Teilwert an.
+        try
+        {
+            await strategy.AnnounceRecognizerUnavailableAsync(context, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Recognizer-unavailable announcement failed; handing the field back uncaptured anyway.");
         }
     }
 }

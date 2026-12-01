@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-using System.Text.Json;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
@@ -39,7 +37,7 @@ internal sealed class FormEqualitySetValueConstraintEvaluator
 
         if (value.Kind == FormValueKind.Set)
         {
-            return TryReadSetEntry(expectedElement, out var expectedSet)
+            return FormConstraintJsonValueReader.TryReadSetEntry(expectedElement, out var expectedSet)
                 && value.Set.SequenceEqual(expectedSet);
         }
 
@@ -60,7 +58,7 @@ internal sealed class FormEqualitySetValueConstraintEvaluator
 
         if (value.Kind == FormValueKind.Set)
         {
-            return TryReadSetEntry(expectedElement, out var expectedSet)
+            return FormConstraintJsonValueReader.TryReadSetEntry(expectedElement, out var expectedSet)
                 && !value.Set.SequenceEqual(expectedSet);
         }
 
@@ -70,49 +68,5 @@ internal sealed class FormEqualitySetValueConstraintEvaluator
         }
 
         return !Equals(value, expectedValue);
-    }
-
-    // Den erwarteten Eintrag als vollständige zulässige Menge normalisieren. Ein
-    // skalarer Eintrag wird zur einelementigen Menge. Der anschließende Folgenvergleich
-    // setzt auch beim tatsächlichen Wert die kanonische Mengenreihenfolge voraus.
-    private static bool TryReadSetEntry(JsonElement element, out ImmutableArray<string> entry)
-    {
-        entry = [];
-
-        if (element.ValueKind == JsonValueKind.String)
-        {
-            var single = element.GetString();
-            if (string.IsNullOrWhiteSpace(single))
-            {
-                return false;
-            }
-
-            entry = FormValue.FromSet([single]).Set;
-            return true;
-        }
-
-        if (element.ValueKind != JsonValueKind.Array)
-        {
-            return false;
-        }
-
-        var items = new List<string>();
-        foreach (var item in element.EnumerateArray())
-        {
-            if (item.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(item.GetString()))
-            {
-                return false;
-            }
-
-            items.Add(item.GetString()!);
-        }
-
-        if (items.Count == 0)
-        {
-            return false;
-        }
-
-        entry = FormValue.FromSet([.. items]).Set;
-        return true;
     }
 }

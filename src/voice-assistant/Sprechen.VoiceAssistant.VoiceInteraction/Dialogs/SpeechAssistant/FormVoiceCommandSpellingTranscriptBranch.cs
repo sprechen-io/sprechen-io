@@ -28,14 +28,7 @@ internal sealed class FormVoiceCommandSpellingTranscriptBranch
         }
 
         var spellingWorkflowResult = await _spellingWorkflowService.CaptureSpellingTranscriptAsync(
-                turnContext.Context,
-                turnContext.Interpreter,
-                turnContext.Field,
-                turnContext.Session,
-                turnContext.StateTracker,
-                turnContext.AutoHelp,
-                turnContext.Escalation,
-                turnContext.PrivacyReadbackPolicy,
+                turnContext,
                 interpretation.InputTranscript,
                 sttConfidencePercent,
                 cancellationToken)

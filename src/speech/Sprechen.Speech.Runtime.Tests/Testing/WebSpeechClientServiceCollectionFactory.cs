@@ -13,7 +13,7 @@ internal static class WebSpeechClientServiceCollectionFactory
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<NavigationManager>(new FixedNavigationManager("https://example.test/app/"));
+        services.AddSingleton<NavigationManager>(new FixedTestNavigation("https://example.test/app/"));
         services.AddSingleton<IJSRuntime>(CreateJsRuntime());
         services.AddSingleton<InMemoryEvaluationTelemetryOutboxStore>();
         services.AddSingleton<IEvaluationTelemetryOutboxStore>(
