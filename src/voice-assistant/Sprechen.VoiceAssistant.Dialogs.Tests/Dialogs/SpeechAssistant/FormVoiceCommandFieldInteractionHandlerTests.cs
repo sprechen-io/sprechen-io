@@ -42,8 +42,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
 
         var result = await turn.RunAsync(handler, field);
 
-        Assert.NotNull(result.DialogResult);
-        Assert.Equal(VoiceCommandNavigationKind.BackToFormSelection, result.DialogResult.Navigation);
+        AssertBackToFormSelection(result);
         telemetry.Verify(t => t.TrackFieldFocus(session, "guidanceNameField"), Times.Never);
         speechService.VerifyAll();
     }
@@ -93,8 +92,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
 
         var result = await turn.RunAsync(handler);
 
-        Assert.NotNull(result.DialogResult);
-        Assert.Equal(VoiceCommandNavigationKind.BackToFormSelection, result.DialogResult.Navigation);
+        AssertBackToFormSelection(result);
         speechService.VerifyAll();
     }
 

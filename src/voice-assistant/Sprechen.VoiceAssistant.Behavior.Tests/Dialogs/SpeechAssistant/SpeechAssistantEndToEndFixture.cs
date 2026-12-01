@@ -108,7 +108,7 @@ internal sealed class SpeechAssistantEndToEndFixture
         var isoCode = userLanguageState.SelectedIsoCode;
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
 
-        await client.Queue.EnqueueRecordingAsync(CreateUtterance());
+        await client.Queue.EnqueuePcmRecordingAsync([1]);
         client.Queue.EnqueueTranscript(
             VoiceInterfaceLanguageCatalog.CreateDefault().GetEndonym(LanguageCode.ParseIso6391(isoCode)));
     }
@@ -124,6 +124,15 @@ internal sealed class SpeechAssistantEndToEndFixture
     }
 
     internal async Task EnqueueUtterancesAsync(QueuedSpeechInputClient client, int count)
+        => await GetUtteranceQueue(client, count).EnqueuePcmRecordingsAsync(count, [1]);
+
+    internal async Task EnqueueUtterancesAsync(
+        QueuedSpeechInputClient client,
+        int recordingCount,
+        params (string Text, int? ConfidencePercent)[] transcripts)
+        => await GetUtteranceQueue(client, recordingCount).EnqueuePcmUtterancesAsync(recordingCount, [1], transcripts);
+
+    private static SpeechInputQueue GetUtteranceQueue(QueuedSpeechInputClient client, int count)
     {
         ArgumentNullException.ThrowIfNull(client);
 
@@ -132,23 +141,7 @@ internal sealed class SpeechAssistantEndToEndFixture
             throw new ArgumentOutOfRangeException(nameof(count), count, "Count must be positive.");
         }
 
-        for (var i = 0; i < count; i++)
-        {
-            await client.Queue.EnqueueRecordingAsync(CreateUtterance());
-        }
-    }
-
-    internal async Task EnqueueUtterancesAsync(
-        QueuedSpeechInputClient client,
-        int recordingCount,
-        params (string Text, int? ConfidencePercent)[] transcripts)
-    {
-        await EnqueueUtterancesAsync(client, recordingCount);
-
-        foreach (var (text, confidencePercent) in transcripts)
-        {
-            client.Queue.EnqueueTranscript(text, confidencePercent);
-        }
+        return client.Queue;
     }
 
     internal ValueTask<SpeechAssistantActivationState> PauseVoiceInputAsync(
@@ -251,9 +244,6 @@ internal sealed class SpeechAssistantEndToEndFixture
         VoiceDialogSettings voiceDialogSettings,
         params (string FormId, string DisplayName)[] forms)
         => catalogBuilder.CreateMultiFormCatalog(applicationId, defaultLanguage, voiceDialogSettings, forms);
-
-    private CapturedSpeechAudio CreateUtterance()
-        => new(SpeechAudioMimeType.Pcm, [new byte[] { 1 }]);
 }
 
 

@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Text.Json;
 using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
@@ -202,21 +201,14 @@ internal static class FormVoiceCommandFieldInteractionFixture
             Forms = [form]
         };
 
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: isoCode,
-                ApplicationId: "app",
-                FormId: "current",
-                WakeWordActivationForms: ["okay"]),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: voiceSettings ?? new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: form,
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        var identity = new FormVoiceCommandSessionIdentity(
+            IsoCode: isoCode,
+            ApplicationId: "app",
+            FormId: "current",
+            WakeWordActivationForms: ["okay"]);
+
+        return FormVoiceCommandContextFixture.CreateEmptyContext(
+            identity, voiceSettings ?? new VoiceDialogSettings(), application, form, contract);
     }
 
     internal static LocalizedText CreateLocalizedText(string value)

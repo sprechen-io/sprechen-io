@@ -1,5 +1,4 @@
 using Moq;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Identifiers;
 using System.Collections.Immutable;
@@ -42,41 +41,16 @@ internal static class FormVoiceCommandFieldInteractionCommandFixture
 
     internal static FormVoiceCommandContext CreateGermanCommandContext(FormContract contract)
     {
-        var application = new ApplicationDescriptor
-        {
-            ApplicationId = "app",
-            DisplayName = new LocalizedText { ["de"] = "App" },
-            Description = new LocalizedText { ["de"] = "App" },
-            SupportedLanguages = ["de"],
-            DefaultLanguage = "de",
-            Forms =
-            [
-                new FormDescriptor
-                {
-                    FormId = FormId.From("current"),
-                    DisplayName = new LocalizedText { ["de"] = "Teil 1" },
-                    Description = new LocalizedText { ["de"] = "Teil 1" },
-                    LatestContractVersion = "1",
-                    AvailableContractVersions = ["1"]
-                }
-            ]
-        };
+        var form = FormVoiceCommandContextFixture.CreateGermanForm("current", "Teil 1");
+        var application = FormVoiceCommandContextFixture.CreateGermanApplication("app", "App", form);
+        var identity = new FormVoiceCommandSessionIdentity(
+            IsoCode: "de",
+            ApplicationId: "app",
+            FormId: "current",
+            WakeWordActivationForms: ["okay"]);
 
-        return new FormVoiceCommandContext(
-            SessionIdentity: new FormVoiceCommandSessionIdentity(
-                IsoCode: "de",
-                ApplicationId: "app",
-                FormId: "current",
-                WakeWordActivationForms: ["okay"]),
-            Selection: new FormVoiceCommandSelectionContext(
-                VoiceSettings: new VoiceDialogSettings(),
-                Application: application,
-                CompletedFormIds: ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase),
-                Form: application.Forms[0],
-                Contract: contract),
-            Values: new FormVoiceCommandValueSnapshot(
-                ValuesByVariableId: ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase),
-                SharedAdoptions: []));
+        return FormVoiceCommandContextFixture.CreateEmptyContext(
+            identity, new VoiceDialogSettings(), application, form, contract);
     }
 
     internal static Mock<IFormVoiceCommandGlobalCommandRouter> CreateBackToSelectionRouter(string commandId)
@@ -85,6 +59,12 @@ internal static class FormVoiceCommandFieldInteractionCommandFixture
         var router = CreateSubmitRouter();
         SetupCommand(router, commandId, expectedResult);
         return router;
+    }
+
+    internal static void AssertBackToFormSelection(FormVoiceCommandFieldHandlingResult result)
+    {
+        Assert.NotNull(result.DialogResult);
+        Assert.Equal(VoiceCommandNavigationKind.BackToFormSelection, result.DialogResult.Navigation);
     }
 
     internal static VoiceCommandDialogResult CreateBackToSelectionResult()

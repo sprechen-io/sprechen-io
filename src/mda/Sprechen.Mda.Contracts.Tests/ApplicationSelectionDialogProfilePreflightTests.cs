@@ -1,10 +1,13 @@
-using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Preflight;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightAssertions;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
 public sealed class ApplicationSelectionDialogProfilePreflightTests
 {
+    private const string ProfileId = "test.selection-dialog-profile";
+
     [Theory]
     [InlineData(-1, null, "sttMinConfidenceToAccept")]
     [InlineData(101, null, "sttMinConfidenceToAccept")]
@@ -15,28 +18,21 @@ public sealed class ApplicationSelectionDialogProfilePreflightTests
         int? confirmThreshold,
         string invalidProperty)
     {
-        var profile = CreateProfile(acceptThreshold, confirmThreshold);
+        var profile = CreateSelectionDialogProfile(ProfileId, acceptThreshold, confirmThreshold);
 
         var result = ApplicationSelectionDialogProfilePreflight.Validate(profile);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorSettingsInvalid
-            && error.Id == profile.ProfileId
-            && error.Path == $"$.{invalidProperty}");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, $"$.{invalidProperty}", profile.ProfileId);
     }
 
     [Fact]
     public void Validate_WhenBothConfidenceThresholdsAreInverted_ReturnsError()
     {
-        var profile = CreateProfile(64, 65);
+        var profile = CreateSelectionDialogProfile(ProfileId, 64, 65);
 
         var result = ApplicationSelectionDialogProfilePreflight.Validate(profile);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorSettingsInvalid
-            && error.Path == "$.sttMinConfidenceToConfirm");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, "$.sttMinConfidenceToConfirm");
     }
 
     [Theory]
@@ -47,25 +43,10 @@ public sealed class ApplicationSelectionDialogProfilePreflightTests
         int? acceptThreshold,
         int? confirmThreshold)
     {
-        var profile = CreateProfile(acceptThreshold, confirmThreshold);
+        var profile = CreateSelectionDialogProfile(ProfileId, acceptThreshold, confirmThreshold);
 
         var result = ApplicationSelectionDialogProfilePreflight.Validate(profile);
 
-        Assert.True(result.Ok);
-        Assert.DoesNotContain(result.Errors, error => error.Code == PreflightCodes.ErrorSettingsInvalid);
-    }
-
-    private static ApplicationSelectionDialogProfile CreateProfile(
-        int? acceptThreshold,
-        int? confirmThreshold)
-    {
-        return new ApplicationSelectionDialogProfile
-        {
-            SchemaVersion = "1",
-            ProfileVersion = "1",
-            ProfileId = "test.selection-dialog-profile",
-            SttMinConfidenceToAccept = acceptThreshold,
-            SttMinConfidenceToConfirm = confirmThreshold
-        };
+        AssertValidConfidenceThresholds(result);
     }
 }

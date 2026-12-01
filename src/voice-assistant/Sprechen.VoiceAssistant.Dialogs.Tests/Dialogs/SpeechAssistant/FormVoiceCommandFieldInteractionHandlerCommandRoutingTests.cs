@@ -49,9 +49,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
     [Fact]
     public async Task HandleAsync_WhenTextContainsCommandWordWithoutOkay_UsesValueCapture()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = CreateTestSession();
-        telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
+        var (telemetry, session) = CreateSubmitCommandTelemetry();
 
         SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
         // Das Wort „weiter“ bleibt hier ohne Aktivierungswort Teil des Feldwerts und wird als no_command erfasst.
@@ -74,9 +72,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
     [Fact]
     public async Task HandleAsync_WhenLiteralModeAndCommandDetected_CapturesCommandWordAsValue()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = CreateTestSession();
-        telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
+        var (telemetry, session) = CreateSubmitCommandTelemetry();
 
         SetupCapturedNameTelemetry(telemetry, session, InputModes.Literal);
 
@@ -100,8 +96,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerCommandRoutingTests
 
         var result = await turn.RunAsync(handler);
 
-        Assert.NotNull(result.DialogResult);
-        Assert.Equal(VoiceCommandNavigationKind.BackToFormSelection, result.DialogResult.Navigation);
+        AssertBackToFormSelection(result);
 
         router.Verify(RoutedCommand(commandId), Times.Once);
     }

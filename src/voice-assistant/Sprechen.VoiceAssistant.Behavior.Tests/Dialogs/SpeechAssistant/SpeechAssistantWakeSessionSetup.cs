@@ -42,14 +42,10 @@ internal sealed class SpeechAssistantWakeSessionSetup
     internal Func<IReadOnlyList<string>>? ReadFeedback { get; }
     internal UserLanguageState UserLanguageState { get; }
 
-    internal async Task EnqueueSpeechAsync(
+    internal Task EnqueueSpeechAsync(
         int recordingCount,
         params (string Text, int? ConfidencePercent)[] transcripts)
-    {
-        // Die Zustimmung zur Sprache wird vor den Eingaben für den Aktivierungsdialog eingereiht.
-        await fixture.EnqueueKeptSessionEntryLanguageAsync(SpeechInputClient, UserLanguageState);
-        await fixture.EnqueueUtterancesAsync(SpeechInputClient, recordingCount, transcripts);
-    }
+        => fixture.EnqueueSessionEntryAndUtterancesAsync(SpeechInputClient, UserLanguageState, recordingCount, transcripts);
 
     internal SpeechAssistantService CreateAssistant(IWakeWordProvider wakeWordProvider, IFormsCatalogDialog? catalogDialog = null)
     {

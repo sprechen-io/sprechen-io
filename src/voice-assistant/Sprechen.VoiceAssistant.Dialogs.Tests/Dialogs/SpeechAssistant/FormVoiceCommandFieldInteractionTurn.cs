@@ -40,6 +40,12 @@ internal sealed class FormVoiceCommandFieldInteractionTurn
             context.VoiceSettings, promptService, stateTracker, interpreter, context.IsoCode);
     }
 
+    internal static FormVoiceCommandFieldInteractionTurn CreateForContract(
+        FormContract contract,
+        IEvaluationTelemetry telemetry,
+        EvaluationSession session)
+        => new(FormVoiceCommandFieldInteractionFixture.CreateContext(contract), telemetry, session);
+
     internal static FormInterpreterRuntimeOwner CreateInterpreter(FormContract contract)
         => new(
             contract,

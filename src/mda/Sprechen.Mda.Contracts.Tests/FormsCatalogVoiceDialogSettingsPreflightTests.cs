@@ -2,6 +2,7 @@ using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Xunit;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightAssertions;
 using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
@@ -27,13 +28,18 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
         Assert.All(result.Errors, e => Assert.Equal(PreflightCodes.ErrorSettingsInvalid, e.Code));
         Assert.All(result.Errors, e => Assert.Equal("catalog", e.Id));
 
-        Assert.Contains(result.Errors, e => e.Path == "$.voiceDialogSettings.noInputTimeoutMs");
-        Assert.Contains(result.Errors, e => e.Path == "$.voiceDialogSettings.maxRetries");
-        Assert.Contains(result.Errors, e => e.Path == "$.voiceDialogSettings.speechRate");
-        Assert.Contains(result.Errors, e => e.Path == "$.voiceDialogSettings.pauseBetweenItemsMs");
-        Assert.Contains(result.Errors, e => e.Path == "$.voiceDialogSettings.cancelRefractoryMs");
-        Assert.Contains(result.Errors, e => e.Path == "$.voiceDialogSettings.politenessLevel");
-        Assert.Contains(result.Errors, e => e.Path == "$.voiceDialogSettings.progressCalculationBasis");
+        string[] paths =
+        [
+            "$.voiceDialogSettings.noInputTimeoutMs",
+            "$.voiceDialogSettings.maxRetries",
+            "$.voiceDialogSettings.speechRate",
+            "$.voiceDialogSettings.pauseBetweenItemsMs",
+            "$.voiceDialogSettings.cancelRefractoryMs",
+            "$.voiceDialogSettings.politenessLevel",
+            "$.voiceDialogSettings.progressCalculationBasis"
+        ];
+        foreach (var path in paths)
+            Assert.Contains(result.Errors, error => error.Path == path);
     }
 
     [Fact]
@@ -47,11 +53,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
 
         var result = FormsCatalogPreflight.Validate(catalog);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, e =>
-            e.Code == PreflightCodes.ErrorSettingsInvalid &&
-            e.Id == "app1" &&
-            e.Path == "$.applications[0].voiceDialogSettings.noInputTimeoutMs");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, "$.applications[0].voiceDialogSettings.noInputTimeoutMs", "app1");
     }
 
     [Theory]
@@ -135,10 +137,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
             PauseBetweenItemsMs = CatalogVoiceDialogSettingBounds.PauseBetweenItemsMsMax + 1
         });
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorSettingsInvalid
-            && error.Path == "$.voiceDialogSettings.pauseBetweenItemsMs");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, "$.voiceDialogSettings.pauseBetweenItemsMs");
     }
 
     [Fact]
@@ -149,10 +148,7 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
             CancelRefractoryMs = CatalogVoiceDialogSettingBounds.CancelRefractoryMsMax + 1
         });
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorSettingsInvalid
-            && error.Path == "$.voiceDialogSettings.cancelRefractoryMs");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, "$.voiceDialogSettings.cancelRefractoryMs");
     }
 
     private static PreflightResult ValidateCatalogVoiceDialogSettings(VoiceDialogSettings settings)
@@ -168,18 +164,6 @@ public sealed class FormsCatalogVoiceDialogSettingsPreflightTests
         SttMinConfidenceToConfirm = confirmThreshold
     };
 
-    private static void AssertInvalidCatalogConfidenceThreshold(PreflightResult result, string path)
-    {
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorSettingsInvalid
-            && error.Id == "catalog"
-            && error.Path == path);
-    }
-
-    private static void AssertValidConfidenceThresholds(PreflightResult result)
-    {
-        Assert.True(result.Ok);
-        Assert.DoesNotContain(result.Errors, error => error.Code == PreflightCodes.ErrorSettingsInvalid);
-    }
+    private static void AssertInvalidCatalogConfidenceThreshold(PreflightResult result, string path) =>
+        AssertInvalidPreflight(result, PreflightCodes.ErrorSettingsInvalid, path, "catalog");
 }

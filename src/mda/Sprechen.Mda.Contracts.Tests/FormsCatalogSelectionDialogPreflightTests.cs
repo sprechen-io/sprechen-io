@@ -1,7 +1,7 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Preflight;
 using Xunit;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightAssertions;
 using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
@@ -18,81 +18,34 @@ public sealed class FormsCatalogSelectionDialogPreflightTests
         catalog.Applications[0].Description["en"] = "Description 1";
         catalog.Applications[0].Forms[0].DisplayName["en"] = "Form 1";
         catalog.Applications[0].Forms[0].Description["en"] = "Form Description";
-        catalog.SelectionDialog = new ApplicationSelectionDialog
-        {
-            SelectionDialogId = "default.selectionDialog",
-            ModelVersion = "1",
-            SupportedLanguages = ["de", "en"],
-            StrictLocalization = true,
-            DefaultLanguage = "de",
-            Intents =
-            {
-                new CatalogVoiceIntent
-                {
-                    IntentId = CatalogVoiceIntentId.Help,
-                    MatchMode = CatalogVoiceIntentMatchMode.Phrase,
-                    Utterances =
-                    [
-                        new LocalizedText
-                        {
-                            ["de"] = "hilfe"
-                        }
-                    ]
-                }
-            }
-        };
+        catalog.SelectionDialog = CreateSparseSelectionDialog("de", "en");
+        catalog.SelectionDialog.Intents.Add(
+            CreateIntent(CatalogVoiceIntentId.Help, CatalogVoiceIntentMatchMode.Phrase, "hilfe"));
 
         var result = FormsCatalogPreflight.Validate(catalog);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorLocalizationMissing
-            && error.Path == "$.selectionDialog.intents[0].utterances[0]");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorLocalizationMissing, "$.selectionDialog.intents[0].utterances[0]");
     }
 
     [Fact]
     public void Validate_WhenSelectionDialogNumberWordValueIsDuplicated_ReturnsError()
     {
         var catalog = CreateValidCatalog();
-        catalog.SelectionDialog = new ApplicationSelectionDialog
-        {
-            SelectionDialogId = "default.selectionDialog",
-            ModelVersion = "1",
-            SupportedLanguages = ["de"],
-            StrictLocalization = true,
-            DefaultLanguage = "de",
-            NumberWords =
-            {
-                new CatalogVoiceNumberWord
-                {
-                    Value = 1,
-                    Utterances =
-                    [
-                        new LocalizedText
-                        {
-                            ["de"] = "eins"
-                        },
-                    ]
-                },
-                new CatalogVoiceNumberWord
-                {
-                    Value = 1,
-                    Utterances =
-                    [
-                        new LocalizedText
-                        {
-                            ["de"] = "erste"
-                        }
-                    ]
-                }
-            }
-        };
+        catalog.SelectionDialog = CreateSparseSelectionDialog("de");
+        catalog.SelectionDialog.NumberWords.Add(CreateNumberWord(1, "eins"));
+        catalog.SelectionDialog.NumberWords.Add(CreateNumberWord(1, "erste"));
 
         var result = FormsCatalogPreflight.Validate(catalog);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorIdDuplicate
-            && error.Path == "$.selectionDialog.numberWords[1].value");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorIdDuplicate, "$.selectionDialog.numberWords[1].value");
     }
+
+    private static ApplicationSelectionDialog CreateSparseSelectionDialog(params string[] supportedLanguages) => new()
+    {
+        SelectionDialogId = "default.selectionDialog",
+        ModelVersion = "1",
+        SupportedLanguages = [..supportedLanguages],
+        StrictLocalization = true,
+        DefaultLanguage = "de"
+    };
 }

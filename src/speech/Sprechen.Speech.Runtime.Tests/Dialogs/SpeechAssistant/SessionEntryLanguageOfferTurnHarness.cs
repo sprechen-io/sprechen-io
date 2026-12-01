@@ -144,7 +144,7 @@ internal sealed class SessionEntryLanguageOfferTurnHarness
                 // NoSpeechDetectedException, keinen fehlgeschlagenen Mikrofonstart. Die vorbereiteten
                 // Aufnahmen vermeiden das Abwarten echter Antwortfenster.
                 SpeechClient
-                    .Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]))
+                    .Queue.EnqueuePcmRecordingAsync([1, 2])
                     .AsTask()
                     .GetAwaiter()
                     .GetResult();

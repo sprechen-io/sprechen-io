@@ -7,6 +7,14 @@ internal static class FormVoiceCommandFieldInteractionTestTelemetry
     internal static EvaluationSession CreateTestSession()
         => new("test-session", EvaluationChannel.Voice, "test-app", "form-1");
 
+    internal static (Mock<IEvaluationTelemetry> Telemetry, EvaluationSession Session) CreateSubmitCommandTelemetry()
+    {
+        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
+        var session = CreateTestSession();
+        telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
+        return (telemetry, session);
+    }
+
     internal static void SetupCapturedNameTelemetry(
         Mock<IEvaluationTelemetry> telemetry,
         EvaluationSession session,

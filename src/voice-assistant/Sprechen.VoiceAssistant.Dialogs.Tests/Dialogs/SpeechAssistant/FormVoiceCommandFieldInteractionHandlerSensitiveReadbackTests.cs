@@ -52,9 +52,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
     private static (FormVoiceCommandFieldInteractionTurn Turn, FormVoiceCommandFieldInteractionHandler Handler)
         CreateSensitiveReadbackTurn(IFormVoiceCommandSpeechService speechService)
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = CreateTestSession();
-        telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
+        var (telemetry, session) = CreateSubmitCommandTelemetry();
 
         SetupCapturedNameTelemetry(telemetry, session, InputModes.Voice);
         SetupNoCommandResolutionTelemetry(telemetry, session);
@@ -62,8 +60,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
         var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService, session);
 
         var contract = CreateMinimalContract(privacyClass: PrivacyClass.Sensitive);
-        var context = CreateContext(contract);
-        var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
+        var turn = FormVoiceCommandFieldInteractionTurn.CreateForContract(contract, telemetry.Object, session);
         return (turn, handler);
     }
 }

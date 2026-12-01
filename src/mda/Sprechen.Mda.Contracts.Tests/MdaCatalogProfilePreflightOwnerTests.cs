@@ -7,6 +7,7 @@ using Sprechen.Mda.Contracts.V1.SpeechCapture;
 using Sprechen.Mda.Contracts.V1.Variables;
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Xunit;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
 
@@ -85,26 +86,10 @@ public sealed class MdaCatalogProfilePreflightOwnerTests
             StrictLocalization = true,
             Prompts =
             [
-                new CatalogVoicePrompt { PromptId = "app.help", Text = new LocalizedText { ["de"] = "hilfe" } },
-                new CatalogVoicePrompt { PromptId = "APP.HELP", Text = new LocalizedText { ["de"] = "hilfe erneut" } },
-                new CatalogVoicePrompt
-                {
-                    PromptId = "catalog.app.confirmation.repeat",
-                    Text = new LocalizedText
-                    {
-                        ["de@formal"] = "Bitte sagen Sie ja oder nein.",
-                        ["de@informal"] = "Bitte sag ja oder nein."
-                    }
-                },
-                new CatalogVoicePrompt
-                {
-                    PromptId = "catalog.form.confirmation.repeat",
-                    Text = new LocalizedText
-                    {
-                        ["de@formal"] = "Bitte sagen Sie ja oder nein.",
-                        ["de@informal"] = "Bitte sag ja oder nein."
-                    }
-                }
+                CreatePrompt("app.help", "hilfe"),
+                CreatePrompt("APP.HELP", "hilfe erneut"),
+                CreateConfirmationPrompt("catalog.app.confirmation.repeat"),
+                CreateConfirmationPrompt("catalog.form.confirmation.repeat")
             ]
         };
 

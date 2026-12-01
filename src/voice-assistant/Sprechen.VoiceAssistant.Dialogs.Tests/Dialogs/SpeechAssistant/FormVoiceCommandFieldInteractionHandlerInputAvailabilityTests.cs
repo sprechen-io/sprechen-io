@@ -64,8 +64,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
         var handler = CreateHandlerWithSubmitRouter(telemetry, speechService);
 
         var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
+        var turn = FormVoiceCommandFieldInteractionTurn.CreateForContract(contract, telemetry.Object, session);
         var interpreter = turn.Interpreter;
         Assert.True(await interpreter.TrySetFocusedFieldInputModeAsync(InputModes.Keyboard));
 
@@ -98,8 +97,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
             {
                 SilentInputFallback = SensitiveDataPolicyDefaults.SilentInputFallbackKeyboard
             });
-        var context = CreateContext(contract);
-        var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
+        var turn = FormVoiceCommandFieldInteractionTurn.CreateForContract(contract, telemetry.Object, session);
         var interpreter = turn.Interpreter;
 
         var result = await turn.RunAsync(handler);

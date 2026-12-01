@@ -24,16 +24,7 @@ public sealed class FormVoiceCommandDialogAllowedValueTests
             "contactChannel",
             "Kontaktkanal",
             enumValueType,
-            CreateGermanFieldErrorConstraint(
-                "channelOneOf",
-                FieldId.From("contactChannel"),
-                ConstraintKind.OneOf,
-                "form.oneOf.invalid",
-                "Der Kontaktkanal ist ungültig.",
-                new Dictionary<string, JsonElement>
-                {
-                    ["values"] = JsonDocument.Parse("[\"email\"]").RootElement
-                }));
+            CreateAllowedValueConstraint("channelOneOf", "contactChannel", "Der Kontaktkanal ist ungültig.", "email"));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -54,16 +45,7 @@ public sealed class FormVoiceCommandDialogAllowedValueTests
             "callbackTime",
             "Uhrzeit",
             "time",
-            CreateGermanFieldErrorConstraint(
-                "timeOneOf",
-                FieldId.From("callbackTime"),
-                ConstraintKind.OneOf,
-                "form.oneOf.invalid",
-                "Die Uhrzeit ist ungültig.",
-                new Dictionary<string, JsonElement>
-                {
-                    ["values"] = JsonSerializer.SerializeToDocument(new[] { "14:30" }).RootElement
-                }));
+            CreateAllowedValueConstraint("timeOneOf", "callbackTime", "Die Uhrzeit ist ungültig.", "14:30"));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -82,16 +64,7 @@ public sealed class FormVoiceCommandDialogAllowedValueTests
             "deliveryDate",
             "Datum",
             "date",
-            CreateGermanFieldErrorConstraint(
-                "dateOneOf",
-                FieldId.From("deliveryDate"),
-                ConstraintKind.OneOf,
-                "form.oneOf.invalid",
-                "Das Datum ist ungültig.",
-                new Dictionary<string, JsonElement>
-                {
-                    ["values"] = JsonSerializer.SerializeToDocument(new[] { "2026-03-15" }).RootElement
-                }));
+            CreateAllowedValueConstraint("dateOneOf", "deliveryDate", "Das Datum ist ungültig.", "2026-03-15"));
 
         var result = await RunSingleFieldRejectThenAcceptAsync(
             contract,
@@ -100,4 +73,17 @@ public sealed class FormVoiceCommandDialogAllowedValueTests
 
         Assert.Equal("2026-03-15", result.DialogResult.ValuesByVariableId["deliveryDate"]);
     }
+
+    private static ConstraintDefinition CreateAllowedValueConstraint(
+        string constraintId,
+        string fieldId,
+        string message,
+        string allowedValue)
+        => CreateGermanFieldErrorConstraint(
+            constraintId,
+            FieldId.From(fieldId),
+            ConstraintKind.OneOf,
+            "form.oneOf.invalid",
+            message,
+            (ConstraintPropertyNames.Values, JsonSerializer.SerializeToDocument(new[] { allowedValue }).RootElement));
 }

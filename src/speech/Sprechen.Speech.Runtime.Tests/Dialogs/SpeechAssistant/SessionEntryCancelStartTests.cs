@@ -49,12 +49,12 @@ public sealed class SessionEntryCancelStartTests
             });
 
         var queued = new QueuedSpeechInputClient();
-        await EnqueueCancelAsync(queued, cancelWord);
+        await SessionEntryStartHarness.EnqueueSpokenAnswerAsync(queued, cancelWord);
 
         // Vorbereitete Stille für weitere Angebote lässt einen verschluckten Abbruch sichtbar werden, ohne echte Antwortfenster abzuwarten.
         foreach (var _ in SessionEntryLanguageOfferTurnHarness.SilenceOnEveryRung().Skip(1))
         {
-            await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
+            await queued.Queue.EnqueuePcmRecordingAsync([1, 2]);
             queued.Queue.EnqueueNoSpeechDetected();
         }
 
@@ -118,7 +118,7 @@ public sealed class SessionEntryCancelStartTests
             .Returns(Task.CompletedTask);
 
         var queued = new QueuedSpeechInputClient();
-        await EnqueueCancelAsync(queued, "abbrechen");
+        await SessionEntryStartHarness.EnqueueSpokenAnswerAsync(queued, "abbrechen");
 
         await using var service = CreateService(userLanguageState, settingsWorkflow.Object, queued, textToSpeech.Object, host.Object);
         var outcome = await service.StartAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(30));
@@ -135,12 +135,6 @@ public sealed class SessionEntryCancelStartTests
         state.SetSelectedIsoCode(isoCode);
         state.SetSelectedPolitenessLevel(PolitenessLevel.Formal);
         return state;
-    }
-
-    private static async Task EnqueueCancelAsync(QueuedSpeechInputClient queued, string cancelWord)
-    {
-        await queued.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [new byte[] { 1, 2 }]));
-        queued.Queue.EnqueueTranscript(cancelWord);
     }
 
     private static SpeechAssistantService CreateService(

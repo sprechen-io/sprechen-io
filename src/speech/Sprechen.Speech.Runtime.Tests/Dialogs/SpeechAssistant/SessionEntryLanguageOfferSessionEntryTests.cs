@@ -63,7 +63,7 @@ public sealed class SessionEntryLanguageOfferSessionEntryTests
             });
 
         var speechClient = new QueuedSpeechInputClient();
-        await SessionEntryStartHarness.EnqueueLanguageAnswerAsync(speechClient, "Deutsch");
+        await SessionEntryStartHarness.EnqueueSpokenAnswerAsync(speechClient, "Deutsch");
 
         var context = SpeechAssistantContextTestFactory.Create(
             SpeechInteractionSignalsTestFactory.Create(Mock.Of<IClientMessageBus>()),
