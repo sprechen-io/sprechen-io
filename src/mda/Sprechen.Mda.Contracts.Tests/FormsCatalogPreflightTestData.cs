@@ -39,25 +39,26 @@ internal static class FormsCatalogPreflightTestData
         StrictLocalization = true,
         Prompts =
         [
-            new CatalogVoicePrompt
-            {
-                PromptId = "app.help",
-                Text = new LocalizedText { ["de"] = "hilfe" }
-            },
+            CreatePrompt("app.help", "hilfe"),
             CreateConfirmationPrompt(ApplicationSelectionRequiredPromptId.AppConfirmationRepeat),
             CreateConfirmationPrompt(ApplicationSelectionRequiredPromptId.FormConfirmationRepeat),
             CreateReListenPrompt(ApplicationSelectionRequiredPromptId.AppReListen, useReListenText),
             CreateReListenPrompt(ApplicationSelectionRequiredPromptId.FormReListen, useReListenText)
         ],
         Intents = [CreateIntent(CatalogVoiceIntentId.Help, CatalogVoiceIntentMatchMode.Phrase, "hilfe")],
-        NumberWords =
-        [
-            new CatalogVoiceNumberWord
-            {
-                Value = 1,
-                Utterances = [new LocalizedText { ["de"] = "eins" }]
-            }
-        ]
+        NumberWords = [CreateNumberWord(1, "eins")]
+    };
+
+    internal static ApplicationSelectionDialogProfile CreateSelectionDialogProfile(
+        string profileId,
+        int? acceptThreshold,
+        int? confirmThreshold) => new()
+    {
+        SchemaVersion = "1",
+        ProfileVersion = "1",
+        ProfileId = profileId,
+        SttMinConfidenceToAccept = acceptThreshold,
+        SttMinConfidenceToConfirm = confirmThreshold
     };
 
     internal static CatalogVoiceIntent CreateIntent(string intentId, string matchMode, string utterance) => new()
@@ -67,7 +68,19 @@ internal static class FormsCatalogPreflightTestData
         Utterances = [new LocalizedText { ["de"] = utterance }]
     };
 
-    private static CatalogVoicePrompt CreateConfirmationPrompt(string promptId) => new()
+    internal static CatalogVoiceNumberWord CreateNumberWord(int value, string utterance) => new()
+    {
+        Value = value,
+        Utterances = [new LocalizedText { ["de"] = utterance }]
+    };
+
+    internal static CatalogVoicePrompt CreatePrompt(string promptId, string text) => new()
+    {
+        PromptId = promptId,
+        Text = new LocalizedText { ["de"] = text }
+    };
+
+    internal static CatalogVoicePrompt CreateConfirmationPrompt(string promptId) => new()
     {
         PromptId = promptId,
         Text = new LocalizedText

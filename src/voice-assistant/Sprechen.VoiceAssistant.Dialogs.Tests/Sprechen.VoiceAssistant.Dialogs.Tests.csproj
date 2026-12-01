@@ -62,4 +62,8 @@
     <EmbeddedResource Include="..\..\model\evaluationsmodell\reference-contracts\task-card-comparison\task-card-comparison-key.reference.json" LogicalName="ReferenceTables.task-card-comparison-key.reference.json" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\_shared\TestDoubles\CatalogIntentParserFixtures.cs" Link="TestDoubles\CatalogIntentParserFixtures.cs" />
+  </ItemGroup>
+
 </Project>

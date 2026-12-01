@@ -8,14 +8,9 @@ internal static class SelectionDialogTestSpeech
         QueuedSpeechInputClient speechClient,
         params (string Text, int? ConfidencePercent)[] utterances)
     {
-        foreach (var _ in utterances)
+        if (utterances.Length > 0)
         {
-            await speechClient.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1 } }));
-        }
-
-        foreach (var (text, confidencePercent) in utterances)
-        {
-            speechClient.Queue.EnqueueTranscript(text, confidencePercent);
+            await speechClient.Queue.EnqueuePcmUtterancesAsync(utterances.Length, [1], utterances);
         }
     }
 

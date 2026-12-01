@@ -62,19 +62,9 @@ public sealed class FormVoiceCommandFieldInteractionHandlerDateTeachingTests
     public async Task HandleAsync_DateRecognitionFailureReprompt_ReTeachesStructureAndThenClearsTheMarker(string isoCode)
     {
         var teaching = new FormFieldTeachingSession(CreateTeachingContract(("birthDate", DateValueType)));
-        var structuralHint = FormDateEntryExamplePromptBuilder.GetDateEntryDecompositionHintPrompt(
-            teaching.Contract,
-            isoCode,
-            new VoiceDialogSettings().GetPolitenessLevel());
 
-        var (firstEntryPrompt, normalReEntryPrompt, failureReprompt, afterFailurePrompt) =
-            await teaching.CaptureStructuralReteachPromptsAsync("birthDate", isoCode);
-
-        Assert.False(string.IsNullOrWhiteSpace(structuralHint));
-        Assert.Contains(structuralHint!, firstEntryPrompt, StringComparison.Ordinal);
-        Assert.DoesNotContain(structuralHint!, normalReEntryPrompt, StringComparison.Ordinal);
-        Assert.Contains(structuralHint!, failureReprompt, StringComparison.Ordinal);
-        Assert.DoesNotContain(structuralHint!, afterFailurePrompt, StringComparison.Ordinal);
+        await teaching.AssertStructuralReteachAsync(
+            "birthDate", isoCode, FormDateEntryExamplePromptBuilder.GetDateEntryDecompositionHintPrompt);
     }
 
     [Fact]

@@ -44,12 +44,7 @@ public sealed class FormsCatalogSelectionIntentBoundaryPreflightTests
     {
         var catalog = CreateValidCatalog();
         catalog.Applications[0].DisplayName["de"] = displayName;
-        catalog.SelectionDialog.Intents.Add(new CatalogVoiceIntent
-        {
-            IntentId = intentId,
-            MatchMode = CatalogVoiceIntentMatchMode.Prefix,
-            Utterances = [new LocalizedText { ["de"] = prefix }]
-        });
+        catalog.SelectionDialog.Intents.Add(CreateIntent(intentId, CatalogVoiceIntentMatchMode.Prefix, prefix));
 
         var result = FormsCatalogPreflight.Validate(catalog);
 

@@ -22,6 +22,26 @@ internal sealed class FormFieldTeachingSession
         => FormVoiceCommandFieldInteractionEntryPromptFixture.EnterFieldAndCaptureEntryPromptAsync(
             Contract, fieldIndex, _session, StateTracker, isoCode);
 
+    internal async Task AssertStructuralReteachAsync(
+        string fieldId,
+        string isoCode,
+        Func<FormContract, string, PolitenessLevel, string?> getStructuralHint)
+    {
+        var structuralHint = getStructuralHint(
+            Contract,
+            isoCode,
+            new VoiceDialogSettings().GetPolitenessLevel());
+
+        var (firstEntryPrompt, normalReEntryPrompt, failureReprompt, afterFailurePrompt) =
+            await CaptureStructuralReteachPromptsAsync(fieldId, isoCode);
+
+        Assert.False(string.IsNullOrWhiteSpace(structuralHint));
+        Assert.Contains(structuralHint!, firstEntryPrompt, StringComparison.Ordinal);
+        Assert.DoesNotContain(structuralHint!, normalReEntryPrompt, StringComparison.Ordinal);
+        Assert.Contains(structuralHint!, failureReprompt, StringComparison.Ordinal);
+        Assert.DoesNotContain(structuralHint!, afterFailurePrompt, StringComparison.Ordinal);
+    }
+
     internal async Task<(string FirstEntry, string ReEntry, string Failure, string AfterFailure)>
         CaptureStructuralReteachPromptsAsync(string fieldId, string isoCode)
     {

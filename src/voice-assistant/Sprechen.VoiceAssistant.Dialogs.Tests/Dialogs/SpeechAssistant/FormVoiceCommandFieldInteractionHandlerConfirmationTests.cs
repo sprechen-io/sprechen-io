@@ -16,9 +16,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
     [Fact]
     public async Task HandleAsync_WhenSpellingInputMode_UsesCanonicalSpellingInConfirmation()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = CreateTestSession();
-        telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
+        var (telemetry, session) = CreateSubmitCommandTelemetry();
 
         SetupFieldEntryTelemetry(telemetry, session, "name");
         telemetry
@@ -38,13 +36,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
         ]);
         SetupQueuedValueCapture(speechService, transcripts);
         // Der Mock erlaubt die Rückfrage nach der ersten leeren Antwort.
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                It.IsAny<string>(),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(speechService);
 
         var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
 
@@ -76,13 +68,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.ForwardConfirmationCaptureToValueCapture();
         SetupQueuedValueCapture(speechService, transcripts);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt("de"),
-                "de",
-                It.IsAny<VoiceDialogSettings>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(speechService, FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt("de"));
 
         var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
         var router = CreateSubmitRouter();
@@ -93,8 +79,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
             router.Object);
 
         var contract = CreateMinimalContract();
-        var context = CreateContext(contract);
-        var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
+        var turn = FormVoiceCommandFieldInteractionTurn.CreateForContract(contract, telemetry.Object, session);
         var interpreter = turn.Interpreter;
 
         var result = await turn.RunAsync(handler);
@@ -114,9 +99,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
     [Fact]
     public async Task HandleAsync_WhenDigitsModeUsesCorrectionCommands_AppliesEditedDigits()
     {
-        var telemetry = new Mock<IEvaluationTelemetry>(MockBehavior.Strict);
-        var session = CreateTestSession();
-        telemetry.Setup(t => t.TrackGlobalCommand(session, "submit"));
+        var (telemetry, session) = CreateSubmitCommandTelemetry();
 
         SetupCapturedNameTelemetry(telemetry, session, InputModes.Digits);
         telemetry.Setup(t => t.TrackRepairAttempt(session, "name", It.IsAny<string>()));
@@ -132,15 +115,12 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
         speechService.ForwardConfirmationCaptureToValueCapture();
         speechService.ForwardSingleAttemptCaptureToValueCapture();
         SetupQueuedValueCapture(speechService, transcripts);
-        speechService
-            .Setup(s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
+        AllowGermanFeedback(speechService);
 
         var handler = CreateSubmitFieldInteractionHandler(telemetry.Object, speechService.Object, session);
 
         var contract = CreateMinimalContract([InputModes.Digits], formatHint: "phone");
-        var context = CreateContext(contract);
-        var turn = new FormVoiceCommandFieldInteractionTurn(context, telemetry.Object, session);
+        var turn = FormVoiceCommandFieldInteractionTurn.CreateForContract(contract, telemetry.Object, session);
 
         var result = await turn.RunAsync(handler);
 

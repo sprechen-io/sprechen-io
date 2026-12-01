@@ -77,4 +77,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Sprechen.Speech.Runtime.FileSystem.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\_shared\TestDoubles\CatalogIntentParserFixtures.cs" Link="TestDoubles\CatalogIntentParserFixtures.cs" />
+  </ItemGroup>
+
 </Project>

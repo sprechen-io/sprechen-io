@@ -21,6 +21,30 @@ public sealed class SpeechInputQueue
     public ValueTask EnqueueRecordingAsync(CapturedSpeechAudio utterance)
         => _capture.EnqueueRecordingAsync(utterance);
 
+    internal ValueTask EnqueuePcmRecordingAsync(byte[] pcm)
+        => EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [pcm.ToArray()]));
+
+    internal async Task EnqueuePcmRecordingsAsync(int count, byte[] pcm)
+    {
+        for (var index = 0; index < count; index++)
+        {
+            await EnqueuePcmRecordingAsync(pcm);
+        }
+    }
+
+    internal async Task EnqueuePcmUtterancesAsync(
+        int recordingCount,
+        byte[] pcm,
+        (string Text, int? ConfidencePercent)[] transcripts)
+    {
+        await EnqueuePcmRecordingsAsync(recordingCount, pcm);
+
+        foreach (var (text, confidencePercent) in transcripts)
+        {
+            EnqueueTranscript(text, confidencePercent);
+        }
+    }
+
     public void EnqueueTranscript(string text, int? confidencePercent = null)
     {
         lock (_gate)

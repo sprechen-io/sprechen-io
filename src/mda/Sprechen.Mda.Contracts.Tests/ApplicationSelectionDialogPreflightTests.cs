@@ -1,6 +1,6 @@
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.Preflight;
+using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightAssertions;
 using static Sprechen.Mda.Contracts.Tests.FormsCatalogPreflightTestData;
 
 namespace Sprechen.Mda.Contracts.Tests;
@@ -11,19 +11,11 @@ public sealed class ApplicationSelectionDialogPreflightTests
     public void Validate_WhenPromptIdsDifferOnlyByCase_ReturnsDuplicateError()
     {
         var model = CreateSelectionDialog();
-        model.Prompts.Add(new CatalogVoicePrompt
-        {
-            PromptId = "APP.HELP",
-            Text = new LocalizedText { ["de"] = "hilfe erneut" }
-        });
+        model.Prompts.Add(CreatePrompt("APP.HELP", "hilfe erneut"));
 
         var result = ApplicationSelectionDialogPreflight.Validate(model);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorIdDuplicate
-            && error.Id == "APP.HELP"
-            && error.Path == "$.prompts[5].promptId");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorIdDuplicate, "$.prompts[5].promptId", "APP.HELP");
     }
 
     [Fact]
@@ -54,11 +46,7 @@ public sealed class ApplicationSelectionDialogPreflightTests
 
         var result = ApplicationSelectionDialogPreflight.Validate(model);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorIdDuplicate
-            && error.Id == CatalogVoiceIntentId.Search
-            && error.Path == "$.intents[1]");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorIdDuplicate, "$.intents[1]", CatalogVoiceIntentId.Search);
     }
 
     [Theory]
@@ -70,17 +58,10 @@ public sealed class ApplicationSelectionDialogPreflightTests
         string missingPromptId)
     {
         var model = CreateSelectionDialog();
-        var prompt = Assert.Single(model.Prompts, candidate =>
-            string.Equals(candidate.PromptId, missingPromptId, StringComparison.Ordinal));
+        var prompt = FindRequiredPrompt(model, missingPromptId);
         Assert.True(model.Prompts.Remove(prompt));
 
-        var result = ApplicationSelectionDialogPreflight.Validate(model);
-
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorRefMissing
-            && error.Id == missingPromptId
-            && error.Path == "$.prompts");
+        AssertRequiredPromptMissing(model, missingPromptId);
     }
 
     [Theory]
@@ -92,16 +73,20 @@ public sealed class ApplicationSelectionDialogPreflightTests
         string requiredPromptId)
     {
         var model = CreateSelectionDialog();
-        var prompt = Assert.Single(model.Prompts, candidate =>
-            string.Equals(candidate.PromptId, requiredPromptId, StringComparison.Ordinal));
+        var prompt = FindRequiredPrompt(model, requiredPromptId);
         prompt.PromptId = requiredPromptId.ToUpperInvariant();
 
+        AssertRequiredPromptMissing(model, requiredPromptId);
+    }
+
+    private static CatalogVoicePrompt FindRequiredPrompt(ApplicationSelectionDialog model, string promptId) =>
+        Assert.Single(model.Prompts, candidate =>
+            string.Equals(candidate.PromptId, promptId, StringComparison.Ordinal));
+
+    private static void AssertRequiredPromptMissing(ApplicationSelectionDialog model, string promptId)
+    {
         var result = ApplicationSelectionDialogPreflight.Validate(model);
 
-        Assert.False(result.Ok);
-        Assert.Contains(result.Errors, error =>
-            error.Code == PreflightCodes.ErrorRefMissing
-            && error.Id == requiredPromptId
-            && error.Path == "$.prompts");
+        AssertInvalidPreflight(result, PreflightCodes.ErrorRefMissing, "$.prompts", promptId);
     }
 }

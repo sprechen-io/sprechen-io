@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Sprechen.Mda.Contracts.V1;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormContractTestValues;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogArrangementFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogExecutionFixture;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.FormVoiceCommandDialogFixture;
@@ -17,19 +17,13 @@ public sealed class FormVoiceCommandDialogSpellingModeTests
         var contract = CreateInputModeContract(InputModes.Voice, InputModes.Spelling);
         contract.Constraints =
         [
-            new ConstraintDefinition
-            {
-                ConstraintId = "namePattern",
-                Target = new ConstraintTargetRef { Kind = TargetKinds.Field, FieldId = FieldId.From("name") },
-                Severity = ConstraintSeverity.Error,
-                Code = "form.pattern.invalid",
-                Message = new LocalizedText { ["de"] = "Der Name ist ungültig." },
-                Kind = ConstraintKind.Pattern,
-                AdditionalProperties = new Dictionary<string, JsonElement>
-                {
-                    ["pattern"] = JsonSerializer.SerializeToDocument("^Marta$").RootElement
-                }
-            }
+            CreateGermanFieldErrorConstraint(
+                "namePattern",
+                FieldId.From("name"),
+                ConstraintKind.Pattern,
+                "form.pattern.invalid",
+                "Der Name ist ungültig.",
+                (ConstraintPropertyNames.Pattern, JsonSerializer.SerializeToDocument("^Marta$").RootElement))
         ];
         return contract;
     }

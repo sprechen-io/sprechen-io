@@ -1769,17 +1769,41 @@ The 28 inherited findings remain. The scan has zero new or worsened findings
 and zero parse errors. All 131 previous affected declarations and
 7,102 original discovered cases remain. All 7,130 affected tests pass.
 
+### Ninety-seventh follow-up batch
+
+The comparison base is `a3820b1e97a662a33ff6b28a56d3624fc18b9750`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-SPELLING-DATE-AND-ALLOWED-VALUE-RUNTIME-TEST-FIXTURES` | Share runtime test arrangements for spelling, dates, and allowed values. Preserve each grammar, transcript, validation input, and assertion. |
+| T012 | `DUP-DIALOG-TARGET-AND-FIELD-ARRANGEMENT-TEST-FIXTURES` | Share typed form target and field fixtures. Keep existing scenario data, identity, ordering and results. |
+| T012 | `DUP-SHARED-CATALOG-INTENT-AND-SPEECH-TEST-ARRANGEMENTS` | Share catalog intent data and PCM test queue setup. Link the parser fixture into the three test assemblies that already have access to internal parser types. Keep the existing dependency graph, recording and transcript order, wake config, and individual assertions. |
+| T012 | `DUP-MDA-SELECTION-AND-CATALOG-DRIFT-TEST-FIXTURES` | Share selection validation and catalog test preparations while retaining the original canonical cases and outcomes. |
+
+Duplicated lines fall from 13,378 of 219,818
+(6.086%) to 12,979 of 219,575
+(5.911%). Clone groups fall from 1,018 to 963.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 86 previous affected declarations and
+8,207 original discovered cases remain. All 8,272 affected tests pass with one
+existing skip.
+
+### T012 acceptance evidence
+
+Released Codemetr C# 0.4.1 measured all tracked C# files, including all test and
+fixture sources, at the same minimum of 50 tokens. The full candidate contains
+12,979 duplicated lines out of 219,575
+eligible lines (5.9110%), satisfying the strict SC-006 limit.
+Exact integration requires passing .NET, both Chromium checks, all Codacy checks,
+unchanged production coverage, and equality of the integrated and qualified trees.
+The remaining contract findings retain their separately assigned migration work.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28
   remain open in the [breaking runtime contract migration](../002-versioned-runtime-contracts/spec.md).
   Its [findings mapping](../002-versioned-runtime-contracts/findings.md) assigns
   every entry to a source-backed task, its owner and an acceptance check.
-- **T012** continues under Alexander Bleissem until the full tracked C# source
-  measures strictly below 6% duplicated lines. Start with common dialog and
-  speech test setup, then re-rank remaining clone occurrences by duplicated
-  lines. Keep all test code in scope. Complete with the SC-006 ratio and
-  verified exact integration gates.
 - T010 tracks `TEST-SESSION-ENTRY-WALL-CLOCK` under Alexander Bleissem. The
   scheduling probe reproduced the 500 ms guard failure with the original
   production code. The fake-clock prototype missed an injected raw 500 ms

@@ -108,16 +108,8 @@ public sealed class FormsCatalogSelectionNamePreflightTests
 
     private static void AssertEmptySelectionNameKeys(PreflightResult result, string path, string id)
     {
-        var errors = result.Errors
-            .Where(error => error.Code == PreflightCodes.ErrorSelectionNameEmpty)
-            .ToArray();
-        Assert.Equal(2, errors.Length);
-        Assert.All(errors, error =>
-        {
-            Assert.Equal(path, error.Path);
-            Assert.Equal(id, error.Id);
-            Assert.Contains("empty compact-normalized key ''", error.Message, StringComparison.Ordinal);
-        });
+        var errors = AssertSelectionNameKeys(
+            result, PreflightCodes.ErrorSelectionNameEmpty, path, id, "empty compact-normalized key ''");
         Assert.Contains(errors, error => error.Message.Contains("register 'formal'", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.Message.Contains("register 'informal'", StringComparison.Ordinal));
     }
@@ -127,19 +119,29 @@ public sealed class FormsCatalogSelectionNamePreflightTests
         string path,
         string id,
         string normalizedKeyMessage,
-        string originalPath)
+        string originalPath) =>
+        AssertSelectionNameKeys(
+            result, PreflightCodes.ErrorSelectionNameDuplicate, path, id, normalizedKeyMessage, originalPath);
+
+    private static PreflightIssue[] AssertSelectionNameKeys(
+        PreflightResult result,
+        string code,
+        string path,
+        string id,
+        params string[] messageParts)
     {
         var errors = result.Errors
-            .Where(error => error.Code == PreflightCodes.ErrorSelectionNameDuplicate)
+            .Where(error => error.Code == code)
             .ToArray();
         Assert.Equal(2, errors.Length);
         Assert.All(errors, error =>
         {
             Assert.Equal(path, error.Path);
             Assert.Equal(id, error.Id);
-            Assert.Contains(normalizedKeyMessage, error.Message, StringComparison.Ordinal);
-            Assert.Contains(originalPath, error.Message, StringComparison.Ordinal);
+            foreach (var messagePart in messageParts)
+                Assert.Contains(messagePart, error.Message, StringComparison.Ordinal);
         });
+        return errors;
     }
 
     private static ApplicationDescriptor CreateApplication(string applicationId, string displayName, string formDisplayName) => new()
@@ -152,12 +154,6 @@ public sealed class FormsCatalogSelectionNamePreflightTests
         Forms = [CreateForm($"{applicationId}-form", formDisplayName)]
     };
 
-    private static FormDescriptor CreateForm(string formId, string displayName) => new()
-    {
-        FormId = FormId.From(formId),
-        DisplayName = new LocalizedText { ["de"] = displayName },
-        Description = new LocalizedText { ["de"] = $"Description for {formId}" },
-        LatestContractVersion = "1",
-        AvailableContractVersions = ["1"]
-    };
+    private static FormDescriptor CreateForm(string formId, string displayName) =>
+        CreateGermanFormDescriptor(FormId.From(formId), displayName, $"Description for {formId}");
 }

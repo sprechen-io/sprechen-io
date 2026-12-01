@@ -30,9 +30,9 @@ internal static class FormVoiceCommandDialogSessionFixture
 
     internal static async Task EnqueueUtterancesAsync(QueuedSpeechInputClient client, int count)
     {
-        for (var i = 0; i < count; i++)
+        if (count > 0)
         {
-            await client.Queue.EnqueueRecordingAsync(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, new[] { new byte[] { 1, 2 } }));
+            await client.Queue.EnqueuePcmRecordingsAsync(count, [1, 2]);
         }
     }
 
