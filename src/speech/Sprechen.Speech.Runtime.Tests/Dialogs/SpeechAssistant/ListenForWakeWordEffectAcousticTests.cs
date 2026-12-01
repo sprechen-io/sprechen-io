@@ -1,7 +1,7 @@
-using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Moq;
 using Sprechen.Proto;
 using Sprechen.Speech.State;
+using Sprechen.Speech.Runtime.Tests.TestDoubles;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeWordEffectScenario;
 
 namespace Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant;
@@ -48,30 +48,7 @@ internal sealed class AcousticWakeWordEffectDetector
         ConfigurationResolver
             .Setup(provider => provider.ResolveAsync("de", wakeWordInventory, It.IsAny<CancellationToken>()))
             .Returns(new ValueTask<AcousticWakeWordDetectorConfiguration>(
-                new AcousticWakeWordDetectorConfiguration(
-                    "de",
-                    wakeWordInventory,
-                    new WakeWordDetectorProfile
-                    {
-                        DetectorId = "acoustic.okay",
-                        OperatingMode = WakeWordDetectorOperatingMode.AcousticPreferred,
-                        ConfidenceThreshold = 0.85,
-                        RefractoryMs = 1500,
-                        WarmupMs = 0,
-                        LookbackMs = 1500,
-                        EligibilityPolicy = WakeWordDetectorEligibilityPolicy.DefaultInventoryOnly,
-                        FallbackReasonCodes = new WakeWordDetectorFallbackReasonCodes
-                        {
-                            CatalogFallbackOnly = "WAKE_DETECTOR_CATALOG_FALLBACK_ONLY",
-                            OverrideIneligible = "WAKE_DETECTOR_OVERRIDE_INELIGIBLE",
-                            RecognitionOnlyActivation = "WAKE_DETECTOR_RECOGNITION_ONLY_ACTIVATION",
-                            DetectorUnavailable = "WAKE_DETECTOR_UNAVAILABLE",
-                            DetectorWarmup = "WAKE_DETECTOR_WARMUP",
-                            DetectorFailure = "WAKE_DETECTOR_FAILURE"
-                        }
-                    },
-                    RequiresLexicalFallback: false,
-                    LexicalFallbackReasonCode: string.Empty)));
+                AcousticWakeWordConfigurationTestData.Create("de", wakeWordInventory)));
 
         Scorer = new Mock<IAcousticWakeWordScorer>(MockBehavior.Strict);
         Scorer

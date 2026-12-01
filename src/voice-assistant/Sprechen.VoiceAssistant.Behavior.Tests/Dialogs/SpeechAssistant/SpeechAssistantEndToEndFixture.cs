@@ -98,6 +98,16 @@ internal sealed class SpeechAssistantEndToEndFixture
             VoiceInterfaceLanguageCatalog.CreateDefault().GetEndonym(LanguageCode.ParseIso6391(isoCode)));
     }
 
+    internal async Task EnqueueSessionEntryAndUtterancesAsync(
+        QueuedSpeechInputClient client,
+        UserLanguageState userLanguageState,
+        int recordingCount,
+        params (string Text, int? ConfidencePercent)[] transcripts)
+    {
+        await EnqueueKeptSessionEntryLanguageAsync(client, userLanguageState);
+        await EnqueueUtterancesAsync(client, recordingCount, transcripts);
+    }
+
     internal async Task EnqueueUtterancesAsync(QueuedSpeechInputClient client, int count)
     {
         ArgumentNullException.ThrowIfNull(client);

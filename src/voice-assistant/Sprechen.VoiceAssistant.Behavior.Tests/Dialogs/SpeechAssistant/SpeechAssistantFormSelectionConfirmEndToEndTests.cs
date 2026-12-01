@@ -28,11 +28,13 @@ public sealed class SpeechAssistantFormSelectionConfirmEndToEndTests
 
         Assert.Equal("de", setup.UserLanguageState.SelectedIsoCode);
         Assert.Equal(PolitenessLevel.Formal, setup.UserLanguageState.SelectedPolitenessLevel);
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ENTRY-COMMAND(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("CONFIRM(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ASK-POLITENESS(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("ASK-INTRO(", StringComparison.Ordinal));
-        Assert.DoesNotContain(textToSpeechPlayer.Calls, call => call.Text.StartsWith("WAKE-PROMPT(", StringComparison.Ordinal));
+        fixture.AssertNoPromptsWithPrefixes(
+            textToSpeechPlayer,
+            "ENTRY-COMMAND(",
+            "CONFIRM(",
+            "ASK-POLITENESS(",
+            "ASK-INTRO(",
+            "WAKE-PROMPT(");
         Assert.Contains(textToSpeechPlayer.Calls, call => call.Text.Contains("Form Eins", StringComparison.Ordinal) && call.Text.Contains("Ist das richtig", StringComparison.Ordinal));
         Assert.Contains(textToSpeechPlayer.Calls, call => call.Text.Contains("Form Zwei", StringComparison.Ordinal) && call.Text.Contains("Ist das richtig", StringComparison.Ordinal));
 

@@ -10,15 +10,14 @@ public sealed class EarconSettingsTabTests : TestContext
     [Fact]
     public void PreviewButton_WhenPressed_InvokesEarconPreview()
     {
-        var userLanguageState = new UserLanguageState();
-        var workflow = CreateEarconGuideWorkflow(EarconId.FlowListening, "Listening cue.");
+        var workflow = CreateListeningCueWorkflow();
         workflow
             .Setup(owner => owner.PreviewEarconAsync(EarconId.FlowListening, It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
         workflow
             .Setup(owner => owner.StopEarconPreviewsAsync(It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
-        var cut = RenderWithEarconGuide(userLanguageState, workflow);
+        var cut = RenderWithEarconGuide(workflow);
 
         Assert.Contains("Earcons intro.", cut.Markup, StringComparison.Ordinal);
         Assert.Contains("Listening cue.", cut.Markup, StringComparison.Ordinal);
@@ -37,12 +36,11 @@ public sealed class EarconSettingsTabTests : TestContext
         EarconId earconId,
         string previewButtonId)
     {
-        var userLanguageState = new UserLanguageState();
         var workflow = CreateEarconGuideWorkflow(earconId, "Toggle cue.");
         workflow
             .Setup(owner => owner.PreviewEarconAsync(earconId, It.IsAny<CancellationToken>()))
             .Returns(ValueTask.CompletedTask);
-        var cut = RenderWithEarconGuide(userLanguageState, workflow);
+        var cut = RenderWithEarconGuide(workflow);
 
         cut.Find($"#{previewButtonId}").Click();
 
@@ -52,37 +50,29 @@ public sealed class EarconSettingsTabTests : TestContext
     [Fact]
     public void PreviewButton_WhenPreviewFails_ShowsWarning()
     {
-        var userLanguageState = new UserLanguageState();
-        var workflow = CreateEarconGuideWorkflow(EarconId.FlowListening, "Listening cue.");
+        var workflow = CreateListeningCueWorkflow();
         workflow
             .Setup(owner => owner.PreviewEarconAsync(EarconId.FlowListening, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("preview failed"));
-        var cut = RenderWithEarconGuide(userLanguageState, workflow);
+        var cut = RenderWithEarconGuide(workflow);
 
         cut.Find("#earcon-preview-flow-listening").Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("preview failed", cut.Find(".alert").TextContent, StringComparison.Ordinal);
-        });
+        WaitForEarconWarning(cut, "preview failed");
     }
 
     [Fact]
     public void StopAllButton_WhenStopFails_ShowsWarning()
     {
-        var userLanguageState = new UserLanguageState();
-        var workflow = CreateEarconGuideWorkflow(EarconId.FlowListening, "Listening cue.");
+        var workflow = CreateListeningCueWorkflow();
         workflow
             .Setup(owner => owner.StopEarconPreviewsAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("stop failed"));
-        var cut = RenderWithEarconGuide(userLanguageState, workflow);
+        var cut = RenderWithEarconGuide(workflow);
 
         cut.Find("#earcon-stop-all").Click();
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("stop failed", cut.Find(".alert").TextContent, StringComparison.Ordinal);
-        });
+        WaitForEarconWarning(cut, "stop failed");
     }
 
     [Fact]
@@ -100,7 +90,7 @@ public sealed class EarconSettingsTabTests : TestContext
                 "en",
                 "Intro en.",
                 [new EarconGuideItem(EarconId.FlowListening, "Description en.")]));
-        var cut = RenderWithEarconGuide(userLanguageState, workflow);
+        var cut = RenderWithEarconGuide(workflow, userLanguageState);
 
         userLanguageState.SetSelectedIsoCode("en");
 
@@ -119,6 +109,11 @@ public sealed class EarconSettingsTabTests : TestContext
         });
     }
 
+    private static Mock<IEarconGuideWorkflow> CreateListeningCueWorkflow()
+    {
+        return CreateEarconGuideWorkflow(EarconId.FlowListening, "Listening cue.");
+    }
+
     private static Mock<IEarconGuideWorkflow> CreateEarconGuideWorkflow(EarconId earconId, string description)
     {
         var workflow = new Mock<IEarconGuideWorkflow>(MockBehavior.Strict);
@@ -132,13 +127,19 @@ public sealed class EarconSettingsTabTests : TestContext
     }
 
     private IRenderedComponent<EarconSettingsTab> RenderWithEarconGuide(
-        IUserLanguageState userLanguageState,
-        Mock<IEarconGuideWorkflow> workflow)
+        Mock<IEarconGuideWorkflow> workflow,
+        IUserLanguageState? userLanguageState = null)
     {
-        Services.AddSingleton<IUserLanguageState>(userLanguageState);
+        Services.AddSingleton<IUserLanguageState>(userLanguageState ?? new UserLanguageState());
         Services.AddSingleton<ILanguageCatalog>(VoiceInterfaceLanguageCatalog.CreateDefault());
         Services.AddSingleton(workflow.Object);
         return Render<EarconSettingsTab>();
+    }
+
+    private static void WaitForEarconWarning(IRenderedComponent<EarconSettingsTab> cut, string warning)
+    {
+        cut.WaitForAssertion(() =>
+            Assert.Contains(warning, cut.Find(".alert").TextContent, StringComparison.Ordinal));
     }
 
     private static string ResolveTemplate(string resourceId, string displayIsoCode, string placeholder, string replacement)

@@ -54,6 +54,25 @@ internal sealed class FormVoiceCommandSessionTelemetryFixture
             .Returns(commitTask ?? Task.CompletedTask);
     }
 
+    internal static FormVoiceCommandSessionTelemetryFixture ForRestoredTerminal(
+        Task<EvaluationSessionAcceptance> acceptance,
+        ParticipantTaskTerminationClassification classification,
+        Task? commitTask = null,
+        Action? commitObserver = null)
+        => new(
+            restoredTerminal: new EvaluationSessionRestoredTerminal(acceptance, classification),
+            commitTask: commitTask,
+            commitObserver: commitObserver);
+
+    internal static void VerifySessionWasNotEnded(Mock<IEvaluationSessionTelemetry> telemetry)
+        => telemetry.Verify(
+            t => t.EndSessionAsync(
+                It.IsAny<EvaluationSession>(),
+                It.IsAny<EvaluationOutcome>(),
+                It.IsAny<EvaluationTaskCompletion>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+
     internal static EvaluationSessionAcceptance CreateAcceptance()
         => new("session-1", Guid.NewGuid().ToString("D"), new string('a', 64));
 }

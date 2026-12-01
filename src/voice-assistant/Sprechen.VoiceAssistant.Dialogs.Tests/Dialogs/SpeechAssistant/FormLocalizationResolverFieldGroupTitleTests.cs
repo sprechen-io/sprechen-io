@@ -23,8 +23,7 @@ public sealed class FormLocalizationResolverFieldGroupTitleTests
     [Fact]
     public void ResolveFieldGroupTitle_WhenFieldGroupExists_ReturnsLocalizedTitle()
     {
-        var fieldGroups = CreateFieldGroups(("fieldGroup1", CreateFieldGroup("Feldgruppe Eins", "Field Group One")));
-        var resolver = CreateResolver("de", fieldGroups: fieldGroups);
+        var resolver = CreateResolverWithBilingualFieldGroup("de");
 
         var result = resolver.ResolveFieldGroupTitle("fieldGroup1");
 
@@ -34,20 +33,21 @@ public sealed class FormLocalizationResolverFieldGroupTitleTests
     [Fact]
     public void ResolveFieldGroupTitle_UsesRequestedLanguage()
     {
-        var fieldGroups = CreateFieldGroups(("fieldGroup1", CreateFieldGroup("Feldgruppe Eins", "Field Group One")));
-        var resolver = CreateResolver("en", fieldGroups: fieldGroups);
+        var resolver = CreateResolverWithBilingualFieldGroup("en");
 
         var result = resolver.ResolveFieldGroupTitle("fieldGroup1");
 
         Assert.Equal("Field Group One", result);
     }
 
-    private static FieldGroupDefinition CreateFieldGroup(string de, string en)
+    private static FormLocalizationResolver CreateResolverWithBilingualFieldGroup(string isoCode)
     {
-        return new FieldGroupDefinition
+        var fieldGroup = new FieldGroupDefinition
         {
             FieldGroupId = FieldGroupId.From("fieldGroup1"),
-            Title = new LocalizedText { ["de"] = de, ["en"] = en }
+            Title = new LocalizedText { ["de"] = "Feldgruppe Eins", ["en"] = "Field Group One" }
         };
+        var fieldGroups = CreateFieldGroups(("fieldGroup1", fieldGroup));
+        return CreateResolver(isoCode, fieldGroups: fieldGroups);
     }
 }

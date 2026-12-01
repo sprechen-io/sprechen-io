@@ -1616,6 +1616,25 @@ The 28 inherited findings remain. The scan has zero new or worsened findings
 and zero parse errors. All 82 previous affected declarations and
 4,942 original discovered cases remain. All 4,962 affected tests pass.
 
+### Eighty-ninth follow-up batch
+
+The comparison base is `5f2fb9242aeee7fb877ef01b0a9262823f0ed582`.
+
+| Task | Finding IDs | Change and verification |
+| --- | --- | --- |
+| T012 | `DUP-VOICE-AUDIO-AND-EARCON-CONTROL-TEST-ARRANGEMENTS` | Share render, control lookup and slider event arrangements. Preserve storage values, defaults, capture and playback settings, and every original UI assertion. |
+| T012 | `DUP-FORM-GROUP-STATUS-AND-READBACK-TEST-ARRANGEMENTS` | Share group status and confirmed-field progress test inputs. Preserve localization, active fields, completed steps and all output comparisons. |
+| T012 | `DUP-FORM-SESSION-RESTORE-AND-SELECTION-TEST-ARRANGEMENTS` | Share teaching session setup, telemetry and session state. The reducer setup owns paused voice-command state and retains the original inputs, recorded actions and assertions. |
+| T012 | `DUP-WAKE-SETUP-RESOURCE-AND-INVENTORY-TEST-ARRANGEMENTS` | Share acoustic detector profiles and setup state while preserving provider calls, inventory ordering, timeout policy, and cancellation behavior. |
+
+Duplicated lines fall from 16,188 of 220,717
+(7.334%) to 15,790 of 220,607
+(7.158%). Clone groups fall from 1,242 to 1,197.
+The 28 inherited findings remain. The scan has zero new or worsened findings
+and zero parse errors. All 123 previous affected declarations and
+7,600 original discovered cases remain. All 7,627 executed affected tests pass
+with one existing skip.
+
 ### Open batches
 
 - T010 has 23 original runtime contract findings and T011 has five. All 28

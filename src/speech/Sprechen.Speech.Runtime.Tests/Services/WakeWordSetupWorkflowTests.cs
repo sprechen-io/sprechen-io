@@ -20,9 +20,7 @@ public sealed class WakeWordSetupWorkflowTests
     {
         var utteranceClient = CreateDecliningClient(MockBehavior.Strict);
 
-        var (workflow, voiceSettings, tts) = CreateWorkflow(utteranceClient.Object, MockBehavior.Strict);
-
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        var (voiceSettings, tts) = await RunSetupAsync(utteranceClient.Object, MockBehavior.Strict);
 
         voiceSettings.Verify(
             settings => settings.SetWakeWordActivationFormsOverrideAsync(It.IsAny<string[]>(), It.IsAny<CancellationToken>()),
@@ -52,9 +50,7 @@ public sealed class WakeWordSetupWorkflowTests
             });
 
         var spokenTexts = new List<string>();
-        var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Strict, spokenTexts.Add);
-
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        var (voiceSettings, _) = await RunSetupAsync(utteranceClient.Object, MockBehavior.Strict, spokenTexts.Add);
 
         // Nach der ersten Ausgabe folgen genau drei gleiche Ausgaben, ohne zusätzliche Fehlermeldung.
         Assert.Equal(4, spokenTexts.Count);
@@ -74,9 +70,7 @@ public sealed class WakeWordSetupWorkflowTests
             .Setup(client => client.RecordAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(new NoSpeechDetectedException());
 
-        var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Strict);
-
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        var (voiceSettings, _) = await RunSetupAsync(utteranceClient.Object, MockBehavior.Strict);
 
         utteranceClient.Verify(client => client.RecordAsync(It.IsAny<CancellationToken>()), Times.Exactly(3));
         voiceSettings.Verify(
@@ -89,9 +83,7 @@ public sealed class WakeWordSetupWorkflowTests
     {
         var utteranceClient = CreateScriptedClient(MockBehavior.Strict, "yes", " ", " ", " ");
 
-        var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Strict);
-
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        var (voiceSettings, _) = await RunSetupAsync(utteranceClient.Object, MockBehavior.Strict);
 
         voiceSettings.Verify(
             settings => settings.SetWakeWordActivationFormsOverrideAsync(It.IsAny<string[]>(), It.IsAny<CancellationToken>()),
@@ -103,9 +95,7 @@ public sealed class WakeWordSetupWorkflowTests
     {
         var utteranceClient = CreateDecliningClient(MockBehavior.Loose);
 
-        var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Loose);
-
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        var (voiceSettings, _) = await RunSetupAsync(utteranceClient.Object, MockBehavior.Loose);
 
         voiceSettings.Verify(
             settings => settings.SetWakeWordActivationFormsOverrideAsync(It.IsAny<string[]>(), It.IsAny<CancellationToken>()),
@@ -115,9 +105,7 @@ public sealed class WakeWordSetupWorkflowTests
     [Fact]
     public async Task WhenUserChangesWakeWordsAndConfirms_PersistsOverride()
     {
-        var (workflow, voiceSettings) = CreateEnrollmentWorkflow("alpha, beta");
-
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        var voiceSettings = await RunEnrollmentAsync("alpha, beta");
 
         voiceSettings.Verify(
             settings => settings.SetWakeWordActivationFormsOverrideAsync(
@@ -129,9 +117,7 @@ public sealed class WakeWordSetupWorkflowTests
     [Fact]
     public async Task WhenUserIncludesOkayPrefixInWakeWords_PersistsFullActivationForms()
     {
-        var (workflow, voiceSettings) = CreateEnrollmentWorkflow("Okay alpha, beta");
-
-        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        var voiceSettings = await RunEnrollmentAsync("Okay alpha, beta");
 
         voiceSettings.Verify(
             settings => settings.SetWakeWordActivationFormsOverrideAsync(
@@ -140,14 +126,12 @@ public sealed class WakeWordSetupWorkflowTests
             Times.Once);
     }
 
-    private static (WakeWordSetupWorkflow Workflow, Mock<IVoiceActivationSettings> VoiceSettings) CreateEnrollmentWorkflow(
-        string wakeWordsTranscript)
+    private static async Task<Mock<IVoiceActivationSettings>> RunEnrollmentAsync(string wakeWordsTranscript)
     {
         var utteranceClient = CreateScriptedClient(MockBehavior.Loose, "yes", wakeWordsTranscript, "yes");
 
-        var (workflow, voiceSettings, _) = CreateWorkflow(utteranceClient.Object, MockBehavior.Loose);
-
-        return (workflow, voiceSettings);
+        var (voiceSettings, _) = await RunSetupAsync(utteranceClient.Object, MockBehavior.Loose);
+        return voiceSettings;
     }
 
     private static Mock<ISpeechInputClient> CreateDecliningClient(MockBehavior behavior)
@@ -180,8 +164,10 @@ public sealed class WakeWordSetupWorkflowTests
         return utteranceClient;
     }
 
-    private static (WakeWordSetupWorkflow Workflow, Mock<IVoiceActivationSettings> VoiceSettings, Mock<ITextToSpeechPlayer> Tts)
-        CreateWorkflow(ISpeechInputClient utteranceClient, MockBehavior behavior, Action<string>? onSpeak = null)
+    private static async Task<(Mock<IVoiceActivationSettings> VoiceSettings, Mock<ITextToSpeechPlayer> Tts)> RunSetupAsync(
+        ISpeechInputClient utteranceClient,
+        MockBehavior behavior,
+        Action<string>? onSpeak = null)
     {
         var voiceSettings = new Mock<IVoiceActivationSettings>(behavior);
         voiceSettings
@@ -205,7 +191,8 @@ public sealed class WakeWordSetupWorkflowTests
             earconPlayer,
             SpeechInteractionSignalsTestFactory.Create(messageBus));
 
-        return (workflow, voiceSettings, tts);
+        await workflow.EnsureWakeWordsConfiguredAsync("en", CancellationToken.None);
+        return (voiceSettings, tts);
     }
 
     private static (IEarconPlayer EarconPlayer, IClientMessageBus MessageBus) CreateRecordingMocks(MockBehavior behavior)

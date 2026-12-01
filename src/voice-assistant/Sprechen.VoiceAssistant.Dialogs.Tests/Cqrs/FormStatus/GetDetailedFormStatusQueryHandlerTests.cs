@@ -11,11 +11,7 @@ public sealed class GetDetailedFormStatusQueryHandlerTests
     public async Task HandleAsync_EmptyForm_ReturnsSnapshotWithCurrentFocus()
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
-        var handler = new GetDetailedFormStatusQueryHandler(
-            interpreter.Services.StatusProjectionService,
-            interpreter.Services.ValidationService,
-            interpreter.Services.VisibilityService,
-            interpreter.MutableState);
+        var handler = CreateHandler(interpreter);
 
         var result = await handler.HandleAsync(new GetDetailedFormStatusQuery());
 
@@ -28,11 +24,7 @@ public sealed class GetDetailedFormStatusQueryHandlerTests
     {
         var interpreter = FormDialogRuntimeTestFixture.CreateInterpreter();
         Assert.True(interpreter.MutableState.SetFocusedField(null));
-        var handler = new GetDetailedFormStatusQueryHandler(
-            interpreter.Services.StatusProjectionService,
-            interpreter.Services.ValidationService,
-            interpreter.Services.VisibilityService,
-            interpreter.MutableState);
+        var handler = CreateHandler(interpreter);
 
         var result = await handler.HandleAsync(new GetDetailedFormStatusQuery());
 
@@ -40,4 +32,11 @@ public sealed class GetDetailedFormStatusQueryHandlerTests
         Assert.Contains(result.Fields, field => field.FieldId == "cityField");
         Assert.Null(await ((IFormDialogSurfaceState)interpreter).GetFocusedFieldIdAsync());
     }
+
+    private static GetDetailedFormStatusQueryHandler CreateHandler(FormInterpreterRuntimeOwner interpreter)
+        => new(
+            interpreter.Services.StatusProjectionService,
+            interpreter.Services.ValidationService,
+            interpreter.Services.VisibilityService,
+            interpreter.MutableState);
 }

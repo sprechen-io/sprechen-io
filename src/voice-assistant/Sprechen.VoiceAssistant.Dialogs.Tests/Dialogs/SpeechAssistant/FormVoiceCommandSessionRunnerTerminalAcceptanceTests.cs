@@ -5,6 +5,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Mda.Contracts.V1.FormContracts;
 using Sprechen.Mda.Contracts.V1.FormSurfaces;
 using Sprechen.Mda.Contracts.V1.Telemetry;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSessionFeedbackFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSessionRunnerFixture;
 using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.FormVoiceCommandSessionTelemetryFixture;
 
@@ -166,14 +167,6 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
             speech.Arguments[0]);
         Assert.DoesNotContain("gespeichert", Assert.IsType<string>(speech.Arguments[0]), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(scenario.Earcon.Invocations);
-    }
-
-    private static void AssertNoTerminalAudio(
-        Mock<IFormVoiceCommandSpeechService> speech,
-        Mock<IEarconPlayer> earcon)
-    {
-        Assert.Empty(speech.Invocations);
-        Assert.Empty(earcon.Invocations);
     }
 
     private static void VerifyTerminalPublication(Mock<ISpeechAssistantFormSurfaceController> surface, Times times)

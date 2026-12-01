@@ -1,4 +1,3 @@
-using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
 
 namespace Sprechen.Speech.Runtime.Tests.Services;
@@ -104,35 +103,10 @@ public sealed class AcousticWakeWordDetectorConfigurationResolverResolveForLexic
 
     private static AcousticWakeWordDetectorConfiguration BuildBaseConfiguration()
     {
-        var profile = new WakeWordDetectorProfile
-        {
-            DetectorId = "acoustic.okay",
-            OperatingMode = WakeWordDetectorOperatingMode.AcousticPreferred,
-            ConfidenceThreshold = 0.85,
-            RefractoryMs = 1500,
-            WarmupMs = 0,
-            LookbackMs = 1500,
-            EligibilityPolicy = WakeWordDetectorEligibilityPolicy.DefaultInventoryOnly,
-            FallbackReasonCodes = new WakeWordDetectorFallbackReasonCodes
-            {
-                CatalogFallbackOnly = "WAKE_DETECTOR_CATALOG_FALLBACK_ONLY",
-                OverrideIneligible = "WAKE_DETECTOR_OVERRIDE_INELIGIBLE",
-                RecognitionOnlyActivation = "WAKE_DETECTOR_RECOGNITION_ONLY_ACTIVATION",
-                DetectorUnavailable = "WAKE_DETECTOR_UNAVAILABLE",
-                DetectorWarmup = "WAKE_DETECTOR_WARMUP",
-                DetectorFailure = "WAKE_DETECTOR_FAILURE",
-            },
-        };
-
         var inventory = new WakeWordInventory(
             activationForms: new List<string> { "Okay" },
             recognitionOnlyActivationForms: new List<string>());
 
-        return new AcousticWakeWordDetectorConfiguration(
-            LanguageCode: "de",
-            WakeWordInventory: inventory,
-            DetectorProfile: profile,
-            RequiresLexicalFallback: false,
-            LexicalFallbackReasonCode: string.Empty);
+        return AcousticWakeWordConfigurationTestData.Create("de", inventory);
     }
 }

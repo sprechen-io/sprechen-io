@@ -1,6 +1,6 @@
+using AngleSharp.Dom;
 using Bunit;
 using Moq;
-using Sprechen.Voice.App.Tests.TestDoubles;
 
 namespace Sprechen.Voice.App.Tests.Components;
 
@@ -12,7 +12,7 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     {
         var (cut, overrideStore) = VoiceDialogSettingsTabFixture.RenderWithInMemoryOverrides(this);
 
-        cut.Find("select[data-application-id='demo.false']").Change("true");
+        FindApplicationOverride(cut, "demo.false").Change("true");
 
         cut.WaitForAssertion(() =>
         {
@@ -24,18 +24,17 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     public async Task ApplicationOverride_WhenCleared_RemovesStoredOverride()
     {
         VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
-        var overrideStore = new InMemoryVoiceDialogSettingsOverrideStore();
+        var overrideStore = VoiceDialogSettingsTabFixture.AddInMemoryOverrideStore(Services);
         await overrideStore.SetApplicationAllowBargeInOverrideAsync("demo.true", false, CancellationToken.None);
-        Services.AddSingleton<IVoiceDialogSettingsOverrideStore>(overrideStore);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal("false", cut.Find("select[data-application-id='demo.true']").GetAttribute("value"));
+            Assert.Equal("false", FindApplicationOverride(cut, "demo.true").GetAttribute("value"));
         });
 
-        cut.Find("select[data-application-id='demo.true']").Change(string.Empty);
+        FindApplicationOverride(cut, "demo.true").Change(string.Empty);
 
         cut.WaitForAssertion(() =>
         {
@@ -46,52 +45,51 @@ public sealed class VoiceDialogSettingsTabApplicationOverrideTests : TestContext
     [Fact]
     public void ApplicationOverride_WhenPersistFails_RevertsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
-        RegisterFailingApplicationOverrideStore(
+        AssertFailedApplicationOverride(
             "demo.false",
             new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
             {
                 ["demo.false"] = false
-            });
-
-        var cut = Render<VoiceDialogSettingsTab>();
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("false", cut.Find("select[data-application-id='demo.false']").GetAttribute("value"));
-        });
-
-        cut.Find("select[data-application-id='demo.false']").Change("true");
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Equal("false", cut.Find("select[data-application-id='demo.false']").GetAttribute("value"));
-            Assert.Contains("application override failed", cut.Find(".alert").TextContent, StringComparison.Ordinal);
-        });
+            },
+            expectedSelection: "false");
     }
 
     [Fact]
     public void ApplicationOverride_WhenPersistFailsWithoutPreviousOverride_ClearsSelectionAndShowsWarning()
     {
-        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
-        RegisterFailingApplicationOverrideStore(
+        AssertFailedApplicationOverride(
             "demo.true",
-            new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase));
+            new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase),
+            expectedSelection: string.Empty);
+    }
+
+    private void AssertFailedApplicationOverride(
+        string applicationId,
+        IReadOnlyDictionary<string, bool> applicationOverrides,
+        string expectedSelection)
+    {
+        VoiceDialogSettingsTabFixture.AddCatalogAndDebugConsole(Services);
+        RegisterFailingApplicationOverrideStore(applicationId, applicationOverrides);
 
         var cut = Render<VoiceDialogSettingsTab>();
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(string.Empty, cut.Find("select[data-application-id='demo.true']").GetAttribute("value"));
+            Assert.Equal(expectedSelection, FindApplicationOverride(cut, applicationId).GetAttribute("value"));
         });
 
-        cut.Find("select[data-application-id='demo.true']").Change("true");
+        FindApplicationOverride(cut, applicationId).Change("true");
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Equal(string.Empty, cut.Find("select[data-application-id='demo.true']").GetAttribute("value"));
+            Assert.Equal(expectedSelection, FindApplicationOverride(cut, applicationId).GetAttribute("value"));
             Assert.Contains("application override failed", cut.Find(".alert").TextContent, StringComparison.Ordinal);
         });
+    }
+
+    private static IElement FindApplicationOverride(IRenderedComponent<VoiceDialogSettingsTab> cut, string applicationId)
+    {
+        return cut.Find($"select[data-application-id='{applicationId}']");
     }
 
     private void RegisterFailingApplicationOverrideStore(
