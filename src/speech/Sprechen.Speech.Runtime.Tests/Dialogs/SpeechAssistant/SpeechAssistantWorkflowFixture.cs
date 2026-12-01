@@ -13,6 +13,7 @@ internal sealed class SpeechAssistantWorkflowFixture
     public ITextToSpeechPlayer? TextToSpeech { get; init; }
     public IFormsCatalogDialog? Catalog { get; init; }
     public IVoiceCommandDialog? VoiceCommand { get; init; }
+    public ISpeechInteractionSignals? Signals { get; init; }
 
     public SpeechAssistantContext CreateContext<TSpeechClient>(TSpeechClient speechClient)
         where TSpeechClient : ISpeechInputClient, IModeAwareSpeechCaptureClient
@@ -54,12 +55,14 @@ internal sealed class SpeechAssistantWorkflowFixture
 
     public static IDialogFlow<SpeechAssistantEvent> CreateFlow(
         SpeechAssistantContext context,
-        SpeechAssistantState? initialState = null)
+        SpeechAssistantState? initialState = null,
+        Action<Exception>? onFaulted = null)
     {
         return DialogFlowFactory.CreateReducerFlow(
             initialState ?? SpeechAssistantState.Initial,
             new SpeechAssistantReducer(),
-            context);
+            context,
+            onFaulted);
     }
 
     public static async Task EnqueueUtteranceAsync(ScriptedSpeechInputClient speechClient, string transcript)
@@ -79,7 +82,7 @@ internal sealed class SpeechAssistantWorkflowFixture
         ISpeechRecognitionClient recognitionClient)
     {
         return SpeechAssistantContextTestFactory.Create(
-            new NoOpClientMessageBus().Signals,
+            Signals ?? new NoOpClientMessageBus().Signals,
             SpeechAssistantContextTestFactory.CreateSetup(
                 LanguageState ?? new UserLanguageState(),
                 LanguageSettings ?? Mock.Of<IUserLanguageSettingsWorkflow>()),
