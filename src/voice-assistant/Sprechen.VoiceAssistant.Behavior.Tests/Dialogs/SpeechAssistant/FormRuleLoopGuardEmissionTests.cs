@@ -16,28 +16,23 @@ public sealed class FormRuleLoopGuardEmissionTests
     [Fact]
     public async Task LoopGuardBreach_OnNonConvergingOnInitRules_SurfacesErrorCodeAudiblyAndEmitsNavigationErrorTelemetry()
     {
-        var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/current");
-        var formTelemetry = new Mock<IEvaluationFormStatusTelemetry>();
-        var captureFeedback = new Mock<ISpeechCaptureFeedback>();
-        var loopGuardFeedback = new FormRuleLoopGuardFeedback(formTelemetry.Object, captureFeedback.Object, session);
+        var fixture = new LoopGuardEmissionFixture();
 
         // Die Initialisierungsregeln wechseln den Wert ohne Konvergenz bereits beim Aufbau der Laufzeit.
-        var runtime = CreateRuntimeOwner(
+        var runtime = fixture.CreateRuntimeOwner(
             FormRuleLoopGuardTestContracts.CreateNonConvergingRulesContract(),
-            loopGuardFeedback,
-            session.SessionId,
             ImmutableDictionary<string, string>.Empty.Add("flag", "false"));
 
         // Den modellierten Fehlercode an die Schnittstelle für Erfassungsfehler melden.
-        captureFeedback.Verify(
+        fixture.CaptureFeedback.Verify(
             feedback => feedback.ReportFailureAsync(
                 SpeechErrorCode.FormRuleLoopGuardExceeded,
                 RuntimeErrorCodes.RuleLoopMaxIterationsExceeded),
             Times.Once);
 
         // Die Navigationstelemetrie erhält Fehlerklasse und Geltungsbereich ohne Feldwerte.
-        formTelemetry.Verify(
-            telemetry => telemetry.TrackNavigationError(session, NavigationErrorCodes.LostContext, ConstraintScopes.CrossGroup),
+        fixture.FormTelemetry.Verify(
+            telemetry => telemetry.TrackNavigationError(fixture.Session, NavigationErrorCodes.LostContext, ConstraintScopes.CrossGroup),
             Times.Once);
 
         // Der Feldwert muss auf dem Stand vor der Regelausführung bleiben.
@@ -56,7 +51,7 @@ public sealed class FormRuleLoopGuardEmissionTests
         context.SetupGet(item => item.VoiceSettings).Returns(new VoiceDialogSettings());
         context.SetupGet(item => item.ValuesByVariableId).Returns(ImmutableDictionary<string, string>.Empty);
 
-        var factory = new FormDialogRuntimeFactory(CreateTranscriptParser());
+        var factory = CreateRuntimeFactory();
 
         _ = factory.Create(context.Object, "session-1", loopGuardFeedback.Object);
 
@@ -66,35 +61,40 @@ public sealed class FormRuleLoopGuardEmissionTests
     [Fact]
     public void ConvergingOnInitRules_EmitNoLoopGuardSignals()
     {
-        var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/current");
-        var formTelemetry = new Mock<IEvaluationFormStatusTelemetry>();
-        var captureFeedback = new Mock<ISpeechCaptureFeedback>();
-        var loopGuardFeedback = new FormRuleLoopGuardFeedback(formTelemetry.Object, captureFeedback.Object, session);
+        var fixture = new LoopGuardEmissionFixture();
 
-        _ = CreateRuntimeOwner(FormRuleLoopGuardTestContracts.CreateConvergingRulesContract(), loopGuardFeedback, session.SessionId);
+        _ = fixture.CreateRuntimeOwner(FormRuleLoopGuardTestContracts.CreateConvergingRulesContract());
 
         // Konvergierende Regeln dürfen weder den Fehlerempfänger noch die Navigationstelemetrie aufrufen.
-        captureFeedback.Verify(
+        fixture.CaptureFeedback.Verify(
             feedback => feedback.ReportFailureAsync(It.IsAny<SpeechErrorCode>(), It.IsAny<string>()),
             Times.Never);
-        formTelemetry.Verify(
+        fixture.FormTelemetry.Verify(
             telemetry => telemetry.TrackNavigationError(It.IsAny<EvaluationSession>(), It.IsAny<string>(), It.IsAny<string>()),
             Times.Never);
     }
 
-    private static IFormDialogTrustedValueState CreateRuntimeOwner(
-        FormContract contract,
-        IFormRuleLoopGuardFeedback loopGuardFeedback,
-        string sessionId,
-        ImmutableDictionary<string, string>? initialValues = null)
-        => new FormDialogRuntimeFactory(CreateTranscriptParser()).Create(
-            contract,
-            "de",
-            initialValues ?? ImmutableDictionary<string, string>.Empty,
-            PolitenessLevel.Formal,
-            sessionId,
-            loopGuardFeedback);
+    private static FormDialogRuntimeFactory CreateRuntimeFactory()
+        => new(FormTranscriptParsers.CreateDefault(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver()));
 
-    private static IFormTranscriptParser CreateTranscriptParser()
-        => FormTranscriptParsers.CreateDefault(new YesNoTranscriptClassifier(), new ModeledNegationParticleResolver());
+    private sealed class LoopGuardEmissionFixture
+    {
+        internal EvaluationSession Session { get; } = new("session-1", EvaluationChannel.Voice, "app", "app/current");
+        internal Mock<IEvaluationFormStatusTelemetry> FormTelemetry { get; } = new();
+        internal Mock<ISpeechCaptureFeedback> CaptureFeedback { get; } = new();
+
+        internal IFormDialogTrustedValueState CreateRuntimeOwner(
+            FormContract contract,
+            ImmutableDictionary<string, string>? initialValues = null)
+        {
+            var loopGuardFeedback = new FormRuleLoopGuardFeedback(FormTelemetry.Object, CaptureFeedback.Object, Session);
+            return CreateRuntimeFactory().Create(
+                contract,
+                "de",
+                initialValues ?? ImmutableDictionary<string, string>.Empty,
+                PolitenessLevel.Formal,
+                Session.SessionId,
+                loopGuardFeedback);
+        }
+    }
 }

@@ -23,7 +23,7 @@ public sealed class DialogHostTests
     public async Task StartAsync_WhenActivationFails_DisposesFlowAndResetsDepth()
     {
         await using var host = new DialogHost<string>();
-        var root = new ControllableDialogFlow<string> { ActivateException = new InvalidOperationException("boom") };
+        var root = DialogHostTestSetup.CreateFlowThatFailsActivation();
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await host.StartAsync(root));
 
@@ -35,8 +35,7 @@ public sealed class DialogHostTests
     public async Task DisposeAsync_BestEffortTeardownWhenCallbacksThrow()
     {
         await using var host = new DialogHost<string>();
-        var root = new ControllableDialogFlow<string>();
-        await host.StartAsync(root);
+        await host.StartControllableRootAsync();
 
         var modal = new ControllableDialogFlow<string>
         {
@@ -54,11 +53,7 @@ public sealed class DialogHostTests
     public async Task DisposeAsync_WhenHostHasInactiveFlows_DeactivatesOnlyActiveFlow()
     {
         await using var host = new DialogHost<string>();
-        var root = new ControllableDialogFlow<string>();
-        await host.StartAsync(root);
-
-        var modal = new ControllableDialogFlow<string>();
-        await host.PushAsync(modal);
+        var (root, modal) = await host.StartWithControllableModalAsync();
 
         await host.DisposeAsync();
 

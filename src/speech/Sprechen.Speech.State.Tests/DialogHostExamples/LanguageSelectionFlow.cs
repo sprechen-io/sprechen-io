@@ -2,28 +2,15 @@ using Sprechen.Speech.State;
 
 namespace Sprechen.Speech.State.Tests.DialogHostExamples;
 
-internal sealed class LanguageSelectionFlow : IDialogFlow<WizardEvent>
+internal sealed class LanguageSelectionFlow(WizardFlowDependencies dependencies) : IDialogFlow<WizardEvent>
 {
-    private readonly IDialogHost<WizardEvent> _host;
-    private readonly WizardContext _context;
-    private readonly WizardFormsCatalog _catalog;
-
-    public LanguageSelectionFlow(
-        IDialogHost<WizardEvent> host,
-        WizardContext context,
-        WizardFormsCatalog catalog)
-    {
-        _host = host ?? throw new ArgumentNullException(nameof(host));
-        _context = context ?? throw new ArgumentNullException(nameof(context));
-        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
-    }
-
     public bool IsDisposed { get; private set; }
 
     public ValueTask OnActivatedAsync(CancellationToken cancellationToken)
     {
-        var languageOptions = string.Join(", ", _context.SupportedLanguages.Select(lang => lang.DisplayName));
-        _context.Prompts.Add($"Bitte Sprache wählen: {languageOptions}.");
+        var context = dependencies.Context;
+        var languageOptions = string.Join(", ", context.SupportedLanguages.Select(lang => lang.DisplayName));
+        context.Prompts.Add($"Bitte Sprache wählen: {languageOptions}.");
         return ValueTask.CompletedTask;
     }
 
@@ -38,12 +25,13 @@ internal sealed class LanguageSelectionFlow : IDialogFlow<WizardEvent>
             return;
         }
 
-        _context.SetSelectedLanguage(languageSelected.LanguageCode);
+        var context = dependencies.Context;
+        context.SetSelectedLanguage(languageSelected.LanguageCode);
 
-        var chosen = _context.SupportedLanguages.First(lang => lang.Code.Equals(languageSelected.LanguageCode, StringComparison.OrdinalIgnoreCase));
-        _context.Prompts.Add($"Sprache gesetzt: {chosen.DisplayName}.");
+        var chosen = context.SupportedLanguages.First(lang => lang.Code.Equals(languageSelected.LanguageCode, StringComparison.OrdinalIgnoreCase));
+        context.Prompts.Add($"Sprache gesetzt: {chosen.DisplayName}.");
 
-        await _host.ReplaceTopAsync(new ApplicationSearchFlow(_host, _context, _catalog), cancellationToken);
+        await dependencies.Host.ReplaceTopAsync(new ApplicationSearchFlow(dependencies), cancellationToken);
     }
 
     public ValueTask DisposeAsync()

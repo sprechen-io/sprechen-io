@@ -93,11 +93,7 @@ public sealed class DialogHostPopTests
     public async Task PopAsync_WhenReactivatingPreviousFlowFails_RestoresPoppedFlow()
     {
         await using var host = new DialogHost<string>();
-        var root = new ControllableDialogFlow<string>();
-        await host.StartAsync(root);
-
-        var modal = new ControllableDialogFlow<string>();
-        await host.PushAsync(modal);
+        var (root, modal) = await host.StartWithControllableModalAsync();
 
         root.ActivateException = new InvalidOperationException("reactivate");
 

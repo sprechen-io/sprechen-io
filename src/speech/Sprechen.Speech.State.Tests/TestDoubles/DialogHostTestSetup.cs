@@ -18,6 +18,25 @@ internal static class DialogHostTestSetup
         return (root, modal);
     }
 
+    public static async Task<ControllableDialogFlow<string>> StartControllableRootAsync(this DialogHost<string> host)
+    {
+        var root = new ControllableDialogFlow<string>();
+        await host.StartAsync(root);
+        return root;
+    }
+
+    public static async Task<(ControllableDialogFlow<string> Root, ControllableDialogFlow<string> Modal)>
+        StartWithControllableModalAsync(this DialogHost<string> host)
+    {
+        var root = await host.StartControllableRootAsync();
+        var modal = new ControllableDialogFlow<string>();
+        await host.PushAsync(modal);
+        return (root, modal);
+    }
+
+    public static ControllableDialogFlow<string> CreateFlowThatFailsActivation()
+        => new() { ActivateException = new InvalidOperationException("boom") };
+
     public static async Task StartAndDisposeAsync(this DialogHost<string> host)
     {
         await host.StartRecordingRootAsync();

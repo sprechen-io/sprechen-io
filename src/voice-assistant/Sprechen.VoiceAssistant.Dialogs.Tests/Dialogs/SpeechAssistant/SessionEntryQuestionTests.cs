@@ -3,9 +3,8 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Sprechen.Speech.App.Contracts.Evaluation;
 using Sprechen.Speech.App.Contracts.Services;
-using Sprechen.Speech.ModelRuntime.PromptTemplates;
-using Sprechen.Speech.ModelRuntime.Services;
 using Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
+using static Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant.SessionEntryQuestionTestSetup;
 
 namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
@@ -17,40 +16,18 @@ public sealed class SessionEntryQuestionTests
         var events = new ConcurrentQueue<string>();
         var warmUpCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var questionSpoken = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var capture = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
-        capture
+        await using var setup = new SessionEntryQuestionTestSetup();
+        setup.Capture
             .Setup(client => client.EnsureCaptureSessionReadyAsync(It.IsAny<CancellationToken>()))
             .Returns(() =>
             {
                 events.Enqueue("warm-up");
                 return warmUpCompletion.Task;
             });
-        var modeAwareCapture = SetUpSilentAnswer(events);
-        var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeech
-            .Setup(player => player.SpeakAsync("Welche Sprache?", "de", It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                events.Enqueue("speak");
-                questionSpoken.SetResult();
-                return Task.CompletedTask;
-            });
-        var telemetry = SetUpNoSpeechTelemetry();
-        await using var recognition = new SpeechRecognitionWorker(Mock.Of<ISpeechRecognitionClient>());
-        var question = SessionEntryQuestionTestSetup.CreateQuestion(
-            capture.Object,
-            modeAwareCapture.Object,
-            textToSpeech.Object,
-            recognition,
-            Mock.Of<ILogger>(),
-            telemetry.Object);
+        setup.SetUpSilentAnswer(events, questionSpoken.SetResult);
+        var question = setup.CreateQuestion(Mock.Of<ILogger>(), CreateNoSpeechTelemetry());
 
-        var answerTask = question.AskAsync(
-            [new SpokenSegment("Welche Sprache?", "de")],
-            "de",
-            SessionEntryQuestion.BuildAcceptanceKeyterms("de"),
-            TimeSpan.FromSeconds(3),
-            CancellationToken.None).AsTask();
+        var answerTask = AskLanguageQuestionAsync(question).AsTask();
 
         Assert.Equal(["warm-up"], events.ToArray());
         Assert.False(questionSpoken.Task.IsCompleted);
@@ -62,7 +39,7 @@ public sealed class SessionEntryQuestionTests
 
         Assert.Equal(SessionEntryAnswer.Silence, answer);
         Assert.Equal(["warm-up", "speak", "record"], events.ToArray());
-        capture.Verify(
+        setup.Capture.Verify(
             client => client.EnsureCaptureSessionReadyAsync(It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -77,19 +54,11 @@ public sealed class SessionEntryQuestionTests
         Exception warmUpFailure = typedUnavailable
             ? new MicrophoneAcquisitionException(MicrophoneAcquisitionFailureCode.Unavailable)
             : new InvalidOperationException("microphone start failed");
-        var capture = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
-        capture
+        await using var setup = new SessionEntryQuestionTestSetup();
+        setup.Capture
             .Setup(client => client.EnsureCaptureSessionReadyAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(warmUpFailure);
-        var modeAwareCapture = SetUpSilentAnswer(events);
-        var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        textToSpeech
-            .Setup(player => player.SpeakAsync("Welche Sprache?", "de", It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                events.Enqueue("speak");
-                return Task.CompletedTask;
-            });
+        setup.SetUpSilentAnswer(events);
         var logger = new Mock<ILogger>(MockBehavior.Strict);
         logger.Setup(candidate => candidate.Log(
             LogLevel.Warning,
@@ -97,27 +66,14 @@ public sealed class SessionEntryQuestionTests
             It.IsAny<It.IsAnyType>(),
             warmUpFailure,
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()));
-        var telemetry = SetUpNoSpeechTelemetry();
-        await using var recognition = new SpeechRecognitionWorker(Mock.Of<ISpeechRecognitionClient>());
-        var question = SessionEntryQuestionTestSetup.CreateQuestion(
-            capture.Object,
-            modeAwareCapture.Object,
-            textToSpeech.Object,
-            recognition,
-            logger.Object,
-            telemetry.Object);
+        var question = setup.CreateQuestion(logger.Object, CreateNoSpeechTelemetry());
 
-        var answer = await question.AskAsync(
-            [new SpokenSegment("Welche Sprache?", "de")],
-            "de",
-            SessionEntryQuestion.BuildAcceptanceKeyterms("de"),
-            TimeSpan.FromSeconds(3),
-            CancellationToken.None);
+        var answer = await AskLanguageQuestionAsync(question);
 
         Assert.Equal(SessionEntryAnswer.Silence, answer);
         Assert.Equal(["speak", "record"], events.ToArray());
         logger.VerifyAll();
-        capture.VerifyAll();
+        setup.Capture.VerifyAll();
     }
 
     [Theory]
@@ -127,55 +83,18 @@ public sealed class SessionEntryQuestionTests
         MicrophoneAcquisitionFailureCode failureCode)
     {
         var captureFailure = new MicrophoneAcquisitionException(failureCode);
-        var capture = new Mock<ISpeechCaptureClient>(MockBehavior.Strict);
-        capture
+        await using var setup = new SessionEntryQuestionTestSetup();
+        setup.Capture
             .Setup(client => client.EnsureCaptureSessionReadyAsync(It.IsAny<CancellationToken>()))
             .ThrowsAsync(captureFailure);
-        var modeAwareCapture = new Mock<IModeAwareSpeechCaptureClient>(MockBehavior.Strict);
-        var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
-        await using var recognition = new SpeechRecognitionWorker(Mock.Of<ISpeechRecognitionClient>());
-        var question = SessionEntryQuestionTestSetup.CreateQuestion(
-            capture.Object,
-            modeAwareCapture.Object,
-            textToSpeech.Object,
-            recognition,
-            Mock.Of<ILogger>(),
-            Mock.Of<IEvaluationSessionTelemetry>());
+        var question = setup.CreateQuestion(Mock.Of<ILogger>(), Mock.Of<IEvaluationSessionTelemetry>());
 
-        var thrown = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(() => question.AskAsync(
-            [new SpokenSegment("Welche Sprache?", "de")],
-            "de",
-            SessionEntryQuestion.BuildAcceptanceKeyterms("de"),
-            TimeSpan.FromSeconds(3),
-            CancellationToken.None).AsTask());
+        var thrown = await Assert.ThrowsAsync<MicrophoneAcquisitionException>(
+            () => AskLanguageQuestionAsync(question).AsTask());
 
         Assert.Same(captureFailure, thrown);
-        capture.VerifyAll();
-        textToSpeech.VerifyNoOtherCalls();
-        modeAwareCapture.VerifyNoOtherCalls();
-    }
-
-    private static Mock<IModeAwareSpeechCaptureClient> SetUpSilentAnswer(
-        ConcurrentQueue<string> events)
-    {
-        var capture = new Mock<IModeAwareSpeechCaptureClient>(MockBehavior.Strict);
-        capture
-            .Setup(client => client.RecordAsync(
-                SpeechCaptureMode.ShortConfirmation,
-                It.IsAny<TimeSpan>(),
-                It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                events.Enqueue("record");
-                return Task.FromException<CapturedSpeechAudio>(new NoSpeechDetectedException());
-            });
-        return capture;
-    }
-
-    private static Mock<IEvaluationSessionTelemetry> SetUpNoSpeechTelemetry()
-    {
-        var telemetry = new Mock<IEvaluationSessionTelemetry>(MockBehavior.Strict);
-        telemetry.Setup(candidate => candidate.TrackNoSpeechDetected());
-        return telemetry;
+        setup.Capture.VerifyAll();
+        setup.TextToSpeech.VerifyNoOtherCalls();
+        setup.ModeAwareCapture.VerifyNoOtherCalls();
     }
 }

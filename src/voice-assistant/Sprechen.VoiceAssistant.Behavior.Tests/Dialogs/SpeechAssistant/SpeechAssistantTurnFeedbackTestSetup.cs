@@ -8,18 +8,28 @@ internal sealed class SpeechAssistantTurnFeedbackTestSetup
     internal const string AppCancelledText = "Anwendungsauswahl abgebrochen.";
     internal const string UnrecognizedPromptText = "Das habe ich nicht verstanden. Bitte noch einmal.";
 
-    private readonly SpeechAssistantEndToEndFixture fixture;
+    private readonly SpeechAssistantEndToEndFixture fixture = new();
+    private readonly RecordingEarconPlayer earconPlayer;
+    private readonly Func<IReadOnlyList<string>> readFeedback;
 
-    internal SpeechAssistantTurnFeedbackTestSetup(SpeechAssistantEndToEndFixture fixture)
+    internal SpeechAssistantTurnFeedbackTestSetup()
     {
-        this.fixture = fixture;
         Harness = new SpeechAssistantSelectionEndToEndHarness(fixture);
-        Recorders = fixture.CreateFeedbackRecorders();
+        (TextToSpeechPlayer, earconPlayer, readFeedback) = fixture.CreateFeedbackRecorders();
     }
 
     internal SpeechAssistantSelectionEndToEndHarness Harness { get; }
-    internal (RecordingTextToSpeechPlayer TextToSpeechPlayer, RecordingEarconPlayer EarconPlayer,
-        Func<IReadOnlyList<string>> ReadFeedback) Recorders { get; }
+    internal RecordingTextToSpeechPlayer TextToSpeechPlayer { get; }
+
+    internal Task WaitForSpokenFragmentAsync(string fragment, TimeSpan timeout)
+        => fixture.WaitForSpokenFragmentAsync(TextToSpeechPlayer, fragment, timeout);
+
+    internal async Task AssertSpokenFeedbackAfterAsync(
+        string precedingFragment, string expectedFragment, TimeSpan timeout, string windowName)
+    {
+        await WaitForSpokenFragmentAsync(precedingFragment, timeout);
+        await fixture.AssertSpokenFeedbackAfterAsync(TextToSpeechPlayer, readFeedback, expectedFragment, timeout, windowName);
+    }
 
     internal async Task<SpeechAssistantService> StartCatalogAssistantAsync(
         int recordingCount,
@@ -33,7 +43,7 @@ internal sealed class SpeechAssistantTurnFeedbackTestSetup
     internal SpeechAssistantContext CreateCatalogContext()
     {
         var catalog = SpeechAssistantPostWakeTestCatalog.CreateTurnFeedbackCatalog(AppCancelledText, UnrecognizedPromptText);
-        return Harness.CreateCatalogContext(catalog, Recorders.TextToSpeechPlayer, Recorders.EarconPlayer);
+        return Harness.CreateCatalogContext(catalog, TextToSpeechPlayer, earconPlayer);
     }
 
     internal SpeechAssistantContext CreateFormSelectionContext(
@@ -42,15 +52,15 @@ internal sealed class SpeechAssistantTurnFeedbackTestSetup
     {
         var catalog = fixture.CreateMultiFormCatalog(applicationId, "de", new VoiceDialogSettings(), forms);
         var formSelectionDialog = FormSelectionDialogTestFactory.Create(
-            new FormSelectionDialogTestSpeech(Harness.InteractionSignals, Harness.SpeechInputClient, Recorders.TextToSpeechPlayer),
+            new FormSelectionDialogTestSpeech(Harness.InteractionSignals, Harness.SpeechInputClient, TextToSpeechPlayer),
             new FixedFormsCatalogDataClient(catalog),
             SpeechAssistantSelectionEndToEndHarness.CreateCatalogIntentParser(),
             new FormSelectionMatcher(),
             Harness.UserLanguageState);
 
         return Harness.CreateContext(
-            Recorders.TextToSpeechPlayer,
-            Recorders.EarconPlayer,
+            TextToSpeechPlayer,
+            earconPlayer,
             new FixedFormsCatalogDialog(applicationId, "Test Application", forms.Length, forms[0].FormId),
             formSelectionDialog);
     }

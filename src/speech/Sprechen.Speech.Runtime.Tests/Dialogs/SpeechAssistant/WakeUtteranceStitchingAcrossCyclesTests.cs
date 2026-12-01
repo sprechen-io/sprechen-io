@@ -1,6 +1,5 @@
 using Sprechen.Mda.Contracts.V1.VoiceInterfaces;
 using Sprechen.Speech.Runtime.Tests.TestDoubles;
-using Sprechen.Speech.State;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.LexicalWakeListenerTestContext;
 using static Sprechen.Speech.Runtime.Tests.Dialogs.SpeechAssistant.WakeListenerLoopTestFixture;
 
@@ -18,10 +17,11 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
     public async Task ExecuteAsync_OkayThenHilfeAcrossTwoCycles_InWindow_StitchesIntoSingleDetectedEventAndStaysSilent()
     {
         var fixture = await WakeUtteranceStitchingFixture.CreateAsync("Hilfe", confidencePercent: 94, maxInterCyclePauseMs: 1500);
-        var dispatchedEvents = fixture.DispatchedEvents;
+        var run = fixture.Run;
+        var dispatchedEvents = run.DispatchedEvents;
 
         using var cts = new CancellationTokenSource();
-        var executeTask = fixture.StartListening(cts.Token);
+        var executeTask = run.StartListening(cts.Token);
 
         var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
         while (executeTask.Status == TaskStatus.WaitingForActivation
@@ -42,7 +42,7 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
             await Task.Delay(TimeSpan.FromMilliseconds(10));
         }
 
-        await CancelListeningAsync(cts, executeTask);
+        await WakeUtteranceStitchingFixture.CancelListeningAsync(cts, executeTask);
 
         var detectedEvents = dispatchedEvents.OfType<SpeechAssistantWakeWordDetectedEvent>().ToArray();
         Assert.Single(detectedEvents);
@@ -59,19 +59,15 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
         var fixture = await WakeUtteranceStitchingFixture.CreateAsync(
             "Hilfe", confidencePercent: 94, maxInterCyclePauseMs: 1, secondRecordingDelay: TimeSpan.FromMilliseconds(50));
 
-        using var cts = new CancellationTokenSource();
-        var executeTask = fixture.StartListening(cts.Token);
+        var run = await fixture.ListenThroughSecondCycleAsync();
 
-        await fixture.WaitForSecondCycleAsync();
-        await CancelListeningAsync(cts, executeTask);
+        Assert.DoesNotContain(run.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
 
-        Assert.DoesNotContain(fixture.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
-
-        var missEvents = fixture.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>().ToArray();
+        var missEvents = run.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>().ToArray();
         Assert.Single(missEvents);
         Assert.Equal(nameof(WakeWordActivationStatus.MissingLeadingWakeWord), missEvents[0].Status);
         Assert.Contains(
-            fixture.Trace.Entries,
+            run.Trace.Entries,
             entry => entry.Scope == SpeechAssistantTraceScope.PostWakeWordRecovery
                 && entry.Message == "wake stitch expired previousPrefixLen=4");
 
@@ -84,56 +80,31 @@ public sealed class WakeUtteranceStitchingAcrossCyclesTests
     {
         var fixture = await WakeUtteranceStitchingFixture.CreateAsync("Thema", confidencePercent: 41, maxInterCyclePauseMs: 1500);
 
-        using var cts = new CancellationTokenSource();
-        var executeTask = fixture.StartListening(cts.Token);
+        var run = await fixture.ListenThroughSecondCycleAsync();
 
-        await fixture.WaitForSecondCycleAsync();
-        await CancelListeningAsync(cts, executeTask);
-
-        Assert.DoesNotContain(fixture.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
-        Assert.Single(fixture.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
+        Assert.DoesNotContain(run.DispatchedEvents, @event => @event is SpeechAssistantWakeWordDetectedEvent);
+        Assert.Single(run.DispatchedEvents.OfType<SpeechAssistantWakeWordMissedEvent>());
         Assert.Contains(
-            fixture.Trace.Entries,
+            run.Trace.Entries,
             entry => entry.Scope == SpeechAssistantTraceScope.PostWakeWordRecovery
                 && entry.Message == "wake stitch noop transcriptLen=5");
         Assert.Single(fixture.EarconPlayer.PlayedEarcons);
         Assert.Equal(EarconId.WakeWordNotRecognized, fixture.EarconPlayer.PlayedEarcons[0]);
     }
-
-    private static async Task CancelListeningAsync(CancellationTokenSource cts, Task executeTask)
-    {
-        cts.Cancel();
-        try
-        {
-            await executeTask;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-    }
 }
 
 file sealed class WakeUtteranceStitchingFixture
 {
-    private readonly SpeechAssistantContext _context;
-    private readonly IEventDispatcher<SpeechAssistantEvent> _dispatcher;
-
     private WakeUtteranceStitchingFixture(ScriptedSpeechInputClient speechClient, IWakeWordProvider wakeWordProvider)
     {
         SpeechClient = speechClient;
-        Trace = new RecordingSpeechAssistantTrace();
         EarconPlayer = new RecordingEarconPlayer();
-        _context = new WakeWordEffectScenario(SpeechClient, wakeWordProvider)
-            .CreateContext(speechAssistantTrace: Trace, earconPlayer: EarconPlayer);
-
-        DispatchedEvents = new List<SpeechAssistantEvent>();
-        _dispatcher = RecordedWakeDispatch.RecordEvents(DispatchedEvents).Object;
+        Run = new WakeListenerEffectTestRun(speechClient, wakeWordProvider, EarconPlayer);
     }
 
     private ScriptedSpeechInputClient SpeechClient { get; }
-    public RecordingSpeechAssistantTrace Trace { get; }
     public RecordingEarconPlayer EarconPlayer { get; }
-    public List<SpeechAssistantEvent> DispatchedEvents { get; }
+    public WakeListenerEffectTestRun Run { get; }
 
     public static async Task<WakeUtteranceStitchingFixture> CreateAsync(
         string secondTranscript,
@@ -159,13 +130,29 @@ file sealed class WakeUtteranceStitchingFixture
         return new WakeUtteranceStitchingFixture(speechClient, wakeWordProvider);
     }
 
-    public Task StartListening(CancellationToken cancellationToken)
+    public async Task<WakeListenerEffectTestRun> ListenThroughSecondCycleAsync()
     {
-        var effect = new ListenForWakeWordEffect("de");
-        return effect.ExecuteAsync(_context, _dispatcher, cancellationToken).AsTask();
+        using var cts = new CancellationTokenSource();
+        var executeTask = Run.StartListening(cts.Token);
+
+        await WaitForSecondCycleAsync();
+        await CancelListeningAsync(cts, executeTask);
+        return Run;
     }
 
-    public async Task WaitForSecondCycleAsync()
+    public static async Task CancelListeningAsync(CancellationTokenSource cts, Task executeTask)
+    {
+        cts.Cancel();
+        try
+        {
+            await executeTask;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task WaitForSecondCycleAsync()
     {
         var waitDeadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(5);
         while (SpeechClient.SpeechToTextCallCount < 2 && DateTimeOffset.UtcNow < waitDeadline)
