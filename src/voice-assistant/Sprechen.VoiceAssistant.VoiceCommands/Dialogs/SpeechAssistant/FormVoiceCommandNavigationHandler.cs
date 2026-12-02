@@ -72,7 +72,7 @@ internal sealed class FormVoiceCommandNavigationHandler : IFormVoiceCommandGloba
             .ConfigureAwait(false) == FormSubmissionResult.Submitted)
         {
             context.StateTracker.RecordSubmitted();
-            return VoiceCommandDialogResult.Submitted(
+            return VoiceCommandLifecycleResults.Submitted(
                 context.Contract.ApplicationId,
                 context.Contract.FormId,
                 (await context.Interpreter.GetValuesSnapshotAsync().ConfigureAwait(false))

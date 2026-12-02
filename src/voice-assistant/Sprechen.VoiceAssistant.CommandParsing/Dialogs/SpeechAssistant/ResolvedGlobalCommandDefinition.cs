@@ -11,18 +11,16 @@ public sealed class ResolvedGlobalCommandDefinition
         string commandId,
         IReadOnlyList<LocalizedText> utterances,
         bool enabled,
-        IReadOnlyList<string> supportedLanguages,
-        string? defaultLanguage,
-        bool strictLocalization,
+        GlobalCommandLanguagePolicy languagePolicy,
         LocalizedText? spokenForm = null)
     {
         CommandId = commandId;
         Utterances = utterances;
         SpokenForm = spokenForm;
         Enabled = enabled;
-        SupportedLanguages = supportedLanguages;
-        DefaultLanguage = defaultLanguage;
-        StrictLocalization = strictLocalization;
+        SupportedLanguages = languagePolicy.SupportedLanguages;
+        DefaultLanguage = languagePolicy.DefaultLanguage;
+        StrictLocalization = languagePolicy.StrictLocalization;
     }
 
     public string CommandId { get; }

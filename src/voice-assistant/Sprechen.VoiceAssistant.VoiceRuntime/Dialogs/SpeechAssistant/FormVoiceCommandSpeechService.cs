@@ -33,39 +33,32 @@ internal sealed class FormVoiceCommandSpeechService : IFormVoiceCommandSpeechSer
     }
 
     public Task<SpeechCaptureResult> CaptureTranscriptAsync(
-        string prompt,
-        string isoCode,
-        FormVoiceCommandCaptureSettings captureSettings,
-        Action onStartListening,
-        SpeechCaptureTelemetryContext? telemetryContext,
-        RecognitionProfile recognitionProfile,
-        SpeechKeyterms? keyterms,
+        FormValueCaptureRequest request,
         CancellationToken cancellationToken)
-        => CaptureAndRecognizeAsync(
-            new FormVoiceCommandCaptureRequest(prompt, isoCode, captureSettings, onStartListening, telemetryContext),
-            recognitionProfile,
-            keyterms,
-            cancellationToken);
+        => CaptureValueAsync(request, attempt: null, cancellationToken);
 
     public Task<SpeechCaptureResult> CaptureTranscriptSingleAttemptAsync(
-        string prompt,
-        string isoCode,
-        FormVoiceCommandCaptureSettings captureSettings,
-        Action onStartListening,
-        SpeechCaptureTelemetryContext? telemetryContext,
-        RecognitionProfile recognitionProfile,
-        SpeechKeyterms? keyterms,
+        FormValueCaptureRequest request,
+        CancellationToken cancellationToken)
+        => CaptureValueAsync(
+            request,
+            new FormVoiceCommandAttempt(1, 1, FormVoiceCommandAttemptFailure.None),
+            cancellationToken);
+
+    private Task<SpeechCaptureResult> CaptureValueAsync(
+        FormValueCaptureRequest request,
+        FormVoiceCommandAttempt? attempt,
         CancellationToken cancellationToken)
         => CaptureAndRecognizeAsync(
             new FormVoiceCommandCaptureRequest(
-                prompt,
-                isoCode,
-                captureSettings,
-                onStartListening,
-                telemetryContext,
-                new FormVoiceCommandAttempt(1, 1, FormVoiceCommandAttemptFailure.None)),
-            recognitionProfile,
-            keyterms,
+                request.Prompt,
+                request.IsoCode,
+                request.CaptureSettings,
+                request.OnStartListening,
+                request.TelemetryContext,
+                attempt),
+            request.RecognitionProfile,
+            request.Keyterms,
             cancellationToken);
 
     public Task<SpeechCaptureResult> CaptureConfirmationTranscriptAsync(

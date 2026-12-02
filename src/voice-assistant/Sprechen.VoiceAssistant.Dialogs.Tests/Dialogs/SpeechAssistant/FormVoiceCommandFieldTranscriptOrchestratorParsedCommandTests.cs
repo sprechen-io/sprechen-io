@@ -63,7 +63,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorParsedCommandTest
         var speechService = CreateSpeechServiceWithFieldTranscript("korrigieren");
         speechService
             .Setup(s => s.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt("de"),
+                FormSilentInputFeedbackPrompts.GetCorrectionRequestedPrompt(new FormPromptContext("de")),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 It.IsAny<CancellationToken>()))

@@ -97,10 +97,10 @@ public sealed class FormVoiceCommandFieldApplyServiceConfirmationTests
         var speechService = CreateLooseSpeechWithConfirmationAndFeedback();
         speechService.SetupValueCapture()
             .ReturnsCapture(
-                (prompt, _, _, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    capturedConfirmationPrompts.Add(prompt);
-                    onStartListening();
+                    capturedConfirmationPrompts.Add(request.Prompt);
+                    request.OnStartListening();
                     return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("ja", null));
                 });
 

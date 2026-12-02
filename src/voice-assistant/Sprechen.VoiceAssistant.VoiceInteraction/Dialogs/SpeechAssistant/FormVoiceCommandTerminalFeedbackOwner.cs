@@ -40,16 +40,16 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
 
         return terminationClassification switch
         {
-            ParticipantTaskTerminationClassification.Completed => VoiceCommandDialogResult.Submitted(
+            ParticipantTaskTerminationClassification.Completed => VoiceCommandLifecycleResults.Submitted(
                 context.Contract.ApplicationId,
                 context.Contract.FormId,
                 context.ValuesByVariableId),
-            ParticipantTaskTerminationClassification.ParticipantCancelled => VoiceCommandDialogResult.Cancelled(
+            ParticipantTaskTerminationClassification.ParticipantCancelled => VoiceCommandLifecycleResults.Cancelled(
                 context.Contract.ApplicationId,
                 context.Contract.FormId,
                 context.ValuesByVariableId),
             ParticipantTaskTerminationClassification.SessionAbandoned or
-            ParticipantTaskTerminationClassification.TechnicalFailure => VoiceCommandDialogResult.Abandoned(
+            ParticipantTaskTerminationClassification.TechnicalFailure => VoiceCommandLifecycleResults.Abandoned(
                 context.Contract.ApplicationId,
                 context.Contract.FormId,
                 context.ValuesByVariableId),
@@ -66,7 +66,7 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
         => await AwaitProgressAsync(
                 acceptanceTask,
                 isoCode,
-                FormDialogFlowPromptTextResolver.GetEvaluationDeliveryWaitingPrompt)
+                EvaluationDeliveryPromptText.GetEvaluationDeliveryWaitingPrompt)
             .ConfigureAwait(false);
 
     internal async Task<EvaluationSessionAcceptance> AwaitRestoredAcceptanceAsync(
@@ -75,7 +75,7 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
         => await AwaitProgressAsync(
                 acceptanceTask,
                 isoCode,
-                FormDialogFlowPromptTextResolver.GetEvaluationDeliveryWaitingPrompt)
+                EvaluationDeliveryPromptText.GetEvaluationDeliveryWaitingPrompt)
             .ConfigureAwait(false);
 
     internal async Task AwaitLocalCommitAsync(
@@ -93,14 +93,14 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
                 await AwaitCommitProgressAsync(
                         telemetry.CommitSessionAsync(acceptance, RequiredWorkToken),
                         isoCode,
-                        FormDialogFlowPromptTextResolver.GetEvaluationLocalCommitWaitingPrompt)
+                        EvaluationDeliveryPromptText.GetEvaluationLocalCommitWaitingPrompt)
                     .ConfigureAwait(false);
                 return;
             }
             catch (EvaluationLocalCommitUnavailableException)
             {
                 await SpeakStatusAsync(
-                        FormDialogFlowPromptTextResolver.GetEvaluationLocalCommitWaitingPrompt(isoCode),
+                        EvaluationDeliveryPromptText.GetEvaluationLocalCommitWaitingPrompt(isoCode),
                         isoCode,
                         RequiredWorkToken)
                     .ConfigureAwait(false);
@@ -140,7 +140,7 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
         catch (EvaluationTelemetryDeliveryRejectedException)
         {
             await SpeakStatusAsync(
-                    FormDialogFlowPromptTextResolver.GetEvaluationPermanentFailurePrompt(isoCode),
+                    EvaluationDeliveryPromptText.GetEvaluationPermanentFailurePrompt(isoCode),
                     isoCode,
                     RequiredWorkToken)
                 .ConfigureAwait(false);
@@ -173,13 +173,13 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
 
     internal Task ReportOtherTabAsync(string isoCode, CancellationToken cancellationToken)
         => SpeakStatusAsync(
-            FormDialogFlowPromptTextResolver.GetEvaluationOtherTabPrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationOtherTabPrompt(isoCode),
             isoCode,
             cancellationToken);
 
     internal Task ReportPermanentFailureAsync(string isoCode, CancellationToken cancellationToken)
         => SpeakStatusAsync(
-            FormDialogFlowPromptTextResolver.GetEvaluationPermanentFailurePrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationPermanentFailurePrompt(isoCode),
             isoCode,
             cancellationToken);
 
@@ -191,13 +191,13 @@ internal sealed class FormVoiceCommandTerminalFeedbackOwner
         var prompt = terminationClassification switch
         {
             ParticipantTaskTerminationClassification.Completed =>
-                FormDialogFlowPromptTextResolver.GetFormSubmittedPrompt(context.IsoCode),
+                FormProgressPromptText.GetFormSubmittedPrompt(context.IsoCode),
             ParticipantTaskTerminationClassification.ParticipantCancelled =>
-                FormDialogFlowPromptTextResolver.GetEvaluationTaskCancelledPrompt(context.IsoCode),
+                EvaluationDeliveryPromptText.GetEvaluationTaskCancelledPrompt(context.IsoCode),
             ParticipantTaskTerminationClassification.TechnicalFailure =>
-                FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt(context.IsoCode),
+                EvaluationDeliveryPromptText.GetEvaluationTechnicalFailurePrompt(context.IsoCode),
             ParticipantTaskTerminationClassification.SessionAbandoned when restored =>
-                FormDialogFlowPromptTextResolver.GetEvaluationRestoredAbandonedPrompt(context.IsoCode),
+                EvaluationDeliveryPromptText.GetEvaluationRestoredAbandonedPrompt(context.IsoCode),
             ParticipantTaskTerminationClassification.SessionAbandoned => null,
             _ => throw new ArgumentOutOfRangeException(
                 nameof(terminationClassification), terminationClassification,

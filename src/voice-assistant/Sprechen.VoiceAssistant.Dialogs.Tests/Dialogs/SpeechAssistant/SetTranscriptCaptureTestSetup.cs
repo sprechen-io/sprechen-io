@@ -33,8 +33,8 @@ internal static class SetTranscriptCaptureTestSetup
     {
         speech.SetupValueCapture()
             .ReturnsCapture(
-                (prompt, _, _, onStartListening, _, _, keyterms, _) =>
-                    capture(prompt, onStartListening, keyterms));
+                (request, _) =>
+                    capture(request.Prompt, request.OnStartListening, request.Keyterms));
         speech.ForwardSingleAttemptCaptureToValueCapture();
     }
 

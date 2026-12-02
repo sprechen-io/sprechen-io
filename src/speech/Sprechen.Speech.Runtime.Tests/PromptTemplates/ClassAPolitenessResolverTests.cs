@@ -66,26 +66,26 @@ public sealed class ClassAPolitenessResolverTests
     [InlineData("de", "Bitte sag eine unterstützte Sprache, zum Beispiel Deutsch.")]
     [InlineData("it", "Di' una lingua supportata, per esempio Deutsch.")]
     public void ChangeLanguageMissingArgument_Informal_SpeaksTheInformalRegister(string isoCode, string expected)
-        => Assert.Equal(expected, FormDialogFlowPromptTextResolver.GetMissingArgumentPrompt(isoCode, "Deutsch", PolitenessLevel.Informal));
+        => Assert.Equal(expected, LanguageChangePromptText.GetMissingArgumentPrompt(isoCode, "Deutsch", PolitenessLevel.Informal));
 
     [Fact]
     public void ChangeLanguageMissingArgument_Formal_KeepsTheFormalRegister()
         => Assert.Equal(
             "Bitte sagen Sie eine unterstützte Sprache, zum Beispiel Deutsch.",
-            FormDialogFlowPromptTextResolver.GetMissingArgumentPrompt("de", "Deutsch", PolitenessLevel.Formal));
+            LanguageChangePromptText.GetMissingArgumentPrompt("de", "Deutsch", PolitenessLevel.Formal));
 
     [Fact]
     public void ChangeLanguageWakeWordHint_HonoursTheSelectedRegister()
     {
-        Assert.Contains("Du kannst", FormDialogFlowPromptTextResolver.GetWakeWordHintPrompt("de", PolitenessLevel.Informal), StringComparison.Ordinal);
-        Assert.Contains("Sie k", FormDialogFlowPromptTextResolver.GetWakeWordHintPrompt("de", PolitenessLevel.Formal), StringComparison.Ordinal);
+        Assert.Contains("Du kannst", WakePromptText.GetWakeWordHintPrompt("de", PolitenessLevel.Informal), StringComparison.Ordinal);
+        Assert.Contains("Sie k", WakePromptText.GetWakeWordHintPrompt("de", PolitenessLevel.Formal), StringComparison.Ordinal);
     }
 
     [Fact]
     public void AutoAdvanceManualContinuation_HonoursTheSelectedRegister()
     {
-        Assert.Contains("Sag weiter", FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de", PolitenessLevel.Informal), StringComparison.Ordinal);
-        Assert.Contains("Sagen Sie weiter", FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de", PolitenessLevel.Formal), StringComparison.Ordinal);
+        Assert.Contains("Sag weiter", FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de", PolitenessLevel.Informal), StringComparison.Ordinal);
+        Assert.Contains("Sagen Sie weiter", FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de", PolitenessLevel.Formal), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class ClassAPolitenessResolverTests
             NoInputCapturePromptTextResolver.GetNoInputPrompt("de", PolitenessLevel.Formal),
             NoInputCapturePromptTextResolver.GetNoInputPrompt("de"));
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de", PolitenessLevel.Formal),
-            FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de"));
+            FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de", PolitenessLevel.Formal),
+            FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de"));
     }
 }

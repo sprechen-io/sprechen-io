@@ -57,10 +57,12 @@ internal sealed class FormSelectionRuntimeDefinitionFactory
                 speech: _speech,
                 isoCode: session.IsoCode,
                 initialCandidates: initialCandidates,
-                interactionSettings: session.InteractionSettings,
-                maxRetries: session.MaxRetries,
-                noInputTimeoutMs: session.NoInputTimeoutMs,
-                trace: traceContext),
+                launchPolicy: new(
+                    InteractionSettings: session.InteractionSettings,
+                    MaxRetries: session.MaxRetries,
+                    NoInputTimeoutMs: session.NoInputTimeoutMs),
+                runContext: new(
+                    Trace: traceContext)),
             _promptProvidersFactory.Create(session),
             _outcomeHandlersFactory.Create(session, intentHandler, confirmationHandler),
             new SelectionConfirmationTransitionPolicy<FormInfo>(

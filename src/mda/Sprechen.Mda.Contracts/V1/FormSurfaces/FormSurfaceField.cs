@@ -84,50 +84,31 @@ public sealed record FormSurfaceField
     }
 
     public FormSurfaceField(
-        string fieldId,
-        string fieldGroupId,
-        string label,
-        string valueTypeKind,
-        bool codeStyle,
-        string inputType,
-        bool required,
-        bool isUserEditable,
-        string? helpText,
-        string? placeholder,
-        string? autocomplete = null,
-        string? inputMode = null,
-        string? pattern = null,
-        int? minLength = null,
-        int? maxLength = null,
-        string? min = null,
-        string? max = null,
-        IReadOnlyList<FormSurfaceOption>? options = null,
-        IReadOnlyList<string>? examples = null,
-        string? accessibleDescription = null,
-        string variableId = "",
-        bool isReadOnlyDisplay = false)
+        FormSurfaceFieldIdentity identity,
+        FormSurfaceFieldPresentation presentation,
+        FormSurfaceFieldInputRules inputRules)
     {
-        FieldId = string.IsNullOrWhiteSpace(fieldId) ? default : FieldId.From(fieldId);
-        FieldGroupId = string.IsNullOrWhiteSpace(fieldGroupId) ? default : FieldGroupId.From(fieldGroupId);
-        Label = label ?? string.Empty;
-        ValueTypeKind = valueTypeKind ?? string.Empty;
-        CodeStyle = codeStyle;
-        InputType = inputType ?? string.Empty;
-        Required = required;
-        IsUserEditable = isUserEditable;
-        HelpText = helpText;
-        Placeholder = placeholder;
-        Autocomplete = autocomplete;
-        InputMode = inputMode;
-        Pattern = pattern;
-        MinLength = minLength;
-        MaxLength = maxLength;
-        Min = min;
-        Max = max;
-        Options = options?.ToList();
-        Examples = examples?.ToList();
-        AccessibleDescription = accessibleDescription;
-        VariableId = string.IsNullOrWhiteSpace(variableId) ? default : VariableId.From(variableId);
-        IsReadOnlyDisplay = isReadOnlyDisplay;
+        FieldId = string.IsNullOrWhiteSpace(identity.FieldId) ? default : FieldId.From(identity.FieldId);
+        FieldGroupId = string.IsNullOrWhiteSpace(identity.FieldGroupId) ? default : FieldGroupId.From(identity.FieldGroupId);
+        Label = presentation.Label ?? string.Empty;
+        ValueTypeKind = presentation.ValueTypeKind ?? string.Empty;
+        CodeStyle = presentation.CodeStyle;
+        InputType = presentation.InputType ?? string.Empty;
+        Required = inputRules.Required;
+        IsUserEditable = presentation.IsUserEditable;
+        HelpText = presentation.HelpText;
+        Placeholder = presentation.Placeholder;
+        Autocomplete = inputRules.Autocomplete;
+        InputMode = inputRules.InputMode;
+        Pattern = inputRules.Pattern;
+        MinLength = inputRules.MinLength;
+        MaxLength = inputRules.MaxLength;
+        Min = inputRules.Min;
+        Max = inputRules.Max;
+        Options = inputRules.Options?.ToList();
+        Examples = inputRules.Examples?.ToList();
+        AccessibleDescription = presentation.AccessibleDescription;
+        VariableId = string.IsNullOrWhiteSpace(identity.VariableId) ? default : VariableId.From(identity.VariableId);
+        IsReadOnlyDisplay = presentation.IsReadOnlyDisplay;
     }
 }

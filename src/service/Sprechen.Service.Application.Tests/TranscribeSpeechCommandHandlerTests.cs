@@ -73,13 +73,14 @@ public sealed class TranscribeSpeechCommandHandlerTests
         speechToText
             .Setup(service => service.TranscribeStreamingAsync(
                 It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de",
-                RecognitionProfile.Conversational,
-                null,
-                correlationId,
-                false))
+                It.Is<SpeechTranscriptionRequest>(request =>
+                    request.Mime == AudioMimeType.Pcm
+                    && request.LanguageCode == "de"
+                    && request.RecognitionProfile == RecognitionProfile.Conversational
+                    && request.Keyterms == null
+                    && request.ClientCorrelationId == correlationId
+                    && !request.IsDiagnostic),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(transcript);
         return speechToText;
     }

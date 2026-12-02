@@ -136,7 +136,7 @@ internal sealed class FormVoiceCommandChangePolitenessHandler : IFormVoiceComman
             return null;
         }
 
-        return VoiceCommandDialogResult.ChangePoliteness(
+        return VoiceCommandPreferenceResults.ChangePoliteness(
             context.Contract.ApplicationId,
             context.CurrentForm.FormId,
             targetPolitenessLevel,

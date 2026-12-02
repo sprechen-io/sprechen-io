@@ -12,10 +12,10 @@ internal static class FieldTranscriptCaptureSpeech
     {
         speechService.SetupValueCapture()
             .ReturnsCapture(
-                (_, _, captureSettings, onStartListening, _, _, keyterms, _) =>
+                (request, _) =>
                 {
-                    observeCapture(captureSettings, keyterms);
-                    onStartListening();
+                    observeCapture(request.CaptureSettings, request.Keyterms);
+                    request.OnStartListening();
                     return Task.FromResult(new SpeechCaptureResult(transcript, confidence));
                 });
     }

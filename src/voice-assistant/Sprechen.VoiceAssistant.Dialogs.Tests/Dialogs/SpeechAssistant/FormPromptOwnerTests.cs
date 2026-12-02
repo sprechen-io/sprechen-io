@@ -14,10 +14,8 @@ public sealed class FormPromptOwnerTests
             FormDialogPromptIds.VoiceInputForbiddenWithFallback,
             "Modell sagt: {{silentInputFallback}}.");
 
-        var result = FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
-            contract,
-            "de",
-            PolitenessLevel.Formal,
+        var result = FormInputModePrompts.GetVoiceInputForbiddenPrompt(
+            new FormPromptContext(contract, "de", PolitenessLevel.Formal),
             "Tastatur");
 
         Assert.Equal("Modell sagt: Tastatur.", result);
@@ -30,13 +28,11 @@ public sealed class FormPromptOwnerTests
             FormDialogPromptIds.ReparableConfirmation,
             "{{confirmationPrefix}} aus Modell.");
 
-        var result = FormConfirmationPromptBuilder.GetReparableConfirmationPrompt(
-            contract,
-            "de",
+        var result = FormValueConfirmationPrompts.GetReparableConfirmationPrompt(
+            new FormPromptContext(contract, "de", PolitenessLevel.Formal),
             "Name",
             "Max",
-            includesValue: true,
-            PolitenessLevel.Formal);
+            includesValue: true);
 
         Assert.Equal("Name ist Max aus Modell.", result);
     }
@@ -73,9 +69,10 @@ public sealed class FormPromptOwnerTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal("Feld ist erforderlich. Bitte eingeben.", result);
     }

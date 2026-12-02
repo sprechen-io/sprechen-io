@@ -48,14 +48,15 @@ internal sealed class SpeechAssistantWakeWordRuntime
                 wakeWordInteraction.SegmentStreamSource),
             new WakeRuntimeFeedbackDependencies(
                 interaction.SpeechInteractionSignals,
-                wakeWordInteraction.WakeWordTelemetrySink,
-                interaction.Playback.EarconPlayer,
-                interaction.Playback.TextToSpeechPlayer,
-                TryBuildRecoveryGuidance(context, selectedIsoCode),
-                BuildMicrophoneAvailabilityGuidance(
-                    selectedIsoCode,
-                    context.SetupDependencies.UserLanguageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal),
-                wakeWordInteraction.WakeMissDiagnosticsReporter));
+                playback: new(interaction.Playback.EarconPlayer, interaction.Playback.TextToSpeechPlayer),
+                guidance: new(
+                    TryBuildRecoveryGuidance(context, selectedIsoCode),
+                    BuildMicrophoneAvailabilityGuidance(
+                        selectedIsoCode,
+                        context.SetupDependencies.UserLanguageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal)),
+                diagnostics: new(
+                    wakeWordInteraction.WakeWordTelemetrySink,
+                    wakeWordInteraction.WakeMissDiagnosticsReporter)));
     }
 
     internal static MicrophoneAvailabilityGuidance BuildMicrophoneAvailabilityGuidance(
@@ -64,9 +65,9 @@ internal sealed class SpeechAssistantWakeWordRuntime
     {
         var policy = VoiceInterfaceModelCatalog.WakeWord.GetMicrophoneAvailabilityPolicySettings();
 
-        var deviceNotFoundText = FormDialogFlowPromptTextResolver.GetSessionMicrophoneUnavailableDeviceNotFoundPrompt(selectedIsoCode, politenessLevel);
-        var permissionDeniedText = FormDialogFlowPromptTextResolver.GetSessionMicrophoneUnavailablePermissionDeniedPrompt(selectedIsoCode, politenessLevel);
-        var unavailableText = FormDialogFlowPromptTextResolver.GetSessionMicrophoneUnavailableTechnicalPrompt(selectedIsoCode, politenessLevel);
+        var deviceNotFoundText = MicrophonePromptText.GetSessionMicrophoneUnavailableDeviceNotFoundPrompt(selectedIsoCode, politenessLevel);
+        var permissionDeniedText = MicrophonePromptText.GetSessionMicrophoneUnavailablePermissionDeniedPrompt(selectedIsoCode, politenessLevel);
+        var unavailableText = MicrophonePromptText.GetSessionMicrophoneUnavailableTechnicalPrompt(selectedIsoCode, politenessLevel);
         if (!VoiceInterfaceModelCatalog.Resources.TryGetResourceText(
                 VoiceInterfaceResourceIds.SpeechCaptureRecoveryMicrophoneAvailable,
                 selectedIsoCode,
@@ -78,14 +79,16 @@ internal sealed class SpeechAssistantWakeWordRuntime
         }
 
         return new MicrophoneAvailabilityGuidance(
-            deviceNotFoundText,
-            permissionDeniedText,
-            unavailableText,
-            recoveryText,
-            selectedIsoCode,
-            policy.FailureThreshold,
-            TimeSpan.FromSeconds(policy.CooldownSeconds),
-            TimeSpan.FromSeconds(policy.MaxCooldownSeconds));
+            text: new(
+                deviceNotFoundText,
+                permissionDeniedText,
+                unavailableText,
+                recoveryText,
+                selectedIsoCode),
+            escalation: new(
+                policy.FailureThreshold,
+                TimeSpan.FromSeconds(policy.CooldownSeconds),
+                TimeSpan.FromSeconds(policy.MaxCooldownSeconds)));
     }
 
     private static WakeRecoveryGuidance? TryBuildRecoveryGuidance(SpeechAssistantContext context, string selectedIsoCode)
@@ -100,8 +103,8 @@ internal sealed class SpeechAssistantWakeWordRuntime
         // Sprache dieses Erkennungslaufs auflösen. Haupt- und Alternativtext vorab bereitstellen,
         // damit die Rückmelderegel später ohne erneute Katalogauflösung wählen kann.
         var politenessLevel = context.SetupDependencies.UserLanguageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal;
-        var primaryGuidanceText = FormDialogFlowPromptTextResolver.GetSessionWakeWordRecoveryHintPrompt(selectedIsoCode, politenessLevel);
-        var alternativesGuidanceText = FormDialogFlowPromptTextResolver.GetSessionWakeWordRecoveryHintAlternativesPrompt(selectedIsoCode, politenessLevel);
+        var primaryGuidanceText = WakePromptText.GetSessionWakeWordRecoveryHintPrompt(selectedIsoCode, politenessLevel);
+        var alternativesGuidanceText = WakePromptText.GetSessionWakeWordRecoveryHintAlternativesPrompt(selectedIsoCode, politenessLevel);
 
         return new WakeRecoveryGuidance(
             primaryGuidanceText,

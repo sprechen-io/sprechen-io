@@ -19,19 +19,25 @@ public sealed class ClassAPolitenessBuilderTests
     {
         Assert.Equal(
             "Abbrechen wurde gerade angefragt. Bitte warte kurz.",
-            FormConfirmationPromptBuilder.GetCancelRefractoryPrompt(NoOverrideContract, "de", PolitenessLevel.Informal));
+            FormCancellationPrompts.GetCancelRefractoryPrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Informal)));
         Assert.Equal(
             "Abbrechen wurde gerade angefragt. Bitte warten Sie kurz.",
-            FormConfirmationPromptBuilder.GetCancelRefractoryPrompt(NoOverrideContract, "de", PolitenessLevel.Formal));
+            FormCancellationPrompts.GetCancelRefractoryPrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Formal)));
     }
 
     [Fact]
     public void ReparableConfirmation_HonoursTheSelectedRegister()
     {
-        var informal = FormConfirmationPromptBuilder.GetReparableConfirmationPrompt(
-            NoOverrideContract, "de", "Name", "Max", includesValue: true, PolitenessLevel.Informal);
-        var formal = FormConfirmationPromptBuilder.GetReparableConfirmationPrompt(
-            NoOverrideContract, "de", "Name", "Max", includesValue: true, PolitenessLevel.Formal);
+        var informal = FormValueConfirmationPrompts.GetReparableConfirmationPrompt(
+            new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Informal),
+            "Name",
+            "Max",
+            includesValue: true);
+        var formal = FormValueConfirmationPrompts.GetReparableConfirmationPrompt(
+            new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Formal),
+            "Name",
+            "Max",
+            includesValue: true);
 
         Assert.Contains("sag übernehmen", informal, StringComparison.Ordinal);
         Assert.Contains("sagen Sie übernehmen", formal, StringComparison.Ordinal);
@@ -61,10 +67,10 @@ public sealed class ClassAPolitenessBuilderTests
     {
         Assert.Equal(
             "Sag die n\u00e4chsten Ziffern, oder fertig.",
-            FormDigitsPromptBuilder.GetDigitsContinueOrDonePrompt(NoOverrideContract, "de", PolitenessLevel.Informal));
+            FormDigitsWorkflowPrompts.GetDigitsContinueOrDonePrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Informal)));
         Assert.Equal(
             "Sagen Sie die n\u00e4chsten Ziffern, oder fertig.",
-            FormDigitsPromptBuilder.GetDigitsContinueOrDonePrompt(NoOverrideContract, "de", PolitenessLevel.Formal));
+            FormDigitsWorkflowPrompts.GetDigitsContinueOrDonePrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Formal)));
     }
 
     [Fact]
@@ -72,10 +78,10 @@ public sealed class ClassAPolitenessBuilderTests
     {
         Assert.Equal(
             "Sag die n\u00e4chsten Buchstaben, zur\u00fcck zum L\u00f6schen, oder fertig.",
-            FormSpellingWorkflowPromptBuilder.GetSpellingContinueOrDonePrompt(NoOverrideContract, "de", PolitenessLevel.Informal));
+            FormSpellingEntryPrompts.GetSpellingContinueOrDonePrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Informal)));
         Assert.Equal(
             "Sagen Sie die n\u00e4chsten Buchstaben, zur\u00fcck zum L\u00f6schen, oder fertig.",
-            FormSpellingWorkflowPromptBuilder.GetSpellingContinueOrDonePrompt(NoOverrideContract, "de", PolitenessLevel.Formal));
+            FormSpellingEntryPrompts.GetSpellingContinueOrDonePrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Formal)));
     }
 
     [Fact]
@@ -94,8 +100,8 @@ public sealed class ClassAPolitenessBuilderTests
     [InlineData("fr", "dis ", "dites ")]
     public void UnrecognizedInputThird_HonoursTheSelectedRegister(string isoCode, string informalToken, string formalToken)
     {
-        var informal = FormInputFeedbackPromptBuilder.GetUnrecognizedInputThirdPrompt(NoOverrideContract, isoCode, PolitenessLevel.Informal);
-        var formal = FormInputFeedbackPromptBuilder.GetUnrecognizedInputThirdPrompt(NoOverrideContract, isoCode, PolitenessLevel.Formal);
+        var informal = FormRecognitionFeedbackPrompts.GetUnrecognizedInputThirdPrompt(NoOverrideContract, isoCode, PolitenessLevel.Informal);
+        var formal = FormRecognitionFeedbackPrompts.GetUnrecognizedInputThirdPrompt(NoOverrideContract, isoCode, PolitenessLevel.Formal);
 
         Assert.Contains(informalToken, informal, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(formalToken, formal, StringComparison.OrdinalIgnoreCase);
@@ -107,8 +113,8 @@ public sealed class ClassAPolitenessBuilderTests
     {
         // Ohne eigene Anredevarianten liefern beide Einstellungen denselben Grundtext.
         Assert.Equal(
-            FormDigitsPromptBuilder.GetDigitsNoValuePrompt(NoOverrideContract, "de", PolitenessLevel.Formal),
-            FormDigitsPromptBuilder.GetDigitsNoValuePrompt(NoOverrideContract, "de", PolitenessLevel.Informal));
+            FormDigitsWorkflowPrompts.GetDigitsNoValuePrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Formal)),
+            FormDigitsWorkflowPrompts.GetDigitsNoValuePrompt(new FormPromptContext(NoOverrideContract, "de", PolitenessLevel.Informal)));
     }
 
     private static FormContract CreateContract()

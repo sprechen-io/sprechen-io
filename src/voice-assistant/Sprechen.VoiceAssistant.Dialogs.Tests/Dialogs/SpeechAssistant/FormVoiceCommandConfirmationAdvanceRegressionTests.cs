@@ -27,13 +27,13 @@ public sealed class FormVoiceCommandConfirmationAdvanceRegressionTests
         Assert.True(result.ShouldContinue);
         fixture.Interpreter.Verify(i => i.TryMoveFocusNextAsync(), Times.Once);
         Assert.Contains(
-            FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"),
+            FormProgressPromptText.GetCommitAcceptedPrompt("de"),
             fixture.Spoken);
         Assert.DoesNotContain(
-            FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de"),
+            FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de"),
             fixture.Spoken);
         Assert.DoesNotContain(
-            FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationShortPrompt("de"),
+            FormProgressPromptText.GetAutoAdvanceManualContinuationShortPrompt("de"),
             fixture.Spoken);
     }
 
@@ -47,10 +47,10 @@ public sealed class FormVoiceCommandConfirmationAdvanceRegressionTests
         Assert.True(result.ShouldContinue);
         fixture.Interpreter.Verify(i => i.TryMoveFocusNextAsync(), Times.Never);
         Assert.Contains(
-            FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de"),
+            FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de"),
             fixture.Spoken);
         Assert.DoesNotContain(
-            FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"),
+            FormProgressPromptText.GetCommitAcceptedPrompt("de"),
             fixture.Spoken);
     }
 }

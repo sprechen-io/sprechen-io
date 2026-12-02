@@ -21,9 +21,18 @@ public sealed class FormSurfacePresenterTests
             },
             fields:
             [
-                new FormSurfaceField("email", "entry", "E-Mail", "string", false, "email", true, true, null, null, variableId: "email"),
-                new FormSurfaceField("city", "details", "City", "string", false, "text", true, true, null, null, variableId: "city"),
-                new FormSurfaceField("other", "fallback", "Other", "string", false, "text", false, true, null, null, variableId: "other")
+                new FormSurfaceField(
+                    new("email", "entry", "email"),
+                    EditablePresentation("E-Mail", "string", "email"),
+                    new() { Required = true }),
+                new FormSurfaceField(
+                    new("city", "details", "city"),
+                    EditablePresentation("City", "string", "text"),
+                    new() { Required = true }),
+                new FormSurfaceField(
+                    new("other", "fallback", "other"),
+                    EditablePresentation("Other", "string", "text"),
+                    default)
             ]);
 
         var presentation = _presenter.PresentPreview(referenceForm);
@@ -47,38 +56,35 @@ public sealed class FormSurfacePresenterTests
             },
             fields:
             [
-                new FormSurfaceField("seatClass", "main", "Seat class", "enum", false, "select", true, true, null, null,
-                    options:
-                    [
-                        new FormSurfaceOption("economy", "Economy"),
-                        new FormSurfaceOption("business", "Business")
-                    ],
-                    variableId: "seatClass"),
-                new FormSurfaceField("notes", "main", "Notes", "string", false, "text", false, true, null, null, variableId: "notes")
+                new FormSurfaceField(
+                    new("seatClass", "main", "seatClass"),
+                    EditablePresentation("Seat class", "enum", "select"),
+                    SeatClassInputRules()),
+                new FormSurfaceField(
+                    new("notes", "main", "notes"),
+                    EditablePresentation("Notes", "string", "text"),
+                    default)
             ]);
 
         var snapshot = new FormSurfaceSnapshot(
             FormSurfaceStage.Active,
-            "en",
-            "travel-assistant",
-            "Travel assistant",
-            "passenger-details",
-            "Passenger details",
+            new("en", "travel-assistant", "Travel assistant", "passenger-details", "Passenger details"),
             referenceForm,
-            new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)
-            {
-                ["seatClass"] = new(FormSurfaceFieldValueKind.PublicValue, "business")
-            }.ToImmutableDictionary(StringComparer.Ordinal),
-            "seatClass",
-            new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["seatClass"] = new("seatClass", "main", true, true, false, []),
-                ["notes"] = new("notes", "main", false, false, false, [])
-            }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
-            new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["main"] = new("main", true, false, [])
-            }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase));
+            new(
+                new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)
+                {
+                    ["seatClass"] = new(FormSurfaceFieldValueKind.PublicValue, "business")
+                }.ToImmutableDictionary(StringComparer.Ordinal),
+                "seatClass",
+                new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["seatClass"] = new("seatClass", "main", true, true, false, []),
+                    ["notes"] = new("notes", "main", false, false, false, [])
+                }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["main"] = new("main", true, false, [])
+                }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase)));
 
         var presentation = _presenter.Present(snapshot);
 
@@ -100,13 +106,10 @@ public sealed class FormSurfacePresenterTests
     [Fact]
     public void FormDisplayValuePresenter_MapsDelimitedOptionValuesAndKeepsUnknownTokens()
     {
-        var field = new FormSurfaceField("seatClass", "main", "Seat class", "enum", false, "select", true, true, null, null,
-            options:
-            [
-                new FormSurfaceOption("economy", "Economy"),
-                new FormSurfaceOption("business", "Business")
-            ],
-            variableId: "seatClass");
+        var field = new FormSurfaceField(
+            new("seatClass", "main", "seatClass"),
+            EditablePresentation("Seat class", "enum", "select"),
+            SeatClassInputRules());
         var values = new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)
         {
             ["seatClass"] = new(FormSurfaceFieldValueKind.PublicValue, "business|premium")
@@ -126,21 +129,34 @@ public sealed class FormSurfacePresenterTests
             fields: []);
         var snapshot = new FormSurfaceSnapshot(
             FormSurfaceStage.Active,
-            "en",
-            "travel-assistant",
-            "Travel assistant",
-            "passenger-details",
-            "Passenger details",
+            new("en", "travel-assistant", "Travel assistant", "passenger-details", "Passenger details"),
             referenceForm,
-            new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal),
-            "missing",
-            new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.OrdinalIgnoreCase),
-            new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.OrdinalIgnoreCase));
+            new(
+                new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal),
+                "missing",
+                new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.OrdinalIgnoreCase)));
 
         var label = new FormFocusedFieldLabelPresenter().Resolve(snapshot);
 
         Assert.Equal("missing", label);
     }
+
+    private static FormSurfaceFieldPresentation EditablePresentation(string label, string valueTypeKind, string inputType)
+        => new()
+        {
+            Label = label,
+            ValueTypeKind = valueTypeKind,
+            InputType = inputType,
+            IsUserEditable = true
+        };
+
+    private static FormSurfaceFieldInputRules SeatClassInputRules()
+        => new()
+        {
+            Required = true,
+            Options = [new("economy", "Economy"), new("business", "Business")]
+        };
 }
 
 

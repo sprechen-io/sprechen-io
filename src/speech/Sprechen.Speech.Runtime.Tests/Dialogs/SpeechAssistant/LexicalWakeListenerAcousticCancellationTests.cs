@@ -25,11 +25,9 @@ public sealed class LexicalWakeListenerAcousticCancellationTests
         var outcomeSink = new Mock<IWakeRuntimeOutcomeSink>();
         var cancellationContext = new WakeRuntimeContext(runtime.Detection, runtime.Capture, new(
             signals.Object,
-            telemetry.Object,
-            runtime.EarconPlayer,
-            runtime.TextToSpeechPlayer,
-            runtime.RecoveryGuidance,
-            runtime.MicrophoneAvailabilityGuidance));
+            playback: new(runtime.EarconPlayer, runtime.TextToSpeechPlayer),
+            guidance: new(runtime.RecoveryGuidance, runtime.MicrophoneAvailabilityGuidance),
+            diagnostics: new(telemetry.Object)));
 
         var waitLimit = TimeSpan.FromSeconds(10);
         var listening = CreateLoop().RunAsync(cancellationContext, outcomeSink.Object, parameters, caller.Token).AsTask();

@@ -22,7 +22,8 @@ public sealed class RecognitionProfileServerThreadingTests
         var captured = (RecognitionProfile?)null;
         var speechToText = new Mock<ISpeechToTextService>(MockBehavior.Strict);
         SetupPcmTranscription(speechToText, isDiagnostic: null)
-            .Callback((IAsyncEnumerable<byte[]> _, AudioMimeType _, CancellationToken _, string? _, RecognitionProfile p, SpeechKeyterms? _, string? _, bool _) => captured = p)
+            .Callback((IAsyncEnumerable<byte[]> _, SpeechTranscriptionRequest request, CancellationToken _) =>
+                captured = request.RecognitionProfile)
             .ReturnsAsync(new SpeechTranscript("hallo", 80));
         var endpoint = CreateTextEndpoint(speechToText.Object);
 

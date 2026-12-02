@@ -28,9 +28,10 @@ internal static class EmbeddedVoiceCommandCatalog
                 command.CommandId.Value.Trim(),
                 command.Utterances,
                 command.Enabled is not false,
-                catalog.SupportedLanguages,
-                catalog.DefaultLanguage,
-                catalog.StrictLocalization))
+                new GlobalCommandLanguagePolicy(
+                    catalog.SupportedLanguages,
+                    catalog.DefaultLanguage,
+                    catalog.StrictLocalization)))
             .ToArray();
     }
 }

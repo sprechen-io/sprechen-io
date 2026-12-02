@@ -9,7 +9,7 @@ public sealed class SpeechAssistantSessionProjectionTests
     public void ApplicationSessionStateProjector_WhenSubmitted_StoresValuesAndCompletedFormId()
     {
         var state = SpeechAssistantState.Initial;
-        var result = VoiceCommandDialogResult.Submitted(
+        var result = VoiceCommandLifecycleResults.Submitted(
             " app ",
             " form ",
             ImmutableDictionary.CreateRange(
@@ -50,7 +50,7 @@ public sealed class SpeechAssistantSessionProjectionTests
         {
             ApplicationSessions = SpeechAssistantApplicationSessionStateProjector.UpdateApplicationSessions(
                 SpeechAssistantState.Initial,
-                VoiceCommandDialogResult.Submitted(
+                VoiceCommandLifecycleResults.Submitted(
                     "app",
                     "form",
                     ImmutableDictionary.CreateRange(
@@ -83,7 +83,7 @@ public sealed class SpeechAssistantSessionProjectionTests
 
         var update = SpeechAssistantVoiceCommandCompletionReducer.Reduce(
             state,
-            VoiceCommandDialogResult.BackToAppSelection(
+            VoiceCommandNavigationResults.BackToAppSelection(
                 "app",
                 "form",
                 ImmutableDictionary<string, string>.Empty));
@@ -109,7 +109,7 @@ public sealed class SpeechAssistantSessionProjectionTests
 
         var update = SpeechAssistantVoiceCommandCompletionReducer.Reduce(
             state,
-            VoiceCommandDialogResult.SwitchForm(
+            VoiceCommandNavigationResults.SwitchForm(
                 "app",
                 "old-form",
                 "new-form",
@@ -131,7 +131,7 @@ public sealed class SpeechAssistantSessionProjectionTests
             SelectedApplicationId = "app",
             SelectedFormId = "form",
         };
-        var result = VoiceCommandDialogResult.Submitted(
+        var result = VoiceCommandLifecycleResults.Submitted(
             "app",
             "form",
             ImmutableDictionary.CreateRange(

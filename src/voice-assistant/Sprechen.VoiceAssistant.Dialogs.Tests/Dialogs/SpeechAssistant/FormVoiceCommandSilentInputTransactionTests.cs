@@ -33,7 +33,7 @@ public sealed class FormVoiceCommandSilentInputTransactionTests
     [Fact]
     public async Task ExecuteAsync_WhenFormCannotBeLoaded_ReturnsStateChanged()
     {
-        var abandoned = VoiceCommandDialogResult.AbandonedWithoutContext(ImmutableDictionary<string, string>.Empty);
+        var abandoned = VoiceCommandLifecycleResults.AbandonedWithoutContext(ImmutableDictionary<string, string>.Empty);
         var loader = CreateLoader(FormVoiceCommandContextLoadResult.FromAbandoned(abandoned));
         var transaction = new FormVoiceCommandSilentInputTransaction(loader.Object, Mock.Of<IFormDialogRuntimeFactory>());
         var request = CreateNameReplacement(SpeechAssistantApplicationSessionState.Empty);
@@ -72,10 +72,7 @@ public sealed class FormVoiceCommandSilentInputTransactionTests
 
     private static FormSilentInputTransactionRequest CreateNameReplacement(SpeechAssistantApplicationSessionState session)
         => FormSilentInputTransactionRequest.Replace(
-            "de",
-            "app",
-            "form",
-            "nameField",
+            new FormSilentInputFieldIdentity("de", "app", "form", "nameField"),
             SpeechAssistantSilentInputControlKind.Text,
             "Ada",
             session,

@@ -59,7 +59,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
         var speechService = CreateStrictSpeechWithConfirmationForwarding();
         SetupValueCapture(speechService, "Max");
         AllowGermanFeedback(
-            speechService, FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", null));
+            speechService, FormInputModePrompts.GetVoiceInputForbiddenPrompt(new FormPromptContext("de"), null));
 
         var handler = CreateHandlerWithSubmitRouter(telemetry, speechService);
 
@@ -85,9 +85,9 @@ public sealed class FormVoiceCommandFieldInteractionHandlerInputAvailabilityTest
         var speechService = CreateStrictSpeechWithConfirmationForwarding();
         SetupValueCapture(speechService, "Max");
         AllowGermanFeedback(
-            speechService, FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt("de", "die Tastatur"));
+            speechService, FormSilentInputFeedbackPrompts.GetSilentInputOfferPrompt(new FormPromptContext("de"), "die Tastatur"));
         AllowGermanFeedback(
-            speechService, FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", "die Tastatur"));
+            speechService, FormInputModePrompts.GetVoiceInputForbiddenPrompt(new FormPromptContext("de"), "die Tastatur"));
 
         var handler = CreateHandlerWithSubmitRouter(telemetry, speechService);
 

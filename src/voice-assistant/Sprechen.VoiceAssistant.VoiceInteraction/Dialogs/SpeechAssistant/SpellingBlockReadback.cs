@@ -66,10 +66,8 @@ internal sealed class SpellingBlockReadback
         {
             await _speechService
                 .SpeakSafeAsync(
-                    FormSpellingWorkflowPromptBuilder.GetSpellingReadbackUnavailablePrompt(
-                        context.Contract,
-                        context.IsoCode,
-                        context.VoiceSettings.GetPolitenessLevel()),
+                    FormSpellingReadbackPrompts.GetSpellingReadbackUnavailablePrompt(
+                        new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel())),
                     context.IsoCode,
                     context.VoiceSettings,
                     cancellationToken)
@@ -80,11 +78,9 @@ internal sealed class SpellingBlockReadback
         var phonetic = RenderPhonetic(value, context.IsoCode);
         await _speechService
             .SpeakSafeAsync(
-                FormSpellingWorkflowPromptBuilder.GetSpellingCurrentReadbackPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    string.IsNullOrWhiteSpace(phonetic) ? spokenCharactersFallback : phonetic,
-                    context.VoiceSettings.GetPolitenessLevel()),
+                FormSpellingReadbackPrompts.GetSpellingCurrentReadbackPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                    string.IsNullOrWhiteSpace(phonetic) ? spokenCharactersFallback : phonetic),
                 context.IsoCode,
                 SlowedForReadback(context.VoiceSettings),
                 cancellationToken)

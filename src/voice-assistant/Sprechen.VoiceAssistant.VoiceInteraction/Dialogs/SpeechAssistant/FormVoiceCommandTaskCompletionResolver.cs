@@ -43,11 +43,12 @@ internal sealed class FormVoiceCommandTaskCompletionResolver
                 runtime.Contract,
                 values,
                 relevantFieldIds,
-                processSubmitted,
-                Math.Max(0, requiredFields.Total),
-                Math.Max(0, requiredFields.Completed),
-                Math.Max(0, status.ValidationErrorCount),
-                ToModelTermination(terminationClassification));
+                new TaskCardCompletionState(
+                    processSubmitted,
+                    Math.Max(0, requiredFields.Total),
+                    Math.Max(0, requiredFields.Completed),
+                    Math.Max(0, status.ValidationErrorCount),
+                    ToModelTermination(terminationClassification)));
 
             return new EvaluationTaskCompletion(
                 Math.Max(0, requiredFields.Total),

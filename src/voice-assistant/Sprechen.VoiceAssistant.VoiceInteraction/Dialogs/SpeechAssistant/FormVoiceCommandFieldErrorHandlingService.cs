@@ -177,10 +177,8 @@ internal sealed class FormVoiceCommandFieldErrorHandlingService
             FormVoiceCommandFieldErrorCodes.ManualCorrection);
         turnContext.StateTracker.BeginFieldPromptRestart();
         await _speechService.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt(
-                    turnContext.Context.Contract,
-                    turnContext.Context.IsoCode,
-                    turnContext.Context.VoiceSettings.GetPolitenessLevel()),
+                FormSilentInputFeedbackPrompts.GetCorrectionRequestedPrompt(
+                    new FormPromptContext(turnContext.Context.Contract, turnContext.Context.IsoCode, turnContext.Context.VoiceSettings.GetPolitenessLevel())),
                 turnContext.Context.IsoCode,
                 turnContext.Context.VoiceSettings,
                 cancellationToken)

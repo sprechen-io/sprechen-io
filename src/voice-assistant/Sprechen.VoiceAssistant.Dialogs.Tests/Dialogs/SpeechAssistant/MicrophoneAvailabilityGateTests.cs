@@ -9,14 +9,16 @@ public sealed class MicrophoneAvailabilityGateTests
 {
     private static MicrophoneAvailabilityGuidance Guidance(int threshold = 3, int cooldownSeconds = 30, int maxCooldownSeconds = 120)
         => new(
-            deviceNotFoundText: "no mic",
-            permissionDeniedText: "blocked",
-            unavailableText: "unavailable",
-            recoveryText: "available again",
-            isoCode: "de",
-            unavailableThreshold: threshold,
-            cooldown: TimeSpan.FromSeconds(cooldownSeconds),
-            maxCooldown: TimeSpan.FromSeconds(maxCooldownSeconds));
+            text: new(
+                DeviceNotFoundText: "no mic",
+                PermissionDeniedText: "blocked",
+                UnavailableText: "unavailable",
+                RecoveryText: "available again",
+                IsoCode: "de"),
+            escalation: new(
+                UnavailableThreshold: threshold,
+                Cooldown: TimeSpan.FromSeconds(cooldownSeconds),
+                MaxCooldown: TimeSpan.FromSeconds(maxCooldownSeconds)));
 
     [Fact]
     public void ShouldSpeak_OnlyAfterThresholdConsecutiveUnavailableCaptures()

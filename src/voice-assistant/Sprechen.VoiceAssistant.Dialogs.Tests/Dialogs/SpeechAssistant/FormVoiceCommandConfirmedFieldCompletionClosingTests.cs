@@ -32,7 +32,7 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionClosingTests
         // Die Abschlussfrage muss an die Aufnahme übergeben werden.
         VerifyClosingCapture(
             review.Capture.Speech,
-            FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal),
+            FormProgressPromptText.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal),
             Times.Once);
         review.Commands.VerifySubmitRouted(Times.Once());
         // Hier noch keinen endgültigen Abschlusston anfordern. Die dauerhafte
@@ -56,11 +56,11 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionClosingTests
             "E-Mail, SMS",
             IncludesValue: true,
             FormSpokenValueProjectionStatus.FullValue);
-        var expectedReadbackPrompt = FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
+        var expectedReadbackPrompt = FormConfirmationFeedbackPrompts.GetCommitAcceptedNamingValuePrompt(
             "de",
             field.Label,
             "E-Mail, SMS");
-        var closingPrompt = FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal);
+        var closingPrompt = FormProgressPromptText.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal);
 
         var result = await flow.CompleteAsync(turnContext, committedValueReadback, CancellationToken.None);
 
@@ -77,13 +77,10 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionClosingTests
     {
         speech.Verify(
             s => s.CaptureTranscriptAsync(
-                prompt,
-                "de",
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                RecognitionProfile.Conversational,
-                It.IsAny<SpeechKeyterms?>(),
+                It.Is<FormValueCaptureRequest>(request =>
+                    request.Prompt == prompt
+                    && request.IsoCode == "de"
+                    && request.RecognitionProfile == RecognitionProfile.Conversational),
                 It.IsAny<CancellationToken>()),
             times);
     }

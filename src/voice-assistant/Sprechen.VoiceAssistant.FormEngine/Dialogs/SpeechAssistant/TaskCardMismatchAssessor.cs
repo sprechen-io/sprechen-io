@@ -17,15 +17,12 @@ public static class TaskCardMismatchAssessor
         FormContract contract,
         IReadOnlyDictionary<string, string> valuesByVariableId,
         IReadOnlySet<string> relevantFieldIds,
-        bool processSubmitted,
-        int requiredFieldsTotal,
-        int requiredFieldsCompleted,
-        int openBlockingValidationCount,
-        string terminationClassification)
+        TaskCardCompletionState completionState)
     {
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentNullException.ThrowIfNull(valuesByVariableId);
         ArgumentNullException.ThrowIfNull(relevantFieldIds);
+        var terminationClassification = completionState.TerminationClassification;
         ArgumentException.ThrowIfNullOrWhiteSpace(terminationClassification);
 
         if (terminationClassification == TelemetryTaskTerminationClassifications.TechnicalFailure
@@ -35,7 +32,8 @@ public static class TaskCardMismatchAssessor
         }
 
         var walk = Walk(contract, valuesByVariableId, relevantFieldIds);
-        if (requiredFieldsTotal > 0 && requiredFieldsCompleted < requiredFieldsTotal)
+        if (completionState.RequiredFieldsTotal > 0
+            && completionState.RequiredFieldsCompleted < completionState.RequiredFieldsTotal)
         {
             return TelemetryMismatchCodes.MissingRequired;
         }
@@ -50,12 +48,12 @@ public static class TaskCardMismatchAssessor
             return TelemetryMismatchCodes.WrongDependencyState;
         }
 
-        if (openBlockingValidationCount > 0)
+        if (completionState.OpenBlockingValidationCount > 0)
         {
             return TelemetryMismatchCodes.ValidationErrorOpen;
         }
 
-        if (!processSubmitted)
+        if (!completionState.ProcessSubmitted)
         {
             return TelemetryMismatchCodes.NotSubmitted;
         }

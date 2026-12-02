@@ -149,7 +149,7 @@ internal sealed class FormVoiceCommandFieldTranscriptOrchestrator
                 }
             }
 
-            parkPrompt = FormInputFeedbackPromptBuilder.GetCommandParkWaitingPrompt(
+            parkPrompt = FormInputModePrompts.GetCommandParkWaitingPrompt(
                 turnContext.Context.Contract,
                 turnContext.Context.IsoCode,
                 turnContext.Context.VoiceSettings.GetPolitenessLevel());

@@ -49,11 +49,11 @@ internal sealed class SpeechService : ISpeechService
             politenessLevel,
             ct);
 
-    public Task<SpeechTranscript> TranscribeStreamingAsync(IAsyncEnumerable<byte[]> chunks, AudioMimeType mime, CancellationToken ct, string? languageCode, RecognitionProfile recognitionProfile = RecognitionProfile.Conversational, SpeechKeyterms? keyterms = null, string? clientCorrelationId = null, bool isDiagnostic = false) =>
-        _transcription.TranscribeStreamingAsync(
-            chunks,
-            new SpeechTranscriptionOrchestrator.RequestOptions(mime, languageCode, recognitionProfile, keyterms, clientCorrelationId, isDiagnostic),
-            ct);
+    public Task<SpeechTranscript> TranscribeStreamingAsync(
+        IAsyncEnumerable<byte[]> chunks,
+        SpeechTranscriptionRequest request,
+        CancellationToken cancellationToken) =>
+        _transcription.TranscribeStreamingAsync(chunks, request, cancellationToken);
 
     public IAsyncEnumerable<SpeechTranscript> TranscribeStreamingFeed(IAsyncEnumerable<byte[]> chunks, AudioMimeType mime, CancellationToken ct, string? languageCode, RecognitionProfile recognitionProfile = RecognitionProfile.Conversational) =>
         _transcription.TranscribeStreamingFeed(chunks, mime, ct, languageCode, recognitionProfile);

@@ -70,14 +70,14 @@ internal sealed class PrerecordedTranscriptionTestSetup
         SpeechKeyterms? keyterms = null,
         string? clientCorrelationId = null)
     {
-        return Adapter.TranscribeStreamingAsync(
-            SingleChunk(PcmForDurationMs(durationMs)),
-            AudioMimeType.Pcm,
-            CancellationToken.None,
-            languageCode,
-            recognitionProfile,
-            keyterms,
-            clientCorrelationId);
+        var request = new SpeechTranscriptionRequest(AudioMimeType.Pcm)
+        {
+            LanguageCode = languageCode,
+            RecognitionProfile = recognitionProfile,
+            Keyterms = keyterms,
+            ClientCorrelationId = clientCorrelationId
+        };
+        return Adapter.TranscribeStreamingAsync(SingleChunk(PcmForDurationMs(durationMs)), request, CancellationToken.None);
     }
 
     public void RespondWithTranscript(string transcript, double confidence, string? requestId = null)

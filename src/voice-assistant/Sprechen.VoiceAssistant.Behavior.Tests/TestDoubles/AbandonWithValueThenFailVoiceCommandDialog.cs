@@ -32,7 +32,7 @@ internal sealed class AbandonWithValueThenFailVoiceCommandDialog(
         if (Interlocked.Increment(ref _executionCount) == 1)
         {
             return Task.FromResult(
-                VoiceCommandDialogResult.Abandoned(
+                VoiceCommandLifecycleResults.Abandoned(
                     applicationId,
                     formId,
                     initialValues.SetItem(variableId, value)));

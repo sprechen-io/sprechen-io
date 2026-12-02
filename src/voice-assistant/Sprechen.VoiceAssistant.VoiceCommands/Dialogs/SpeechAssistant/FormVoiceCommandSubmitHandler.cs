@@ -34,7 +34,7 @@ internal sealed class FormVoiceCommandSubmitHandler : IFormVoiceCommandGlobalCom
             .ConfigureAwait(false) == FormSubmissionResult.Submitted)
         {
             context.StateTracker.RecordSubmitted();
-            return VoiceCommandDialogResult.Submitted(
+            return VoiceCommandLifecycleResults.Submitted(
                 context.Contract.ApplicationId,
                 context.Contract.FormId,
                 (await context.Interpreter.GetValuesSnapshotAsync().ConfigureAwait(false))

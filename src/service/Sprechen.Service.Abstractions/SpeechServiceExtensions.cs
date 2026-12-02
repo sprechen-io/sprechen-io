@@ -7,16 +7,6 @@ public static class SpeechServiceExtensions
 {
     private const float DEFAULT_SPEED = 1.0f;
 
-    public static Task<SpeechTranscript> TranscribeStreamingAsync(
-        this ISpeechService service,
-        IAsyncEnumerable<byte[]> chunks,
-        AudioMimeType mime,
-        CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(service);
-        return service.TranscribeStreamingAsync(chunks, mime, ct, languageCode: null);
-    }
-
     public static IAsyncEnumerable<SpeechTranscript> TranscribeStreamingFeed(
         this ISpeechService service,
         IAsyncEnumerable<byte[]> chunks,

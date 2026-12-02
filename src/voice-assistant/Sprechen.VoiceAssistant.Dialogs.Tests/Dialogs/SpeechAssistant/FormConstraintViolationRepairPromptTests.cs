@@ -18,9 +18,10 @@ public sealed class FormConstraintViolationRepairPromptTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Contains("Feld ist erforderlich", result);
         Assert.Contains("Bitte geben Sie einen Wert ein", result);
@@ -39,9 +40,10 @@ public sealed class FormConstraintViolationRepairPromptTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal("Feld ist erforderlich. Bitte nennen Sie einen neuen Wert.", result);
     }
@@ -56,9 +58,10 @@ public sealed class FormConstraintViolationRepairPromptTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal("Feld ist erforderlich. Bitte nennen Sie einen neuen Wert.", result);
     }
@@ -81,9 +84,10 @@ public sealed class FormConstraintViolationRepairPromptTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel: "Geburtsdatum",
-            understoodValue: "13. Mai 2026",
-            includesValue: true);
+            new ConstraintViolationRendering(
+                FieldLabel: "Geburtsdatum",
+                UnderstoodValue: "13. Mai 2026",
+                IncludesValue: true));
 
         Assert.Equal(
             "Für Geburtsdatum habe ich 13. Mai 2026 verstanden. Das Datum muss in der Zukunft liegen. Bitte nennen Sie ein Datum in der Zukunft.",
@@ -108,9 +112,10 @@ public sealed class FormConstraintViolationRepairPromptTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel: "IBAN",
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: "IBAN",
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.DoesNotContain("c-iban-format", result);
         Assert.Contains("Die Eingabe ist ungültig", result);
@@ -135,9 +140,10 @@ public sealed class FormConstraintViolationRepairPromptTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel: "Passwort",
-            understoodValue: "geheim123",
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: "Passwort",
+                UnderstoodValue: "geheim123",
+                IncludesValue: false));
 
         Assert.Contains("Passwort", result);
         Assert.DoesNotContain("geheim123", result);
@@ -151,9 +157,10 @@ public sealed class FormConstraintViolationRepairPromptTests
             "de",
             PolitenessLevel.Formal,
             violation: null!,
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false));
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false)));
     }
 
     private static FormContract CreateRepairPromptContract()

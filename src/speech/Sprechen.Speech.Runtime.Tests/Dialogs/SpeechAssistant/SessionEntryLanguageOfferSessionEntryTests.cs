@@ -89,7 +89,7 @@ public sealed class SessionEntryLanguageOfferSessionEntryTests
 
         var firstDecisionIndex = spoken.IndexOf(keepQuestion);
         var introIndex = spoken.IndexOf(
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal));
+            WakePromptText.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal));
 
         Assert.True(firstDecisionIndex >= 0, "the entry never offered the language");
         Assert.True(introIndex >= 0, "the entry never taught the activation word");
@@ -100,7 +100,7 @@ public sealed class SessionEntryLanguageOfferSessionEntryTests
 
         // Die letzte angeforderte Ansage ist der Wiederholungshinweis zur Einführung.
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal),
+            WakePromptText.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal),
             spoken[^1]);
 
         // Zur Frage gehört ein Aufnahmeaufruf; eine reine Ansage würde keine Antwort entgegennehmen.

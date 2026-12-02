@@ -36,14 +36,13 @@ internal static class LexicalWakeListenerTestParameters
 
     internal static MicrophoneAvailabilityGuidance CreateMicrophoneGuidance(int unavailableThreshold)
         => new(
-            "Kein Mikrofon gefunden.",
-            "Zugriff blockiert.",
-            "Mikrofon technisch nicht verfuegbar.",
-            "Mikrofon wieder verfuegbar.",
-            IsoCode,
-            unavailableThreshold,
-            TimeSpan.FromSeconds(30),
-            TimeSpan.FromSeconds(120));
+            text: new(
+                "Kein Mikrofon gefunden.",
+                "Zugriff blockiert.",
+                "Mikrofon technisch nicht verfuegbar.",
+                "Mikrofon wieder verfuegbar.",
+                IsoCode),
+            escalation: new(unavailableThreshold, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(120)));
 
     private static WakeWordDetectorProfile CreateDetectorProfile(
         string detectorId,

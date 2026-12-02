@@ -18,7 +18,7 @@ internal sealed class SwitchLanguageThenEchoVoiceCommandDialog(
         string applicationId,
         string? formId,
         ImmutableDictionary<string, string> preservedValuesByVariableId)
-        => VoiceCommandDialogResult.ChangeLanguage(applicationId, formId, _targetIsoCode, preservedValuesByVariableId);
+        => VoiceCommandPreferenceResults.ChangeLanguage(applicationId, formId, _targetIsoCode, preservedValuesByVariableId);
 
     protected override async Task SpeakFeedbackAsync(string languageCode, CancellationToken cancellationToken)
     {

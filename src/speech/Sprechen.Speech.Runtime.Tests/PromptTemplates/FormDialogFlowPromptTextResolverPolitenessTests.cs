@@ -27,7 +27,7 @@ public sealed class FormDialogFlowPromptTextResolverPolitenessTests
         string isoCode,
         PolitenessLevel politenessLevel)
     {
-        var intro = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(isoCode, politenessLevel);
+        var intro = WakePromptText.GetSessionWakeWordIntroPrompt(isoCode, politenessLevel);
 
         Assert.False(string.IsNullOrWhiteSpace(intro));
         Assert.Contains("Okay Alex", intro, StringComparison.Ordinal);
@@ -39,7 +39,7 @@ public sealed class FormDialogFlowPromptTextResolverPolitenessTests
         string isoCode,
         PolitenessLevel politenessLevel)
     {
-        var repeatHint = FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(isoCode, politenessLevel);
+        var repeatHint = WakePromptText.GetSessionRepeatHintPrompt(isoCode, politenessLevel);
 
         Assert.False(string.IsNullOrWhiteSpace(repeatHint));
         Assert.Contains("Okay Alex", repeatHint, StringComparison.Ordinal);
@@ -54,11 +54,11 @@ public sealed class FormDialogFlowPromptTextResolverPolitenessTests
     {
         // Unterschiedliche Texte verhindern einen unbemerkten Rückfall auf die formale Vorlage.
         Assert.NotEqual(
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Informal));
+            WakePromptText.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
+            WakePromptText.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Informal));
         Assert.NotEqual(
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Informal));
+            WakePromptText.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
+            WakePromptText.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Informal));
     }
 
     [Fact]
@@ -67,11 +67,11 @@ public sealed class FormDialogFlowPromptTextResolverPolitenessTests
         // Das Modell verwendet für Englisch in beiden Anredeformen denselben Text.
         // Die einheitlichen Varianten ersparen dem Auflöser einen sprachspezifischen Sonderfall.
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("en", PolitenessLevel.Formal),
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("en", PolitenessLevel.Informal));
+            WakePromptText.GetSessionWakeWordIntroPrompt("en", PolitenessLevel.Formal),
+            WakePromptText.GetSessionWakeWordIntroPrompt("en", PolitenessLevel.Informal));
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("en", PolitenessLevel.Formal),
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("en", PolitenessLevel.Informal));
+            WakePromptText.GetSessionRepeatHintPrompt("en", PolitenessLevel.Formal),
+            WakePromptText.GetSessionRepeatHintPrompt("en", PolitenessLevel.Informal));
     }
 
     [Fact]
@@ -79,11 +79,11 @@ public sealed class FormDialogFlowPromptTextResolverPolitenessTests
     {
         // Ohne Anredeparameter gilt die formale Variante.
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de"),
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal));
+            WakePromptText.GetSessionWakeWordIntroPrompt("de"),
+            WakePromptText.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal));
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("de"),
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal));
+            WakePromptText.GetSessionRepeatHintPrompt("de"),
+            WakePromptText.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal));
     }
 
     [Theory]
@@ -96,8 +96,8 @@ public sealed class FormDialogFlowPromptTextResolverPolitenessTests
         string informalImperative,
         string informalRepeatHintToken)
     {
-        var intro = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Informal);
-        var repeatHint = FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Informal);
+        var intro = WakePromptText.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Informal);
+        var repeatHint = WakePromptText.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Informal);
 
         Assert.Contains(informalImperative, intro, StringComparison.OrdinalIgnoreCase);
         Assert.Contains(informalRepeatHintToken, repeatHint, StringComparison.OrdinalIgnoreCase);

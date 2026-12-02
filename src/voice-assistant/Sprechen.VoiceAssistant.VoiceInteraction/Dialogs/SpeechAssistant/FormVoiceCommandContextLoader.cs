@@ -47,7 +47,7 @@ internal sealed class FormVoiceCommandContextLoader : IFormVoiceCommandContextLo
         var normalizedApplicationId = applicationId.Trim();
         var normalizedFormId = string.IsNullOrWhiteSpace(formId) ? null : formId.Trim();
 
-        var abandoned = VoiceCommandDialogResult.Abandoned(
+        var abandoned = VoiceCommandLifecycleResults.Abandoned(
             normalizedApplicationId,
             normalizedFormId,
             initialValuesByVariableId);

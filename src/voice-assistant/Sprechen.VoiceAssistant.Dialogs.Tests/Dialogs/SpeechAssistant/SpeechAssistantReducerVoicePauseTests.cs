@@ -137,7 +137,7 @@ public sealed class SpeechAssistantReducerVoicePauseTests
         => new(SpeechAssistantPhase.Engaged, SpeechAssistantDialogKind.VoiceCommand, "corr", "de", "app", "form");
 
     private static SpeechAssistantVoiceCommandPausedEvent CreateVoiceCommandPausedEvent()
-        => new(VoiceCommandDialogResult.Paused(
+        => new(VoiceCommandLifecycleResults.Paused(
             "app",
             "form",
             ImmutableDictionary.CreateRange(

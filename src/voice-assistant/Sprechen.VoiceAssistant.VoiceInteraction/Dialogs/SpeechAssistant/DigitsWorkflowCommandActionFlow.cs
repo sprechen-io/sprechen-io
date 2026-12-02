@@ -61,11 +61,9 @@ internal sealed class DigitsWorkflowCommandActionFlow
             DigitsWorkflowCommand.RemoveLastDigit => HandleEditOperationAsync(
                 digitBuffer.TryRemoveLastDigit(),
                 DigitsWorkflowRepairEventCodes.DeleteLastDigit,
-                () => FormDigitsPromptBuilder.GetDigitsLastDigitRemovedPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    digitBuffer.GetSpokenDigits(),
-                    context.VoiceSettings.GetPolitenessLevel()),
+                () => FormDigitsEditPrompts.GetDigitsLastDigitRemovedPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                    digitBuffer.GetSpokenDigits()),
                 context,
                 field,
                 session,
@@ -73,11 +71,9 @@ internal sealed class DigitsWorkflowCommandActionFlow
             DigitsWorkflowCommand.RemoveLastBlock => HandleEditOperationAsync(
                 digitBuffer.TryRemoveLastBlock(),
                 DigitsWorkflowRepairEventCodes.DeleteLastBlock,
-                () => FormDigitsPromptBuilder.GetDigitsLastBlockRemovedPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    digitBuffer.GetSpokenDigits(),
-                    context.VoiceSettings.GetPolitenessLevel()),
+                () => FormDigitsEditPrompts.GetDigitsLastBlockRemovedPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                    digitBuffer.GetSpokenDigits()),
                 context,
                 field,
                 session,
@@ -93,10 +89,8 @@ internal sealed class DigitsWorkflowCommandActionFlow
             DigitsWorkflowCommand.RedictateLastBlock => HandleEditOperationAsync(
                 digitBuffer.TryPrepareRepeatLastBlock(),
                 DigitsWorkflowRepairEventCodes.RedictateBlock,
-                () => FormDigitsPromptBuilder.GetDigitsRedictateBlockPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    context.VoiceSettings.GetPolitenessLevel()),
+                () => FormDigitsEditPrompts.GetDigitsRedictateBlockPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel())),
                 context,
                 field,
                 session,
@@ -115,11 +109,9 @@ internal sealed class DigitsWorkflowCommandActionFlow
         _evaluationTelemetry.TrackRepairAttempt(session, field.FieldId, DigitsWorkflowRepairEventCodes.ReadbackDigits);
         await _speechService
             .SpeakSafeAsync(
-                FormDigitsPromptBuilder.GetDigitsCurrentReadbackPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    digitBuffer.GetSpokenDigits(),
-                    context.VoiceSettings.GetPolitenessLevel()),
+                FormDigitsEditPrompts.GetDigitsCurrentReadbackPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                    digitBuffer.GetSpokenDigits()),
                 context.IsoCode,
                 context.VoiceSettings,
                 cancellationToken)

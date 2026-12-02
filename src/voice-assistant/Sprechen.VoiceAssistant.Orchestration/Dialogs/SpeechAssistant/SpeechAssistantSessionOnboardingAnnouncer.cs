@@ -53,14 +53,14 @@ internal sealed class SpeechAssistantSessionOnboardingAnnouncer
 
             var politenessLevel = _setupDependencies.UserLanguageState.SelectedPolitenessLevel
                 ?? PolitenessLevel.Formal;
-            var intro = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(
+            var intro = WakePromptText.GetSessionWakeWordIntroPrompt(
                 selectedIsoCode,
                 politenessLevel);
             await _interactionDependencies.TextToSpeechPlayer
                 .SpeakAsync(intro, selectedIsoCode, cancellationToken)
                 .ConfigureAwait(false);
 
-            var repeatHint = FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(
+            var repeatHint = WakePromptText.GetSessionRepeatHintPrompt(
                 selectedIsoCode,
                 politenessLevel);
             await _interactionDependencies.TextToSpeechPlayer

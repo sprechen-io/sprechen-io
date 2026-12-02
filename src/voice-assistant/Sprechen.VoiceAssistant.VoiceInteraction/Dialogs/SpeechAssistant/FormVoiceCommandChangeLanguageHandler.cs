@@ -44,7 +44,7 @@ internal sealed class FormVoiceCommandChangeLanguageHandler : IFormVoiceCommandG
                 ConstraintScopes.CrossGroup);
 
             await _speechService.SpeakSafeAsync(
-                    FormDialogFlowPromptTextResolver.GetMissingArgumentPrompt(
+                    LanguageChangePromptText.GetMissingArgumentPrompt(
                         context.IsoCode,
                         supportedLanguages,
                         context.VoiceSettings.GetPolitenessLevel()),
@@ -67,7 +67,7 @@ internal sealed class FormVoiceCommandChangeLanguageHandler : IFormVoiceCommandG
                 ConstraintScopes.CrossGroup);
 
             await _speechService.SpeakSafeAsync(
-                    FormDialogFlowPromptTextResolver.GetUnsupportedPrompt(
+                    LanguageChangePromptText.GetUnsupportedPrompt(
                         context.IsoCode,
                         supportedLanguages),
                     context.IsoCode,
@@ -85,7 +85,7 @@ internal sealed class FormVoiceCommandChangeLanguageHandler : IFormVoiceCommandG
                 ConstraintScopes.CrossGroup);
 
             await _speechService.SpeakSafeAsync(
-                    FormDialogFlowPromptTextResolver.GetUnsupportedPrompt(
+                    LanguageChangePromptText.GetUnsupportedPrompt(
                         context.IsoCode,
                         supportedLanguages),
                     context.IsoCode,
@@ -104,7 +104,7 @@ internal sealed class FormVoiceCommandChangeLanguageHandler : IFormVoiceCommandG
                 ConstraintScopes.CrossGroup);
 
             await _speechService.SpeakSafeAsync(
-                    FormDialogFlowPromptTextResolver.GetAlreadySelectedPrompt(
+                    LanguageChangePromptText.GetAlreadySelectedPrompt(
                         context.IsoCode,
                         targetDisplayName),
                     context.IsoCode,
@@ -116,7 +116,7 @@ internal sealed class FormVoiceCommandChangeLanguageHandler : IFormVoiceCommandG
 
         var confirm = await _speechService.ConfirmYesNoAsync(
                 context.CaptureSettings,
-                FormDialogFlowPromptTextResolver.GetConfirmationPrompt(
+                LanguageChangePromptText.GetConfirmationPrompt(
                     context.IsoCode,
                     targetDisplayName),
                 context.IsoCode,
@@ -130,13 +130,13 @@ internal sealed class FormVoiceCommandChangeLanguageHandler : IFormVoiceCommandG
         }
 
         await _speechService.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetWakeWordHintPrompt(targetIsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                WakePromptText.GetWakeWordHintPrompt(targetIsoCode, context.VoiceSettings.GetPolitenessLevel()),
                 targetIsoCode,
                 context.VoiceSettings,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return VoiceCommandDialogResult.ChangeLanguage(
+        return VoiceCommandPreferenceResults.ChangeLanguage(
             context.Contract.ApplicationId,
             context.CurrentForm.FormId,
             targetIsoCode,

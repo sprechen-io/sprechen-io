@@ -11,28 +11,21 @@ namespace Sprechen.VoiceAssistant.Prompting.Dialogs.SpeechAssistant;
 /// </summary>
 public static class FormConstraintViolationPromptFormatter
 {
-    /// <param name="offersRepairTurn">
-    /// Ob unmittelbar eine Aufnahme folgt, die einen neuen Wert für dieses Feld entgegennimmt. Nur
-    /// dann darf die Ansage einen dazu auffordern. Endet der Zug stattdessen, ginge die Aufforderung
-    /// ins Leere und die nächste Antwort landete am falschen Feld.
-    /// </param>
     public static string FormatViolationPrompt(
         FormContract contract,
         string isoCode,
         PolitenessLevel politenessLevel,
         FormConstraintViolation violation,
-        string? fieldLabel,
-        string? understoodValue,
-        bool includesValue,
-        bool offersRepairTurn = true)
+        ConstraintViolationRendering rendering)
     {
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
         ArgumentNullException.ThrowIfNull(violation);
 
-        var context = ResolveContext(contract, isoCode, politenessLevel, fieldLabel, understoodValue, includesValue);
+        var context = ResolveContext(
+            contract, isoCode, politenessLevel, rendering.FieldLabel, rendering.UnderstoodValue, rendering.IncludesValue);
         var message = ResolveMessage(contract, isoCode, politenessLevel, violation.Message, out var messageIsEmbeddedCatalogFallback);
-        var remediation = offersRepairTurn
+        var remediation = rendering.OffersRepairTurn
             ? ResolveRemediation(contract, isoCode, politenessLevel, violation.Remediation, messageIsEmbeddedCatalogFallback)
             : null;
 

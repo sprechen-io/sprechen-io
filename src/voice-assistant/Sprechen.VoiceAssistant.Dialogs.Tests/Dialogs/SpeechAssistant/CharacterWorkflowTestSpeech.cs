@@ -36,9 +36,9 @@ internal static class CharacterWorkflowTestSpeech
             .Returns(Task.CompletedTask);
         speech.SetupValueCapture()
             .ReturnsCapture(
-                (_, _, _, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    onStartListening();
+                    request.OnStartListening();
                     var (transcript, confidence) = followUpCaptures.Dequeue();
                     return transcript is null
                         ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())

@@ -141,7 +141,7 @@ public sealed class FormVoiceCommandSessionRunnerTests
             Times.Never);
         scenario.TerminalSpeech.Verify(
             speech => speech.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt("de"),
+                EvaluationDeliveryPromptText.GetEvaluationTechnicalFailurePrompt("de"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),
@@ -165,7 +165,7 @@ public sealed class FormVoiceCommandSessionRunnerTests
         Assert.Equal(ParticipantTaskTerminationClassification.TechnicalFailure, completion.TerminationClassification);
         var speech = Assert.Single(scenario.TerminalSpeech.Invocations);
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt("de"),
+            EvaluationDeliveryPromptText.GetEvaluationTechnicalFailurePrompt("de"),
             speech.Arguments[0]);
         Assert.Empty(scenario.Earcon.Invocations);
     }

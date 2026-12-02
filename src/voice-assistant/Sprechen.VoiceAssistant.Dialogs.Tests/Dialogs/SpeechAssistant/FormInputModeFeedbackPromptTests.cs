@@ -9,7 +9,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [Fact]
     public void GetInputModeChangedPrompt_ForSpelling_ReturnsSpellingFeedback()
     {
-        var result = FormInputFeedbackPromptBuilder.GetInputModeChangedPrompt("de", InputMode.Spelling);
+        var result = FormInputModePrompts.GetInputModeChangedPrompt(new FormPromptContext("de"), InputMode.Spelling);
 
         Assert.Contains("Buchstabiermodus", result);
     }
@@ -17,7 +17,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [Fact]
     public void GetInputModeChangedPrompt_ForVoice_ReturnsVoiceFeedback()
     {
-        var result = FormInputFeedbackPromptBuilder.GetInputModeChangedPrompt("de", InputMode.Voice);
+        var result = FormInputModePrompts.GetInputModeChangedPrompt(new FormPromptContext("de"), InputMode.Voice);
 
         Assert.Contains("Spracheingabe", result);
     }
@@ -25,7 +25,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [Fact]
     public void GetInputModeChangedPrompt_ForKeyboard_ReturnsKeyboardFeedback()
     {
-        var result = FormInputFeedbackPromptBuilder.GetInputModeChangedPrompt("de", InputMode.Keyboard);
+        var result = FormInputModePrompts.GetInputModeChangedPrompt(new FormPromptContext("de"), InputMode.Keyboard);
 
         Assert.Contains("Tastatureingabe", result);
     }
@@ -33,7 +33,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [Fact]
     public void GetInputModeChangedPrompt_ForLiteral_ReturnsLiteralFeedback()
     {
-        var result = FormInputFeedbackPromptBuilder.GetInputModeChangedPrompt("de", InputMode.Literal);
+        var result = FormInputModePrompts.GetInputModeChangedPrompt(new FormPromptContext("de"), InputMode.Literal);
 
         Assert.Contains("W\u00f6rtlichmodus", result);
     }
@@ -41,7 +41,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [Fact]
     public void GetLiteralModeCommandBlockedPrompt_ExplainsLiteralOff()
     {
-        var result = FormInputFeedbackPromptBuilder.GetLiteralModeCommandBlockedPrompt("de");
+        var result = FormInputModePrompts.GetLiteralModeCommandBlockedPrompt(new FormPromptContext("de"));
 
         Assert.Contains("Befehle blockiert", result);
         Assert.Contains("w\u00f6rtlich aus", result);
@@ -50,7 +50,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [Fact]
     public void GetVoiceInputForbiddenPrompt_WithFallbackMentionsFallback()
     {
-        var result = FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", "die Tastatur");
+        var result = FormInputModePrompts.GetVoiceInputForbiddenPrompt(new FormPromptContext("de"), "die Tastatur");
 
         Assert.Contains("Spracheingabe deaktiviert", result);
         Assert.Contains("die Tastatur", result);
@@ -59,7 +59,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [Fact]
     public void GetSilentInputOfferPrompt_WithFallbackMentionsFallback()
     {
-        var result = FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt("de", "die Tastatur");
+        var result = FormSilentInputFeedbackPrompts.GetSilentInputOfferPrompt(new FormPromptContext("de"), "die Tastatur");
 
         Assert.Contains("sensible Angaben", result);
         Assert.Contains("die Tastatur", result);
@@ -71,7 +71,7 @@ public sealed class FormInputModeFeedbackPromptTests
     [InlineData("it", SensitiveDataPolicyDefaults.SilentInputFallbackBraille, "braille")]
     public void GetSilentInputFallbackLabel_SupportsAdditionalLanguages(string isoCode, string fallback, string expectedPart)
     {
-        var label = FormInputFeedbackPromptBuilder.GetSilentInputFallbackLabel(isoCode, fallback);
+        var label = FormSilentInputFeedbackPrompts.GetSilentInputFallbackLabel(new FormPromptContext(isoCode), fallback);
 
         Assert.NotNull(label);
         Assert.Contains(expectedPart, label!, StringComparison.OrdinalIgnoreCase);

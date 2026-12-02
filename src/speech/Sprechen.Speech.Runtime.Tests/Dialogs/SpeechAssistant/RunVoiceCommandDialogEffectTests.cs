@@ -27,7 +27,7 @@ public sealed class RunVoiceCommandDialogEffectTests
         var fixture = new VoiceCommandEffectFixture();
         fixture
             .ExpectDialogExecution("de", "test-app")
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
+            .ReturnsAsync(VoiceCommandLifecycleResults.Submitted(
                 "test-app",
                 "test-form",
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));

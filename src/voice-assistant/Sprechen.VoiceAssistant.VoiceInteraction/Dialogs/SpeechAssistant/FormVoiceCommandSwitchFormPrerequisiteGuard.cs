@@ -52,7 +52,7 @@ internal sealed class FormVoiceCommandSwitchFormPrerequisiteGuard
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return VoiceCommandDialogResult.BackToFormSelection(
+        return VoiceCommandNavigationResults.BackToFormSelection(
             context.Contract.ApplicationId,
             context.CurrentForm.FormId,
             (await context.Interpreter.GetValuesSnapshotAsync().ConfigureAwait(false))

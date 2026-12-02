@@ -58,12 +58,6 @@ internal static class CaptureTurnFixture
     internal static ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> SetupVoiceCapture(
         Mock<IFormVoiceCommandSpeechService> speech)
         => speech.Setup(s => s.CaptureTranscriptAsync(
-            It.IsAny<string>(),
-            "de",
-            It.IsAny<FormVoiceCommandCaptureSettings>(),
-            It.IsAny<Action>(),
-            It.IsAny<SpeechCaptureTelemetryContext?>(),
-            It.IsAny<RecognitionProfile>(),
-            It.IsAny<SpeechKeyterms?>(),
+            It.Is<FormValueCaptureRequest>(request => request.IsoCode == "de"),
             It.IsAny<CancellationToken>()));
 }

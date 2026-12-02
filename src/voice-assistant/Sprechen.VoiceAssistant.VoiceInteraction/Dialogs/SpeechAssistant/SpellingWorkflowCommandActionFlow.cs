@@ -45,7 +45,7 @@ internal sealed class SpellingWorkflowCommandActionFlow
                 await HandleEditAsync(
                         buffer.TryRemoveLastCharacter(),
                         SpellingWorkflowRepairEventCodes.DeleteLastCharacter,
-                        FormSpellingWorkflowPromptBuilder.GetSpellingLastCharacterRemovedPrompt(
+                        FormSpellingRepairPrompts.GetSpellingLastCharacterRemovedPrompt(
                             context.Contract,
                             context.IsoCode,
                             context.VoiceSettings.GetPolitenessLevel()),
@@ -60,7 +60,7 @@ internal sealed class SpellingWorkflowCommandActionFlow
                 await HandleEditAsync(
                         buffer.TryRemoveLastBlock(),
                         SpellingWorkflowRepairEventCodes.DeleteLastBlock,
-                        FormSpellingWorkflowPromptBuilder.GetSpellingLastBlockRemovedPrompt(
+                        FormSpellingRepairPrompts.GetSpellingLastBlockRemovedPrompt(
                             context.Contract,
                             context.IsoCode,
                             context.VoiceSettings.GetPolitenessLevel()),
@@ -75,7 +75,7 @@ internal sealed class SpellingWorkflowCommandActionFlow
                 await HandleEditAsync(
                         buffer.TryClear(),
                         SpellingWorkflowRepairEventCodes.ClearBuffer,
-                        FormSpellingWorkflowPromptBuilder.GetSpellingBufferClearedPrompt(
+                        FormSpellingRepairPrompts.GetSpellingBufferClearedPrompt(
                             context.Contract,
                             context.IsoCode,
                             context.VoiceSettings.GetPolitenessLevel()),

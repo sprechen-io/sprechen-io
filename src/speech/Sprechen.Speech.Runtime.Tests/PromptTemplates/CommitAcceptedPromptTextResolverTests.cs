@@ -12,7 +12,7 @@ public sealed class CommitAcceptedPromptTextResolverTests
     [InlineData("it")]
     public void ResolvesCommitAcceptedPrompt_PerLanguage(string isoCode)
     {
-        var ack = FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt(isoCode);
+        var ack = FormProgressPromptText.GetCommitAcceptedPrompt(isoCode);
 
         Assert.False(string.IsNullOrWhiteSpace(ack));
     }

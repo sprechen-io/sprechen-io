@@ -28,8 +28,16 @@ internal sealed class TranscribeSpeechCommandHandler
         ArgumentNullException.ThrowIfNull(command.Chunks);
         ArgumentException.ThrowIfNullOrWhiteSpace(command.LanguageCode);
 
+        var request = new SpeechTranscriptionRequest(command.MimeType)
+        {
+            LanguageCode = command.LanguageCode,
+            RecognitionProfile = command.RecognitionProfile,
+            Keyterms = command.Keyterms,
+            ClientCorrelationId = command.ClientCorrelationId,
+            IsDiagnostic = command.IsDiagnostic
+        };
         var transcript = await _speechToText
-            .TranscribeStreamingAsync(command.Chunks, command.MimeType, cancellationToken, command.LanguageCode, command.RecognitionProfile, command.Keyterms, command.ClientCorrelationId, command.IsDiagnostic)
+            .TranscribeStreamingAsync(command.Chunks, request, cancellationToken)
             .ConfigureAwait(false);
 
         if (transcript is null)

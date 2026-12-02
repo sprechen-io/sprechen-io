@@ -66,9 +66,9 @@ internal static class FormVoiceCommandAdditionalFieldProposalFixture
         speechService.ForwardConfirmationCaptureToValueCapture();
         speechService.SetupValueCapture()
             .ReturnsCapture(
-                (_, _, _, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    onStartListening();
+                    request.OnStartListening();
                     var transcript = remaining.Count > 1
                         ? remaining.Dequeue()
                         : remaining.Count == 1

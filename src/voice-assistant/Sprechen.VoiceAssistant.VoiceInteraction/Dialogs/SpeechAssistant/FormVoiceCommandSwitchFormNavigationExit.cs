@@ -33,7 +33,7 @@ internal sealed class FormVoiceCommandSwitchFormNavigationExit
             || string.Equals(context.CommandId, GlobalCommandIds.OpenApplications, StringComparison.Ordinal))
         {
             return FormVoiceCommandSwitchFormNavigationResult.Handled(
-                VoiceCommandDialogResult.BackToAppSelection(
+                VoiceCommandNavigationResults.BackToAppSelection(
                     context.Contract.ApplicationId,
                     context.CurrentForm.FormId,
                     (await context.Interpreter.GetValuesSnapshotAsync().ConfigureAwait(false))
@@ -54,7 +54,7 @@ internal sealed class FormVoiceCommandSwitchFormNavigationExit
         }
 
         return FormVoiceCommandSwitchFormNavigationResult.Handled(
-            VoiceCommandDialogResult.BackToFormSelection(
+            VoiceCommandNavigationResults.BackToFormSelection(
                 context.Contract.ApplicationId,
                 context.CurrentForm.FormId,
                 (await context.Interpreter.GetValuesSnapshotAsync().ConfigureAwait(false))

@@ -14,11 +14,11 @@ internal sealed class FormClosingReviewCapture
         Speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
         Speech.SetupValueCapture()
             .ReturnsCapture(
-                (prompt, _, _, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    _capturePrompts.Add(prompt);
+                    _capturePrompts.Add(request.Prompt);
                     CaptureCount++;
-                    onStartListening?.Invoke();
+                    request.OnStartListening?.Invoke();
                     var transcript = _transcripts.Count > 0 ? _transcripts.Dequeue() : null;
                     if (string.Equals(transcript, "<silence>", StringComparison.Ordinal))
                     {

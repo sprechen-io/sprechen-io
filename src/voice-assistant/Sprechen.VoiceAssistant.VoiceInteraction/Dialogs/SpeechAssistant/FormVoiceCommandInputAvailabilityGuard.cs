@@ -38,17 +38,13 @@ internal sealed class FormVoiceCommandInputAvailabilityGuard
         var issueCode = voiceInputAllowed
             ? FormVoiceCommandFieldErrorCodes.KeyboardModeActive
             : FormVoiceCommandFieldErrorCodes.VoiceInputForbidden;
-        var silentInputLabel = FormInputFeedbackPromptBuilder.GetSilentInputFallbackLabel(
-            turnContext.Context.Contract,
-            turnContext.Context.IsoCode,
-            silentInputFallback,
-            turnContext.Context.VoiceSettings.GetPolitenessLevel());
+        var silentInputLabel = FormSilentInputFeedbackPrompts.GetSilentInputFallbackLabel(
+            new FormPromptContext(turnContext.Context.Contract, turnContext.Context.IsoCode, turnContext.Context.VoiceSettings.GetPolitenessLevel()),
+            silentInputFallback);
         return new FormVoiceCommandPreCaptureDenial(
             issueCode,
-            FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
-                turnContext.Context.Contract,
-                turnContext.Context.IsoCode,
-                turnContext.Context.VoiceSettings.GetPolitenessLevel(),
+            FormInputModePrompts.GetVoiceInputForbiddenPrompt(
+                new FormPromptContext(turnContext.Context.Contract, turnContext.Context.IsoCode, turnContext.Context.VoiceSettings.GetPolitenessLevel()),
                 silentInputLabel),
             expectedInputMode.ToWireValue());
     }

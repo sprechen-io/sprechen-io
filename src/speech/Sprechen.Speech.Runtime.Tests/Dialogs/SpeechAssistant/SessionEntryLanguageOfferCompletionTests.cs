@@ -19,7 +19,7 @@ public sealed class SessionEntryLanguageOfferCompletionTests
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
 
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetKeptPrompt("de", Endonym("de")),
+            LanguageChangePromptText.GetKeptPrompt("de", Endonym("de")),
             harness.Spoken[^1].Text);
     }
 

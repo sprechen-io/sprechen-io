@@ -85,12 +85,14 @@ internal static class FormsCatalogLanguageChangeTestTurn
         SelectionCandidateMatcher<ApplicationInfo> matcher)
         => new(
             matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => SelectionDialogPrompt.FromText("help"),
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
+            promptIntents: new(
+                BuildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
+                BuildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
+                BuildHelpPrompt: () => SelectionDialogPrompt.FromText("help")),
+            resolutionPrompts: new(
+                BuildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
+                BuildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
+                BuildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match")),
             transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
                 new SelectionDialogIntentStep<ApplicationInfo>(
                     SelectionDialogPhase.Launch,

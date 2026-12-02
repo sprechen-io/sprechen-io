@@ -63,8 +63,8 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionNavigationTests
         var spokenText = await CompleteWithoutAutoAdvanceAsync(
             new VoiceDialogSettings { AutoAdvanceAfterCommit = false });
 
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de"), spokenText);
-        Assert.NotEqual(FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"), spokenText);
+        Assert.Equal(FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de"), spokenText);
+        Assert.NotEqual(FormProgressPromptText.GetCommitAcceptedPrompt("de"), spokenText);
     }
 
     [Fact]

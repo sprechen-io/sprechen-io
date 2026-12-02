@@ -211,14 +211,17 @@ public sealed class FormVoiceCommandSpeechServicePlaybackTests
         Assert.Equal("Die Postleitzahl ist ungueltig.", replayBuffer.LastSpokenOutput);
 
         await service.CaptureTranscriptAsync(
-            "Postleitzahl?",
-            "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None);
+                new FormValueCaptureRequest
+                {
+                    Prompt = "Postleitzahl?",
+                    IsoCode = "de",
+                    CaptureSettings = CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = false }),
+                    OnStartListening = static () => { },
+                    TelemetryContext = null,
+                    RecognitionProfile = AppRecognitionProfile.Conversational,
+                    Keyterms = null
+                },
+                CancellationToken.None);
 
         Assert.Equal("Die Postleitzahl ist ungueltig.", replayBuffer.LastSpokenOutput);
     }

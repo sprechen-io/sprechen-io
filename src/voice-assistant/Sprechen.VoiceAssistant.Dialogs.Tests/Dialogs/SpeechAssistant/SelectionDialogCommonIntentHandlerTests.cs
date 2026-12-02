@@ -234,14 +234,16 @@ public sealed class SelectionDialogCommonIntentHandlerTests
             Task<SelectionDialogIntentStep<string>>>? transitionAfterSelectionAsync = null)
         => new(
             matcher,
-            buildListPrompt: candidates => SelectionDialogPrompt.FromText(
-                $"list:{string.Join(',', candidates.Select(candidate => $"{candidate.StableNumber}:{candidate.DisplayName}"))}"),
-            buildAmbiguityPrompt: candidates => SelectionDialogPrompt.FromText(
-                $"ambiguous:{string.Join(',', candidates.Select(candidate => $"{candidate.StableNumber}:{candidate.DisplayName}"))}"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: () => SelectionDialogPrompt.FromText("help"),
-            buildInvalidNumberPrompt: max => SelectionDialogPrompt.FromText($"invalid:{max}"),
-            buildNoMatchPrompt: name => SelectionDialogPrompt.FromText($"no-match:{name}"),
+            promptIntents: new(
+                BuildListPrompt: candidates => SelectionDialogPrompt.FromText(
+                    $"list:{string.Join(',', candidates.Select(candidate => $"{candidate.StableNumber}:{candidate.DisplayName}"))}"),
+                BuildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
+                BuildHelpPrompt: () => SelectionDialogPrompt.FromText("help")),
+            resolutionPrompts: new(
+                BuildAmbiguityPrompt: candidates => SelectionDialogPrompt.FromText(
+                    $"ambiguous:{string.Join(',', candidates.Select(candidate => $"{candidate.StableNumber}:{candidate.DisplayName}"))}"),
+                BuildInvalidNumberPrompt: max => SelectionDialogPrompt.FromText($"invalid:{max}"),
+                BuildNoMatchPrompt: name => SelectionDialogPrompt.FromText($"no-match:{name}")),
             transitionAfterSelectionAsync: transitionAfterSelectionAsync ?? ((candidate, resolutionKind, _) =>
                 Task.FromResult(new SelectionDialogIntentStep<string>(
                     SelectionDialogPhase.Launch,

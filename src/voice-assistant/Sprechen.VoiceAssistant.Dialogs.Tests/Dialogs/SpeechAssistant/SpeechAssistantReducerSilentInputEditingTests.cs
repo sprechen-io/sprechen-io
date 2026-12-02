@@ -13,7 +13,7 @@ public sealed class SpeechAssistantReducerSilentInputEditingTests
         var update = reducer.Reduce(
             paused,
             new SpeechAssistantVoiceCommandPausedEvent(
-                VoiceCommandDialogResult.SilentInputRequested(
+                VoiceCommandSilentInputResults.SilentInputRequested(
                     new FormSilentInputEligibilityProjection(
                         "nameField",
                         SpeechAssistantSilentInputControlKind.Text))));

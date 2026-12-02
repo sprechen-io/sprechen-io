@@ -26,7 +26,7 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
         // Schon die erste Rückfrage enthält das vorhandene Transkript, damit die Rückmeldung die erfasste Eingabe benennt.
         var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
         var context = turn.Context;
-        var expected = FormInputFeedbackPromptBuilder.GetUnrecognizedInputWithTranscriptPrompt(
+        var expected = FormRecognitionFeedbackPrompts.GetUnrecognizedInputWithTranscriptPrompt(
             context.Contract, context.IsoCode, "Hausnummer sieben", context.VoiceSettings.GetPolitenessLevel());
 
         var first = turn.SelectPrompt("Hausnummer sieben");
@@ -40,8 +40,8 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     {
         var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
         var context = turn.Context;
-        var expected = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
-            context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
+        var expected = FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(
+            new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()));
 
         var first = turn.SelectPrompt(recognizedTranscript: null);
 
@@ -54,8 +54,8 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
     {
         var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String));
         var context = turn.Context;
-        var expected = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
-            context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
+        var expected = FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(
+            new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()));
 
         var first = turn.SelectPrompt("   ");
 
@@ -120,8 +120,8 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyTests
         // Wenn SpeakValueInConfirmation false ist, enthalten die beiden ersten Rückfragen das Transkript nicht.
         var turn = CreatePromptTurn(CreateField(ValueTypeKinds.String, speakValueInConfirmation: false));
         var context = turn.Context;
-        var transcriptFreeFirst = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
-            context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
+        var transcriptFreeFirst = FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(
+            new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()));
 
         var first = turn.SelectPrompt("DE89 3704 0044");
         var second = turn.SelectPrompt("DE89 3704 0044");

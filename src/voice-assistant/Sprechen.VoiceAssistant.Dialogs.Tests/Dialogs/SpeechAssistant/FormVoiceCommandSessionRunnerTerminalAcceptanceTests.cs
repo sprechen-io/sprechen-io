@@ -42,7 +42,7 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
         Assert.True(result.WasAbandoned);
         var speech = Assert.Single(scenario.TerminalSpeech.Invocations);
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt("de"),
+            EvaluationDeliveryPromptText.GetEvaluationTechnicalFailurePrompt("de"),
             speech.Arguments[0]);
         Assert.Empty(scenario.Earcon.Invocations);
         VerifyTerminalPublication(scenario.SurfaceController, Times.Never());
@@ -100,7 +100,7 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
         Assert.True(result.WasSubmitted);
         scenario.TerminalSpeech.Verify(
             speech => speech.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetFormSubmittedPrompt("de"),
+                FormProgressPromptText.GetFormSubmittedPrompt("de"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),
@@ -140,7 +140,7 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
         var speech = Assert.Single(scenario.TerminalSpeech.Invocations);
         Assert.Equal(nameof(IFormVoiceCommandSpeechService.SpeakSafeAsync), speech.Method.Name);
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetEvaluationTaskCancelledPrompt("de"),
+            EvaluationDeliveryPromptText.GetEvaluationTaskCancelledPrompt("de"),
             speech.Arguments[0]);
         Assert.Empty(scenario.Earcon.Invocations);
     }
@@ -163,7 +163,7 @@ public sealed class FormVoiceCommandSessionRunnerTerminalAcceptanceTests
             Times.Never);
         var speech = Assert.Single(scenario.TerminalSpeech.Invocations);
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetEvaluationTaskCancelledPrompt("de"),
+            EvaluationDeliveryPromptText.GetEvaluationTaskCancelledPrompt("de"),
             speech.Arguments[0]);
         Assert.DoesNotContain("gespeichert", Assert.IsType<string>(speech.Arguments[0]), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(scenario.Earcon.Invocations);

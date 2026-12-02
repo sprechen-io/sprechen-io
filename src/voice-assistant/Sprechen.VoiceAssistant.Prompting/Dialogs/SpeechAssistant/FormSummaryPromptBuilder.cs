@@ -154,10 +154,8 @@ public static class FormSummaryPromptBuilder
         ArgumentNullException.ThrowIfNull(contract);
         ArgumentException.ThrowIfNullOrWhiteSpace(fieldLabel);
 
-        var unavailable = FormConfirmationPromptBuilder.GetSpokenValueUnavailablePrompt(
-            contract,
-            isoCode,
-            politenessLevel);
+        var unavailable = FormConfirmationFeedbackPrompts.GetSpokenValueUnavailablePrompt(
+            new FormPromptContext(contract, isoCode, politenessLevel));
         return GetSummaryValueLinePrompt(contract, isoCode, fieldLabel.Trim(), unavailable, politenessLevel);
     }
 

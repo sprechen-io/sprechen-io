@@ -62,13 +62,11 @@ internal sealed class FormVoiceCommandSpellingEscalationFlow
 
         // Die Reparaturansage verwenden, die Korrektur und erneutes Buchstabieren anbietet.
         // Eine Übernahme wird in diesem Ablehnungsweg nicht als Wahl ausgeführt.
-        var repairPrompt = FormSpellingWorkflowPromptBuilder.GetSpellingLowConfidenceRepairPrompt(
-            turnContext.Context.Contract,
-            turnContext.Context.IsoCode,
+        var repairPrompt = FormSpellingRepairPrompts.GetSpellingLowConfidenceRepairPrompt(
+            new FormPromptContext(turnContext.Context.Contract, turnContext.Context.IsoCode, turnContext.Context.VoiceSettings.GetPolitenessLevel()),
             turnContext.Field.Label,
             readback.Value,
-            readback.IncludesValue,
-            turnContext.Context.VoiceSettings.GetPolitenessLevel());
+            readback.IncludesValue);
 
         var decision = await _decisionService
             .CaptureDecisionAsync(

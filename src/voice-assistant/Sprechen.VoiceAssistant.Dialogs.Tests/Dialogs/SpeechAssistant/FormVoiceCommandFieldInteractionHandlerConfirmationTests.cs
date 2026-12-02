@@ -68,7 +68,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerConfirmationTests
         var speechService = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Strict);
         speechService.ForwardConfirmationCaptureToValueCapture();
         SetupQueuedValueCapture(speechService, transcripts);
-        AllowGermanFeedback(speechService, FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt("de"));
+        AllowGermanFeedback(speechService, FormSilentInputFeedbackPrompts.GetCorrectionRequestedPrompt(new FormPromptContext("de")));
 
         var submissionService = new Mock<IFormVoiceCommandSubmissionService>(MockBehavior.Strict);
         var router = CreateSubmitRouter();

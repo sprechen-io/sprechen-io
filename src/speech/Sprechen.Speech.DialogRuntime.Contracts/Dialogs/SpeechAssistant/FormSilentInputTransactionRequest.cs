@@ -46,20 +46,17 @@ public sealed class FormSilentInputTransactionRequest
     public IReadOnlyDictionary<string, string> InitialValuesByVariableId { get; }
 
     public static FormSilentInputTransactionRequest Replace(
-        string languageCode,
-        string applicationId,
-        string formId,
-        string fieldId,
+        FormSilentInputFieldIdentity identity,
         SpeechAssistantSilentInputControlKind controlKind,
         string value,
         SpeechAssistantApplicationSessionState applicationSession,
         IReadOnlyDictionary<string, string> initialValuesByVariableId)
     {
         Validate(
-            languageCode,
-            applicationId,
-            formId,
-            fieldId,
+            identity.LanguageCode,
+            identity.ApplicationId,
+            identity.FormId,
+            identity.FieldId,
             applicationSession,
             initialValuesByVariableId);
         if (string.IsNullOrWhiteSpace(value))
@@ -68,7 +65,7 @@ public sealed class FormSilentInputTransactionRequest
         }
 
         return new FormSilentInputTransactionRequest(
-            new FormSilentInputTarget(languageCode, applicationId, formId, fieldId),
+            new FormSilentInputTarget(identity.LanguageCode, identity.ApplicationId, identity.FormId, identity.FieldId),
             controlKind,
             FormSilentInputIntentKind.Replace,
             value,

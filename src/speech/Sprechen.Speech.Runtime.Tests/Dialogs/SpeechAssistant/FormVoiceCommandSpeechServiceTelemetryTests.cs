@@ -54,14 +54,17 @@ public sealed class FormVoiceCommandSpeechServiceTelemetryTests
             telemetry.Object);
 
         var result = await service.CaptureTranscriptAsync(
-            "Bitte sprechen",
-            "de",
-            CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = true }),
-            onStartListening: static () => { },
-            new SpeechCaptureTelemetryContext(session),
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None);
+                new FormValueCaptureRequest
+                {
+                    Prompt = "Bitte sprechen",
+                    IsoCode = "de",
+                    CaptureSettings = CreateCaptureSettings(new VoiceDialogSettings { AllowBargeIn = true }),
+                    OnStartListening = static () => { },
+                    TelemetryContext = new SpeechCaptureTelemetryContext(session),
+                    RecognitionProfile = AppRecognitionProfile.Conversational,
+                    Keyterms = null
+                },
+                CancellationToken.None);
 
         await recordingStarted.Task.WaitAsync(TimeSpan.FromSeconds(1));
 

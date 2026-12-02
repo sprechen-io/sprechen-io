@@ -13,14 +13,17 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
         var (service, tts) = await ArrangeNoInputServiceAsync(silentAttempts: 3);
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(() => service.CaptureTranscriptAsync(
-            "Name?",
-            "de",
-            CreateSilentCaptureSettings(),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None));
+                new FormValueCaptureRequest
+                {
+                    Prompt = "Name?",
+                    IsoCode = "de",
+                    CaptureSettings = CreateSilentCaptureSettings(),
+                    OnStartListening = static () => { },
+                    TelemetryContext = null,
+                    RecognitionProfile = AppRecognitionProfile.Conversational,
+                    Keyterms = null
+                },
+                CancellationToken.None));
 
         // Eingespeiste Stillefehler erzeugen Hinweise vor Versuch 2 und 3; der dritte Fehler beendet das ausgeschöpfte Budget.
         var noInputCue = NoInputCapturePromptTextResolver.GetNoInputPrompt("de");
@@ -33,14 +36,17 @@ public sealed class FormVoiceCommandSpeechServiceNoInputTests
         var (service, tts) = await ArrangeNoInputServiceAsync(silentAttempts: 1);
 
         await Assert.ThrowsAsync<NoSpeechDetectedException>(() => service.CaptureTranscriptSingleAttemptAsync(
-            "Name?",
-            "de",
-            CreateSilentCaptureSettings(),
-            onStartListening: static () => { },
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            CancellationToken.None));
+                new FormValueCaptureRequest
+                {
+                    Prompt = "Name?",
+                    IsoCode = "de",
+                    CaptureSettings = CreateSilentCaptureSettings(),
+                    OnStartListening = static () => { },
+                    TelemetryContext = null,
+                    RecognitionProfile = AppRecognitionProfile.Conversational,
+                    Keyterms = null
+                },
+                CancellationToken.None));
 
         var noInputCue = NoInputCapturePromptTextResolver.GetNoInputPrompt("de");
         Assert.DoesNotContain(tts.Calls, call => call.Text == noInputCue);

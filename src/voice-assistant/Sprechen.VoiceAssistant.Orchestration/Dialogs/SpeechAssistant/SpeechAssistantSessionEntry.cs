@@ -58,7 +58,7 @@ internal sealed class SpeechAssistantSessionEntry
 
         if (studyBind is not null)
         {
-            var announcement = FormDialogFlowPromptTextResolver.GetStudyEntryStudyAnnouncementPrompt(
+            var announcement = WakePromptText.GetStudyEntryStudyAnnouncementPrompt(
                 selectedIsoCode,
                 studyBind.ApplicationDisplayName);
             await _interactionDependencies.TextToSpeechPlayer

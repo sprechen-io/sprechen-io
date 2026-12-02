@@ -119,10 +119,8 @@ internal sealed class FormVoiceCommandConfirmationHandler
         CancellationToken cancellationToken)
     {
         var spoken = string.IsNullOrWhiteSpace(prompt)
-            ? FormConfirmationPromptBuilder.GetSpokenValueUnavailablePrompt(
-                turnContext.Context.Contract,
-                turnContext.Context.IsoCode,
-                turnContext.Context.VoiceSettings.GetPolitenessLevel())
+            ? FormConfirmationFeedbackPrompts.GetSpokenValueUnavailablePrompt(
+                new FormPromptContext(turnContext.Context.Contract, turnContext.Context.IsoCode, turnContext.Context.VoiceSettings.GetPolitenessLevel()))
             : prompt;
         return _fieldErrorHandlingService.HandlePromptedFailureAsync(
             turnContext,

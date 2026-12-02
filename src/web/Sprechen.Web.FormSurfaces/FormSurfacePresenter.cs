@@ -51,16 +51,9 @@ public sealed class FormSurfacePresenter : IFormSurfacePresenter
         return Present(
             new FormSurfaceSnapshot(
                 FormSurfaceStage.Active,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
+                new FormSurfaceSnapshotIdentity(string.Empty, string.Empty, string.Empty, string.Empty, string.Empty),
                 formProjection,
-                EmptyValues,
-                null,
-                EmptyFieldStatuses,
-                EmptyFieldGroupStatuses));
+                new FormSurfaceSnapshotInteraction(EmptyValues, null, EmptyFieldStatuses, EmptyFieldGroupStatuses)));
     }
 
 }

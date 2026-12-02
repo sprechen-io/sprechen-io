@@ -13,7 +13,7 @@ public sealed class FormTranscriptFeedbackPromptTests
     [InlineData("fr", "D\u00e9sol\u00e9")]
     public void GetUnrecognizedInputPrompt_ReturnsLocalizedText(string isoCode, string expectedContains)
     {
-        var result = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(isoCode);
+        var result = FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(new FormPromptContext(isoCode));
 
         Assert.Contains(expectedContains, result);
         Assert.False(string.IsNullOrWhiteSpace(result));
@@ -22,7 +22,7 @@ public sealed class FormTranscriptFeedbackPromptTests
     [Fact]
     public void GetAmbiguousInputVsCommandPrompt_ContainsNumberedOptions()
     {
-        var result = FormInputFeedbackPromptBuilder.GetAmbiguousInputVsCommandPrompt("de", "weiter bitte", "weiter");
+        var result = FormRecognitionFeedbackPrompts.GetAmbiguousInputVsCommandPrompt(new FormPromptContext("de"), "weiter bitte", "weiter");
 
         Assert.Contains("eins", result);
         Assert.Contains("zwei", result);
@@ -33,7 +33,7 @@ public sealed class FormTranscriptFeedbackPromptTests
     [Fact]
     public void GetAmbiguousInputVsCommandPrompt_WithoutCommandLabel_UsesGenericCommandOption()
     {
-        var result = FormInputFeedbackPromptBuilder.GetAmbiguousInputVsCommandPrompt("de", "weiter bitte", null);
+        var result = FormRecognitionFeedbackPrompts.GetAmbiguousInputVsCommandPrompt(new FormPromptContext("de"), "weiter bitte", null);
 
         Assert.Contains("eins", result);
         Assert.Contains("zwei", result);
@@ -47,10 +47,8 @@ public sealed class FormTranscriptFeedbackPromptTests
             FormDialogPromptIds.UnrecognizedInput,
             "Bitte aus Modell wiederholen.");
 
-        var result = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
-            contract,
-            "de",
-            PolitenessLevel.Formal);
+        var result = FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(
+            new FormPromptContext(contract, "de", PolitenessLevel.Formal));
 
         Assert.Equal("Bitte aus Modell wiederholen.", result);
     }

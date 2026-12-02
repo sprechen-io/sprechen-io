@@ -39,7 +39,7 @@ internal sealed class FormVoiceCommandSwitchFormConfirmationFlow
             return null;
         }
 
-        return VoiceCommandDialogResult.SwitchForm(
+        return VoiceCommandNavigationResults.SwitchForm(
             context.Contract.ApplicationId,
             context.CurrentForm.FormId,
             target.Form.FormId,

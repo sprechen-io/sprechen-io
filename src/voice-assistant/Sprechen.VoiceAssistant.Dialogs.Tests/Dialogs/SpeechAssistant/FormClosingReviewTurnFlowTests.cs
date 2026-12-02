@@ -21,7 +21,7 @@ public sealed class FormClosingReviewTurnFlowTests
         harness.Earcon.Verify(e => e.PlayAsync(It.IsAny<EarconId>(), It.IsAny<CancellationToken>()), Times.Never);
         Assert.Equal(1, harness.Capture.CaptureCount);
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal),
+            FormProgressPromptText.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal),
             Assert.Single(harness.Capture.CapturePrompts));
     }
 
@@ -37,11 +37,11 @@ public sealed class FormClosingReviewTurnFlowTests
         string expectedPrompt)
     {
         var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit(isoCode, submitTranscript);
-        var readbackPrompt = FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
+        var readbackPrompt = FormConfirmationFeedbackPrompts.GetCommitAcceptedNamingValuePrompt(
             isoCode,
             "Kontaktkanäle",
             "E-Mail, SMS");
-        var closingPrompt = FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt(isoCode, PolitenessLevel.Formal);
+        var closingPrompt = FormProgressPromptText.GetFormClosingReviewPrompt(isoCode, PolitenessLevel.Formal);
 
         var result = await harness.RunAsync(readbackPrompt);
 
@@ -56,11 +56,11 @@ public sealed class FormClosingReviewTurnFlowTests
     public async Task CommittedValueReadbackPrompt_ReOfferUsesBareClosingPrompt()
     {
         var harness = FormClosingReviewTurnFlowTestHarness.ForExplicitSubmit("de", "<silence>", "absenden");
-        var readbackPrompt = FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
+        var readbackPrompt = FormConfirmationFeedbackPrompts.GetCommitAcceptedNamingValuePrompt(
             "de",
             "Kontaktkanäle",
             "E-Mail, SMS");
-        var closingPrompt = FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal);
+        var closingPrompt = FormProgressPromptText.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal);
 
         var result = await harness.RunAsync(readbackPrompt);
 

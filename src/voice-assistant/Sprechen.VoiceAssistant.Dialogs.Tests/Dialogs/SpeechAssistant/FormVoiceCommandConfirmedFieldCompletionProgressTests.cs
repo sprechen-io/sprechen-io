@@ -21,8 +21,8 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionProgressTests
         Assert.True(result.ShouldContinue);
         Assert.Equal(
             [
-                FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"),
-                FormDialogFlowPromptTextResolver.GetProgressAnswerableTotalChangedPrompt("de", 7, 8)
+                FormProgressPromptText.GetCommitAcceptedPrompt("de"),
+                FormProgressPromptText.GetProgressAnswerableTotalChangedPrompt("de", 7, 8)
             ],
             spoken);
         Assert.DoesNotContain("Eingabefelder abgeschlossen", string.Join(" ", spoken), StringComparison.Ordinal);
@@ -49,7 +49,7 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionProgressTests
         await flow.CompleteAsync(turnContext, CancellationToken.None);
 
         Assert.Equal(
-            [FormDialogFlowPromptTextResolver.GetProgressAnswerableTotalChangedPrompt("de", 8, 7)],
+            [FormProgressPromptText.GetProgressAnswerableTotalChangedPrompt("de", 8, 7)],
             spoken);
     }
 
@@ -61,7 +61,7 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionProgressTests
 
         await flow.CompleteAsync(turnContext, CancellationToken.None);
 
-        Assert.Equal([FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de")], spoken);
+        Assert.Equal([FormProgressPromptText.GetCommitAcceptedPrompt("de")], spoken);
     }
 
     private static (

@@ -18,13 +18,10 @@ internal static class FormVoiceCommandFieldTranscriptTestCapture
         SpeechInputAcceptanceFeedback feedback)
         => speechService
             .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                "de",
-                It.Is<FormVoiceCommandCaptureSettings>(settings => settings.InputAcceptanceFeedback == feedback),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                RecognitionProfile.Spelling,
-                It.IsAny<SpeechKeyterms?>(),
+                It.Is<FormValueCaptureRequest>(request =>
+                    request.IsoCode == "de"
+                    && request.CaptureSettings.InputAcceptanceFeedback == feedback
+                    && request.RecognitionProfile == RecognitionProfile.Spelling),
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new NoSpeechDetectedException());
 

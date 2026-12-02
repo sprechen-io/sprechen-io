@@ -79,7 +79,7 @@ public sealed class SpeechAssistantReducerLifecycleTests
         var update = reducer.Reduce(
             state,
             new SpeechAssistantVoiceCommandCompletedEvent(
-                VoiceCommandDialogResult.Submitted(
+                VoiceCommandLifecycleResults.Submitted(
                     "test-app",
                     "test-form",
                     ImmutableDictionary.CreateRange(

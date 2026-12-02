@@ -12,7 +12,7 @@ public sealed class FormConfirmationPromptTests
     [InlineData("en", "cancel")]
     public void GetCancelConfirmationPrompt_ReturnsLocalizedText(string isoCode, string expectedContains)
     {
-        var result = FormConfirmationPromptBuilder.GetCancelConfirmationPrompt(isoCode, Sprechen.Mda.Contracts.V1.Catalog.PolitenessLevel.Formal);
+        var result = FormCancellationPrompts.GetCancelConfirmationPrompt(new FormPromptContext(isoCode, Sprechen.Mda.Contracts.V1.Catalog.PolitenessLevel.Formal));
 
         Assert.Contains(expectedContains, result);
         Assert.Contains("?", result);
@@ -21,7 +21,7 @@ public sealed class FormConfirmationPromptTests
     [Fact]
     public void GetCancelConfirmationPrompt_InformalGerman_UsesDuAddressing()
     {
-        var result = FormConfirmationPromptBuilder.GetCancelConfirmationPrompt("de", Sprechen.Mda.Contracts.V1.Catalog.PolitenessLevel.Informal);
+        var result = FormCancellationPrompts.GetCancelConfirmationPrompt(new FormPromptContext("de", Sprechen.Mda.Contracts.V1.Catalog.PolitenessLevel.Informal));
 
         Assert.Contains("M\u00f6chtest du", result);
     }
@@ -29,8 +29,8 @@ public sealed class FormConfirmationPromptTests
     [Fact]
     public void GetReparableConfirmationPrompt_IncludesOptions()
     {
-        var result = FormConfirmationPromptBuilder.GetReparableConfirmationPrompt(
-            "de",
+        var result = FormValueConfirmationPrompts.GetReparableConfirmationPrompt(
+            new FormPromptContext("de"),
             "Name",
             "Max",
             includesValue: true);
@@ -44,8 +44,8 @@ public sealed class FormConfirmationPromptTests
     [Fact]
     public void GetReparableSpellBackConfirmationPrompt_SpellsValueAndOffersAlternative()
     {
-        var result = FormConfirmationPromptBuilder.GetReparableSpellBackConfirmationPrompt(
-            "de",
+        var result = FormValueConfirmationPrompts.GetReparableSpellBackConfirmationPrompt(
+            new FormPromptContext("de"),
             "Name",
             "Markus",
             "Martha, Anton, Richard, Kaufmann, Ulrich, Samuel",
@@ -64,8 +64,8 @@ public sealed class FormConfirmationPromptTests
     [InlineData("it", "Marcus")]
     public void GetReparableSpellBackConfirmationPrompt_SupportsAdditionalLanguages(string isoCode, string expectedAlternative)
     {
-        var result = FormConfirmationPromptBuilder.GetReparableSpellBackConfirmationPrompt(
-            isoCode,
+        var result = FormValueConfirmationPrompts.GetReparableSpellBackConfirmationPrompt(
+            new FormPromptContext(isoCode),
             "Name",
             "Markus",
             "Martha, Anton, Richard, Kaufmann, Ulrich, Samuel",
@@ -81,8 +81,8 @@ public sealed class FormConfirmationPromptTests
     [InlineData("it", "accettare")]
     public void GetReparableConfirmationPrompt_SupportsAdditionalLanguages(string isoCode, string expectedCommandWord)
     {
-        var result = FormConfirmationPromptBuilder.GetReparableConfirmationPrompt(
-            isoCode,
+        var result = FormValueConfirmationPrompts.GetReparableConfirmationPrompt(
+            new FormPromptContext(isoCode),
             "Name",
             "Max",
             includesValue: true);
@@ -93,7 +93,7 @@ public sealed class FormConfirmationPromptTests
     [Fact]
     public void GetCancelRefractoryPrompt_ReturnsLocalizedText()
     {
-        var result = FormConfirmationPromptBuilder.GetCancelRefractoryPrompt("de");
+        var result = FormCancellationPrompts.GetCancelRefractoryPrompt(new FormPromptContext("de"));
 
         Assert.Contains("gerade angefragt", result);
     }
@@ -105,13 +105,11 @@ public sealed class FormConfirmationPromptTests
             FormDialogPromptIds.ReparableConfirmation,
             "{{confirmationPrefix}}. Modell-Bestätigung.");
 
-        var result = FormConfirmationPromptBuilder.GetReparableConfirmationPrompt(
-            contract,
-            "de",
+        var result = FormValueConfirmationPrompts.GetReparableConfirmationPrompt(
+            new FormPromptContext(contract, "de", PolitenessLevel.Formal),
             "Name",
             "Max",
-            includesValue: true,
-            PolitenessLevel.Formal);
+            includesValue: true);
 
         Assert.Equal("Name ist Max. Modell-Bestätigung.", result);
     }

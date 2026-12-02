@@ -9,6 +9,7 @@
 ## Phase 1 — Baseline and release boundaries
 
 - [ ] **VC001 — Freeze baselines and build the consumer manifest.** Pin the independent pre-migration source revision and the last deployed good build. Save the analyzer tuple join, the project and friend graph, resolved source/binary callers, package and image provenance, and matched baseline API, behavior and discovery snapshots. Use [release decisions](plan.md#release-boundary-and-version-decision) and the current [findings mapping](findings.md). Exit when every row is accounted for and unknown external ownership is resolved or blocks release.
+  **Release block.** The release owner still needs to confirm independently built consumers, disposition the seven friend-assembly names absent from the source build, and approve immutable last healthy packages, images and browser assets with rollback owners. Repository-local work packages use the reviewed source baseline while release and activation remain blocked.
 - [ ] **VC002 — Freeze the scoped API diff and parity cases.** Depends on VC001. Enumerate every old signature and its replacement or intentional removal, including implicit/static calls, DI interfaces, test constructors and Moq expressions. Freeze the grouped-input shapes and record normalized expected outputs using [verification](plan.md#verification). Exit when each old symbol and every baseline scenario has an expected candidate counterpart.
 
 ## Phase 2 — Migrate form surfaces and speech contracts
@@ -17,6 +18,7 @@
 - [ ] **VC004 [US1] — Group V1 surface construction.** Depends on VC002. Replace the two scoped constructor signatures in `FormSurfaceField.cs` and `FormSurfaceSnapshot.cs`. Migrate projection, assembly, presenter, silent observation and test construction. Verify V1 serialization, schema and rendering. [Finding rows](findings.md#vc004--form-surface-construction).
 - [ ] **VC005 [US2] — Cut over final transcription end to end.** Depends on VC002. Change `ISpeechToTextService` and `ISpeechToTextProvider` in Service.Abstractions with Core, Deepgram, Application, gRPC endpoint tests and direct friend tests. Remove the three final-transcription extensions. Verify interface dispatch and provider options. [Finding rows](findings.md#vc005--service-and-provider-transcription).
 - [ ] **VC006 [US2] — Cut over form value capture end to end.** Depends on VC002. Change both methods of `IFormVoiceCommandSpeechService` in DialogRuntime.Contracts with VoiceRuntime, VoiceInteraction, RecordingSpeechService and all fixtures and mocks. Verify distinct retrying and single-attempt behavior with cancellation and telemetry. [Finding rows](findings.md#vc006--form-capture-and-test-doubles).
+- [ ] **VC006a [US2] — Narrow the read-only field speech dependency.** Depends on VC006. Route ordinary output through a scoped method group on the resolved speech service. Verify same-scope identity, independent scopes, configured overrides, privacy, cancellation, declaration categories, replay and public ABI. Requires independent architecture acceptance before VC016.
 
 ## Phase 3 — Migrate dialog outcomes and prompt ownership
 
@@ -35,13 +37,13 @@
 
 ## Phase 5 — Validate and cut over
 
-- [ ] **VC016 [US5] — Verify one complete candidate.** Depends on VC003–VC015. Run the [build, diff, metric and CI gates](plan.md#verification) on one candidate revision. Attach the consumed artifact and compiler evidence, test and browser results, Codacy status and exact ID ledger. Exit only when all criteria pass.
+- [ ] **VC016 [US5] — Verify one complete candidate.** Depends on VC003–VC015 and VC006a. Run the [build, diff, metric and CI gates](plan.md#verification) on one candidate revision. Attach the consumed artifact and compiler evidence, test and browser results, Codacy status and exact ID ledger. Exit only when all criteria pass.
 - [ ] **VC017 [US5] — Rehearse and finalize the matched release.** Depends on VC016 and the release inventory from VC001. Build the complete artifact set, rehearse activation and previous-build restore, verify both smoke passes and record the no-go conditions and actual owners. [Cutover and rollback](plan.md#cutover-and-rollback).
 - [ ] **VC018 [US5] — Activate the coordinated release.** Depends on VC017 and separate release authorization. Activate the manifest as one cutover, run smoke and compare health, versions and telemetry. Restore the prior build set if any rollback trigger fires. Record final artifact identities and the disposition of all 28 IDs.
 
 ## Dependencies & Execution Order
 
-VC001 → VC002 establishes the frozen scope. VC003–VC013 may be designed independently after VC002 except that VC007 precedes VC008 for the silent-input result contract. VC014 consumes VC003 and VC015 consumes VC009. Sequence edits where packages share files, particularly VoiceInteraction, Orchestration, DialogRuntime.Contracts and test fixtures. Apply each interface change, its implementations and its callers as a single change set. Merge the work packages into one candidate before VC016. VC016 → VC017 → VC018 are sequential gates.
+VC001 → VC002 establishes the frozen scope. VC003–VC013 may be designed independently after VC002 except that VC007 precedes VC008 for the silent-input result contract. VC014 consumes VC003 and VC015 consumes VC009. Sequence edits where packages share files, particularly VoiceInteraction, Orchestration, DialogRuntime.Contracts and test fixtures. Apply each interface change, its implementations and its callers as a single change set. Merge the work packages into one candidate before VC016. VC006a follows VC006 and joins the same candidate after independent acceptance. VC016 → VC017 → VC018 are sequential gates.
 
 ## Implementation Strategy
 

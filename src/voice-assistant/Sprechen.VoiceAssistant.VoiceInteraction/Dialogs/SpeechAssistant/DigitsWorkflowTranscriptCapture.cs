@@ -24,10 +24,8 @@ internal sealed class DigitsWorkflowTranscriptCapture
         ArgumentNullException.ThrowIfNull(context);
 
         return _speechService.SpeakSafeAsync(
-            FormDigitsPromptBuilder.GetDigitsContinueOrDonePrompt(
-                context.Contract,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel()),
+            FormDigitsWorkflowPrompts.GetDigitsContinueOrDonePrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel())),
             context.IsoCode,
             context.VoiceSettings,
             cancellationToken);
@@ -60,26 +58,27 @@ internal sealed class DigitsWorkflowTranscriptCapture
             var captureSettings = listeningCueOnly
                 ? context.CaptureSettings.WithPromptPresentation(SpeechCapturePromptPresentation.ListeningCueOnly)
                 : context.CaptureSettings;
-            var captureResult = await _speechService.CaptureTranscriptSingleAttemptAsync(
-                    FormDigitsPromptBuilder.GetDigitsWorkflowPrompt(
+            var request = new FormValueCaptureRequest
+            {
+                Prompt = FormDigitsWorkflowPrompts.GetDigitsWorkflowPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                    capturedDigits),
+                IsoCode = context.IsoCode,
+                CaptureSettings = captureSettings,
+                OnStartListening = stateTracker.BeginListening,
+                TelemetryContext = new SpeechCaptureTelemetryContext(session),
+                RecognitionProfile = RecognitionProfilePolicy.Resolve(InputMode.Digits),
+                // Zahlwörter und die unterstützten Ziffernbefehle als begrenzte
+                // Erkennungshinweise ohne allgemeines Servervokabular übergeben.
+                Keyterms = new SpeechKeyterms(
+                    _keyterms.GetKeyterms(
                         context.Contract,
                         context.IsoCode,
-                        capturedDigits,
                         context.VoiceSettings.GetPolitenessLevel()),
-                    context.IsoCode,
-                    captureSettings,
-                    onStartListening: stateTracker.BeginListening,
-                    new SpeechCaptureTelemetryContext(session),
-                    RecognitionProfilePolicy.Resolve(InputMode.Digits),
-                    // Zahlwörter und die unterstützten Ziffernbefehle als begrenzte
-                    // Erkennungshinweise ohne allgemeines Servervokabular übergeben.
-                    new SpeechKeyterms(
-                        _keyterms.GetKeyterms(
-                            context.Contract,
-                            context.IsoCode,
-                            context.VoiceSettings.GetPolitenessLevel()),
-                        KeytermComposition.WithoutServerBase),
-                    cancellationToken)
+                    KeytermComposition.WithoutServerBase)
+            };
+            var captureResult = await _speechService
+                .CaptureTranscriptSingleAttemptAsync(request, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!string.IsNullOrWhiteSpace(captureResult.FailureCode))

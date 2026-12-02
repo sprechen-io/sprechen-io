@@ -18,10 +18,8 @@ internal sealed class SpellingWorkflowNoValuePrompt
         ArgumentNullException.ThrowIfNull(context);
 
         return _speechService.SpeakSafeAsync(
-            FormSpellingWorkflowPromptBuilder.GetSpellingNoValuePrompt(
-                context.Contract,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel()),
+            FormSpellingEntryPrompts.GetSpellingNoValuePrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel())),
             context.IsoCode,
             context.VoiceSettings,
             cancellationToken);

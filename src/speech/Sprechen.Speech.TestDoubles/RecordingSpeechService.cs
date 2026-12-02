@@ -7,24 +7,12 @@ public sealed class RecordingSpeechService : IFormVoiceCommandSpeechService, IDe
     public List<(string Text, string IsoCode, double SpeechRate)> Calls { get; } = [];
 
     public Task<SpeechCaptureResult> CaptureTranscriptAsync(
-        string prompt,
-        string isoCode,
-        FormVoiceCommandCaptureSettings captureSettings,
-        Action onStartListening,
-        SpeechCaptureTelemetryContext? telemetryContext,
-        RecognitionProfile recognitionProfile,
-        SpeechKeyterms? keyterms,
+        FormValueCaptureRequest request,
         CancellationToken cancellationToken)
         => throw new NotSupportedException();
 
     public Task<SpeechCaptureResult> CaptureTranscriptSingleAttemptAsync(
-        string prompt,
-        string isoCode,
-        FormVoiceCommandCaptureSettings captureSettings,
-        Action onStartListening,
-        SpeechCaptureTelemetryContext? telemetryContext,
-        RecognitionProfile recognitionProfile,
-        SpeechKeyterms? keyterms,
+        FormValueCaptureRequest request,
         CancellationToken cancellationToken)
         => throw new NotSupportedException();
 

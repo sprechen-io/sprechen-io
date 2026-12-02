@@ -158,13 +158,16 @@ internal sealed class DateComponentEntryWorkflowDriver
             // Für die Aufnahme jedes Bestandteils das Ziffernprofil anfordern.
             // Wie der Erkenner die Aufnahme tatsächlich transkribiert, entscheidet dieser Aufruf nicht.
             var captureResult = await _speechService.CaptureTranscriptAsync(
-                    prompt,
-                    context.IsoCode,
-                    context.CaptureSettings,
-                    onStartListening: turnContext.StateTracker.BeginListening,
-                    new SpeechCaptureTelemetryContext(turnContext.Session),
-                    RecognitionProfilePolicy.Resolve(InputMode.Digits),
-                    keyterms: null,
+                    new FormValueCaptureRequest
+                    {
+                        Prompt = prompt,
+                        IsoCode = context.IsoCode,
+                        CaptureSettings = context.CaptureSettings,
+                        OnStartListening = turnContext.StateTracker.BeginListening,
+                        TelemetryContext = new SpeechCaptureTelemetryContext(turnContext.Session),
+                        RecognitionProfile = RecognitionProfilePolicy.Resolve(InputMode.Digits),
+                        Keyterms = null
+                    },
                     cancellationToken)
                 .ConfigureAwait(false);
 

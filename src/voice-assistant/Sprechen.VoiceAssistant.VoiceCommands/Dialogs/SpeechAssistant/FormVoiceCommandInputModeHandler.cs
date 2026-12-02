@@ -74,11 +74,9 @@ internal sealed class FormVoiceCommandInputModeHandler : IFormVoiceCommandGlobal
             || !context.StateTracker.HasAlreadyTaught(DialogTeachOnceTopics.SpellingModeTail);
 
         await _speechService.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetInputModeChangedPrompt(
-                    context.Contract,
-                    context.IsoCode,
+                FormInputModePrompts.GetInputModeChangedPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, politenessLevel),
                     targetInputMode,
-                    politenessLevel,
                     teachFullSpellingTail),
                 context.IsoCode,
                 context.VoiceSettings,
@@ -100,7 +98,7 @@ internal sealed class FormVoiceCommandInputModeHandler : IFormVoiceCommandGlobal
         if (eligibility is null)
         {
             await _speechService.SpeakSafeAsync(
-                    FormInputFeedbackPromptBuilder.GetSilentInputUnavailablePrompt(
+                    FormSilentInputFeedbackPrompts.GetSilentInputUnavailablePrompt(
                         context.Contract,
                         context.IsoCode,
                         politenessLevel),
@@ -111,7 +109,7 @@ internal sealed class FormVoiceCommandInputModeHandler : IFormVoiceCommandGlobal
             return null;
         }
 
-        return VoiceCommandDialogResult.SilentInputRequested(eligibility);
+        return VoiceCommandSilentInputResults.SilentInputRequested(eligibility);
     }
 
     private async Task SpeakInputModeDeniedAsync(
@@ -133,13 +131,11 @@ internal sealed class FormVoiceCommandInputModeHandler : IFormVoiceCommandGlobal
             TelemetryErrorTriggers.UserInput);
 
         var prompt = availability.UnavailabilityReason == FormFieldInputModeUnavailabilityReason.VoiceInputForbidden
-            ? FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
-                context.Contract,
-                context.IsoCode,
-                politenessLevel,
+            ? FormInputModePrompts.GetVoiceInputForbiddenPrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, politenessLevel),
                 await ResolveSilentInputFallbackLabelAsync(context, focusedField.VariableId, politenessLevel, cancellationToken)
                     .ConfigureAwait(false))
-            : FormInputFeedbackPromptBuilder.GetInputModeUnavailablePrompt(
+            : FormInputModePrompts.GetInputModeUnavailablePrompt(
                 context.Contract,
                 context.IsoCode,
                 politenessLevel);
@@ -166,10 +162,8 @@ internal sealed class FormVoiceCommandInputModeHandler : IFormVoiceCommandGlobal
         var voiceInputAllowedResult = await privacyReadbackPolicy
             .IsVoiceInputAllowedAsync(variableId)
             .ConfigureAwait(false);
-        return FormInputFeedbackPromptBuilder.GetSilentInputFallbackLabel(
-            context.Contract,
-            context.IsoCode,
-            voiceInputAllowedResult.SilentInputFallback,
-            politenessLevel);
+        return FormSilentInputFeedbackPrompts.GetSilentInputFallbackLabel(
+            new FormPromptContext(context.Contract, context.IsoCode, politenessLevel),
+            voiceInputAllowedResult.SilentInputFallback);
     }
 }

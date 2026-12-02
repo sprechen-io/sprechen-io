@@ -44,15 +44,9 @@ internal static class FormSilentInputSurfaceObservation
 
         return new FormSurfaceSnapshot(
             FormSurfaceStage.Active,
-            request.LanguageCode,
-            request.ApplicationId,
-            applicationDisplayName: string.Empty,
-            request.FormId,
-            formDisplayName,
+            new FormSurfaceSnapshotIdentity(
+                request.LanguageCode, request.ApplicationId, string.Empty, request.FormId, formDisplayName),
             new FormSurfaceDefinition(),
-            fieldValuesById,
-            focusedFieldId,
-            fieldStatusesById,
-            fieldGroupStatusesById);
+            new FormSurfaceSnapshotInteraction(fieldValuesById, focusedFieldId, fieldStatusesById, fieldGroupStatusesById));
     }
 }

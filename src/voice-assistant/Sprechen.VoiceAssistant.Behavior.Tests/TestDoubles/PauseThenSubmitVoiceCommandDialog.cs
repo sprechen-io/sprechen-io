@@ -55,7 +55,7 @@ internal sealed class PauseThenSubmitVoiceCommandDialog(
 
         if (_executionCount++ != 0)
         {
-            return VoiceCommandDialogResult.Submitted(applicationId, RequireFormId(formId), initialValues);
+            return VoiceCommandLifecycleResults.Submitted(applicationId, RequireFormId(formId), initialValues);
         }
 
         var utterance = await _speechInputClient.RecordAsync(cancellationToken).ConfigureAwait(false);
@@ -70,14 +70,14 @@ internal sealed class PauseThenSubmitVoiceCommandDialog(
         }
         catch (VoiceInputPausedException)
         {
-            return VoiceCommandDialogResult.Paused(
+            return VoiceCommandLifecycleResults.Paused(
                 applicationId,
                 RequireFormId(formId),
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)
                     .Add(_fieldVariableId, dictatedValue));
         }
 
-        return VoiceCommandDialogResult.Abandoned(applicationId, formId, initialValues);
+        return VoiceCommandLifecycleResults.Abandoned(applicationId, formId, initialValues);
     }
 
     private static string RequireFormId(string? formId)

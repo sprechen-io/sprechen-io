@@ -79,14 +79,11 @@ public sealed class SpeechAssistantFormSurfaceStoreTests
         IReadOnlyDictionary<string, FormSurfaceFieldValue>? values = null)
         => SpeechAssistantFormSurfaceView.FromSafeSnapshot(new FormSurfaceSnapshot(
             stage,
-            "de",
-            "app",
-            "App",
-            "form",
-            "Form",
+            new("de", "app", "App", "form", "Form"),
             new FormSurfaceDefinition(),
-            values ?? new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal),
-            focusedFieldId: null,
-            new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.Ordinal),
-            new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.Ordinal)));
+            new(
+                values ?? new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal),
+                FocusedFieldId: null,
+                new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.Ordinal),
+                new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.Ordinal))));
 }

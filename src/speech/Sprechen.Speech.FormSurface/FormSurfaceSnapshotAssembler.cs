@@ -49,15 +49,9 @@ public sealed class FormSurfaceSnapshotAssembler
 
         return new FormSurfaceSnapshot(
             stage,
-            identity.IsoCode,
-            identity.ApplicationId,
-            identity.ApplicationDisplayName,
-            identity.FormId,
-            identity.FormDisplayName,
+            new FormSurfaceSnapshotIdentity(
+                identity.IsoCode, identity.ApplicationId, identity.ApplicationDisplayName, identity.FormId, identity.FormDisplayName),
             formProjection,
-            fieldValuesById,
-            focusedFieldId,
-            fieldStatusesById,
-            fieldGroupStatusesById);
+            new FormSurfaceSnapshotInteraction(fieldValuesById, focusedFieldId, fieldStatusesById, fieldGroupStatusesById));
     }
 }

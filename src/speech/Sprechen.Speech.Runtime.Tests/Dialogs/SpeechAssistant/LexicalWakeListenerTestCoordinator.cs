@@ -64,22 +64,22 @@ internal static class LexicalWakeListenerTestCoordinator
                 wakeWordInteraction.SegmentStreamSource),
             new WakeRuntimeFeedbackDependencies(
                 interaction.SpeechInteractionSignals,
-                wakeWordInteraction.WakeWordTelemetrySink,
-                interaction.Playback.EarconPlayer,
-                textToSpeechPlayer ?? interaction.Playback.TextToSpeechPlayer,
-                recoveryGuidance: null,
-                microphoneAvailabilityGuidance ?? DefaultMicrophoneAvailabilityGuidance(),
-                wakeMissDiagnosticsReporter));
+                playback: new(
+                    interaction.Playback.EarconPlayer,
+                    textToSpeechPlayer ?? interaction.Playback.TextToSpeechPlayer),
+                guidance: new(
+                    RecoveryGuidance: null,
+                    microphoneAvailabilityGuidance ?? DefaultMicrophoneAvailabilityGuidance()),
+                diagnostics: new(wakeWordInteraction.WakeWordTelemetrySink, wakeMissDiagnosticsReporter)));
     }
 
     private static MicrophoneAvailabilityGuidance DefaultMicrophoneAvailabilityGuidance()
         => new(
-            "device unavailable",
-            "permission denied",
-            "microphone unavailable",
-            "microphone recovered",
-            LexicalWakeListenerTestParameters.IsoCode,
-            unavailableThreshold: 3,
-            cooldown: TimeSpan.Zero,
-            maxCooldown: TimeSpan.Zero);
+            text: new(
+                "device unavailable",
+                "permission denied",
+                "microphone unavailable",
+                "microphone recovered",
+                LexicalWakeListenerTestParameters.IsoCode),
+            escalation: new(UnavailableThreshold: 3, Cooldown: TimeSpan.Zero, MaxCooldown: TimeSpan.Zero));
 }

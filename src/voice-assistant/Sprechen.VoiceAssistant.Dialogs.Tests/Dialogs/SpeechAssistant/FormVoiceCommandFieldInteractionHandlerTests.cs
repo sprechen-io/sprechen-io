@@ -67,7 +67,7 @@ public sealed class FormVoiceCommandFieldInteractionHandlerTests
         Assert.Single(output, item => item.Text == guidance);
         var deniedOutputIndex = keyboardMode
             ? output.FindIndex(item => item.Kind == "command-capture")
-            : output.FindIndex(item => item.Text == FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt("de", "die Tastatur"));
+            : output.FindIndex(item => item.Text == FormInputModePrompts.GetVoiceInputForbiddenPrompt(new FormPromptContext("de"), "die Tastatur"));
         Assert.True(deniedOutputIndex > guidanceIndex);
         Assert.Equal(canMoveNext ? 0 : 1, output.Count(item => item.Kind == "command-capture"));
         Assert.Equal(canMoveNext ? "nextField" : "nameField", (await interpreter.GetFocusedFieldAsync()).FieldId);

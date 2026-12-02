@@ -68,7 +68,7 @@ internal sealed class FormVoiceCommandUnrecognizedInputEscalationPolicy
             && !string.Equals(_namedToken, trimmedTranscript, StringComparison.OrdinalIgnoreCase))
         {
             _namedToken = trimmedTranscript;
-            return FormInputFeedbackPromptBuilder.GetUnrecognizedInputSecondPrompt(
+            return FormRecognitionFeedbackPrompts.GetUnrecognizedInputSecondPrompt(
                 context.Contract,
                 context.IsoCode,
                 trimmedTranscript,
@@ -91,15 +91,13 @@ internal sealed class FormVoiceCommandUnrecognizedInputEscalationPolicy
         {
             // Beim ersten Versuch ein zulässiges, nicht leeres Transkript nennen.
             // Sonst die Rückfrage ohne Zitat verwenden, damit keine leeren Anführungszeichen entstehen.
-            1 when trimmedTranscript.Length > 0 => FormInputFeedbackPromptBuilder.GetUnrecognizedInputWithTranscriptPrompt(
+            1 when trimmedTranscript.Length > 0 => FormRecognitionFeedbackPrompts.GetUnrecognizedInputWithTranscriptPrompt(
                 context.Contract,
                 context.IsoCode,
                 trimmedTranscript,
                 politenessLevel),
-            1 => FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
-                context.Contract,
-                context.IsoCode,
-                politenessLevel),
+            1 => FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, politenessLevel)),
             // Beim zweiten allgemeinen Versuch nur vorhandenen Text zitieren und, falls
             // angefordert, ein Angebot für einen anderen Eingabemodus ergänzen.
             2 when trimmedTranscript.Length > 0 => AppendConstructiveFallbackOffer(
@@ -107,7 +105,7 @@ internal sealed class FormVoiceCommandUnrecognizedInputEscalationPolicy
                 field,
                 politenessLevel,
                 offerConstructiveFallback,
-                FormInputFeedbackPromptBuilder.GetUnrecognizedInputSecondPrompt(
+                FormRecognitionFeedbackPrompts.GetUnrecognizedInputSecondPrompt(
                     context.Contract,
                     context.IsoCode,
                     trimmedTranscript,
@@ -117,10 +115,8 @@ internal sealed class FormVoiceCommandUnrecognizedInputEscalationPolicy
                 field,
                 politenessLevel,
                 offerConstructiveFallback,
-                FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    politenessLevel)),
+                FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, politenessLevel))),
             _ => SelectThirdRungPrompt(context, politenessLevel, isAutoHelpDue),
         };
     }
@@ -132,11 +128,11 @@ internal sealed class FormVoiceCommandUnrecognizedInputEscalationPolicy
         PolitenessLevel politenessLevel,
         bool isAutoHelpDue)
         => isAutoHelpDue
-            ? FormInputFeedbackPromptBuilder.GetUnrecognizedInputThirdBeforeHelpPrompt(
+            ? FormRecognitionFeedbackPrompts.GetUnrecognizedInputThirdBeforeHelpPrompt(
                 context.Contract,
                 context.IsoCode,
                 politenessLevel)
-            : FormInputFeedbackPromptBuilder.GetUnrecognizedInputThirdPrompt(
+            : FormRecognitionFeedbackPrompts.GetUnrecognizedInputThirdPrompt(
                 context.Contract,
                 context.IsoCode,
                 politenessLevel);

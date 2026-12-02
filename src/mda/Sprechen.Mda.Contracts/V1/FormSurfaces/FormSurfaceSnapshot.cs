@@ -47,33 +47,26 @@ public sealed record FormSurfaceSnapshot
 
     public FormSurfaceSnapshot(
         FormSurfaceStage stage,
-        string isoCode,
-        string applicationId,
-        string applicationDisplayName,
-        string formId,
-        string formDisplayName,
-        FormSurfaceDefinition formProjection,
-        IReadOnlyDictionary<string, FormSurfaceFieldValue> fieldValuesById,
-        string? focusedFieldId,
-        IReadOnlyDictionary<string, FormSurfaceFieldStatus> fieldStatusesById,
-        IReadOnlyDictionary<string, FormSurfaceFieldGroupStatus> fieldGroupStatusesById)
+        FormSurfaceSnapshotIdentity identity,
+        FormSurfaceDefinition? projection,
+        FormSurfaceSnapshotInteraction interaction)
     {
         Stage = stage;
-        IsoCode = isoCode ?? string.Empty;
-        ApplicationId = applicationId ?? string.Empty;
-        ApplicationDisplayName = applicationDisplayName ?? string.Empty;
-        FormId = string.IsNullOrWhiteSpace(formId) ? default : FormId.From(formId);
-        FormDisplayName = formDisplayName ?? string.Empty;
-        FormProjection = formProjection ?? new FormSurfaceDefinition();
-        FieldValuesById = fieldValuesById is null
+        IsoCode = identity.IsoCode ?? string.Empty;
+        ApplicationId = identity.ApplicationId ?? string.Empty;
+        ApplicationDisplayName = identity.ApplicationDisplayName ?? string.Empty;
+        FormId = string.IsNullOrWhiteSpace(identity.FormId) ? default : FormId.From(identity.FormId);
+        FormDisplayName = identity.FormDisplayName ?? string.Empty;
+        FormProjection = projection ?? new FormSurfaceDefinition();
+        FieldValuesById = interaction.FieldValuesById is null
             ? new Dictionary<string, FormSurfaceFieldValue>(StringComparer.Ordinal)
-            : new Dictionary<string, FormSurfaceFieldValue>(fieldValuesById, StringComparer.Ordinal);
-        FocusedFieldId = string.IsNullOrWhiteSpace(focusedFieldId) ? null : FieldId.From(focusedFieldId);
-        FieldStatusesById = fieldStatusesById is null
+            : new Dictionary<string, FormSurfaceFieldValue>(interaction.FieldValuesById, StringComparer.Ordinal);
+        FocusedFieldId = string.IsNullOrWhiteSpace(interaction.FocusedFieldId) ? null : FieldId.From(interaction.FocusedFieldId);
+        FieldStatusesById = interaction.FieldStatusesById is null
             ? new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.Ordinal)
-            : new Dictionary<string, FormSurfaceFieldStatus>(fieldStatusesById, StringComparer.Ordinal);
-        FieldGroupStatusesById = fieldGroupStatusesById is null
+            : new Dictionary<string, FormSurfaceFieldStatus>(interaction.FieldStatusesById, StringComparer.Ordinal);
+        FieldGroupStatusesById = interaction.FieldGroupStatusesById is null
             ? new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.Ordinal)
-            : new Dictionary<string, FormSurfaceFieldGroupStatus>(fieldGroupStatusesById, StringComparer.Ordinal);
+            : new Dictionary<string, FormSurfaceFieldGroupStatus>(interaction.FieldGroupStatusesById, StringComparer.Ordinal);
     }
 }

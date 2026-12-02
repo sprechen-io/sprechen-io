@@ -19,7 +19,7 @@ internal sealed class SwitchPolitenessThenEchoVoiceCommandDialog(
         string applicationId,
         string? formId,
         ImmutableDictionary<string, string> preservedValuesByVariableId)
-        => VoiceCommandDialogResult.ChangePoliteness(applicationId, formId, _targetPolitenessLevel, preservedValuesByVariableId);
+        => VoiceCommandPreferenceResults.ChangePoliteness(applicationId, formId, _targetPolitenessLevel, preservedValuesByVariableId);
 
     protected override Task SpeakFeedbackAsync(string languageCode, CancellationToken cancellationToken)
     {

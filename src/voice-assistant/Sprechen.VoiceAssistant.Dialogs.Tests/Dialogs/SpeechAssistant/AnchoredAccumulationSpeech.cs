@@ -28,9 +28,9 @@ internal sealed class AnchoredAccumulationSpeech
             });
         _speech.SetupValueCapture()
             .ReturnsCapture(
-                (_, _, _, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    onStartListening();
+                    request.OnStartListening();
                     var (transcript, confidence) = _captures.Dequeue();
                     return transcript is null
                         ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())

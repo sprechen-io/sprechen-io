@@ -5,7 +5,10 @@ namespace Sprechen.Service.Abstractions;
 /// </summary>
 public interface ISpeechToTextProvider
 {
-    Task<SpeechTranscript> TranscribeStreamingAsync(IAsyncEnumerable<byte[]> chunks, AudioMimeType mime, CancellationToken ct, string? languageCode, RecognitionProfile recognitionProfile = RecognitionProfile.Conversational, SpeechKeyterms? keyterms = null, string? clientCorrelationId = null, bool isDiagnostic = false);
+    Task<SpeechTranscript> TranscribeStreamingAsync(
+        IAsyncEnumerable<byte[]> chunks,
+        SpeechTranscriptionRequest request,
+        CancellationToken cancellationToken);
 
     IAsyncEnumerable<SpeechTranscript> TranscribeStreamingFeed(IAsyncEnumerable<byte[]> chunks, AudioMimeType mime, CancellationToken ct, string? languageCode, RecognitionProfile recognitionProfile = RecognitionProfile.Conversational, SpeechKeyterms? keyterms = null);
 }

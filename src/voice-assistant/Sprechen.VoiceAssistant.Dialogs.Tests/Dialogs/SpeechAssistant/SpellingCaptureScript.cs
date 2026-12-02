@@ -22,7 +22,7 @@ internal sealed class SpellingCaptureScript(
         // Die Aufnahme enthält die für diesen Buchstabierschritt bestimmten Erkennungshinweise.
         speech.SetupValueCapture()
             .ReturnsCapture(
-                (_, _, settings, onStartListening, _, _, _, _) => CaptureNext(settings, onStartListening));
+                (request, _) => CaptureNext(request.CaptureSettings, request.OnStartListening));
 
         speech.ForwardSingleAttemptCaptureToValueCapture();
         return speech.Object;

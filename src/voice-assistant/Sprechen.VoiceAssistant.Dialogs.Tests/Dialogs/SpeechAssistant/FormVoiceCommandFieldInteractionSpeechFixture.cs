@@ -126,15 +126,19 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
 
     private static Expression<Func<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>>> ValueCapture(
         Expression<Func<string, bool>>? promptMatches)
-        => promptMatches is null
-            ? s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(), "de", It.IsAny<FormVoiceCommandCaptureSettings>(), It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(), It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(), It.IsAny<CancellationToken>())
-            : s => s.CaptureTranscriptAsync(
-                It.Is(promptMatches), "de", It.IsAny<FormVoiceCommandCaptureSettings>(), It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(), It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(), It.IsAny<CancellationToken>());
+    {
+        if (promptMatches is null)
+        {
+            return s => s.CaptureTranscriptAsync(
+                It.Is<FormValueCaptureRequest>(request => request.IsoCode == "de"),
+                It.IsAny<CancellationToken>());
+        }
+
+        var matches = promptMatches.Compile();
+        return s => s.CaptureTranscriptAsync(
+            It.Is<FormValueCaptureRequest>(request => request.IsoCode == "de" && matches(request.Prompt)),
+            It.IsAny<CancellationToken>());
+    }
 
     private static void CompleteValueCapture(
         ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> capture,
@@ -142,9 +146,9 @@ internal static class FormVoiceCommandFieldInteractionSpeechFixture
         int? confidence = null)
     {
         capture.ReturnsCapture(
-            (_, _, _, onStartListening, _, _, _, _) =>
+            (request, _) =>
             {
-                onStartListening();
+                request.OnStartListening();
                 return Task.FromResult(new SpeechCaptureResult(getTranscript(), confidence));
             });
     }

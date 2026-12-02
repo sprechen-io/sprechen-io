@@ -23,34 +23,36 @@ internal sealed class FormSelectionRuntimeIntentHandlerFactory
 
         return new SelectionDialogCommonIntentHandler<FormInfo>(
             matcher: _matcher.CandidateMatcher,
-            buildListPrompt: candidates => FormSelectionPromptBuilder.GetListPrompt(
-                session.PromptContext,
-                candidates,
-                session.IsoCode,
-                session.PolitenessLevel),
-            buildAmbiguityPrompt: candidates => FormSelectionPromptBuilder.GetAmbiguityPrompt(
-                session.PromptContext,
-                candidates,
-                session.IsoCode,
-                session.PolitenessLevel),
-            buildCancelPrompt: () => FormSelectionPromptBuilder.CommonIntentPrompts.GetCancelPrompt(
-                session.PromptContext,
-                session.IsoCode,
-                session.PolitenessLevel),
-            buildHelpPrompt: () => FormSelectionPromptBuilder.CommonIntentPrompts.GetHelpPrompt(
-                session.PromptContext,
-                session.IsoCode,
-                session.PolitenessLevel),
-            buildInvalidNumberPrompt: max => FormSelectionPromptBuilder.CommonIntentPrompts.GetInvalidNumberPrompt(
-                session.PromptContext,
-                max,
-                session.IsoCode,
-                session.PolitenessLevel),
-            buildNoMatchPrompt: name => FormSelectionPromptBuilder.CommonIntentPrompts.GetNoMatchPrompt(
-                session.PromptContext,
-                name,
-                session.IsoCode,
-                session.PolitenessLevel),
+            promptIntents: new(
+                BuildListPrompt: candidates => FormSelectionPromptBuilder.GetListPrompt(
+                    session.PromptContext,
+                    candidates,
+                    session.IsoCode,
+                    session.PolitenessLevel),
+                BuildCancelPrompt: () => FormSelectionPromptBuilder.CommonIntentPrompts.GetCancelPrompt(
+                    session.PromptContext,
+                    session.IsoCode,
+                    session.PolitenessLevel),
+                BuildHelpPrompt: () => FormSelectionPromptBuilder.CommonIntentPrompts.GetHelpPrompt(
+                    session.PromptContext,
+                    session.IsoCode,
+                    session.PolitenessLevel)),
+            resolutionPrompts: new(
+                BuildAmbiguityPrompt: candidates => FormSelectionPromptBuilder.GetAmbiguityPrompt(
+                    session.PromptContext,
+                    candidates,
+                    session.IsoCode,
+                    session.PolitenessLevel),
+                BuildInvalidNumberPrompt: max => FormSelectionPromptBuilder.CommonIntentPrompts.GetInvalidNumberPrompt(
+                    session.PromptContext,
+                    max,
+                    session.IsoCode,
+                    session.PolitenessLevel),
+                BuildNoMatchPrompt: name => FormSelectionPromptBuilder.CommonIntentPrompts.GetNoMatchPrompt(
+                    session.PromptContext,
+                    name,
+                    session.IsoCode,
+                    session.PolitenessLevel)),
             transitionAfterSelectionAsync: (selected, resolutionKind, ct) =>
                 _transitionPolicy.EvaluateAsync(selected, resolutionKind, session.TransitionContext, ct));
     }

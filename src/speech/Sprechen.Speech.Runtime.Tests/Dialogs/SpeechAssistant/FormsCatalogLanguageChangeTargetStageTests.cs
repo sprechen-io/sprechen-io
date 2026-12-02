@@ -23,7 +23,7 @@ public sealed class FormsCatalogLanguageChangeTargetStageTests
         var supportedLanguages = workflow.FormatSupportedLanguages(
             context.PromptContext.SupportedLanguages,
             context.IsoCode);
-        var expectedPrompt = FormDialogFlowPromptTextResolver.GetMissingArgumentPrompt(
+        var expectedPrompt = LanguageChangePromptText.GetMissingArgumentPrompt(
             context.IsoCode,
             supportedLanguages,
             context.PolitenessLevel);

@@ -8,15 +8,13 @@ public sealed class SelectionDialogPromptProviders<TSelection>
     where TSelection : class
 {
     public SelectionDialogPromptProviders(
-        Func<SelectionDialogTurnSnapshot<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getEmptyItemsPromptAsync,
-        Func<SelectionDialogTurnSnapshot<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getAnnouncingPromptAsync,
-        Func<SelectionDialogTurnSnapshot<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getNoInputPromptAsync,
-        Func<SelectionDialogTurnSnapshot<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getReListenPromptAsync,
-        Func<SelectionDialogTurnSnapshot<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getCaptureFailedTerminalPromptAsync,
-        Func<SelectionDialogTurnSnapshot<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getRecoverableFailurePromptAsync,
-        Func<SelectionConfirmationPromptRequest<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getConfirmationPromptAsync,
-        Func<SelectionDialogTurnSnapshot<TSelection>, CancellationToken, Task<SelectionDialogPrompt>>? getRecognizerUnavailablePromptAsync = null)
+        SelectionPhasePrompts<TSelection> phasePrompts,
+        SelectionFailurePrompts<TSelection> failurePrompts,
+        Func<SelectionConfirmationPromptRequest<TSelection>, CancellationToken, Task<SelectionDialogPrompt>> getConfirmationPromptAsync)
     {
+        var (getEmptyItemsPromptAsync, getAnnouncingPromptAsync, getNoInputPromptAsync, getReListenPromptAsync) = phasePrompts;
+        var (getCaptureFailedTerminalPromptAsync, getRecoverableFailurePromptAsync, getRecognizerUnavailablePromptAsync) = failurePrompts;
+
         GetEmptyItemsPromptAsync = getEmptyItemsPromptAsync ?? throw new ArgumentNullException(nameof(getEmptyItemsPromptAsync));
         GetAnnouncingPromptAsync = getAnnouncingPromptAsync ?? throw new ArgumentNullException(nameof(getAnnouncingPromptAsync));
         GetNoInputPromptAsync = getNoInputPromptAsync ?? throw new ArgumentNullException(nameof(getNoInputPromptAsync));
