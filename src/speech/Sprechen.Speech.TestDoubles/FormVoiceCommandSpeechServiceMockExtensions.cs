@@ -10,13 +10,7 @@ public static class FormVoiceCommandSpeechServiceMockExtensions
 {
     private static readonly Expression<Func<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>>> AnyValueCapture =
         s => s.CaptureTranscriptAsync(
-            It.IsAny<string>(),
-            It.IsAny<string>(),
-            It.IsAny<FormVoiceCommandCaptureSettings>(),
-            It.IsAny<Action>(),
-            It.IsAny<SpeechCaptureTelemetryContext?>(),
-            It.IsAny<RecognitionProfile>(),
-            It.IsAny<SpeechKeyterms?>(),
+            It.IsAny<FormValueCaptureRequest>(),
             It.IsAny<CancellationToken>());
 
     public static ISetup<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> SetupValueCapture(
@@ -30,16 +24,7 @@ public static class FormVoiceCommandSpeechServiceMockExtensions
 
     public static IReturnsResult<IFormVoiceCommandSpeechService> ReturnsCapture(
         this IReturns<IFormVoiceCommandSpeechService, Task<SpeechCaptureResult>> setup,
-        Func<
-            string,
-            string,
-            FormVoiceCommandCaptureSettings,
-            Action,
-            SpeechCaptureTelemetryContext?,
-            RecognitionProfile,
-            SpeechKeyterms?,
-            CancellationToken,
-            Task<SpeechCaptureResult>> capture)
+        Func<FormValueCaptureRequest, CancellationToken, Task<SpeechCaptureResult>> capture)
         => setup.Returns(capture);
 
     // Bestätigungen nutzen hier die vorbereiteten Antworten der allgemeinen Aufnahme.
@@ -61,13 +46,16 @@ public static class FormVoiceCommandSpeechServiceMockExtensions
             .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, SpeechKeyterms?, CancellationToken>(
                 (prompt, isoCode, captureSettings, onStartListening, telemetryContext, _, cancellationToken) =>
                     speechService.Object.CaptureTranscriptAsync(
-                        prompt,
-                        isoCode,
-                        captureSettings,
-                        onStartListening,
-                        telemetryContext,
-                        RecognitionProfile.Conversational,
-                        keyterms: null,
+                        new FormValueCaptureRequest
+                        {
+                            Prompt = prompt,
+                            IsoCode = isoCode,
+                            CaptureSettings = captureSettings,
+                            OnStartListening = onStartListening,
+                            TelemetryContext = telemetryContext,
+                            RecognitionProfile = RecognitionProfile.Conversational,
+                            Keyterms = null
+                        },
                         cancellationToken));
 
         return speechService;
@@ -80,25 +68,10 @@ public static class FormVoiceCommandSpeechServiceMockExtensions
 
         speechService
             .Setup(s => s.CaptureTranscriptSingleAttemptAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
+                It.IsAny<FormValueCaptureRequest>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsCapture(
-                (prompt, isoCode, captureSettings, onStartListening, telemetryContext, recognitionProfile, keyterms, cancellationToken) =>
-                    speechService.Object.CaptureTranscriptAsync(
-                        prompt,
-                        isoCode,
-                        captureSettings,
-                        onStartListening,
-                        telemetryContext,
-                        recognitionProfile,
-                        keyterms,
-                        cancellationToken));
+            .ReturnsCapture((request, cancellationToken) =>
+                speechService.Object.CaptureTranscriptAsync(request, cancellationToken));
 
         return speechService;
     }

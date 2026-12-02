@@ -55,29 +55,38 @@ internal sealed class FormFieldProjector
         var options = _optionProjector.ProjectOptions(contract, valueTypeKind, variable, fieldConstraints, requestedLanguage, politenessLevel);
         var inputType = _inputTypeMapper.MapInputType(valueTypeKind, variable, field, fieldConstraints, options);
 
-        return new FormSurfaceField(
-            field.FieldId.Value,
-            fieldGroupId,
-            _accessibilityLabelSelector.SelectLabel(contract, field, requestedLanguage, politenessLevel),
-            valueTypeKind,
-            field.CodeStyle,
-            inputType,
-            fieldConstraints.Required,
-            field.Editability == FieldEditability.UserEditable,
-            _accessibilityLabelSelector.SelectHelpText(contract, field, requestedLanguage, politenessLevel),
-            _accessibilityLabelSelector.SelectPlaceholder(contract, field, requestedLanguage, politenessLevel),
-            autocomplete: field.Projections?.Html?.Autocomplete?.Trim(),
-            inputMode: field.Projections?.Html?.InputMode?.Trim(),
-            pattern: fieldConstraints.Pattern,
-            minLength: fieldConstraints.MinLength,
-            maxLength: fieldConstraints.MaxLength,
-            min: fieldConstraints.Min,
-            max: fieldConstraints.Max,
-            options: options,
-            examples: _accessibilityLabelSelector.SelectExamples(contract, field, requestedLanguage, politenessLevel),
-            accessibleDescription: _accessibilityLabelSelector.SelectAccessibleDescription(contract, field, requestedLanguage, politenessLevel),
-            variableId: variableId,
-            isReadOnlyDisplay: field.Editability == FieldEditability.ReadOnly);
+        var fieldIdentity = new FormSurfaceFieldIdentity(field.FieldId.Value, fieldGroupId, variableId);
+        var label = _accessibilityLabelSelector.SelectLabel(contract, field, requestedLanguage, politenessLevel);
+        var helpText = _accessibilityLabelSelector.SelectHelpText(contract, field, requestedLanguage, politenessLevel);
+        var placeholder = _accessibilityLabelSelector.SelectPlaceholder(contract, field, requestedLanguage, politenessLevel);
+        var inputRules = new FormSurfaceFieldInputRules
+        {
+            Required = fieldConstraints.Required,
+            Autocomplete = field.Projections?.Html?.Autocomplete?.Trim(),
+            InputMode = field.Projections?.Html?.InputMode?.Trim(),
+            Pattern = fieldConstraints.Pattern,
+            MinLength = fieldConstraints.MinLength,
+            MaxLength = fieldConstraints.MaxLength,
+            Min = fieldConstraints.Min,
+            Max = fieldConstraints.Max,
+            Options = options,
+            Examples = _accessibilityLabelSelector.SelectExamples(contract, field, requestedLanguage, politenessLevel)
+        };
+        var presentation = new FormSurfaceFieldPresentation
+        {
+            Label = label,
+            ValueTypeKind = valueTypeKind,
+            CodeStyle = field.CodeStyle,
+            InputType = inputType,
+            IsUserEditable = field.Editability == FieldEditability.UserEditable,
+            IsReadOnlyDisplay = field.Editability == FieldEditability.ReadOnly,
+            HelpText = helpText,
+            Placeholder = placeholder,
+            AccessibleDescription =
+                _accessibilityLabelSelector.SelectAccessibleDescription(contract, field, requestedLanguage, politenessLevel)
+        };
+
+        return new FormSurfaceField(fieldIdentity, presentation, inputRules);
     }
 
     private static VariableDefinition? ResolveVariable(

@@ -14,7 +14,7 @@ internal sealed class NoOpVoiceCommandDialog : IVoiceCommandDialog
         CancellationToken cancellationToken)
     {
         return Task.FromResult(
-            VoiceCommandDialogResult.Abandoned(
+            VoiceCommandLifecycleResults.Abandoned(
                 applicationId,
                 formId,
                 initialValuesByVariableId.ToImmutableDictionary(StringComparer.Ordinal)));

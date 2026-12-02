@@ -59,4 +59,28 @@ internal static class FormPromptResolution
             politenessLevel,
             fallback,
             templateParameters);
+
+    internal static string ResolveOptionalContract(
+        FormContract? contract,
+        FormPromptContext context,
+        string promptId,
+        string fallback,
+        IReadOnlyDictionary<string, string?>? parameters = null)
+    {
+        if (contract is null)
+        {
+            return fallback;
+        }
+
+        return parameters is null
+            ? ResolvePromptOrFallback(contract, promptId, context.IsoCode, context.PolitenessLevel, fallback)
+            : ResolvePromptOrFallback(contract, promptId, context.IsoCode, context.PolitenessLevel, fallback, parameters);
+    }
+
+    internal static string ResolveOptionalContract(FormPromptContext context, string promptId)
+    {
+        var contract = context.GetContract();
+        var fallback = ResolveFallbackPrompt(context.IsoCode, promptId);
+        return ResolveOptionalContract(contract, context, promptId, fallback);
+    }
 }

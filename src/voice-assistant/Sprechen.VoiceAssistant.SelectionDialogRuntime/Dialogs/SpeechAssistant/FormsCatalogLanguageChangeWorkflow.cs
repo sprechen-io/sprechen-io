@@ -57,7 +57,7 @@ internal sealed class FormsCatalogLanguageChangeWorkflow(
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(targetDisplayName);
 
-        return FormDialogFlowPromptTextResolver.GetConfirmationPrompt(isoCode, targetDisplayName);
+        return LanguageChangePromptText.GetConfirmationPrompt(isoCode, targetDisplayName);
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ internal sealed class FormsCatalogLanguageChangeWorkflow(
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
 
         var currentDisplayName = _languageChangeTargetResolver.GetDisplayName(isoCode, isoCode);
-        return FormDialogFlowPromptTextResolver.GetKeptPrompt(isoCode, currentDisplayName);
+        return LanguageChangePromptText.GetKeptPrompt(isoCode, currentDisplayName);
     }
 
     public ValueTask<UserLanguageSettings> SaveSelectedLanguageAsync(

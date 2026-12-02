@@ -17,10 +17,8 @@ internal sealed class DigitsWorkflowNoValuePrompt
         ArgumentNullException.ThrowIfNull(context);
 
         return _speechService.SpeakSafeAsync(
-            FormDigitsPromptBuilder.GetDigitsNoValuePrompt(
-                context.Contract,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel()),
+            FormDigitsWorkflowPrompts.GetDigitsNoValuePrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel())),
             context.IsoCode,
             context.VoiceSettings,
             cancellationToken);

@@ -28,20 +28,14 @@ internal static class FormVoiceCommandFieldInteractionEntryPromptFixture
         speechService.ForwardConfirmationCaptureToValueCapture();
         speechService
             .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                isoCode,
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
+                It.Is<FormValueCaptureRequest>(request => request.IsoCode == isoCode),
                 It.IsAny<CancellationToken>()))
             .ReturnsCapture(
-                (prompt, _, settings, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    Assert.Equal(allowBargeIn, settings.VoiceSettings.GetAllowBargeIn());
-                    capturedPrompts.Add(prompt);
-                    onStartListening();
+                    Assert.Equal(allowBargeIn, request.CaptureSettings.VoiceSettings.GetAllowBargeIn());
+                    capturedPrompts.Add(request.Prompt);
+                    request.OnStartListening();
                     throw new NoSpeechDetectedException();
                 });
 
@@ -52,7 +46,7 @@ internal static class FormVoiceCommandFieldInteractionEntryPromptFixture
                 CommandId.From(GlobalCommandIds.Next),
                 It.IsAny<FormVoiceCommandGlobalCommandContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(VoiceCommandDialogResult.BackToFormSelection(
+            .ReturnsAsync(VoiceCommandNavigationResults.BackToFormSelection(
                 "app",
                 "current",
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));

@@ -47,11 +47,9 @@ internal sealed class SpellingWorkflowSpeech
 
         _suppressNextCapturePrompt = false;
 
-        var prompt = FormSpellingWorkflowPromptBuilder.GetSpellingWorkflowPrompt(
-            voiceContext.Contract,
-            voiceContext.IsoCode,
-            buffer.GetValue(),
-            voiceContext.VoiceSettings.GetPolitenessLevel());
+        var prompt = FormSpellingEntryPrompts.GetSpellingWorkflowPrompt(
+            new FormPromptContext(voiceContext.Contract, voiceContext.IsoCode, voiceContext.VoiceSettings.GetPolitenessLevel()),
+            buffer.GetValue());
         Action onStartListening = context.StateTracker.BeginListening;
         var telemetryContext = new SpeechCaptureTelemetryContext(context.Session);
         var recognitionProfile = RecognitionProfilePolicy.Resolve(InputMode.Spelling);
@@ -64,13 +62,16 @@ internal sealed class SpellingWorkflowSpeech
             KeytermComposition.WithoutServerBase);
 
         return _speechService.CaptureTranscriptSingleAttemptAsync(
-            prompt,
-            voiceContext.IsoCode,
-            captureSettings,
-            onStartListening,
-            telemetryContext,
-            recognitionProfile,
-            keyterms,
+            new FormValueCaptureRequest
+            {
+                Prompt = prompt,
+                IsoCode = voiceContext.IsoCode,
+                CaptureSettings = captureSettings,
+                OnStartListening = onStartListening,
+                TelemetryContext = telemetryContext,
+                RecognitionProfile = recognitionProfile,
+                Keyterms = keyterms
+            },
             cancellationToken);
     }
 
@@ -89,14 +90,12 @@ internal sealed class SpellingWorkflowSpeech
     private Task SpeakContinueOrDoneAsync(FormVoiceCommandContext context, CancellationToken cancellationToken)
     {
         var prompt = IsCueFree
-            ? FormSpellingWorkflowPromptBuilder.GetSpellingContinueOrDoneProtectedPrompt(
+            ? FormSpellingEntryPrompts.GetSpellingContinueOrDoneProtectedPrompt(
                 context.Contract,
                 context.IsoCode,
                 context.VoiceSettings.GetPolitenessLevel())
-            : FormSpellingWorkflowPromptBuilder.GetSpellingContinueOrDonePrompt(
-                context.Contract,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel());
+            : FormSpellingEntryPrompts.GetSpellingContinueOrDonePrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()));
         return _speechService.SpeakSafeAsync(prompt, context.IsoCode, context.VoiceSettings, cancellationToken);
     }
 }

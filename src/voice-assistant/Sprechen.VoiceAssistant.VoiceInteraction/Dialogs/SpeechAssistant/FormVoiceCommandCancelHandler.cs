@@ -45,7 +45,7 @@ internal sealed class FormVoiceCommandCancelHandler : IFormVoiceCommandGlobalCom
                 refractoryBlocked: true);
             context.StateTracker.BeginErrorPrompt();
             await _speechService.SpeakSafeAsync(
-                    FormConfirmationPromptBuilder.GetCancelRefractoryPrompt(context.Contract, context.IsoCode, politenessLevel),
+                    FormCancellationPrompts.GetCancelRefractoryPrompt(new FormPromptContext(context.Contract, context.IsoCode, politenessLevel)),
                     context.IsoCode,
                     context.VoiceSettings,
                     cancellationToken)
@@ -58,10 +58,8 @@ internal sealed class FormVoiceCommandCancelHandler : IFormVoiceCommandGlobalCom
 
         var confirm = await _speechService.ConfirmYesNoAsync(
                 context.CaptureSettings,
-                FormConfirmationPromptBuilder.GetCancelConfirmationPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    politenessLevel),
+                FormCancellationPrompts.GetCancelConfirmationPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, politenessLevel)),
                 context.IsoCode,
                 new SpeechCaptureTelemetryContext(context.Session),
                 cancellationToken)
@@ -78,7 +76,7 @@ internal sealed class FormVoiceCommandCancelHandler : IFormVoiceCommandGlobalCom
         if (confirm is true)
         {
             context.StateTracker.RecordCancelled();
-            return VoiceCommandDialogResult.Cancelled(
+            return VoiceCommandLifecycleResults.Cancelled(
                 context.Contract.ApplicationId,
                 context.Contract.FormId,
                 (await context.Interpreter.GetValuesSnapshotAsync().ConfigureAwait(false))

@@ -54,8 +54,8 @@ public sealed class SessionEntrySequenceTests
 
         Assert.Equal(
             [
-                FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
-                FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
+                WakePromptText.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
+                WakePromptText.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
             ],
             afterTheWindow);
     }
@@ -81,9 +81,9 @@ public sealed class SessionEntrySequenceTests
 
         Assert.Equal(
             [
-                FormDialogFlowPromptTextResolver.GetStudyEntryStudyAnnouncementPrompt(isoCode, applicationName),
-                FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
-                FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
+                WakePromptText.GetStudyEntryStudyAnnouncementPrompt(isoCode, applicationName),
+                WakePromptText.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
+                WakePromptText.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
             ],
             afterTheWindow);
     }
@@ -153,7 +153,7 @@ public sealed class SessionEntrySequenceTests
     private static string[] WakeWordLines(string isoCode)
         =>
         [
-            FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
-            FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
+            WakePromptText.GetSessionWakeWordIntroPrompt(isoCode, PolitenessLevel.Formal),
+            WakePromptText.GetSessionRepeatHintPrompt(isoCode, PolitenessLevel.Formal),
         ];
 }

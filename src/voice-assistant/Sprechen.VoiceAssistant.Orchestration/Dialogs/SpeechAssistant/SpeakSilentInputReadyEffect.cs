@@ -30,7 +30,7 @@ internal sealed class SpeakSilentInputReadyEffect
 
         try
         {
-            var text = FormDialogFlowPromptTextResolver.GetSilentInputReadyPrompt(_isoCode);
+            var text = SilentInputPromptText.GetSilentInputReadyPrompt(_isoCode);
             await context.InteractionDependencies.TextToSpeechPlayer
                 .SpeakAsync(text, _isoCode, cancellationToken)
                 .ConfigureAwait(false);

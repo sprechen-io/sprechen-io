@@ -17,7 +17,7 @@ public sealed class CommitAcceptedNamingValuePromptBuilderTests
     [InlineData("it", "Kontaktkanäle: E-Mail, SMS. Confermato.")]
     public void GetCommitAcceptedNamingValuePrompt_NamesTheItems_PerLanguage(string isoCode, string expected)
     {
-        var prompt = FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
+        var prompt = FormConfirmationFeedbackPrompts.GetCommitAcceptedNamingValuePrompt(
             isoCode,
             fieldLabel: "Kontaktkanäle",
             confirmationValue: "E-Mail, SMS");

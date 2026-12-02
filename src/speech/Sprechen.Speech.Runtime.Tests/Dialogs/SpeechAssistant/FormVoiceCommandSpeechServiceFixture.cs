@@ -63,7 +63,10 @@ internal static class FormVoiceCommandSpeechServiceFixture
             SpeechInputAcceptanceFeedback.Standard);
 
     internal static CapturedSpeechAudio CreateUtterance()
-        => new(SpeechAudioMimeType.Pcm, [new byte[] { 0x1 }]);
+        => CreateUtterance([0x1]);
+
+    internal static CapturedSpeechAudio CreateUtterance(byte[] chunk)
+        => new(SpeechAudioMimeType.Pcm, [chunk]);
 
     internal static (
         IFormVoiceCommandSpeechService Service,
@@ -110,14 +113,17 @@ internal static class FormVoiceCommandSpeechServiceFixture
         Action? onStartListening = null,
         CancellationToken cancellationToken = default)
         => service.CaptureTranscriptAsync(
-            CapturePrompt,
-            CaptureLanguage,
-            captureSettings,
-            onStartListening ?? (static () => { }),
-            telemetryContext: null,
-            AppRecognitionProfile.Conversational,
-            keyterms: null,
-            cancellationToken);
+                new FormValueCaptureRequest
+                {
+                    Prompt = CapturePrompt,
+                    IsoCode = CaptureLanguage,
+                    CaptureSettings = captureSettings,
+                    OnStartListening = onStartListening ?? (static () => { }),
+                    TelemetryContext = null,
+                    RecognitionProfile = AppRecognitionProfile.Conversational,
+                    Keyterms = null
+                },
+                cancellationToken);
 
     internal static Mock<ITextToSpeechPlayer> CreateCompletedPromptPlayer()
     {

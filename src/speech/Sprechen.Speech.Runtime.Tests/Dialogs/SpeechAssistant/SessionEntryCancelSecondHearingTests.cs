@@ -117,7 +117,7 @@ public sealed class SessionEntryCancelSecondHearingTests
 
         Assert.Equal(5, harness.SpeechClient.RecordCallCount);
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetKeptPrompt("de", "Deutsch"),
+            LanguageChangePromptText.GetKeptPrompt("de", "Deutsch"),
             harness.Spoken[^1].Text);
     }
 }

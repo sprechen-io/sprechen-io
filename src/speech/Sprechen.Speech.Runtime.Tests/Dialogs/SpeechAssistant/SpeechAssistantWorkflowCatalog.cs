@@ -39,7 +39,7 @@ internal sealed class SpeechAssistantWorkflowCatalog
                 It.IsAny<IReadOnlyDictionary<string, string>>(),
                 It.IsAny<CancellationToken>()))
             .Callback(() => _voiceCommandCalled.TrySetResult(true))
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
+            .ReturnsAsync(VoiceCommandLifecycleResults.Submitted(
                 "test-app",
                 "test-form",
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));

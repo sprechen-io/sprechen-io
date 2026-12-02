@@ -24,7 +24,7 @@ internal static class SpellingCaptureTestScenario
         foreach (var (text, confidencePercent) in turns)
         {
             await speechClient.Script.EnqueueRecordStepAsync(
-                _ => Task.FromResult(new CapturedSpeechAudio(SpeechAudioMimeType.Pcm, [Array.Empty<byte>()])));
+                _ => Task.FromResult(FormVoiceCommandSpeechServiceFixture.CreateUtterance([])));
             speechClient.Script.EnqueueTranscript(text, confidencePercent);
         }
 
@@ -40,14 +40,17 @@ internal static class SpellingCaptureTestScenario
             new VoiceDialogSettings { MaxRetries = 0, NoInputTimeoutMs = 100 });
 
         var initialCapture = await speechService.CaptureTranscriptAsync(
-            initialPrompt,
-            context.IsoCode,
-            context.CaptureSettings.WithInputAcceptanceFeedback(acceptanceFeedback),
-            onStartListening: () => { },
-            telemetryContext: null,
-            RecognitionProfile.Spelling,
-            keyterms: null,
-            CancellationToken.None);
+                new FormValueCaptureRequest
+                {
+                    Prompt = initialPrompt,
+                    IsoCode = context.IsoCode,
+                    CaptureSettings = context.CaptureSettings.WithInputAcceptanceFeedback(acceptanceFeedback),
+                    OnStartListening = () => { },
+                    TelemetryContext = null,
+                    RecognitionProfile = RecognitionProfile.Spelling,
+                    Keyterms = null
+                },
+                CancellationToken.None);
 
         var privacy = new Mock<IFormDialogPrivacyReadbackPolicy>(MockBehavior.Strict);
         privacy

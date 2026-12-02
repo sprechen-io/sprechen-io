@@ -185,10 +185,10 @@ internal sealed class RunVoiceCommandDialogEffect : IStateEffect<SpeechAssistant
     {
         if (string.IsNullOrWhiteSpace(_selectedApplicationId))
         {
-            return VoiceCommandDialogResult.AbandonedWithoutContext(_initialValuesByVariableId);
+            return VoiceCommandLifecycleResults.AbandonedWithoutContext(_initialValuesByVariableId);
         }
 
-        return VoiceCommandDialogResult.Abandoned(_selectedApplicationId, _selectedFormId, _initialValuesByVariableId);
+        return VoiceCommandLifecycleResults.Abandoned(_selectedApplicationId, _selectedFormId, _initialValuesByVariableId);
     }
 
     private string ResolveCorrelationId()

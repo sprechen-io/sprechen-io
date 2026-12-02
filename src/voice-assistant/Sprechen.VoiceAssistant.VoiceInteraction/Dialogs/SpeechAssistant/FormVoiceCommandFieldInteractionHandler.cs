@@ -174,16 +174,12 @@ internal sealed class FormVoiceCommandFieldInteractionHandler : IFormVoiceComman
             return;
         }
 
-        var silentInputLabel = FormInputFeedbackPromptBuilder.GetSilentInputFallbackLabel(
-            turnContext.Context.Contract,
-            turnContext.Context.IsoCode,
-            shouldOfferResult.SilentInputFallback,
-            turnContext.Context.VoiceSettings.GetPolitenessLevel());
+        var silentInputLabel = FormSilentInputFeedbackPrompts.GetSilentInputFallbackLabel(
+            new FormPromptContext(turnContext.Context.Contract, turnContext.Context.IsoCode, turnContext.Context.VoiceSettings.GetPolitenessLevel()),
+            shouldOfferResult.SilentInputFallback);
         await _speechService.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt(
-                    turnContext.Context.Contract,
-                    turnContext.Context.IsoCode,
-                    turnContext.Context.VoiceSettings.GetPolitenessLevel(),
+                FormSilentInputFeedbackPrompts.GetSilentInputOfferPrompt(
+                    new FormPromptContext(turnContext.Context.Contract, turnContext.Context.IsoCode, turnContext.Context.VoiceSettings.GetPolitenessLevel()),
                     silentInputLabel),
                 turnContext.Context.IsoCode,
                 turnContext.Context.VoiceSettings,

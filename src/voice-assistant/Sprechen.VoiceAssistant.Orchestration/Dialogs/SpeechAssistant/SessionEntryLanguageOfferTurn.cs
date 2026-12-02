@@ -358,7 +358,7 @@ internal sealed class SessionEntryLanguageOfferTurn
     {
         var endonym = Endonyms.GetEndonym(LanguageCode.ParseIso6391(keptIsoCode));
         return new ValueTask(_dependencies.TextToSpeechPlayer.SpeakAsync(
-            FormDialogFlowPromptTextResolver.GetKeptPrompt(spokenIsoCode, endonym),
+            LanguageChangePromptText.GetKeptPrompt(spokenIsoCode, endonym),
             spokenIsoCode,
             cancellationToken));
     }

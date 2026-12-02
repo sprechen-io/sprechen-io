@@ -179,45 +179,36 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
             },
             fields:
             [
-                new FormSurfaceField("firstName", "main", "First name", "string", false, "text", true, true, null, null, variableId: "firstName"),
                 new FormSurfaceField(
-                    "seatClass",
-                    "main",
-                    "Seat class",
-                    "enum",
-                    false,
-                    "select",
-                    true,
-                    true,
-                    null,
-                    null,
-                    options:
-                    [
-                        new FormSurfaceOption("economy", "Economy"),
-                        new FormSurfaceOption("business", "Business")
-                    ],
-                    variableId: "seatClass")
+                    new("firstName", "main", "firstName"),
+                    new() { Label = "First name", ValueTypeKind = "string", InputType = "text", IsUserEditable = true },
+                    new() { Required = true }),
+                new FormSurfaceField(
+                    new("seatClass", "main", "seatClass"),
+                    new() { Label = "Seat class", ValueTypeKind = "enum", InputType = "select", IsUserEditable = true },
+                    new()
+                    {
+                        Required = true,
+                        Options = [new("economy", "Economy"), new("business", "Business")]
+                    })
             ]);
 
         return new FormSurfaceSnapshot(
             stage,
-            "en",
-            "travel-assistant",
-            "Travel assistant",
-            "passenger-details",
-            "Passenger details",
+            new("en", "travel-assistant", "Travel assistant", "passenger-details", "Passenger details"),
             formProjection,
-            fieldValuesById,
-            focusedFieldId,
-            new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["firstName"] = firstNameStatus,
-                ["seatClass"] = seatClassStatus
-            }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
-            new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["main"] = fieldGroupStatus
-            }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase));
+            new(
+                fieldValuesById,
+                focusedFieldId,
+                new Dictionary<string, FormSurfaceFieldStatus>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["firstName"] = firstNameStatus,
+                    ["seatClass"] = seatClassStatus
+                }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, FormSurfaceFieldGroupStatus>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["main"] = fieldGroupStatus
+                }.ToImmutableDictionary(StringComparer.OrdinalIgnoreCase)));
     }
 
     private static FormFieldPresentation CreatePresentationField(
@@ -229,20 +220,19 @@ public sealed class SpeechAssistantFormSurfaceTests : TestContext
     {
         return new FormFieldPresentation(
             new FormSurfaceField(
-                fieldId,
-                "main",
-                fieldId == "seatClass" ? "Seat class" : "First name",
-                fieldId == "seatClass" ? "enum" : "string",
-                codeStyle: false,
-                fieldId == "seatClass" ? "select" : "text",
-                required,
-                isUserEditable: true,
-                helpText: null,
-                placeholder: null,
-                options: fieldId == "seatClass"
-                    ? [new FormSurfaceOption("business", "Business")]
-                    : null,
-                variableId: fieldId),
+                new(fieldId, "main", fieldId),
+                new()
+                {
+                    Label = fieldId == "seatClass" ? "Seat class" : "First name",
+                    ValueTypeKind = fieldId == "seatClass" ? "enum" : "string",
+                    InputType = fieldId == "seatClass" ? "select" : "text",
+                    IsUserEditable = true
+                },
+                new()
+                {
+                    Required = required,
+                    Options = fieldId == "seatClass" ? [new("business", "Business")] : null
+                }),
             displayValue,
             !string.IsNullOrWhiteSpace(displayValue),
             isFocused,

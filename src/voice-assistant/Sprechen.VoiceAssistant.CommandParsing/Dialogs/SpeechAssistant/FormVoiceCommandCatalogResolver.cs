@@ -108,9 +108,10 @@ public static class FormVoiceCommandCatalogResolver
                 commandId,
                 command.Utterances,
                 command.Enabled is not false,
-                catalog.SupportedLanguages,
-                catalog.DefaultLanguage,
-                catalog.StrictLocalization,
+                new GlobalCommandLanguagePolicy(
+                    catalog.SupportedLanguages,
+                    catalog.DefaultLanguage,
+                    catalog.StrictLocalization),
                 command.SpokenForm);
         }
     }
@@ -152,9 +153,10 @@ public static class FormVoiceCommandCatalogResolver
                 commandId,
                 command.Utterances,
                 command.Enabled is not false,
-                supportedLanguages,
-                defaultLanguage,
-                contract.StrictLocalization,
+                new GlobalCommandLanguagePolicy(
+                    supportedLanguages,
+                    defaultLanguage,
+                    contract.StrictLocalization),
                 inheritedSpokenForm);
         }
     }

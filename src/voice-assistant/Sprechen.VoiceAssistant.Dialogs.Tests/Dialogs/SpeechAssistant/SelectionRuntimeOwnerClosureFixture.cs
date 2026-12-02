@@ -27,12 +27,14 @@ internal static class SelectionRuntimeOwnerClosureFixture
         where TSelection : class
         => new(
             matcher,
-            buildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
-            buildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
-            buildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
-            buildHelpPrompt: buildHelpPrompt,
-            buildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
-            buildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match"),
+            promptIntents: new(
+                BuildListPrompt: _ => SelectionDialogPrompt.FromText("list"),
+                BuildCancelPrompt: () => SelectionDialogPrompt.FromText("cancel"),
+                BuildHelpPrompt: buildHelpPrompt),
+            resolutionPrompts: new(
+                BuildAmbiguityPrompt: _ => SelectionDialogPrompt.FromText("ambiguous"),
+                BuildInvalidNumberPrompt: _ => SelectionDialogPrompt.FromText("invalid"),
+                BuildNoMatchPrompt: _ => SelectionDialogPrompt.FromText("no match")),
             transitionAfterSelectionAsync: (selected, resolutionKind, _) => Task.FromResult(
                 new SelectionDialogIntentStep<TSelection>(
                     SelectionDialogPhase.Launch,

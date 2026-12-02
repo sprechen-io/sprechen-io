@@ -24,7 +24,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
         Assert.True(result.WasAbandoned);
         scenario.TerminalSpeech.Verify(
             speech => speech.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetEvaluationPermanentFailurePrompt("de"),
+                EvaluationDeliveryPromptText.GetEvaluationPermanentFailurePrompt("de"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),
@@ -49,7 +49,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
         Assert.False(runTask.IsCompleted);
         scenario.TerminalSpeech.Verify(
             speech => speech.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetFormSubmittedPrompt("de"),
+                FormProgressPromptText.GetFormSubmittedPrompt("de"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),
@@ -66,7 +66,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
             Times.Once);
         scenario.TerminalSpeech.Verify(
             speech => speech.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetFormSubmittedPrompt("de"),
+                FormProgressPromptText.GetFormSubmittedPrompt("de"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),
@@ -97,7 +97,7 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
             Times.Never);
         scenario.TerminalSpeech.Verify(
             speech => speech.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetEvaluationRestoredAbandonedPrompt("de"),
+                EvaluationDeliveryPromptText.GetEvaluationRestoredAbandonedPrompt("de"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),
@@ -142,8 +142,8 @@ public sealed class FormVoiceCommandSessionRunnerRestoredTerminalTests
             result.WasAbandoned);
         var speech = Assert.Single(scenario.TerminalSpeech.Invocations);
         var expectedPrompt = terminationClassification == ParticipantTaskTerminationClassification.ParticipantCancelled
-            ? FormDialogFlowPromptTextResolver.GetEvaluationTaskCancelledPrompt("de")
-            : FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt("de");
+            ? EvaluationDeliveryPromptText.GetEvaluationTaskCancelledPrompt("de")
+            : EvaluationDeliveryPromptText.GetEvaluationTechnicalFailurePrompt("de");
         Assert.Equal(expectedPrompt, speech.Arguments[0]);
         Assert.Empty(scenario.Earcon.Invocations);
     }

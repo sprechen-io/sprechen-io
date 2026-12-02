@@ -13,17 +13,11 @@ public interface IFormVoiceCommandSpeechService
     /// Erfasst eine Feldantwort mit optionalen Kontext-Keyterms, etwa den lokalisierten
     /// Bezeichnungen eines Auswahlfelds. Diese Hinweise beeinflussen die Spracherkennung.
     /// Die akzeptierte Grammatik und die anschließende deterministische Zuordnung bleiben
-    /// unverändert. <paramref name="keyterms"/> steuert auch, ob die Basisbegriffe
+    /// unverändert. <see cref="FormValueCaptureRequest.Keyterms"/> steuert auch, ob die Basisbegriffe
     /// des Servers verwendet werden.
     /// </summary>
     Task<SpeechCaptureResult> CaptureTranscriptAsync(
-        string prompt,
-        string isoCode,
-        FormVoiceCommandCaptureSettings captureSettings,
-        Action onStartListening,
-        SpeechCaptureTelemetryContext? telemetryContext,
-        RecognitionProfile recognitionProfile,
-        SpeechKeyterms? keyterms,
+        FormValueCaptureRequest request,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -32,13 +26,7 @@ public interface IFormVoiceCommandSpeechService
     /// würde diesen Ablauf verändern. Der Erfassungsmodus entspricht CaptureTranscriptAsync.
     /// </summary>
     Task<SpeechCaptureResult> CaptureTranscriptSingleAttemptAsync(
-        string prompt,
-        string isoCode,
-        FormVoiceCommandCaptureSettings captureSettings,
-        Action onStartListening,
-        SpeechCaptureTelemetryContext? telemetryContext,
-        RecognitionProfile recognitionProfile,
-        SpeechKeyterms? keyterms,
+        FormValueCaptureRequest request,
         CancellationToken cancellationToken);
 
     /// <summary>

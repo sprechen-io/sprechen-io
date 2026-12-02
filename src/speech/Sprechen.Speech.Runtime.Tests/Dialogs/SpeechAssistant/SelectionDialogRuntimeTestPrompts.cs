@@ -9,20 +9,22 @@ internal static class SelectionDialogRuntimeTestPrompts
         string recoverableFailurePromptText = "recoverable-failure",
         string? confirmationPromptText = null)
         => new(
-            getEmptyItemsPromptAsync: (snapshot, _) =>
-            {
-                onEmptyItemsPromptSnapshot?.Invoke(snapshot);
-                return Task.FromResult(SelectionDialogPrompt.FromText("none"));
-            },
-            getAnnouncingPromptAsync: (snapshot, _) =>
-            {
-                onAnnouncingPromptSnapshot?.Invoke(snapshot);
-                return Task.FromResult(SelectionDialogPrompt.FromText("announce"));
-            },
-            getNoInputPromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText("no-input")),
-            getReListenPromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText("re-listen")),
-            getCaptureFailedTerminalPromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText("capture-failed")),
-            getRecoverableFailurePromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText(recoverableFailurePromptText)),
+            phasePrompts: new(
+                GetEmptyItemsPromptAsync: (snapshot, _) =>
+                {
+                    onEmptyItemsPromptSnapshot?.Invoke(snapshot);
+                    return Task.FromResult(SelectionDialogPrompt.FromText("none"));
+                },
+                GetAnnouncingPromptAsync: (snapshot, _) =>
+                {
+                    onAnnouncingPromptSnapshot?.Invoke(snapshot);
+                    return Task.FromResult(SelectionDialogPrompt.FromText("announce"));
+                },
+                GetNoInputPromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText("no-input")),
+                GetReListenPromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText("re-listen"))),
+            failurePrompts: new(
+                GetCaptureFailedTerminalPromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText("capture-failed")),
+                GetRecoverableFailurePromptAsync: (_, _) => Task.FromResult(SelectionDialogPrompt.FromText(recoverableFailurePromptText))),
             getConfirmationPromptAsync: (request, _) =>
             {
                 onConfirmationPromptRequest?.Invoke(request);

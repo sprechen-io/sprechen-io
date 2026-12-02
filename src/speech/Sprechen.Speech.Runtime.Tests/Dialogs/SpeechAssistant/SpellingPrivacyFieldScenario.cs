@@ -69,7 +69,7 @@ internal static class SpellingPrivacyFieldScenario
                 It.Is<CommandId>(commandId => commandId == GlobalCommandIds.Submit),
                 It.IsAny<FormVoiceCommandGlobalCommandContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
+            .ReturnsAsync(VoiceCommandLifecycleResults.Submitted(
                 "app",
                 FormId.From("current"),
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));

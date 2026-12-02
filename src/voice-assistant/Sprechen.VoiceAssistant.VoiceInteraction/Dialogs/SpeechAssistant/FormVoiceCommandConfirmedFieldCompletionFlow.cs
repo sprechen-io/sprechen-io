@@ -45,8 +45,8 @@ internal sealed class FormVoiceCommandConfirmedFieldCompletionFlow
             // Bei erster manueller Fortsetzung dieser Sitzung den ausführlichen
             // Fortsetzungshinweis anfordern, danach die kürzere Erinnerung.
             var manualContinuationPrompt = stateTracker.HasAlreadyTaught(DialogTeachOnceTopics.ManualContinuationTail)
-                ? FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationShortPrompt(context.IsoCode)
-                : FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt(context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
+                ? FormProgressPromptText.GetAutoAdvanceManualContinuationShortPrompt(context.IsoCode)
+                : FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt(context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
             await _speechService.SpeakSafeAsync(
                     manualContinuationPrompt,
                     context.IsoCode,
@@ -59,11 +59,11 @@ internal sealed class FormVoiceCommandConfirmedFieldCompletionFlow
         if (await interpreter.TryMoveFocusNextAsync().ConfigureAwait(false))
         {
             var acceptedPrompt = committedValueReadback is { IncludesValue: true } namedValue
-                ? FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
+                ? FormConfirmationFeedbackPrompts.GetCommitAcceptedNamingValuePrompt(
                     context.IsoCode,
                     turnContext.Field.Label,
                     namedValue.Value)
-                : FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt(context.IsoCode);
+                : FormProgressPromptText.GetCommitAcceptedPrompt(context.IsoCode);
             await _speechService.SpeakSafeAsync(
                     acceptedPrompt,
                     context.IsoCode,
@@ -83,7 +83,7 @@ internal sealed class FormVoiceCommandConfirmedFieldCompletionFlow
         // Ohne weiteres Fokusziel an den Abschlussdialog übergeben. Dessen Endergebnis
         // beendet den Ablauf. Andernfalls setzt der Koordinator den Feldablauf fort.
         var committedValueReadbackPrompt = committedValueReadback is { IncludesValue: true } lastFieldNamedValue
-            ? FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt(
+            ? FormConfirmationFeedbackPrompts.GetCommitAcceptedNamingValuePrompt(
                 context.IsoCode,
                 turnContext.Field.Label,
                 lastFieldNamedValue.Value)
@@ -118,7 +118,7 @@ internal sealed class FormVoiceCommandConfirmedFieldCompletionFlow
             return;
         }
 
-        var prompt = FormDialogFlowPromptTextResolver.GetProgressAnswerableTotalChangedPrompt(
+        var prompt = FormProgressPromptText.GetProgressAnswerableTotalChangedPrompt(
             turnContext.Context.IsoCode,
             previous,
             total);

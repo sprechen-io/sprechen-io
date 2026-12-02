@@ -62,7 +62,7 @@ public sealed class FormVoiceCommandDialogSubmissionTests
         Assert.Equal("E-Mail wiederholen ist max@example.com. Übernehmen oder ändern?", calls[12].Text);
 
         // Nach dem letzten Feld bleibt die Abschlussprüfung offen, bis ausdrücklich abgesendet wird.
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[13].Text);
+        Assert.Equal(FormProgressPromptText.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[13].Text);
         Assert.Equal("Das Formular wurde abgesendet.", calls[14].Text);
 
         telemetry.Verify(t => t.EndSessionAsync(evaluationSession, EvaluationOutcome.Submitted, It.IsAny<EvaluationTaskCompletion>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -102,7 +102,7 @@ public sealed class FormVoiceCommandDialogSubmissionTests
         Assert.True(result.WasSubmitted);
         Assert.Equal("Max", result.ValuesByVariableId["name"]);
 
-        var closingPrompt = FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal);
+        var closingPrompt = FormProgressPromptText.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal);
         Assert.True(
             tts.Calls.Count(call => string.Equals(call.Text, closingPrompt, StringComparison.Ordinal)) >= 2,
             $"Expected the closing offer to be re-spoken. Prompts={string.Join(" || ", tts.Calls.Select(call => call.Text))}");

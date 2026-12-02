@@ -45,7 +45,7 @@ internal sealed class FormsCatalogDialogLanguageChangeHandler
         {
             return CreateListeningResult(
                 turnContext,
-                FormDialogFlowPromptTextResolver.GetMissingArgumentPrompt(turnContext.IsoCode, supportedLanguages, turnContext.PolitenessLevel),
+                LanguageChangePromptText.GetMissingArgumentPrompt(turnContext.IsoCode, supportedLanguages, turnContext.PolitenessLevel),
                 expectsLanguageTarget: true);
         }
 
@@ -58,7 +58,7 @@ internal sealed class FormsCatalogDialogLanguageChangeHandler
         {
             return CreateListeningResult(
                 turnContext,
-                FormDialogFlowPromptTextResolver.GetUnsupportedPrompt(turnContext.IsoCode, supportedLanguages),
+                LanguageChangePromptText.GetUnsupportedPrompt(turnContext.IsoCode, supportedLanguages),
                 expectsLanguageTarget: true);
         }
 
@@ -67,7 +67,7 @@ internal sealed class FormsCatalogDialogLanguageChangeHandler
         {
             return CreateListeningResult(
                 turnContext,
-                FormDialogFlowPromptTextResolver.GetAlreadySelectedPrompt(turnContext.IsoCode, targetDisplayName),
+                LanguageChangePromptText.GetAlreadySelectedPrompt(turnContext.IsoCode, targetDisplayName),
                 expectsLanguageTarget: true);
         }
 

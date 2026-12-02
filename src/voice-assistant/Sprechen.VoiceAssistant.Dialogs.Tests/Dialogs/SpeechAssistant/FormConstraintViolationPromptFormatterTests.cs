@@ -68,9 +68,10 @@ public sealed class FormConstraintViolationPromptFormatterTests
             "de",
             PolitenessLevel.Formal,
             violation,
-            fieldLabel,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                fieldLabel,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
 
         Assert.Equal(ExpectedUtterance(fieldLabel, sourceKind, remediation), result);
@@ -163,9 +164,10 @@ public sealed class FormConstraintViolationFallbackPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(message: null, remediation: null),
-            fieldLabel,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                fieldLabel,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.NotEqual("Die Eingabe ist ungültig.", result);
         Assert.Equal(EmbeddedFallbackFormal, result);
@@ -179,9 +181,10 @@ public sealed class FormConstraintViolationFallbackPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(message: null, remediation: null),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal(EmbeddedFallbackFormal, result);
         Assert.DoesNotContain(RepairPromptFormal, result, StringComparison.Ordinal);
@@ -198,9 +201,10 @@ public sealed class FormConstraintViolationFallbackPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(message: null, remediation),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal($"{TailLessOverrideText} {RepairPromptFormal}", result);
     }
@@ -213,9 +217,10 @@ public sealed class FormConstraintViolationFallbackPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(message: null, remediation: null),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal($"{OverrideWithOwnTailText} {RepairPromptFormal}", result);
         Assert.False(result.EndsWith(OverrideWithOwnTailText, StringComparison.Ordinal));
@@ -229,9 +234,10 @@ public sealed class FormConstraintViolationFallbackPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(message: null, remediation: null),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal(EmbeddedFallbackFormal, result);
         Assert.DoesNotContain(RepairPromptFormal, result, StringComparison.Ordinal);
@@ -245,9 +251,10 @@ public sealed class FormConstraintViolationFallbackPromptTests
             "de",
             PolitenessLevel.Informal,
             CreateViolation(message: null, remediation: null),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal(EmbeddedFallbackInformal, result);
         Assert.DoesNotContain(RepairPromptInformal, result, StringComparison.Ordinal);
@@ -270,9 +277,10 @@ public sealed class FormConstraintViolationModeledPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(ModeledBareVerdictText, remediation),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal($"{ModeledBareVerdictText} {RepairPromptFormal}", result);
     }
@@ -285,9 +293,10 @@ public sealed class FormConstraintViolationModeledPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(ModeledContentText, ModeledRemediationText),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal($"{ModeledContentText} {ModeledRemediationText}", result);
     }
@@ -300,9 +309,10 @@ public sealed class FormConstraintViolationModeledPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(ModeledContentText, ModeledRemediationText),
-            FieldLabel,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal($"Es gibt ein Problem mit {FieldLabel}. {ModeledContentText} {ModeledRemediationText}", result);
     }
@@ -315,9 +325,10 @@ public sealed class FormConstraintViolationModeledPromptTests
             "de",
             PolitenessLevel.Formal,
             CreateViolation(ModeledContentText, ModeledRemediationText),
-            FieldLabel,
-            UnderstoodValue,
-            includesValue: true);
+            new ConstraintViolationRendering(
+                FieldLabel,
+                UnderstoodValue,
+                IncludesValue: true));
 
         Assert.Equal($"Für {FieldLabel} habe ich {UnderstoodValue} verstanden. {ModeledContentText} {ModeledRemediationText}", result);
     }
@@ -330,9 +341,10 @@ public sealed class FormConstraintViolationModeledPromptTests
             "de",
             PolitenessLevel.Informal,
             CreateViolation(ModeledBareVerdictText, remediation: null),
-            fieldLabel: null,
-            understoodValue: null,
-            includesValue: false);
+            new ConstraintViolationRendering(
+                FieldLabel: null,
+                UnderstoodValue: null,
+                IncludesValue: false));
 
         Assert.Equal($"{ModeledBareVerdictText} {RepairPromptInformal}", result);
     }

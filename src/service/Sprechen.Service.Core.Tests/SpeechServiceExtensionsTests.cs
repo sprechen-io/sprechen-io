@@ -10,11 +10,13 @@ public sealed class SpeechServiceExtensionsTests
     public async Task TranscribeStreamingAsync_PassesNullLanguageCode()
     {
         var service = new Mock<ISpeechService>(MockBehavior.Strict);
-        service.Setup(s => s.TranscribeStreamingAsync(It.IsAny<IAsyncEnumerable<byte[]>>(), AudioMimeType.Pcm, CancellationToken.None, null))
+        service.Setup(s => s.TranscribeStreamingAsync(It.IsAny<IAsyncEnumerable<byte[]>>(),
+            It.Is<SpeechTranscriptionRequest>(request => request.Mime == AudioMimeType.Pcm && request.LanguageCode == null),
+            CancellationToken.None))
             .ReturnsAsync(new SpeechTranscript("ok", 0));
 
         var chunks = GetChunks(new byte[] { 1, 2 });
-        var result = await service.Object.TranscribeStreamingAsync(chunks, AudioMimeType.Pcm, CancellationToken.None);
+        var result = await service.Object.TranscribeStreamingAsync(chunks, new(AudioMimeType.Pcm), CancellationToken.None);
 
         Assert.Equal("ok", result.Text);
         service.VerifyAll();

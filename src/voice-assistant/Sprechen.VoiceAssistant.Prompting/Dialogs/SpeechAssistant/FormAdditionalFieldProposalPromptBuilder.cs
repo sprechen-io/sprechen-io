@@ -54,7 +54,7 @@ public static class FormAdditionalFieldProposalPromptBuilder
         PolitenessLevel politenessLevel)
         => FormStatusPromptResolver.JoinPromptItems(
         [
-            FormConfirmationPromptBuilder.GetConfirmationReaskPrompt(contract, isoCode, reason, politenessLevel),
+            FormValueConfirmationPrompts.GetConfirmationReaskPrompt(new FormPromptContext(contract, isoCode, politenessLevel), reason),
             GetProposalPrompt(contract, isoCode, fieldLabel, fieldValue, politenessLevel)
         ]);
 
@@ -84,10 +84,11 @@ public static class FormAdditionalFieldProposalPromptBuilder
                 isoCode,
                 politenessLevel,
                 violation,
-                fieldLabel,
-                fieldValue,
-                includesValue: true,
-                offersRepairTurn: false),
+                new ConstraintViolationRendering(
+                    fieldLabel,
+                    fieldValue,
+                    IncludesValue: true,
+                    OffersRepairTurn: false)),
             GetUnchangedAssurance(contract, isoCode, politenessLevel)
         ]);
     }

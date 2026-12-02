@@ -144,12 +144,10 @@ internal sealed class ParsedCommandBranch
         CancellationToken cancellationToken)
     {
         var context = turnContext.Context;
-        var confirmationPrompt = FormInputFeedbackPromptBuilder.GetAmbiguousInputVsCommandPrompt(
-            context.Contract,
-            context.IsoCode,
+        var confirmationPrompt = FormRecognitionFeedbackPrompts.GetAmbiguousInputVsCommandPrompt(
+            new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
             interpretation.TrimmedTranscript,
-            commandLabel: null,
-            context.VoiceSettings.GetPolitenessLevel());
+            commandLabel: null);
 
         var decision = await _confirmationDecisionService.CaptureDecisionAsync(
                 context,

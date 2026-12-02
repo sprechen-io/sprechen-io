@@ -313,7 +313,7 @@ public sealed class FormVoiceCommandDialogCaptureRecoveryTests
         Assert.Equal("Feld 1 von 1 heißt Name. Oder sagen Sie buchstabieren.", calls[1].Text);
         Assert.Equal("Feld 1 von 1 heißt Name.", calls[2].Text);
         Assert.Equal("Name ist Max. Zum Übernehmen sagen Sie übernehmen. Zum Korrigieren sagen Sie ändern oder buchstabieren.", calls[3].Text);
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[4].Text);
+        Assert.Equal(FormProgressPromptText.GetFormClosingReviewPrompt("de", PolitenessLevel.Formal), calls[4].Text);
         Assert.Equal("Das Formular wurde abgesendet.", calls[5].Text);
     }
 }

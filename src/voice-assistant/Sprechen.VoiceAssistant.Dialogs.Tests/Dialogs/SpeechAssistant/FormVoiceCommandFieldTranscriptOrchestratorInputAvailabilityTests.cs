@@ -25,10 +25,8 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
         speechService.VerifyValueCapture(Times.Never());
         VerifyCommandParkPrompt(
             speechService,
-            FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
-                contract,
-                "de",
-                PolitenessLevel.Formal,
+            FormInputModePrompts.GetVoiceInputForbiddenPrompt(
+                new FormPromptContext(contract, "de", PolitenessLevel.Formal),
                 silentInputFallback: null));
     }
 
@@ -55,10 +53,8 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
         speechService.VerifyValueCapture(Times.Never());
         speechService.Verify(
             s => s.SpeakSafeAsync(
-                FormInputFeedbackPromptBuilder.GetVoiceInputForbiddenPrompt(
-                    contract,
-                    "de",
-                    PolitenessLevel.Formal,
+                FormInputModePrompts.GetVoiceInputForbiddenPrompt(
+                    new FormPromptContext(contract, "de", PolitenessLevel.Formal),
                     "die Tastatur"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
@@ -67,7 +63,7 @@ public sealed class FormVoiceCommandFieldTranscriptOrchestratorInputAvailability
         // Die Befehlsaufnahme beginnt mit einem neutralen Hinweis, bevor überhaupt eine Antwort vorliegt.
         VerifyCommandParkPrompt(
             speechService,
-            FormInputFeedbackPromptBuilder.GetCommandParkWaitingPrompt(
+            FormInputModePrompts.GetCommandParkWaitingPrompt(
                 contract,
                 "de",
                 PolitenessLevel.Formal));

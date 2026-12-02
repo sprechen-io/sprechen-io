@@ -36,19 +36,13 @@ internal static class SpellingPrivacySpeechTestDouble
         speechService.SetReturnsDefault(Task.CompletedTask);
         speechService
             .Setup(s => s.CaptureTranscriptAsync(
-                It.IsAny<string>(),
-                isoCode,
-                It.IsAny<FormVoiceCommandCaptureSettings>(),
-                It.IsAny<Action>(),
-                It.IsAny<SpeechCaptureTelemetryContext?>(),
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
+                It.Is<FormValueCaptureRequest>(request => request.IsoCode == isoCode),
                 It.IsAny<CancellationToken>()))
-            .Returns<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
-                (prompt, _, _, onStartListening, _, _, _, _) =>
+            .ReturnsCapture(
+                (request, _) =>
                 {
-                    feedback.RecordCapturePrompt(prompt);
-                    onStartListening();
+                    feedback.RecordCapturePrompt(request.Prompt);
+                    request.OnStartListening();
                     return Task.FromResult<SpeechCaptureResult>(
                         new SpeechCaptureResult(transcripts.Count > 0 ? transcripts.Dequeue() : null, null));
                 });

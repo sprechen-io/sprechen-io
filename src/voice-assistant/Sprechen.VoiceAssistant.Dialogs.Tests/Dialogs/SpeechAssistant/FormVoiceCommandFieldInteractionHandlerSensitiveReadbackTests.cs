@@ -16,11 +16,11 @@ public sealed class FormVoiceCommandFieldInteractionHandlerSensitiveReadbackTest
         var speechService = CreateStrictSpeechWithConfirmationForwarding();
         var transcripts = CreateSensitiveNameTranscripts();
         SetupQueuedValueCapture(speechService, transcripts);
-        AllowGermanFeedback(speechService, FormInputFeedbackPromptBuilder.GetSilentInputOfferPrompt("de", null));
+        AllowGermanFeedback(speechService, FormSilentInputFeedbackPrompts.GetSilentInputOfferPrompt(new FormPromptContext("de"), null));
         SetupReadbackConsent(
             speechService,
             accepted: true,
-            prompt: FormInputFeedbackPromptBuilder.GetReadbackOptInPrompt("de", "Name", PolitenessLevel.Formal));
+            prompt: FormInputModePrompts.GetReadbackOptInPrompt(new FormPromptContext("de", PolitenessLevel.Formal), "Name"));
 
         var (turn, handler) = CreateSensitiveReadbackTurn(speechService.Object);
 

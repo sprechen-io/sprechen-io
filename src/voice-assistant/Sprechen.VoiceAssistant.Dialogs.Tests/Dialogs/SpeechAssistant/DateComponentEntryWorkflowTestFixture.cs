@@ -34,9 +34,9 @@ internal static class DateComponentEntryWorkflowTestFixture
         var speech = new Mock<IFormVoiceCommandSpeechService>(MockBehavior.Loose);
         speech.SetupValueCapture()
             .ReturnsCapture(
-                (prompt, _, _, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    var (transcript, confidence) = capture(prompt, onStartListening);
+                    var (transcript, confidence) = capture(request.Prompt, request.OnStartListening);
                     return transcript is null
                         ? Task.FromException<SpeechCaptureResult>(new NoSpeechDetectedException())
                         : Task.FromResult(new SpeechCaptureResult(transcript, confidence));

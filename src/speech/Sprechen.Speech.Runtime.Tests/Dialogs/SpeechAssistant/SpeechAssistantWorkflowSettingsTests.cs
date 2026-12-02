@@ -27,7 +27,7 @@ public sealed class SpeechAssistantWorkflowSettingsTests
         await RunSettingsChangeAsync(
             host,
             workflow.Object,
-            VoiceCommandDialogResult.ChangeLanguage("test-app", "test-form", "en", CreatePreservedValues()),
+            VoiceCommandPreferenceResults.ChangeLanguage("test-app", "test-form", "en", CreatePreservedValues()),
             resumedIsoCode: "en");
 
         Assert.Equal("en", _userLanguageState.SelectedIsoCode);
@@ -52,7 +52,7 @@ public sealed class SpeechAssistantWorkflowSettingsTests
         await RunSettingsChangeAsync(
             host,
             workflow.Object,
-            VoiceCommandDialogResult.ChangePoliteness("test-app", "test-form", PolitenessLevel.Informal, CreatePreservedValues()),
+            VoiceCommandPreferenceResults.ChangePoliteness("test-app", "test-form", PolitenessLevel.Informal, CreatePreservedValues()),
             resumedIsoCode: "de");
 
         Assert.Equal("de", _userLanguageState.SelectedIsoCode);
@@ -93,7 +93,7 @@ public sealed class SpeechAssistantWorkflowSettingsTests
                 It.Is<IReadOnlyDictionary<string, string>>(values => HasValue(values, "name", "Max")),
                 It.IsAny<CancellationToken>()))
             .Callback(() => resumedDialogCalled.TrySetResult())
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted("test-app", "test-form", CreatePreservedValues()));
+            .ReturnsAsync(VoiceCommandLifecycleResults.Submitted("test-app", "test-form", CreatePreservedValues()));
     }
 
     private static ImmutableDictionary<string, string> CreatePreservedValues()

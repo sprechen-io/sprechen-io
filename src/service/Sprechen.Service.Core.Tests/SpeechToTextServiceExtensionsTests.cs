@@ -10,10 +10,12 @@ public sealed class SpeechToTextServiceExtensionsTests
     {
         var chunks = Chunks(new byte[] { 1, 2 });
         var service = new Mock<ISpeechToTextService>(MockBehavior.Strict);
-        service.Setup(s => s.TranscribeStreamingAsync(chunks, AudioMimeType.Pcm, CancellationToken.None, null))
+        service.Setup(s => s.TranscribeStreamingAsync(chunks,
+            It.Is<SpeechTranscriptionRequest>(request => request.Mime == AudioMimeType.Pcm && request.LanguageCode == null),
+            CancellationToken.None))
             .ReturnsAsync(new SpeechTranscript("ok", 90));
 
-        var result = await service.Object.TranscribeStreamingAsync(chunks, AudioMimeType.Pcm, CancellationToken.None);
+        var result = await service.Object.TranscribeStreamingAsync(chunks, new(AudioMimeType.Pcm), CancellationToken.None);
 
         Assert.Equal("ok", result.Text);
         Assert.Equal(90, result.ConfidencePercent);
@@ -39,17 +41,6 @@ public sealed class SpeechToTextServiceExtensionsTests
             first => Assert.Equal("one", first.Text),
             second => Assert.Equal("two", second.Text));
         service.VerifyAll();
-    }
-
-    [Fact]
-    public async Task TranscribeStreamingAsync_WhenServiceIsNull_Throws()
-    {
-        ISpeechToTextService? service = null;
-
-        await Assert.ThrowsAsync<ArgumentNullException>(() => service!.TranscribeStreamingAsync(
-            Chunks(new byte[] { 1 }),
-            AudioMimeType.Pcm,
-            CancellationToken.None));
     }
 
     [Fact]

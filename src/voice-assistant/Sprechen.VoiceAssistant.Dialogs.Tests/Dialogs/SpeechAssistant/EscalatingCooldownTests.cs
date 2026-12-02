@@ -71,14 +71,16 @@ public sealed class EscalatingCooldownTests
         // Mikrofon- und Aktivierungshinweise haben eigene Texte und Schwellen,
         // verwenden aber bei gleichen Zeitvorgaben dieselben Wiederholungsabstände.
         var microphone = new MicrophoneAvailabilityGuidance(
-            deviceNotFoundText: "kein Mikrofon",
-            permissionDeniedText: "keine Freigabe",
-            unavailableText: "nicht verfuegbar",
-            recoveryText: "wieder da",
-            isoCode: "de",
-            unavailableThreshold: 3,
-            cooldown: TimeSpan.FromSeconds(30),
-            maxCooldown: TimeSpan.FromSeconds(300));
+            text: new(
+                DeviceNotFoundText: "kein Mikrofon",
+                PermissionDeniedText: "keine Freigabe",
+                UnavailableText: "nicht verfuegbar",
+                RecoveryText: "wieder da",
+                IsoCode: "de"),
+            escalation: new(
+                UnavailableThreshold: 3,
+                Cooldown: TimeSpan.FromSeconds(30),
+                MaxCooldown: TimeSpan.FromSeconds(300)));
         var wake = new WakeRecoveryGuidance(
             primaryGuidanceText: "sag Sprechen",
             alternativesGuidanceText: "oder nutze die Taste",

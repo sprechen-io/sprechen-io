@@ -25,13 +25,16 @@ internal sealed class SetWorkflowSpeech
         var keyterms = _keyterms.CreateCaptureKeyterms(context.Context, context.Field.Options);
 
         return _speechService.CaptureTranscriptSingleAttemptAsync(
-            prompt,
-            context.Context.IsoCode,
-            context.Context.CaptureSettings,
-            onStartListening: context.StateTracker.BeginListening,
-            telemetryContext,
-            recognitionProfile,
-            keyterms,
+            new FormValueCaptureRequest
+            {
+                Prompt = prompt,
+                IsoCode = context.Context.IsoCode,
+                CaptureSettings = context.Context.CaptureSettings,
+                OnStartListening = context.StateTracker.BeginListening,
+                TelemetryContext = telemetryContext,
+                RecognitionProfile = recognitionProfile,
+                Keyterms = keyterms
+            },
             cancellationToken);
     }
 

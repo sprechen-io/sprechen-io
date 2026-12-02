@@ -68,11 +68,9 @@ public sealed class WakeRuntimeDependencyBundlesTests
 
         var feedback = new WakeRuntimeFeedbackDependencies(
             signals,
-            telemetry,
-            earcon,
-            tts,
-            guidance,
-            microphoneGuidance);
+            playback: new(earcon, tts),
+            guidance: new(guidance, microphoneGuidance),
+            diagnostics: new(telemetry));
 
         Assert.Same(signals, feedback.SpeechInteractionSignals);
         Assert.Same(telemetry, feedback.WakeWordTelemetrySink);
@@ -81,26 +79,26 @@ public sealed class WakeRuntimeDependencyBundlesTests
         Assert.Same(guidance, feedback.RecoveryGuidance);
         Assert.Same(microphoneGuidance, feedback.MicrophoneAvailabilityGuidance);
 
-        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(null!, telemetry, earcon, tts, guidance, microphoneGuidance));
-        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(signals, null!, earcon, tts, guidance, microphoneGuidance));
-        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(signals, telemetry, null!, tts, guidance, microphoneGuidance));
-        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(signals, telemetry, earcon, null!, guidance, microphoneGuidance));
+        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(null!, playback: new(earcon, tts), guidance: new(guidance, microphoneGuidance), diagnostics: new(telemetry)));
+        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(signals, playback: new(earcon, tts), guidance: new(guidance, microphoneGuidance), diagnostics: new(null!)));
+        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(signals, playback: new(null!, tts), guidance: new(guidance, microphoneGuidance), diagnostics: new(telemetry)));
         Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(
             signals,
-            telemetry,
-            earcon,
-            tts,
-            recoveryGuidance: guidance,
-            microphoneAvailabilityGuidance: null!));
+            playback: new(earcon, null!),
+            guidance: new(guidance, microphoneGuidance),
+            diagnostics: new(telemetry)));
+        Assert.Throws<ArgumentNullException>(() => new WakeRuntimeFeedbackDependencies(
+            signals,
+            playback: new(earcon, tts),
+            guidance: new(RecoveryGuidance: guidance, MicrophoneAvailabilityGuidance: null!),
+            diagnostics: new(telemetry)));
 
         // Die gesprochenen Aktivierungshinweise sind optional und dürfen fehlen.
         var earconOnly = new WakeRuntimeFeedbackDependencies(
             signals,
-            telemetry,
-            earcon,
-            tts,
-            recoveryGuidance: null,
-            microphoneAvailabilityGuidance: microphoneGuidance);
+            playback: new(earcon, tts),
+            guidance: new(RecoveryGuidance: null, MicrophoneAvailabilityGuidance: microphoneGuidance),
+            diagnostics: new(telemetry));
         Assert.Null(earconOnly.RecoveryGuidance);
     }
 
@@ -117,11 +115,9 @@ public sealed class WakeRuntimeDependencyBundlesTests
             Mock.Of<IContinuousSegmentStreamSource>());
         var feedback = new WakeRuntimeFeedbackDependencies(
             Mock.Of<ISpeechInteractionSignals>(),
-            Mock.Of<IWakeWordTelemetrySink>(),
-            Mock.Of<IEarconPlayer>(),
-            Mock.Of<ITextToSpeechPlayer>(),
-            recoveryGuidance: null,
-            microphoneAvailabilityGuidance: MicrophoneGuidance());
+            playback: new(Mock.Of<IEarconPlayer>(), Mock.Of<ITextToSpeechPlayer>()),
+            guidance: new(RecoveryGuidance: null, MicrophoneAvailabilityGuidance: MicrophoneGuidance()),
+            diagnostics: new(Mock.Of<IWakeWordTelemetrySink>()));
 
         var context = new WakeRuntimeContext(detection, capture, feedback);
 
@@ -144,12 +140,11 @@ public sealed class WakeRuntimeDependencyBundlesTests
 
     private static MicrophoneAvailabilityGuidance MicrophoneGuidance()
         => new(
-            "No microphone.",
-            "Microphone access is blocked.",
-            "The microphone is unavailable.",
-            "The microphone is available again.",
-            "en",
-            unavailableThreshold: 2,
-            TimeSpan.FromSeconds(30),
-            TimeSpan.FromSeconds(120));
+            text: new(
+                "No microphone.",
+                "Microphone access is blocked.",
+                "The microphone is unavailable.",
+                "The microphone is available again.",
+                "en"),
+            escalation: new(UnavailableThreshold: 2, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(120)));
 }

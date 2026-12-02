@@ -67,16 +67,18 @@ internal sealed class FormsCatalogRuntimeDefinitionFactory
                 speech: _speech,
                 isoCode: session.IsoCode,
                 initialCandidates: initialCandidates,
-                interactionSettings: session.InteractionSettings,
-                maxRetries: session.MaxRetries,
-                noInputTimeoutMs: session.NoInputTimeoutMs,
-                initialListeningTranscript: initialCatalogTranscript,
-                trace: traceContext,
-                keyterms: new FormsCatalogSelectionTurnKeyterms(
-                    session.Catalog,
-                    session.IsoCode,
-                    session.PolitenessLevel,
-                    applicationKeyterms)),
+                launchPolicy: new(
+                    InteractionSettings: session.InteractionSettings,
+                    MaxRetries: session.MaxRetries,
+                    NoInputTimeoutMs: session.NoInputTimeoutMs),
+                runContext: new(
+                    InitialListeningTranscript: initialCatalogTranscript,
+                    Trace: traceContext,
+                    Keyterms: new FormsCatalogSelectionTurnKeyterms(
+                        session.Catalog,
+                        session.IsoCode,
+                        session.PolitenessLevel,
+                        applicationKeyterms))),
             _promptProvidersFactory.Create(session),
             _outcomeHandlersFactory.Create(
                 session,

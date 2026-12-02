@@ -19,7 +19,7 @@ public sealed class SpeechAssistantServiceWakeWordIntroTests
 
         // Ohne Auswahl gilt die formale Anrede; eine ausdrückliche Wahl muss die Einführung des Aktivierungsworts erreichen.
         var effectivePolitenessLevel = selectedPolitenessLevel ?? PolitenessLevel.Formal;
-        var expectedIntro = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", effectivePolitenessLevel);
+        var expectedIntro = WakePromptText.GetSessionWakeWordIntroPrompt("de", effectivePolitenessLevel);
 
         await service.StartAsync(CancellationToken.None);
 
@@ -27,7 +27,7 @@ public sealed class SpeechAssistantServiceWakeWordIntroTests
         if (effectivePolitenessLevel == PolitenessLevel.Informal)
         {
             Assert.NotEqual(
-                FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal),
+                WakePromptText.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal),
                 expectedIntro);
         }
 
@@ -44,8 +44,8 @@ public sealed class SpeechAssistantServiceWakeWordIntroTests
         var (assistant, textToSpeech) = CreateWakeWordIntroService(selectedPolitenessLevel);
         await using var service = assistant;
 
-        var expectedIntro = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", selectedPolitenessLevel);
-        var expectedRepeatHint = FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("de", selectedPolitenessLevel);
+        var expectedIntro = WakePromptText.GetSessionWakeWordIntroPrompt("de", selectedPolitenessLevel);
+        var expectedRepeatHint = WakePromptText.GetSessionRepeatHintPrompt("de", selectedPolitenessLevel);
 
         await service.StartAsync(CancellationToken.None);
         await service.StartAsync(CancellationToken.None);
@@ -68,7 +68,7 @@ public sealed class SpeechAssistantServiceWakeWordIntroTests
         var host = SpeechAssistantServiceTestSetup.CreateHostAcceptingLanguageInterrupt();
 
         var playbackFailure = new SpeechErrorException(SpeechErrorCode.ProviderFailure, "output graph unavailable");
-        var introPrompt = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal);
+        var introPrompt = WakePromptText.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal);
         var textToSpeech = new Mock<ITextToSpeechPlayer>(MockBehavior.Strict);
 
         // Der Fehler ist an den Einführungstext gebunden, nicht an den ersten Aufruf.
@@ -86,7 +86,7 @@ public sealed class SpeechAssistantServiceWakeWordIntroTests
 
         await using var service = new SpeechAssistantService(context, () => host.Object);
         var intro = introPrompt;
-        var repeatHint = FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal);
+        var repeatHint = WakePromptText.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal);
 
         var exception = await Assert.ThrowsAsync<SpeechErrorException>(
             () => service.StartAsync(CancellationToken.None).AsTask());

@@ -12,12 +12,12 @@ public sealed class VoiceCommandDialogResultSilentInputTests
             "nameField",
             SpeechAssistantSilentInputControlKind.Email);
 
-        var result = VoiceCommandDialogResult.SilentInputRequested(projection);
+        var result = VoiceCommandSilentInputResults.SilentInputRequested(projection);
 
         Assert.True(result.IsSilentInputRequested);
         Assert.True(result.WasPaused);
         Assert.Same(projection, result.SilentInputEligibility);
-        Assert.Null(VoiceCommandDialogResult.AbandonedWithoutContext(
+        Assert.Null(VoiceCommandLifecycleResults.AbandonedWithoutContext(
             System.Collections.Immutable.ImmutableDictionary<string, string>.Empty).SilentInputEligibility);
     }
 }

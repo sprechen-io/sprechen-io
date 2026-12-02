@@ -8,7 +8,10 @@ public interface ISpeechToTextService
     /// <summary>
     /// Transkribiert einen Audiostrom und liefert das abschließende Ergebnis.
     /// </summary>
-    Task<SpeechTranscript> TranscribeStreamingAsync(IAsyncEnumerable<byte[]> chunks, AudioMimeType mime, CancellationToken ct, string? languageCode, RecognitionProfile recognitionProfile = RecognitionProfile.Conversational, SpeechKeyterms? keyterms = null, string? clientCorrelationId = null, bool isDiagnostic = false);
+    Task<SpeechTranscript> TranscribeStreamingAsync(
+        IAsyncEnumerable<byte[]> chunks,
+        SpeechTranscriptionRequest request,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Transkribiert einen Audiostrom und liefert fortlaufend Ergebnisse.

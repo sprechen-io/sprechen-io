@@ -15,22 +15,22 @@ public sealed class RecognitionProfileOrchestratorThreadingTests
         var chunks = EmptyChunks();
         using var cancellation = new CancellationTokenSource();
         var keyterms = new SpeechKeyterms(["Berlin"], KeytermComposition.WithoutServerBase);
+        var request = new SpeechTranscriptionRequest(AudioMimeType.Pcm)
+        {
+            LanguageCode = " DE-de ",
+            RecognitionProfile = profile,
+            Keyterms = keyterms,
+            ClientCorrelationId = "request-id",
+            IsDiagnostic = true
+        };
+        var expectedRequest = request with { LanguageCode = "de" };
         var sttProvider = new Mock<ISpeechToTextProvider>(MockBehavior.Strict);
         sttProvider
-            .Setup(provider => provider.TranscribeStreamingAsync(
-                chunks,
-                AudioMimeType.Pcm,
-                cancellation.Token,
-                "de",
-                profile,
-                keyterms,
-                "request-id",
-                true))
+            .Setup(provider => provider.TranscribeStreamingAsync(chunks, expectedRequest, cancellation.Token))
             .ReturnsAsync(new SpeechTranscript("hallo", 80));
         var service = CreateService(sttProvider: sttProvider.Object);
 
-        await service.TranscribeStreamingAsync(
-            chunks, AudioMimeType.Pcm, cancellation.Token, " DE-de ", profile, keyterms, "request-id", isDiagnostic: true);
+        await service.TranscribeStreamingAsync(chunks, request, cancellation.Token);
 
         sttProvider.VerifyAll();
     }
@@ -43,20 +43,29 @@ public sealed class RecognitionProfileOrchestratorThreadingTests
         sttProvider
             .Setup(provider => provider.TranscribeStreamingAsync(
                 It.IsAny<IAsyncEnumerable<byte[]>>(),
-                AudioMimeType.Pcm,
-                It.IsAny<CancellationToken>(),
-                "de",
-                It.IsAny<RecognitionProfile>(),
-                It.IsAny<SpeechKeyterms?>(),
-                It.IsAny<string?>(),
-                It.IsAny<bool>()))
-            .Callback((IAsyncEnumerable<byte[]> _, AudioMimeType _, CancellationToken _, string? _, RecognitionProfile p, SpeechKeyterms? _, string? _, bool _) => captured = p)
+                It.Is<SpeechTranscriptionRequest>(request => request.Mime == AudioMimeType.Pcm && request.LanguageCode == "de"),
+                It.IsAny<CancellationToken>()))
+            .Callback((IAsyncEnumerable<byte[]> _, SpeechTranscriptionRequest request, CancellationToken _) =>
+                captured = request.RecognitionProfile)
             .ReturnsAsync(new SpeechTranscript("hallo", 80));
         var service = CreateService(sttProvider: sttProvider.Object);
 
-        await service.TranscribeStreamingAsync(EmptyChunks(), AudioMimeType.Pcm, CancellationToken.None, "de");
+        await service.TranscribeStreamingAsync(EmptyChunks(), new(AudioMimeType.Pcm) { LanguageCode = "de" }, CancellationToken.None);
 
         Assert.Equal(RecognitionProfile.Conversational, captured);
+    }
+
+    [Fact]
+    public async Task TranscribeStreamingAsync_WhenLanguageOmitted_RejectsBeforeProviderDispatch()
+    {
+        var provider = new Mock<ISpeechToTextProvider>(MockBehavior.Strict);
+        var service = CreateService(sttProvider: provider.Object);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.TranscribeStreamingAsync(EmptyChunks(), new(AudioMimeType.Pcm), CancellationToken.None));
+
+        Assert.Contains("LanguageCode is required.", exception.Message);
+        provider.VerifyNoOtherCalls();
     }
 
     [Theory]

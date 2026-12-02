@@ -56,8 +56,8 @@ public sealed class SpeechAssistantServiceStudyEntryTests
         await using var service = new SpeechAssistantService(context, () => host.Object);
         await service.StartAsync(CancellationToken.None);
 
-        var announcement = FormDialogFlowPromptTextResolver.GetStudyEntryStudyAnnouncementPrompt("de", "Umfrage");
-        var intro = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal);
+        var announcement = WakePromptText.GetStudyEntryStudyAnnouncementPrompt("de", "Umfrage");
+        var intro = WakePromptText.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal);
         Assert.Contains("echte oder pers\u00f6nliche Daten", announcement, StringComparison.Ordinal);
         Assert.DoesNotContain("x9jdln", announcement, StringComparison.Ordinal);
         Assert.Contains(announcement, spoken);

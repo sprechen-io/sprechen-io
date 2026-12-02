@@ -80,13 +80,18 @@ public sealed class VoiceResourceTextModelCatalog
         // Der Ansagekatalog führt Höflichkeitsvarianten als Kennungen mit Suffix neben
         // der Grundkennung. Zuerst wird die gewählte Variante aufgelöst, danach die
         // Grundvorlage. Eine Kennung ohne Variante behält so ihre allgemeine Formulierung.
-        var variantSuffix = politenessLevel == PolitenessLevel.Informal ? "informal" : "formal";
-        if (TryGetPromptTemplate($"{promptId}.{variantSuffix}", isoCode, out template))
-        {
-            return true;
-        }
+        return TryGetPolitenessVariantPromptTemplate(promptId, isoCode, politenessLevel, out template)
+            || TryGetPromptTemplate(promptId, isoCode, out template);
+    }
 
-        return TryGetPromptTemplate(promptId, isoCode, out template);
+    internal bool TryGetPolitenessVariantPromptTemplate(
+        string promptId,
+        string isoCode,
+        PolitenessLevel politenessLevel,
+        out string template)
+    {
+        var variantSuffix = politenessLevel == PolitenessLevel.Informal ? "informal" : "formal";
+        return TryGetPromptTemplate($"{promptId}.{variantSuffix}", isoCode, out template);
     }
 
     private IReadOnlyDictionary<string, LocalizedText> BuildResourcesById()

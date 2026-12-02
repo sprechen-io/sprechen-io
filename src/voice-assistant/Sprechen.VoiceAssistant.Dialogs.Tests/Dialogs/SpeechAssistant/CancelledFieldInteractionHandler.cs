@@ -9,7 +9,7 @@ internal sealed class CancelledFieldInteractionHandler : IFormVoiceCommandFieldI
         CancellationToken cancellationToken)
         => Task.FromResult(
             FormVoiceCommandFieldHandlingResult.FromDialogResult(
-                VoiceCommandDialogResult.Cancelled(
+                VoiceCommandLifecycleResults.Cancelled(
                     turnContext.Context.Contract.ApplicationId,
                     turnContext.Context.Contract.FormId,
                     ImmutableDictionary<string, string>.Empty)));

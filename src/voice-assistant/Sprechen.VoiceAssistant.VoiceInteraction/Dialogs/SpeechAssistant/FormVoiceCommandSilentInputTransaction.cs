@@ -78,15 +78,13 @@ internal sealed class FormVoiceCommandSilentInputTransaction : IFormSilentInputT
     private static FormSurfaceSnapshot EmptyObservation(FormSilentInputTransactionRequest request)
         => new(
             FormSurfaceStage.Active,
-            request.LanguageCode,
-            request.ApplicationId,
-            applicationDisplayName: string.Empty,
-            request.FormId,
-            formDisplayName: string.Empty,
+            new FormSurfaceSnapshotIdentity(
+                request.LanguageCode, request.ApplicationId, string.Empty, request.FormId, string.Empty),
             new FormSurfaceDefinition(),
-            ImmutableDictionary<string, FormSurfaceFieldValue>.Empty,
-            focusedFieldId: null,
-            ImmutableDictionary<string, FormSurfaceFieldStatus>.Empty,
-            ImmutableDictionary<string, FormSurfaceFieldGroupStatus>.Empty);
+            new FormSurfaceSnapshotInteraction(
+                ImmutableDictionary<string, FormSurfaceFieldValue>.Empty,
+                FocusedFieldId: null,
+                ImmutableDictionary<string, FormSurfaceFieldStatus>.Empty,
+                ImmutableDictionary<string, FormSurfaceFieldGroupStatus>.Empty));
 
 }

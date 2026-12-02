@@ -8,13 +8,14 @@ public sealed class WakeRuntimeFeedbackDependencies
 {
     public WakeRuntimeFeedbackDependencies(
         ISpeechInteractionSignals speechInteractionSignals,
-        IWakeWordTelemetrySink wakeWordTelemetrySink,
-        IEarconPlayer earconPlayer,
-        ITextToSpeechPlayer textToSpeechPlayer,
-        WakeRecoveryGuidance? recoveryGuidance,
-        MicrophoneAvailabilityGuidance microphoneAvailabilityGuidance,
-        IWakeMissDiagnosticsReporter? wakeMissDiagnosticsReporter = null)
+        WakeFeedbackPlayback playback,
+        WakeFeedbackGuidance guidance,
+        WakeFeedbackDiagnostics diagnostics)
     {
+        var (earconPlayer, textToSpeechPlayer) = playback;
+        var (recoveryGuidance, microphoneAvailabilityGuidance) = guidance;
+        var (wakeWordTelemetrySink, wakeMissDiagnosticsReporter) = diagnostics;
+
         SpeechInteractionSignals = speechInteractionSignals ?? throw new ArgumentNullException(nameof(speechInteractionSignals));
         WakeWordTelemetrySink = wakeWordTelemetrySink ?? throw new ArgumentNullException(nameof(wakeWordTelemetrySink));
         EarconPlayer = earconPlayer ?? throw new ArgumentNullException(nameof(earconPlayer));

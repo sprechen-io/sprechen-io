@@ -48,7 +48,7 @@ internal sealed class FormVoiceCommandSessionLifecycle(
             await _terminalFeedbackOwner
                 .ReportPermanentFailureAsync(context.IsoCode, _terminalFeedbackOwner.RequiredWorkToken)
                 .ConfigureAwait(false);
-            return (null, VoiceCommandDialogResult.Abandoned(
+            return (null, VoiceCommandLifecycleResults.Abandoned(
                 context.Contract.ApplicationId,
                 context.Contract.FormId,
                 context.ValuesByVariableId));

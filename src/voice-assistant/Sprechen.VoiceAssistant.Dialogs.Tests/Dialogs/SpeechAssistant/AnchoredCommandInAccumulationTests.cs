@@ -107,7 +107,7 @@ public sealed class AnchoredCommandInAccumulationTests
     public async Task Spelling_AnchoredCommandWithDialogResult_ReturnsIt()
     {
         var fixture = new AnchoredCommandInAccumulationFixture();
-        var dialogResult = VoiceCommandDialogResult.Cancelled("app", "current", ImmutableDictionary<string, string>.Empty);
+        var dialogResult = VoiceCommandLifecycleResults.Cancelled("app", "current", ImmutableDictionary<string, string>.Empty);
         fixture.Router
             .Setup(r => r.TryHandleAsync(It.Is<CommandId>(c => c.Value == GlobalCommandIds.Cancel), It.IsAny<FormVoiceCommandGlobalCommandContext>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(dialogResult);

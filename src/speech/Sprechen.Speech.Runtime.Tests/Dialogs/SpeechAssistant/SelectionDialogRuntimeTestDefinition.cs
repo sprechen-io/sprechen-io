@@ -48,11 +48,13 @@ internal static class SelectionDialogRuntimeTestDefinition
                 speech,
                 isoCode,
                 candidateMatcher.CreateSnapshot(items, SelectionRevision.Initial),
-                DefaultInteractionSettings,
-                maxRetries: 2,
-                noInputTimeoutMs: 500,
-                initialListeningTranscript: initialListeningTranscript,
-                trace: trace ?? CreateTrace(null, null)),
+                launchPolicy: new(
+                    DefaultInteractionSettings,
+                    MaxRetries: 2,
+                    NoInputTimeoutMs: 500),
+                runContext: new(
+                    InitialListeningTranscript: initialListeningTranscript,
+                    Trace: trace ?? CreateTrace(null, null))),
             prompts ?? SelectionDialogRuntimeTestPrompts.CreatePrompts(),
             outcomes ?? CreateOutcomes(),
             new SelectionConfirmationTransitionPolicy<string>(

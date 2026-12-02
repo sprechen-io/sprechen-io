@@ -32,8 +32,8 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionFlowTests
         speechService.Verify(
             s => s.SpeakSafeAsync(It.IsAny<string>(), "de", It.IsAny<VoiceDialogSettings>(), It.IsAny<CancellationToken>()),
             Times.Once);
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"), spokenText);
-        Assert.NotEqual(FormDialogFlowPromptTextResolver.GetAutoAdvanceManualContinuationPrompt("de"), spokenText);
+        Assert.Equal(FormProgressPromptText.GetCommitAcceptedPrompt("de"), spokenText);
+        Assert.NotEqual(FormProgressPromptText.GetAutoAdvanceManualContinuationPrompt("de"), spokenText);
         earconPlayer.Verify(e => e.PlayAsync(EarconId.ValidationSuccess, It.IsAny<CancellationToken>()), Times.Once);
         submissionService.VerifyNoOtherCalls();
     }
@@ -62,10 +62,10 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionFlowTests
 
         Assert.True(result.ShouldContinue);
         Assert.Equal(
-            FormConfirmationPromptBuilder.GetCommitAcceptedNamingValuePrompt("de", field.Label, "E-Mail, SMS"),
+            FormConfirmationFeedbackPrompts.GetCommitAcceptedNamingValuePrompt("de", field.Label, "E-Mail, SMS"),
             spokenText);
         Assert.Contains("E-Mail, SMS", spokenText!, StringComparison.Ordinal);
-        Assert.NotEqual(FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"), spokenText);
+        Assert.NotEqual(FormProgressPromptText.GetCommitAcceptedPrompt("de"), spokenText);
         earconPlayer.Verify(e => e.PlayAsync(EarconId.ValidationSuccess, It.IsAny<CancellationToken>()), Times.Once);
         submissionService.VerifyNoOtherCalls();
     }
@@ -89,7 +89,7 @@ public sealed class FormVoiceCommandConfirmedFieldCompletionFlowTests
         var result = await flow.CompleteAsync(turnContext, FormVoiceCommandUnderstoodValue.WithoutValue, CancellationToken.None);
 
         Assert.True(result.ShouldContinue);
-        Assert.Equal(FormDialogFlowPromptTextResolver.GetCommitAcceptedPrompt("de"), spokenText);
+        Assert.Equal(FormProgressPromptText.GetCommitAcceptedPrompt("de"), spokenText);
         submissionService.VerifyNoOtherCalls();
     }
 }

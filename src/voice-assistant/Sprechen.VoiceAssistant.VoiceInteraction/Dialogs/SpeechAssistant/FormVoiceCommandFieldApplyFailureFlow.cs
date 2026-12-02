@@ -106,9 +106,10 @@ internal sealed class FormVoiceCommandFieldApplyFailureFlow
                     context.IsoCode,
                     context.VoiceSettings.GetPolitenessLevel(),
                     firstViolation,
-                    turnContext.Field.Label,
-                    understoodValue.Value,
-                    understoodValue.IncludesValue),
+                    new ConstraintViolationRendering(
+                        turnContext.Field.Label,
+                        understoodValue.Value,
+                        understoodValue.IncludesValue)),
                 cancellationToken)
             .ConfigureAwait(false);
     }

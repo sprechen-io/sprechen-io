@@ -9,7 +9,7 @@ public sealed class FormVoiceCommandCancelHandlerTests
 {
     private static readonly Expression<Func<IFormVoiceCommandSpeechService, Task>> SpeakRefractoryPromptInGerman =
         service => service.SpeakSafeAsync(
-            FormConfirmationPromptBuilder.GetCancelRefractoryPrompt("de"),
+            FormCancellationPrompts.GetCancelRefractoryPrompt(new FormPromptContext("de")),
             "de",
             It.IsAny<VoiceDialogSettings>(),
             It.IsAny<CancellationToken>());

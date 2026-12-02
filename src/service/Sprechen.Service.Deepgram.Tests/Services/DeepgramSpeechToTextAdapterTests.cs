@@ -24,7 +24,7 @@ public sealed class DeepgramSpeechToTextAdapterTests
 
         var result = await setup.Adapter.TranscribeStreamingAsync(
             SingleChunk(Array.Empty<byte>()),
-            AudioMimeType.Pcm,
+            new(AudioMimeType.Pcm),
             CancellationToken.None);
 
         Assert.Equal(string.Empty, result.Text);

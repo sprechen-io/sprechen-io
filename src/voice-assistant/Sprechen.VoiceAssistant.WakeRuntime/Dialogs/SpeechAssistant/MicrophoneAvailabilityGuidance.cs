@@ -7,16 +7,11 @@ namespace Sprechen.VoiceAssistant.WakeRuntime.Dialogs.SpeechAssistant;
 /// </summary>
 public sealed class MicrophoneAvailabilityGuidance
 {
-    public MicrophoneAvailabilityGuidance(
-        string deviceNotFoundText,
-        string permissionDeniedText,
-        string unavailableText,
-        string recoveryText,
-        string isoCode,
-        int unavailableThreshold,
-        TimeSpan cooldown,
-        TimeSpan maxCooldown)
+    public MicrophoneAvailabilityGuidance(MicrophoneGuidanceText text, MicrophoneEscalationPolicy escalation)
     {
+        var (deviceNotFoundText, permissionDeniedText, unavailableText, recoveryText, isoCode) = text;
+        var (unavailableThreshold, cooldown, maxCooldown) = escalation;
+
         ArgumentException.ThrowIfNullOrWhiteSpace(deviceNotFoundText);
         ArgumentException.ThrowIfNullOrWhiteSpace(permissionDeniedText);
         ArgumentException.ThrowIfNullOrWhiteSpace(unavailableText);

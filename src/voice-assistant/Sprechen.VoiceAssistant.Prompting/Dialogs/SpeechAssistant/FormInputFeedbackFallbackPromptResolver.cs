@@ -33,9 +33,4 @@ internal sealed class FormInputFeedbackFallbackPromptResolver
             isoCode,
             FormInputFeedbackCue.ForAmbiguousInput(transcript.Trim(), commandLabel?.Trim()));
     }
-
-    public string? ResolveSilentInputFallbackLabel(string isoCode, string silentInputFallback)
-        => FormInputFeedbackCue.ForSilentInputFallbackLabel(silentInputFallback) is { } cue
-            ? Resolve(isoCode, cue)
-            : null;
 }

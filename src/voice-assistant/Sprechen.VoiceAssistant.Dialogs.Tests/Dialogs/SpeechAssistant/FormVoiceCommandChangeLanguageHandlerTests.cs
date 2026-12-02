@@ -88,7 +88,7 @@ public sealed class FormVoiceCommandChangeLanguageHandlerTests
     [Fact]
     public async Task HandleAsync_WhenConfirmed_SpeaksTargetLanguageWakeWordHint()
     {
-        var expectedHint = FormDialogFlowPromptTextResolver.GetWakeWordHintPrompt("en");
+        var expectedHint = WakePromptText.GetWakeWordHintPrompt("en");
 
         fixture.SpeechService.ExpectConfirmation("de", EnglishConfirmationPrompt, answer: true);
         fixture.SpeechService.ExpectFeedback("en", text => string.Equals(text, expectedHint, StringComparison.Ordinal));

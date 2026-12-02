@@ -16,7 +16,7 @@ public sealed class FormVoiceCommandGlobalCommandExecutionServiceTests
     {
         var session = new EvaluationSession("session-1", EvaluationChannel.Voice, "app", "app/form");
         var stateTracker = new FormVoiceCommandStateTracker(_telemetry.Object, session);
-        var expectedResult = VoiceCommandDialogResult.BackToFormSelection(
+        var expectedResult = VoiceCommandNavigationResults.BackToFormSelection(
             "app",
             "form",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));

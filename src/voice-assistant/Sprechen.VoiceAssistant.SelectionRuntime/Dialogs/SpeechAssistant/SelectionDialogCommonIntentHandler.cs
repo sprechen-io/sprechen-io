@@ -12,24 +12,20 @@ public sealed class SelectionDialogCommonIntentHandler<TSelection>
 
     public SelectionDialogCommonIntentHandler(
         SelectionCandidateMatcher<TSelection> matcher,
-        Func<IReadOnlyList<SelectionCandidate<TSelection>>, SelectionDialogPrompt> buildListPrompt,
-        Func<IReadOnlyList<SelectionCandidate<TSelection>>, SelectionDialogPrompt> buildAmbiguityPrompt,
-        Func<SelectionDialogPrompt> buildCancelPrompt,
-        Func<SelectionDialogPrompt> buildHelpPrompt,
-        Func<int, SelectionDialogPrompt> buildInvalidNumberPrompt,
-        Func<string?, SelectionDialogPrompt> buildNoMatchPrompt,
+        SelectionDialogPromptIntents<TSelection> promptIntents,
+        SelectionDialogResolutionPrompts<TSelection> resolutionPrompts,
         Func<SelectionCandidate<TSelection>, SelectionCandidateResolutionKind, CancellationToken, Task<SelectionDialogIntentStep<TSelection>>> transitionAfterSelectionAsync)
     {
         ArgumentNullException.ThrowIfNull(matcher);
         _promptIntentResolver = new SelectionDialogCommonPromptIntentResolver<TSelection>(
-            buildListPrompt,
-            buildCancelPrompt,
-            buildHelpPrompt);
+            promptIntents.BuildListPrompt,
+            promptIntents.BuildCancelPrompt,
+            promptIntents.BuildHelpPrompt);
         _selectionIntentResolver = new SelectionDialogCommonSelectionIntentResolver<TSelection>(
-            buildInvalidNumberPrompt,
-            buildListPrompt,
-            buildAmbiguityPrompt,
-            buildNoMatchPrompt,
+            resolutionPrompts.BuildInvalidNumberPrompt,
+            promptIntents.BuildListPrompt,
+            resolutionPrompts.BuildAmbiguityPrompt,
+            resolutionPrompts.BuildNoMatchPrompt,
             matcher,
             transitionAfterSelectionAsync);
     }

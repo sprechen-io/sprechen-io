@@ -51,10 +51,8 @@ internal sealed class FormVoiceCommandConfirmationValuePresenter
         var politeness = context.VoiceSettings.GetPolitenessLevel();
         if (projection.Status == FormSpokenValueProjectionStatus.Unavailable)
         {
-            var unavailablePrompt = FormConfirmationPromptBuilder.GetSpokenValueUnavailablePrompt(
-                context.Contract,
-                context.IsoCode,
-                politeness);
+            var unavailablePrompt = FormConfirmationFeedbackPrompts.GetSpokenValueUnavailablePrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, politeness));
             return new FormVoiceCommandConfirmationPrompt(
                 unavailablePrompt,
                 value,
@@ -66,21 +64,17 @@ internal sealed class FormVoiceCommandConfirmationValuePresenter
         // Buchstabier- oder Zifferneingabe wird Buchstabieren nicht erneut angeboten.
         var offersSpell = !request.FromSpellingOrDigits && OffersSpellRepairVerb(field);
         var prompt = UsesFullReparableTail(turnContext.StateTracker.ReparableConfirmationTurnCount)
-            ? FormConfirmationPromptBuilder.GetReparableConfirmationPrompt(
-                context.Contract,
-                context.IsoCode,
+            ? FormValueConfirmationPrompts.GetReparableConfirmationPrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, politeness),
                 field.Label,
                 value,
                 includesValue,
-                politeness,
                 offersSpell)
-            : FormConfirmationPromptBuilder.GetShortReparableConfirmationPrompt(
-                context.Contract,
-                context.IsoCode,
+            : FormValueConfirmationPrompts.GetShortReparableConfirmationPrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, politeness),
                 field.Label,
                 value,
                 includesValue,
-                politeness,
                 offersSpell);
 
         return new FormVoiceCommandConfirmationPrompt(prompt, value, includesValue, projection.Status, offersSpell);
@@ -102,18 +96,14 @@ internal sealed class FormVoiceCommandConfirmationValuePresenter
 
         var context = turnContext.Context;
         var politeness = context.VoiceSettings.GetPolitenessLevel();
-        var leadIn = FormConfirmationPromptBuilder.GetConfirmationReaskPrompt(
-            context.Contract,
-            context.IsoCode,
-            reason,
-            politeness);
-        var shortPrompt = FormConfirmationPromptBuilder.GetShortReparableConfirmationPrompt(
-            context.Contract,
-            context.IsoCode,
+        var leadIn = FormValueConfirmationPrompts.GetConfirmationReaskPrompt(
+            new FormPromptContext(context.Contract, context.IsoCode, politeness),
+            reason);
+        var shortPrompt = FormValueConfirmationPrompts.GetShortReparableConfirmationPrompt(
+            new FormPromptContext(context.Contract, context.IsoCode, politeness),
             turnContext.Field.Label,
             firstPrompt.Value,
             firstPrompt.IncludesValue,
-            politeness,
             firstPrompt.OffersSpell);
 
         return firstPrompt with { Prompt = $"{leadIn.Trim()} {shortPrompt.Trim()}" };
@@ -186,11 +176,9 @@ internal sealed class FormVoiceCommandConfirmationValuePresenter
 
         var readbackOptIn = await _speechService.ConfirmYesNoAsync(
                 context.CaptureSettings,
-                FormInputFeedbackPromptBuilder.GetReadbackOptInPrompt(
-                    context.Contract,
-                    context.IsoCode,
-                    field.Label,
-                    context.VoiceSettings.GetPolitenessLevel()),
+                FormInputModePrompts.GetReadbackOptInPrompt(
+                    new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                    field.Label),
                 context.IsoCode,
                 new SpeechCaptureTelemetryContext(turnContext.Session),
                 cancellationToken)

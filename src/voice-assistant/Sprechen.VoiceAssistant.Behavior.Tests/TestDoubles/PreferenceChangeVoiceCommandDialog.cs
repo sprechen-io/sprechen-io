@@ -34,7 +34,7 @@ internal abstract class PreferenceChangeVoiceCommandDialog(
         }
 
         await SpeakFeedbackAsync(normalizedLanguageCode, cancellationToken).ConfigureAwait(false);
-        return VoiceCommandDialogResult.Abandoned(applicationId, formId, valuesSnapshot);
+        return VoiceCommandLifecycleResults.Abandoned(applicationId, formId, valuesSnapshot);
     }
 
     protected abstract VoiceCommandDialogResult ChangePreference(

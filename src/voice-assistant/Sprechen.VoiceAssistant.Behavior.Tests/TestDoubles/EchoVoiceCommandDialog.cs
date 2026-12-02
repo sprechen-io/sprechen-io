@@ -22,7 +22,7 @@ internal sealed class EchoVoiceCommandDialog(
 
         if (string.IsNullOrWhiteSpace(languageCode))
         {
-            return VoiceCommandDialogResult.Abandoned(
+            return VoiceCommandLifecycleResults.Abandoned(
                 applicationId,
                 formId,
                 initialValuesByVariableId.ToImmutableDictionary(StringComparer.Ordinal));
@@ -35,7 +35,7 @@ internal sealed class EchoVoiceCommandDialog(
         }
         catch (NoSpeechDetectedException)
         {
-            return VoiceCommandDialogResult.Abandoned(
+            return VoiceCommandLifecycleResults.Abandoned(
                 applicationId,
                 formId,
                 initialValuesByVariableId.ToImmutableDictionary(StringComparer.Ordinal));
@@ -46,7 +46,7 @@ internal sealed class EchoVoiceCommandDialog(
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            return VoiceCommandDialogResult.Abandoned(
+            return VoiceCommandLifecycleResults.Abandoned(
                 applicationId,
                 formId,
                 initialValuesByVariableId.ToImmutableDictionary(StringComparer.Ordinal));
@@ -54,7 +54,7 @@ internal sealed class EchoVoiceCommandDialog(
 
         await _textToSpeechPlayer.SpeakAsync(text, languageCode, cancellationToken).ConfigureAwait(false);
 
-        return VoiceCommandDialogResult.Abandoned(
+        return VoiceCommandLifecycleResults.Abandoned(
             applicationId,
             formId,
             initialValuesByVariableId.ToImmutableDictionary(StringComparer.Ordinal));

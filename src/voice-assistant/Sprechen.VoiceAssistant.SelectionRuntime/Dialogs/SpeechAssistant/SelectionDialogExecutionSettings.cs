@@ -16,13 +16,12 @@ public sealed class SelectionDialogExecutionSettings<TSelection>
         SelectionDialogSpeechTurnRunner speech,
         string isoCode,
         SelectionCandidateSnapshot<TSelection> initialCandidates,
-        SelectionDialogInteractionSettings interactionSettings,
-        int maxRetries,
-        int noInputTimeoutMs,
-        SpeechTranscript? initialListeningTranscript = null,
-        SpeechAssistantTraceContext? trace = null,
-        ISelectionTurnKeyterms? keyterms = null)
+        SelectionDialogLaunchPolicy launchPolicy,
+        SelectionDialogRunContext runContext = default)
     {
+        var (interactionSettings, maxRetries, noInputTimeoutMs) = launchPolicy;
+        var (initialListeningTranscript, trace, keyterms) = runContext;
+
         Speech = speech ?? throw new ArgumentNullException(nameof(speech));
         ArgumentException.ThrowIfNullOrWhiteSpace(isoCode);
         ArgumentNullException.ThrowIfNull(initialCandidates);

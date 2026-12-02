@@ -32,7 +32,7 @@ internal static class FormVoiceCommandFieldInteractionCommandFixture
                 It.Is<CommandId>(c => c.Value == "submit"),
                 It.IsAny<FormVoiceCommandGlobalCommandContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(VoiceCommandDialogResult.Submitted(
+            .ReturnsAsync(VoiceCommandLifecycleResults.Submitted(
                 "app",
                 "current",
                 ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase)));
@@ -68,7 +68,7 @@ internal static class FormVoiceCommandFieldInteractionCommandFixture
     }
 
     internal static VoiceCommandDialogResult CreateBackToSelectionResult()
-        => VoiceCommandDialogResult.BackToFormSelection(
+        => VoiceCommandNavigationResults.BackToFormSelection(
             "app",
             "current",
             ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase));

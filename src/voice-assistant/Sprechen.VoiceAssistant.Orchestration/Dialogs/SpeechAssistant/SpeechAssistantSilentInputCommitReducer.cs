@@ -23,10 +23,11 @@ internal static class SpeechAssistantSilentInputCommitReducer
             state,
             current,
             FormSilentInputTransactionRequest.Replace(
-                state.SelectedIsoCode!,
-                expected.ApplicationId,
-                expected.FormId,
-                expected.FieldId,
+                new FormSilentInputFieldIdentity(
+                    state.SelectedIsoCode!,
+                    expected.ApplicationId,
+                    expected.FormId,
+                    expected.FieldId),
                 current.ControlKind!.Value,
                 value,
                 SpeechAssistantApplicationSessionStateProjector.GetApplicationSession(state, expected.ApplicationId),

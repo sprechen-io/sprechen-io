@@ -47,13 +47,12 @@ internal static class GrpcRecognitionStreamTestData
         where TService : class, ISpeechToTextService
         => language.Setup(service => service.TranscribeStreamingAsync(
             It.IsAny<IAsyncEnumerable<byte[]>>(),
-            AudioMimeType.Pcm,
-            It.IsAny<CancellationToken>(),
-            "de",
-            It.IsAny<RecognitionProfile>(),
-            It.IsAny<SpeechKeyterms?>(),
-            It.Is<string?>(actual => correlationId == null || actual == correlationId),
-            It.Is<bool>(actual => isDiagnostic == null || actual == isDiagnostic)));
+            It.Is<SpeechTranscriptionRequest>(request =>
+                request.Mime == AudioMimeType.Pcm
+                && request.LanguageCode == "de"
+                && (correlationId == null || request.ClientCorrelationId == correlationId)
+                && (isDiagnostic == null || request.IsDiagnostic == isDiagnostic)),
+            It.IsAny<CancellationToken>()));
 
     internal static ISetup<TService, IAsyncEnumerable<SpeechConversationEvent>> SetupPcmConversation<TService>(
         Mock<TService> language)

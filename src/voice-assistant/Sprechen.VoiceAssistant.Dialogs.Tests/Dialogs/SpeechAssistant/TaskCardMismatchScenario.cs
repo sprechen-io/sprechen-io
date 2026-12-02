@@ -25,11 +25,12 @@ internal static class TaskCardMismatchScenario
             contract,
             values,
             relevant,
-            metrics.ProcessSubmitted,
-            metrics.RequiredTotal,
-            metrics.RequiredCompleted,
-            metrics.ValidationErrors,
-            metrics.TerminationClassification);
+            new TaskCardCompletionState(
+                metrics.ProcessSubmitted,
+                metrics.RequiredTotal,
+                metrics.RequiredCompleted,
+                metrics.ValidationErrors,
+                metrics.TerminationClassification));
     }
 
     private static FormContract CreateCardContract(bool choice, bool set = false, bool booleanField = false)

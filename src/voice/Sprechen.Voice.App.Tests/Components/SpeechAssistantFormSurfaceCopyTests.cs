@@ -147,21 +147,9 @@ public sealed class SpeechAssistantFormSurfaceCopyTests
     {
         return new FormFieldPresentation(
             new FormSurfaceField(
-                "seatClass",
-                "main",
-                "Seat class",
-                "enum",
-                codeStyle: false,
-                "select",
-                required,
-                isUserEditable: true,
-                helpText: null,
-                placeholder: null,
-                options:
-                [
-                    new FormSurfaceOption("economy", "Economy")
-                ],
-                variableId: "seatClass"),
+                new("seatClass", "main", "seatClass"),
+                new() { Label = "Seat class", ValueTypeKind = "enum", InputType = "select", IsUserEditable = true },
+                new() { Required = required, Options = [new FormSurfaceOption("economy", "Economy")] }),
             displayValue,
             !string.IsNullOrWhiteSpace(displayValue),
             isFocused,

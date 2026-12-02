@@ -38,7 +38,7 @@ internal sealed class FormVoiceCommandDialog(
         if (loadResult.Context is null)
         {
             return loadResult.AbandonedResult
-                ?? VoiceCommandDialogResult.Abandoned(
+                ?? VoiceCommandLifecycleResults.Abandoned(
                     applicationId.Trim(),
                     string.IsNullOrWhiteSpace(formId) ? null : formId.Trim(),
                     valuesByVariableId);

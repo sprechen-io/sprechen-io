@@ -30,8 +30,8 @@ internal sealed class RejectedSpellingCaptureFixture
             .Callback<string, string, VoiceDialogSettings, CancellationToken>((text, _, _, _) => SpokenPrompts.Add(text))
             .Returns(Task.CompletedTask);
         _speechService.SetupValueCapture()
-            .Callback<string, string, FormVoiceCommandCaptureSettings, Action, SpeechCaptureTelemetryContext?, RecognitionProfile, SpeechKeyterms?, CancellationToken>(
-                (prompt, _, _, _, _, _, _, _) => CapturePrompts.Add(prompt))
+            .Callback<FormValueCaptureRequest, CancellationToken>(
+                (request, _) => CapturePrompts.Add(request.Prompt))
             .ReturnsAsync(answer);
 
         Interpreter

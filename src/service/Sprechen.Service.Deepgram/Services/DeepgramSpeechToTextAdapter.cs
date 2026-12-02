@@ -29,13 +29,16 @@ internal sealed class DeepgramSpeechToTextAdapter : ISpeechToTextProvider, IConv
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public Task<SpeechTranscript> TranscribeStreamingAsync(IAsyncEnumerable<byte[]> chunks, AudioMimeType mime, CancellationToken ct, string? languageCode, RecognitionProfile recognitionProfile = RecognitionProfile.Conversational, SpeechKeyterms? keyterms = null, string? clientCorrelationId = null, bool isDiagnostic = false)
+    public Task<SpeechTranscript> TranscribeStreamingAsync(
+        IAsyncEnumerable<byte[]> chunks,
+        SpeechTranscriptionRequest request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(chunks);
 
         var requestOptions = new DeepgramPrerecordedTranscriptionClient.RequestOptions(
-            languageCode, recognitionProfile, keyterms, clientCorrelationId, isDiagnostic);
-        return _prerecordedTranscriptionClient.TranscribeAsync(chunks, mime, ct, requestOptions);
+            request.LanguageCode, request.RecognitionProfile, request.Keyterms, request.ClientCorrelationId, request.IsDiagnostic);
+        return _prerecordedTranscriptionClient.TranscribeAsync(chunks, request.Mime, cancellationToken, requestOptions);
     }
 
     public async IAsyncEnumerable<SpeechTranscript> TranscribeStreamingFeed(

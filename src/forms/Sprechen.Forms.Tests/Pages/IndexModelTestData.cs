@@ -117,15 +117,8 @@ internal static class IndexModelTestData
     internal static ReferenceFormField[] CreateEmailFields() =>
         [
             new ReferenceFormField(
-                fieldId: "email",
-                fieldGroupId: "entry",
-                label: "E-Mail",
-                valueTypeKind: "string",
-                codeStyle: false,
-                inputType: "email",
-                required: true,
-                isUserEditable: true,
-                helpText: null,
-                placeholder: null)
+                new("email", "entry"),
+                new() { Label = "E-Mail", ValueTypeKind = "string", InputType = "email", IsUserEditable = true },
+                new() { Required = true })
         ];
 }

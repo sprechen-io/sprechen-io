@@ -43,7 +43,7 @@ public sealed class SessionEntryWhenSomethingBreaksTests
         Assert.Contains(
             harness.Spoken,
             segment => segment.IsoCode == "it"
-                && segment.Text == FormDialogFlowPromptTextResolver.GetKeptPrompt("it", Endonym("de")));
+                && segment.Text == LanguageChangePromptText.GetKeptPrompt("it", Endonym("de")));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class SessionEntryWhenSomethingBreaksTests
         Assert.Contains(
             harness.Spoken,
             segment => segment.IsoCode == "it"
-                && segment.Text == FormDialogFlowPromptTextResolver.GetKeptPrompt("it", Endonym("de")));
+                && segment.Text == LanguageChangePromptText.GetKeptPrompt("it", Endonym("de")));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class SessionEntryWhenSomethingBreaksTests
         Assert.Equal(SessionEntryOutcome.ContinueIn("de"), await harness.Turn.DecideLanguageAsync("de", Deadline()));
 
         Assert.Equal(
-            FormDialogFlowPromptTextResolver.GetKeptPrompt("de", Endonym("de")),
+            LanguageChangePromptText.GetKeptPrompt("de", Endonym("de")),
             harness.Spoken[^1].Text);
     }
 

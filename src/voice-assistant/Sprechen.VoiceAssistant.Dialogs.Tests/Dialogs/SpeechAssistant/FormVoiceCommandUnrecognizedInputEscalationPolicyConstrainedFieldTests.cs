@@ -77,7 +77,7 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyConstrained
     {
         var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Enum, options: ColorOptions));
         var context = turn.Context;
-        var expectedThird = FormInputFeedbackPromptBuilder.GetUnrecognizedInputThirdPrompt(
+        var expectedThird = FormRecognitionFeedbackPrompts.GetUnrecognizedInputThirdPrompt(
             context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
 
         turn.SelectPrompt("Klar", offerConstructiveFallback: true);
@@ -105,8 +105,8 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyConstrained
         // Außerhalb der direkten Werteingabe wird auch am Auswahlfeld die allgemeine Rückfrage ohne Optionsliste verwendet.
         var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Enum, options: ColorOptions));
         var context = turn.Context;
-        var plainReAsk = FormInputFeedbackPromptBuilder.GetUnrecognizedInputPrompt(
-            context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel());
+        var plainReAsk = FormRecognitionFeedbackPrompts.GetUnrecognizedInputPrompt(
+            new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()));
 
         var prompt = turn.SelectPrompt(recognizedTranscript: null, isPrimaryFieldValueEntry: false);
 
@@ -120,7 +120,7 @@ public sealed class FormVoiceCommandUnrecognizedInputEscalationPolicyConstrained
         // Für eine außerhalb der Werteingabe gemeldete Äußerung nennt die allgemeine Rückfrage das Transkript und keine Feldoptionen.
         var turn = CreatePromptTurn(CreateField(ValueTypeKinds.Enum, options: ColorOptions));
         var context = turn.Context;
-        var plainGroundedReAsk = FormInputFeedbackPromptBuilder.GetUnrecognizedInputWithTranscriptPrompt(
+        var plainGroundedReAsk = FormRecognitionFeedbackPrompts.GetUnrecognizedInputWithTranscriptPrompt(
             context.Contract, context.IsoCode, "mach das Fenster zu", context.VoiceSettings.GetPolitenessLevel());
 
         var prompt = turn.SelectPrompt("mach das Fenster zu", isPrimaryFieldValueEntry: false);

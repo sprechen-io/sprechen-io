@@ -18,10 +18,12 @@ public sealed class SelectionDialogRuntimeEntryTests
                 new RecordingTextToSpeechPlayer()),
             "de",
             CreateInitialCandidateSnapshot(["Alpha"]),
-            DefaultInteractionSettings,
-            maxRetries: 2,
-            noInputTimeoutMs: 500,
-            initialListeningTranscript: new SpeechTranscript(" Alpha ", ConfidencePercent: 93));
+            launchPolicy: new(
+                DefaultInteractionSettings,
+                MaxRetries: 2,
+                NoInputTimeoutMs: 500),
+            runContext: new(
+                InitialListeningTranscript: new SpeechTranscript(" Alpha ", ConfidencePercent: 93)));
 
         Assert.Equal("Alpha", settings.InitialListeningTranscript);
         Assert.Equal(93, settings.InitialListeningSpeechTranscript?.ConfidencePercent);

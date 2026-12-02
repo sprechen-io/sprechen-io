@@ -12,7 +12,7 @@ public sealed class FormSubmittedPromptTextResolverTests
     [InlineData("it")]
     public void ResolvesFormSubmittedPrompt_PerLanguage(string isoCode)
     {
-        var ack = FormDialogFlowPromptTextResolver.GetFormSubmittedPrompt(isoCode);
+        var ack = FormProgressPromptText.GetFormSubmittedPrompt(isoCode);
 
         Assert.False(string.IsNullOrWhiteSpace(ack));
     }
@@ -27,13 +27,13 @@ public sealed class FormSubmittedPromptTextResolverTests
     {
         var prompts = new[]
         {
-            FormDialogFlowPromptTextResolver.GetEvaluationDeliveryWaitingPrompt(isoCode),
-            FormDialogFlowPromptTextResolver.GetEvaluationOtherTabPrompt(isoCode),
-            FormDialogFlowPromptTextResolver.GetEvaluationPermanentFailurePrompt(isoCode),
-            FormDialogFlowPromptTextResolver.GetEvaluationLocalCommitWaitingPrompt(isoCode),
-            FormDialogFlowPromptTextResolver.GetEvaluationTaskCancelledPrompt(isoCode),
-            FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt(isoCode),
-            FormDialogFlowPromptTextResolver.GetEvaluationRestoredAbandonedPrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationDeliveryWaitingPrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationOtherTabPrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationPermanentFailurePrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationLocalCommitWaitingPrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationTaskCancelledPrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationTechnicalFailurePrompt(isoCode),
+            EvaluationDeliveryPromptText.GetEvaluationRestoredAbandonedPrompt(isoCode),
         };
 
         Assert.All(prompts, prompt =>
@@ -79,12 +79,12 @@ public sealed class FormSubmittedPromptTextResolverTests
     {
         Assert.Equal(
             expectedCancellation,
-            FormDialogFlowPromptTextResolver.GetEvaluationTaskCancelledPrompt(isoCode));
+            EvaluationDeliveryPromptText.GetEvaluationTaskCancelledPrompt(isoCode));
         Assert.Equal(
             expectedTechnicalFailure,
-            FormDialogFlowPromptTextResolver.GetEvaluationTechnicalFailurePrompt(isoCode));
+            EvaluationDeliveryPromptText.GetEvaluationTechnicalFailurePrompt(isoCode));
         Assert.Equal(
             expectedRestoredAbandoned,
-            FormDialogFlowPromptTextResolver.GetEvaluationRestoredAbandonedPrompt(isoCode));
+            EvaluationDeliveryPromptText.GetEvaluationRestoredAbandonedPrompt(isoCode));
     }
 }

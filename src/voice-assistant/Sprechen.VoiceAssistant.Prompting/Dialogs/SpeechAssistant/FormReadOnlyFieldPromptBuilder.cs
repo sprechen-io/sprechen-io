@@ -68,10 +68,8 @@ public static class FormReadOnlyFieldPromptBuilder
         string fieldLabel)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fieldLabel);
-        var unavailable = FormConfirmationPromptBuilder.GetSpokenValueUnavailablePrompt(
-            contract,
-            isoCode,
-            politenessLevel);
+        var unavailable = FormConfirmationFeedbackPrompts.GetSpokenValueUnavailablePrompt(
+            new FormPromptContext(contract, isoCode, politenessLevel));
         return Resolve(
             contract,
             FormDialogPromptIds.ReadOnlyFieldReadback,

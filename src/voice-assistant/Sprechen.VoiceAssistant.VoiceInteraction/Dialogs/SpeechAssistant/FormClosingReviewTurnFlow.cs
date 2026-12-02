@@ -69,7 +69,7 @@ internal sealed class FormClosingReviewTurnFlow
 
         var isoCode = context.IsoCode;
         var politenessLevel = context.VoiceSettings.GetPolitenessLevel();
-        var closingPrompt = FormDialogFlowPromptTextResolver.GetFormClosingReviewPrompt(isoCode, politenessLevel);
+        var closingPrompt = FormProgressPromptText.GetFormClosingReviewPrompt(isoCode, politenessLevel);
         var firstOfferPrompt = string.IsNullOrWhiteSpace(committedValueReadbackPrompt)
             ? closingPrompt
             : string.Concat(committedValueReadbackPrompt, " ", closingPrompt);
@@ -153,13 +153,16 @@ internal sealed class FormClosingReviewTurnFlow
         try
         {
             var captureResult = await _speechService.CaptureTranscriptAsync(
-                    prompt,
-                    context.IsoCode,
-                    context.CaptureSettings,
-                    onStartListening: stateTracker.BeginListening,
-                    new SpeechCaptureTelemetryContext(session),
-                    RecognitionProfile.Conversational,
-                    keyterms: null,
+                    new FormValueCaptureRequest
+                    {
+                        Prompt = prompt,
+                        IsoCode = context.IsoCode,
+                        CaptureSettings = context.CaptureSettings,
+                        OnStartListening = stateTracker.BeginListening,
+                        TelemetryContext = new SpeechCaptureTelemetryContext(session),
+                        RecognitionProfile = RecognitionProfile.Conversational,
+                        Keyterms = null
+                    },
                     cancellationToken)
                 .ConfigureAwait(false);
 

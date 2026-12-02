@@ -160,8 +160,8 @@ public sealed class SpeechAssistantSessionOnboardingAnnouncerTests
         int expectedIntroCalls = 1,
         int expectedRepeatHintCalls = 1)
     {
-        var intro = FormDialogFlowPromptTextResolver.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal);
-        var repeatHint = FormDialogFlowPromptTextResolver.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal);
+        var intro = WakePromptText.GetSessionWakeWordIntroPrompt("de", PolitenessLevel.Formal);
+        var repeatHint = WakePromptText.GetSessionRepeatHintPrompt("de", PolitenessLevel.Formal);
 
         textToSpeech.Verify(
             player => player.SpeakAsync(intro, "de", It.IsAny<CancellationToken>()),

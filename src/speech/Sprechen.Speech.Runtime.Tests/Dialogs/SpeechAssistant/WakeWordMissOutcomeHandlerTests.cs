@@ -199,19 +199,18 @@ internal static class WakeWordMissTestFixture
             Mock.Of<IContinuousSegmentStreamSource>());
         var feedback = new WakeRuntimeFeedbackDependencies(
             Mock.Of<ISpeechInteractionSignals>(),
-            Mock.Of<IWakeWordTelemetrySink>(),
-            earcon,
-            tts,
-            recoveryGuidance,
-            new MicrophoneAvailabilityGuidance(
-                "device unavailable",
-                "permission denied",
-                "microphone unavailable",
-                "microphone recovered",
-                "de",
-                unavailableThreshold: 3,
-                cooldown: TimeSpan.Zero,
-                maxCooldown: TimeSpan.Zero));
+            playback: new(earcon, tts),
+            guidance: new(
+                recoveryGuidance,
+                new MicrophoneAvailabilityGuidance(
+                    text: new(
+                        "device unavailable",
+                        "permission denied",
+                        "microphone unavailable",
+                        "microphone recovered",
+                        "de"),
+                    escalation: new(UnavailableThreshold: 3, Cooldown: TimeSpan.Zero, MaxCooldown: TimeSpan.Zero))),
+            diagnostics: new(Mock.Of<IWakeWordTelemetrySink>()));
         return new WakeRuntimeContext(detection, capture, feedback);
     }
 

@@ -119,27 +119,20 @@ internal sealed class FormVoiceCommandFieldTranscriptCapture
         // Die Optionsnamen des Felds als zusätzliche Erkennungsbegriffe verwenden.
         // Welche Namen vorliegen, bestimmt die übergebene Feldprojektion.
         var choiceKeyterms = _choiceKeyterms.GetKeyterms(turnContext.Field.Options);
-        return choiceKeyterms.Count == 0
-            ? await _speechService.CaptureTranscriptAsync(
-                prompt,
-                turnContext.Context.IsoCode,
-                effectiveCaptureSettings,
-                onStartListening: turnContext.StateTracker.BeginListening,
-                telemetryContext,
-                recognitionProfile,
-                keyterms: null,
-                cancellationToken).ConfigureAwait(false)
-            : await _speechService.CaptureTranscriptAsync(
-                prompt,
-                turnContext.Context.IsoCode,
-                effectiveCaptureSettings,
-                onStartListening: turnContext.StateTracker.BeginListening,
-                telemetryContext,
-                recognitionProfile,
-                // Die Begriffe zusätzlich zum serverseitigen Grundvokabular anfordern.
-                // Dieser Aufruf definiert kein abgeschlossenes Vokabular für den Aufnahmezug.
-                new SpeechKeyterms(choiceKeyterms, KeytermComposition.WithServerBase),
-                cancellationToken).ConfigureAwait(false);
+        var request = new FormValueCaptureRequest
+        {
+            Prompt = prompt,
+            IsoCode = turnContext.Context.IsoCode,
+            CaptureSettings = effectiveCaptureSettings,
+            OnStartListening = turnContext.StateTracker.BeginListening,
+            TelemetryContext = telemetryContext,
+            RecognitionProfile = recognitionProfile,
+            // Optionsnamen ergänzen das serverseitige Grundvokabular.
+            Keyterms = choiceKeyterms.Count == 0
+                ? null
+                : new SpeechKeyterms(choiceKeyterms, KeytermComposition.WithServerBase)
+        };
+        return await _speechService.CaptureTranscriptAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
     private static FormVoiceCommandCaptureSettings ResolveEffectiveCaptureSettings(

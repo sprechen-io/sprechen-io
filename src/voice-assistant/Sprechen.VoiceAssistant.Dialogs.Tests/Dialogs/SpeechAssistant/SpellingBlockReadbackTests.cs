@@ -110,10 +110,8 @@ public sealed class SpellingBlockReadbackTests
         string isoCode,
         string expected)
     {
-        var prompt = FormSpellingWorkflowPromptBuilder.GetSpellingReadbackUnavailablePrompt(
-            SpellingWorkflowTestFactory.CreateContext(isoCode).Contract,
-            isoCode,
-            PolitenessLevel.Informal);
+        var prompt = FormSpellingReadbackPrompts.GetSpellingReadbackUnavailablePrompt(
+            new FormPromptContext(SpellingWorkflowTestFactory.CreateContext(isoCode).Contract, isoCode, PolitenessLevel.Informal));
 
         Assert.Equal(expected, prompt);
     }

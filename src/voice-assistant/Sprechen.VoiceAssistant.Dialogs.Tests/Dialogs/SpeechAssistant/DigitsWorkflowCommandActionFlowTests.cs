@@ -93,9 +93,9 @@ public sealed class DigitsWorkflowCommandActionFlowTests
         var speechService = CharacterWorkflowTestSpeech.CreateRecording((text, _) => spoken.Add(text));
         speechService.SetupValueCapture()
             .ReturnsCapture(
-                (_, _, _, onStartListening, _, _, _, _) =>
+                (request, _) =>
                 {
-                    onStartListening();
+                    request.OnStartListening();
                     return Task.FromResult<SpeechCaptureResult>(new SpeechCaptureResult("weiter", null));
                 });
 

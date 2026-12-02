@@ -42,7 +42,7 @@ public sealed class FormVoiceCommandSessionRunnerTerminalDeliveryTests
 
         scenario.TerminalSpeech.Verify(
             speech => speech.SpeakSafeAsync(
-                FormDialogFlowPromptTextResolver.GetEvaluationPermanentFailurePrompt("de"),
+                EvaluationDeliveryPromptText.GetEvaluationPermanentFailurePrompt("de"),
                 "de",
                 It.IsAny<VoiceDialogSettings>(),
                 CancellationToken.None),

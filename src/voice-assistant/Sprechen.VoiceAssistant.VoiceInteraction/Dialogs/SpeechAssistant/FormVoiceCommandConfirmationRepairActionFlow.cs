@@ -118,11 +118,9 @@ internal sealed class FormVoiceCommandConfirmationRepairActionFlow
                 TelemetryInputModeTriggers.ExplicitCommand).ConfigureAwait(false))
         {
             await _speechService.SpeakSafeAsync(
-                    FormInputFeedbackPromptBuilder.GetInputModeChangedPrompt(
-                        context.Contract,
-                        context.IsoCode,
-                        InputMode.Spelling,
-                        context.VoiceSettings.GetPolitenessLevel()),
+                    FormInputModePrompts.GetInputModeChangedPrompt(
+                        new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel()),
+                        InputMode.Spelling),
                     context.IsoCode,
                     context.VoiceSettings,
                     cancellationToken)
@@ -160,10 +158,8 @@ internal sealed class FormVoiceCommandConfirmationRepairActionFlow
         CancellationToken cancellationToken)
     {
         return _speechService.SpeakSafeAsync(
-            FormInputFeedbackPromptBuilder.GetCorrectionRequestedPrompt(
-                context.Contract,
-                context.IsoCode,
-                context.VoiceSettings.GetPolitenessLevel()),
+            FormSilentInputFeedbackPrompts.GetCorrectionRequestedPrompt(
+                new FormPromptContext(context.Contract, context.IsoCode, context.VoiceSettings.GetPolitenessLevel())),
             context.IsoCode,
             context.VoiceSettings,
             cancellationToken);
