@@ -41,7 +41,7 @@ internal static class FormVoiceCommandFieldTranscriptOrchestratorTestFactory
             new FormVoiceCommandFieldEntryDependencies(
                 new FormVoiceCommandInputAvailabilityGuard(errorHandlingService),
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
-                new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer)),
+                new FormVoiceCommandReadOnlyFieldSpeaker(speechService.SpeakSafeAsync, replayBuffer)),
             new FormVoiceCommandFieldValueTranscriptRouter(
                 new FormVoiceCommandDateComponentTranscriptBranch(
                     CreateDateComponentEntryWorkflowDriver(speechService)),

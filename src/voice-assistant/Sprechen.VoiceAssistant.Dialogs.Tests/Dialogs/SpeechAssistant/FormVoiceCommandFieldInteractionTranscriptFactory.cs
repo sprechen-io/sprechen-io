@@ -24,7 +24,7 @@ internal static class FormVoiceCommandFieldInteractionTranscriptFactory
             new FormVoiceCommandFieldEntryDependencies(
                 new FormVoiceCommandInputAvailabilityGuard(errorHandlingService),
                 new FormVoiceCommandConfirmationTranscriptCapture(speechService),
-                new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer)),
+                new FormVoiceCommandReadOnlyFieldSpeaker(speechService.SpeakSafeAsync, replayBuffer)),
             new FormVoiceCommandFieldValueTranscriptRouter(
                 new FormVoiceCommandDateComponentTranscriptBranch(
                     new DateComponentEntryWorkflowDriver(speechService, parser, parser)),
