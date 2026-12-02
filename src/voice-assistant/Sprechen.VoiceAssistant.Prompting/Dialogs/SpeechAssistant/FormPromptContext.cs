@@ -3,7 +3,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 namespace Sprechen.VoiceAssistant.Prompting.Dialogs.SpeechAssistant;
 
 /// <summary>Hält Sprache und Anrede für eine Modell- oder Vertragsansage zusammen.</summary>
-public readonly struct FormPromptContext : IEquatable<FormPromptContext>
+public readonly struct FormPromptContext : System.IEquatable<FormPromptContext>
 {
     private readonly FormContract? _contract;
     private readonly bool _usesContract;
