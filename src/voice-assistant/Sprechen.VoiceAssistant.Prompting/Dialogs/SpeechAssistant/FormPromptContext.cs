@@ -3,7 +3,7 @@ using Sprechen.Mda.Contracts.V1.Catalog;
 namespace Sprechen.VoiceAssistant.Prompting.Dialogs.SpeechAssistant;
 
 /// <summary>Hält Sprache und Anrede für eine Modell- oder Vertragsansage zusammen.</summary>
-public readonly struct FormPromptContext
+public readonly struct FormPromptContext : IEquatable<FormPromptContext>
 {
     private readonly FormContract? _contract;
     private readonly bool _usesContract;
@@ -24,6 +24,24 @@ public readonly struct FormPromptContext
     public string IsoCode { get; }
 
     public PolitenessLevel PolitenessLevel { get; }
+
+    public bool Equals(FormPromptContext other)
+        => _usesContract == other._usesContract
+            && ReferenceEquals(_contract, other._contract)
+            && IsoCode == other.IsoCode
+            && PolitenessLevel == other.PolitenessLevel;
+
+    public override bool Equals(object? obj)
+        => obj is FormPromptContext other && Equals(other);
+
+    public override int GetHashCode()
+        => HashCode.Combine(_contract, _usesContract, IsoCode, PolitenessLevel);
+
+    public static bool operator ==(FormPromptContext left, FormPromptContext right)
+        => left.Equals(right);
+
+    public static bool operator !=(FormPromptContext left, FormPromptContext right)
+        => !left.Equals(right);
 
     internal FormContract? GetContract()
     {
