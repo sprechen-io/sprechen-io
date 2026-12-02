@@ -15,7 +15,7 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
     public async Task Announce_SpeaksValuedReadOnlyFieldsOnce_AndNeverAgainOnLaterIntros()
     {
         var speechService = new RecordingSpeechService();
-        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService, new FormVoiceCommandSpokenOutputReplayBuffer());
+        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService.SpeakSafeAsync, new FormVoiceCommandSpokenOutputReplayBuffer());
         var turnContext = CreateTurnContext(includeSensitiveField: true, includeValuedField: true);
 
         await speaker.AnnounceFieldGroupReadOnlyFieldsAsync(turnContext, true, CancellationToken.None);
@@ -38,7 +38,7 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
     {
         // Die Gruppe enthält als schreibgeschützten Hinweis nur ein Feld ohne Wert.
         var speechService = new RecordingSpeechService();
-        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService, new FormVoiceCommandSpokenOutputReplayBuffer());
+        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService.SpeakSafeAsync, new FormVoiceCommandSpokenOutputReplayBuffer());
         var turnContext = CreateTurnContext(includeSensitiveField: false, includeValuedField: false);
 
         await speaker.AnnounceFieldGroupReadOnlyFieldsAsync(turnContext, true, CancellationToken.None);
@@ -53,7 +53,7 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
     {
         var speechService = new RecordingSpeechService();
         var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
-        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer);
+        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService.SpeakSafeAsync, replayBuffer);
         var context = CreateTurnContext(true, true) with { FieldEntryPrompt = "Feldfrage." };
 
         var prompt = await speaker.ComposeFieldEntryPromptAsync(context, true, CancellationToken.None);
@@ -72,7 +72,7 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
     [Fact]
     public async Task Compose_EmptyProjection_DoesNotConsumeGroupLatch()
     {
-        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(new RecordingSpeechService(), new FormVoiceCommandSpokenOutputReplayBuffer());
+        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(new RecordingSpeechService().SpeakSafeAsync, new FormVoiceCommandSpokenOutputReplayBuffer());
         var context = CreateTurnContext(false, false);
 
         Assert.Equal(context.Field.Label, await speaker.ComposeFieldEntryPromptAsync(context, true, CancellationToken.None));
@@ -83,7 +83,7 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
     public async Task Compose_OutsideGroupEntry_DoesNotConsumeFutureAnnouncement()
     {
         var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
-        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(new RecordingSpeechService(), replayBuffer);
+        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(new RecordingSpeechService().SpeakSafeAsync, replayBuffer);
         var context = CreateTurnContext(false, true);
 
         Assert.Equal(context.Field.Label, await speaker.ComposeFieldEntryPromptAsync(context, false, CancellationToken.None));
@@ -98,7 +98,7 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
     {
         var speechService = new RecordingSpeechService();
         var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
-        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer);
+        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService.SpeakSafeAsync, replayBuffer);
         var context = CreateTurnContext(false, true);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -122,7 +122,7 @@ public sealed class FormVoiceCommandReadOnlyFieldSpeakerTests
         const string fieldQuestion = "Waehlen Sie eine Option.";
         var speechService = new RecordingSpeechService();
         var replayBuffer = new FormVoiceCommandSpokenOutputReplayBuffer();
-        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService, replayBuffer);
+        var speaker = new FormVoiceCommandReadOnlyFieldSpeaker(speechService.SpeakSafeAsync, replayBuffer);
         var context = CreateTurnContext(false, true) with { FieldEntryPrompt = fieldQuestion };
         replayBuffer.BeginFieldTurn(context.Field.FieldId);
         await speaker.ComposeFieldEntryPromptAsync(context, true, CancellationToken.None);

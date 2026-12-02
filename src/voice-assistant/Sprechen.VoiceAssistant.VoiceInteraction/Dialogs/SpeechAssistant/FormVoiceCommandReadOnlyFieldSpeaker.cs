@@ -1,5 +1,12 @@
 namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 
+/// <summary>Fordert schreibgeschützte Inhalte über die normale Dialog-Sprachausgabe an.</summary>
+internal delegate Task SpeakReadOnlyFieldAsync(
+    string text,
+    string isoCode,
+    VoiceDialogSettings voiceSettings,
+    CancellationToken cancellationToken);
+
 /// <summary>
 /// Bereitet schreibgeschützte Gruppeninhalte einmal je Gruppe vor: als letzten
 /// Teil der Feldansage oder separat vor gesperrter Werteingabe. Die gemeinsame
@@ -8,14 +15,14 @@ namespace Sprechen.VoiceAssistant.VoiceInteraction.Dialogs.SpeechAssistant;
 /// </summary>
 internal sealed class FormVoiceCommandReadOnlyFieldSpeaker
 {
-    private readonly IFormVoiceCommandSpeechService _speechService;
+    private readonly SpeakReadOnlyFieldAsync _speak;
     private readonly IFormVoiceCommandSpokenOutputReplayBuffer _replayBuffer;
 
     public FormVoiceCommandReadOnlyFieldSpeaker(
-        IFormVoiceCommandSpeechService speechService,
+        SpeakReadOnlyFieldAsync speak,
         IFormVoiceCommandSpokenOutputReplayBuffer replayBuffer)
     {
-        _speechService = speechService ?? throw new ArgumentNullException(nameof(speechService));
+        _speak = speak ?? throw new ArgumentNullException(nameof(speak));
         _replayBuffer = replayBuffer ?? throw new ArgumentNullException(nameof(replayBuffer));
     }
 
@@ -55,7 +62,7 @@ internal sealed class FormVoiceCommandReadOnlyFieldSpeaker
             .ConfigureAwait(false);
         foreach (var announcement in announcements)
         {
-            await _speechService.SpeakSafeAsync(
+            await _speak(
                     announcement,
                     turnContext.Context.IsoCode,
                     turnContext.Context.VoiceSettings,

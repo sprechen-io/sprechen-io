@@ -33,6 +33,8 @@ internal static class FormVoiceCommandFieldTranscriptRegistration
         services.AddScoped<FormVoiceCommandFieldValueTranscriptRouter>();
         services.AddScoped<FormVoiceCommandFieldTranscriptOrchestrator>();
         services.AddScoped<FormVoiceCommandFieldEntryDependencies>();
+        services.AddScoped<SpeakReadOnlyFieldAsync>(static provider =>
+            provider.GetRequiredService<IFormVoiceCommandSpeechService>().SpeakSafeAsync);
         services.AddScoped<FormVoiceCommandReadOnlyFieldSpeaker>();
     }
 }
