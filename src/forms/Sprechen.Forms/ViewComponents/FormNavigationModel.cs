@@ -71,7 +71,7 @@ public sealed class FormNavigationModel
 
     public string BuildFormUrl(string formId)
     {
-        return new FormNavigationUrlBuilder().Build(this, formId);
+        return FormNavigationUrlBuilder.Build(ApplicationId, formId, Language);
     }
 
 

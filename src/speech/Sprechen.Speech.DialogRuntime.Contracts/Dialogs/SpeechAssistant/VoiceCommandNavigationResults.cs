@@ -9,39 +9,13 @@ public static class VoiceCommandNavigationResults
         string applicationId,
         string? formId,
         ImmutableDictionary<string, string> valuesByVariableId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
-        ArgumentNullException.ThrowIfNull(valuesByVariableId);
-
-        return new VoiceCommandDialogResult
-        {
-            Outcome = EvaluationOutcome.Aborted,
-            AbortReason = EvaluationAbortReason.Abandoned,
-            ApplicationId = applicationId.Trim(),
-            FormId = string.IsNullOrWhiteSpace(formId) ? null : formId.Trim(),
-            Navigation = VoiceCommandNavigationKind.BackToFormSelection,
-            ValuesByVariableId = valuesByVariableId
-        };
-    }
+        => BackToSelection(applicationId, formId, valuesByVariableId, VoiceCommandNavigationKind.BackToFormSelection);
 
     public static VoiceCommandDialogResult BackToAppSelection(
         string applicationId,
         string? formId,
         ImmutableDictionary<string, string> valuesByVariableId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
-        ArgumentNullException.ThrowIfNull(valuesByVariableId);
-
-        return new VoiceCommandDialogResult
-        {
-            Outcome = EvaluationOutcome.Aborted,
-            AbortReason = EvaluationAbortReason.Abandoned,
-            ApplicationId = applicationId.Trim(),
-            FormId = string.IsNullOrWhiteSpace(formId) ? null : formId.Trim(),
-            Navigation = VoiceCommandNavigationKind.BackToAppSelection,
-            ValuesByVariableId = valuesByVariableId
-        };
-    }
+        => BackToSelection(applicationId, formId, valuesByVariableId, VoiceCommandNavigationKind.BackToAppSelection);
 
     public static VoiceCommandDialogResult SwitchForm(
         string applicationId,
@@ -61,6 +35,26 @@ public static class VoiceCommandNavigationResults
             FormId = string.IsNullOrWhiteSpace(fromFormId) ? null : fromFormId.Trim(),
             Navigation = VoiceCommandNavigationKind.SwitchForm,
             NavigationFormId = toFormId.Trim(),
+            ValuesByVariableId = valuesByVariableId
+        };
+    }
+
+    private static VoiceCommandDialogResult BackToSelection(
+        string applicationId,
+        string? formId,
+        ImmutableDictionary<string, string> valuesByVariableId,
+        VoiceCommandNavigationKind navigation)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(applicationId);
+        ArgumentNullException.ThrowIfNull(valuesByVariableId);
+
+        return new VoiceCommandDialogResult
+        {
+            Outcome = EvaluationOutcome.Aborted,
+            AbortReason = EvaluationAbortReason.Abandoned,
+            ApplicationId = applicationId.Trim(),
+            FormId = string.IsNullOrWhiteSpace(formId) ? null : formId.Trim(),
+            Navigation = navigation,
             ValuesByVariableId = valuesByVariableId
         };
     }

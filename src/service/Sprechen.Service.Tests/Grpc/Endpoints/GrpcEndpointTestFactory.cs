@@ -1,6 +1,5 @@
 using Grpc.Core;
 using Grpc.Core.Testing;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Monstertacle.SharpQrs;
@@ -37,11 +36,10 @@ internal static class GrpcEndpointTestFactory
     public static SpeechRequestValidator CreateRequestValidator(ISupportedLanguagesService supportedLanguages)
         => new(new LanguageResolver(supportedLanguages));
 
-    public static ProviderExceptionToRpcMapper CreateExceptionMapper()
-        => CreateExceptionMapper(NullLogger<SpeechGrpcService>.Instance);
+    public static SpeechGrpcLog SilentLog { get; } = new(NullLogger.Instance);
 
-    public static ProviderExceptionToRpcMapper CreateExceptionMapper(ILogger<SpeechGrpcService> logger)
-        => new(logger);
+    public static ProviderExceptionToRpcMapper CreateExceptionMapper()
+        => new(SilentLog);
 
     public static ICommandDispatcher CreateSynthesizeSpeechDispatcher(ITextToSpeechService textToSpeech)
     {

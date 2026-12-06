@@ -7,18 +7,16 @@ public sealed class FormNavigationUrlBuilderTests
     [Fact]
     public void Build_PreservesRouteQueryNamesAndOmitsStudyParameters()
     {
-        var builder = new FormNavigationUrlBuilder();
+        var model = new FormNavigationModel
+        {
+            ApplicationId = "app with spaces",
+            Language = "de",
+            ParticipantId = "P001",
+            TaskId = "T01",
+            Condition = "B"
+        };
 
-        var url = builder.Build(
-            new FormNavigationModel
-            {
-                ApplicationId = "app with spaces",
-                Language = "de",
-                ParticipantId = "P001",
-                TaskId = "T01",
-                Condition = "B"
-            },
-            "form&special");
+        var url = model.BuildFormUrl("form&special");
 
 
         // Die Studiennavigation wird getrennt im Client behandelt.

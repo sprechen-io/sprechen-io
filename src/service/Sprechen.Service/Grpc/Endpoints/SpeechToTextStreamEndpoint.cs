@@ -15,14 +15,14 @@ internal sealed class SpeechToTextStreamEndpoint(
     SpeechRecognitionDiagnosticsEmitter diagnosticsEmitter,
     SpeechToTextTranscriptStreamWriter transcriptStreamWriter,
     ProviderExceptionToRpcMapper exceptionMapper,
-    ILogger<SpeechGrpcService> logger)
+    SpeechGrpcLog log)
 {
     private readonly ICommandDispatcher _commandDispatcher = commandDispatcher ?? throw new ArgumentNullException(nameof(commandDispatcher));
     private readonly SpeechRequestValidator _requestValidator = requestValidator ?? throw new ArgumentNullException(nameof(requestValidator));
     private readonly SpeechRecognitionDiagnosticsEmitter _diagnosticsEmitter = diagnosticsEmitter ?? throw new ArgumentNullException(nameof(diagnosticsEmitter));
     private readonly SpeechToTextTranscriptStreamWriter _transcriptStreamWriter = transcriptStreamWriter ?? throw new ArgumentNullException(nameof(transcriptStreamWriter));
     private readonly ProviderExceptionToRpcMapper _exceptionMapper = exceptionMapper ?? throw new ArgumentNullException(nameof(exceptionMapper));
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public async Task HandleAsync(
         IAsyncStreamReader<SprechenProto.AudioChunk> requestStream,

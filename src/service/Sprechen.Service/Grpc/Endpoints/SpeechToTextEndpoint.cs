@@ -14,13 +14,13 @@ internal sealed class SpeechToTextEndpoint(
     SpeechRequestValidator requestValidator,
     SpeechRecognitionDiagnosticsEmitter diagnosticsEmitter,
     ProviderExceptionToRpcMapper exceptionMapper,
-    ILogger<SpeechGrpcService> logger)
+    SpeechGrpcLog log)
 {
     private readonly ICommandDispatcher _commandDispatcher = commandDispatcher ?? throw new ArgumentNullException(nameof(commandDispatcher));
     private readonly SpeechRequestValidator _requestValidator = requestValidator ?? throw new ArgumentNullException(nameof(requestValidator));
     private readonly SpeechRecognitionDiagnosticsEmitter _diagnosticsEmitter = diagnosticsEmitter ?? throw new ArgumentNullException(nameof(diagnosticsEmitter));
     private readonly ProviderExceptionToRpcMapper _exceptionMapper = exceptionMapper ?? throw new ArgumentNullException(nameof(exceptionMapper));
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public async Task<SprechenProto.SpeechTranscript> HandleAsync(
         IAsyncStreamReader<SprechenProto.AudioChunk> requestStream,

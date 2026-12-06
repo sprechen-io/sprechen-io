@@ -1,5 +1,4 @@
 using Grpc.Core;
-using Microsoft.Extensions.Logging.Abstractions;
 using Sprechen.Proto.Transport;
 using Sprechen.Service.Application;
 using Sprechen.Service.Grpc;
@@ -63,8 +62,8 @@ public sealed class TextToSpeechAudioStreamWriterTests
             Microsoft.Extensions.Options.Options.Create(new AudioPacingOptions()),
             new SpeechSynthesisDiagnosticsEmitter(
                 Microsoft.Extensions.Options.Options.Create(new SpeechProviderOptions()),
-                NullLogger<SpeechGrpcService>.Instance),
-            NullLogger<SpeechGrpcService>.Instance);
+                GrpcEndpointTestFactory.SilentLog),
+            GrpcEndpointTestFactory.SilentLog);
     }
 
     private static async IAsyncEnumerable<AudioSynthesisChunk> AudioChunks(params AudioSynthesisChunk[] chunks)

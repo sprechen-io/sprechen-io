@@ -63,7 +63,7 @@ public sealed class SpeechToTextTranscriptStreamWriterTests
     {
         return new SpeechToTextTranscriptStreamWriter(
             GrpcRecognitionEndpointTestFactory.CreateDiagnosticsEmitter(),
-            logger);
+            new SpeechGrpcLog(logger));
     }
 
     private static async IAsyncEnumerable<SpeechConversationEvent> ConversationEvents(params SpeechConversationEvent[] events)

@@ -99,9 +99,9 @@ public sealed class TextToSpeechToStreamEndpointTests
                 Microsoft.Extensions.Options.Options.Create(new AudioPacingOptions()),
                 new SpeechSynthesisDiagnosticsEmitter(
                     Microsoft.Extensions.Options.Options.Create(new SpeechProviderOptions()),
-                    Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<SpeechGrpcService>.Instance);
+                    GrpcEndpointTestFactory.SilentLog),
+                GrpcEndpointTestFactory.SilentLog),
+            GrpcEndpointTestFactory.SilentLog);
     }
 
     private static SprechenProto.TextRequest CreateRequest()
