@@ -20,6 +20,7 @@
 
 - [X] T006 [US3] Verify the existing warning and category through production DI in `src/service/Sprechen.Service.Tests/Grpc/Cross/ProviderExceptionToRpcMapperTests.cs`.
 - [X] T007 [US3] Register `SpeechGrpcLog` in `src/service/Sprechen.Service/Extensions/HostExtensions.cs` and update the eight helpers and their existing test factories.
+- [X] T009 [US3] Close review finding `PR142-GRPC-01` (P3). Owner is Codex. Activate the facade through the registered gRPC service activator from a request scope and verify the eight helper identities across two scopes. Verify that removing the speech-to-text endpoint registration fails the new test while the mapper tests pass. See the [review follow-up evidence](research.md#pr142-grpc-01).
 
 ## Integration
 
