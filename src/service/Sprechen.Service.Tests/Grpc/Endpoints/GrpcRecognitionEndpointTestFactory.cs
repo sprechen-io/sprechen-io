@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Monstertacle.SharpQrs;
 using Sprechen.Service.Application;
@@ -19,7 +18,7 @@ internal static class GrpcRecognitionEndpointTestFactory
             GrpcEndpointTestFactory.CreateRequestValidator(supportedLanguages.Object),
             CreateDiagnosticsEmitter(),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
-            NullLogger<SpeechGrpcService>.Instance);
+            GrpcEndpointTestFactory.SilentLog);
     }
 
     public static SpeechToTextStreamEndpoint CreateTranscriptStreamEndpoint(IConversationalSpeechToTextService language)
@@ -31,9 +30,9 @@ internal static class GrpcRecognitionEndpointTestFactory
             CreateDiagnosticsEmitter(),
             new SpeechToTextTranscriptStreamWriter(
                 CreateDiagnosticsEmitter(),
-                NullLogger<SpeechGrpcService>.Instance),
+                GrpcEndpointTestFactory.SilentLog),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
-            NullLogger<SpeechGrpcService>.Instance);
+            GrpcEndpointTestFactory.SilentLog);
     }
 
     public static SpeechToConversationStreamEndpoint CreateConversationStreamEndpoint(IConversationalSpeechToTextService language)
@@ -45,13 +44,10 @@ internal static class GrpcRecognitionEndpointTestFactory
             new SpeechConversationEventStreamWriter(CreateDiagnosticsEmitter()),
             GrpcEndpointTestFactory.CreateExceptionMapper(),
             Microsoft.Extensions.Options.Options.Create(new ConversationStreamingOptions()),
-            NullLogger<SpeechGrpcService>.Instance);
+            GrpcEndpointTestFactory.SilentLog);
     }
 
     public static SpeechRecognitionDiagnosticsEmitter CreateDiagnosticsEmitter()
-        => CreateDiagnosticsEmitter(NullLogger<SpeechGrpcService>.Instance);
-
-    public static SpeechRecognitionDiagnosticsEmitter CreateDiagnosticsEmitter(ILogger<SpeechGrpcService> logger)
         => new(Microsoft.Extensions.Options.Options.Create(new SpeechProviderOptions()));
 
     public static ICommandDispatcher CreateTranscribeSpeechDispatcher(ISpeechToTextService speechToText)

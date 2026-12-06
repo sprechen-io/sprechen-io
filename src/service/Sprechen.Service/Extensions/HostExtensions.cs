@@ -47,6 +47,8 @@ internal static class HostExtensions
 
         builder.Services.AddSingleton<LanguageResolver>();
         builder.Services.AddSingleton<SpeechRequestValidator>();
+        builder.Services.AddSingleton(serviceProvider =>
+            new SpeechGrpcLog(serviceProvider.GetRequiredService<ILogger<SpeechGrpcService>>()));
         builder.Services.AddSingleton<SpeechRecognitionDiagnosticsEmitter>();
         builder.Services.AddSingleton<SpeechSynthesisDiagnosticsEmitter>();
         builder.Services.AddSingleton<ProviderExceptionToRpcMapper>();

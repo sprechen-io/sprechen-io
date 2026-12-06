@@ -14,11 +14,11 @@ namespace Sprechen.Service.Grpc;
 internal sealed class TextToSpeechAudioStreamWriter(
     IOptions<AudioPacingOptions> audioPacingOptions,
     SpeechSynthesisDiagnosticsEmitter diagnosticsEmitter,
-    ILogger<SpeechGrpcService> logger)
+    SpeechGrpcLog log)
 {
     private readonly IOptions<AudioPacingOptions> _audioPacingOptions = audioPacingOptions ?? throw new ArgumentNullException(nameof(audioPacingOptions));
     private readonly SpeechSynthesisDiagnosticsEmitter _diagnosticsEmitter = diagnosticsEmitter ?? throw new ArgumentNullException(nameof(diagnosticsEmitter));
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public bool ShouldPacePcm(SprechenProto.AudioMimeType desiredMimeType)
         => _audioPacingOptions.Value.Enabled

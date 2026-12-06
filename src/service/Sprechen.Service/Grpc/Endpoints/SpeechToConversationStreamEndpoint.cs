@@ -17,14 +17,14 @@ internal sealed class SpeechToConversationStreamEndpoint(
     SpeechConversationEventStreamWriter eventStreamWriter,
     ProviderExceptionToRpcMapper exceptionMapper,
     IOptions<ConversationStreamingOptions> conversationStreamingOptions,
-    ILogger<SpeechGrpcService> logger)
+    SpeechGrpcLog log)
 {
     private readonly ICommandDispatcher _commandDispatcher = commandDispatcher ?? throw new ArgumentNullException(nameof(commandDispatcher));
     private readonly SpeechRequestValidator _requestValidator = requestValidator ?? throw new ArgumentNullException(nameof(requestValidator));
     private readonly SpeechConversationEventStreamWriter _eventStreamWriter = eventStreamWriter ?? throw new ArgumentNullException(nameof(eventStreamWriter));
     private readonly ProviderExceptionToRpcMapper _exceptionMapper = exceptionMapper ?? throw new ArgumentNullException(nameof(exceptionMapper));
     private readonly IOptions<ConversationStreamingOptions> _conversationStreamingOptions = conversationStreamingOptions ?? throw new ArgumentNullException(nameof(conversationStreamingOptions));
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public async Task HandleAsync(
         IAsyncStreamReader<SprechenProto.AudioChunk> requestStream,

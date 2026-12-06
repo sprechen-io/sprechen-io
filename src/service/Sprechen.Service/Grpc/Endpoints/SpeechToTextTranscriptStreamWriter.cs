@@ -10,10 +10,10 @@ namespace Sprechen.Service.Grpc;
 /// </summary>
 internal sealed class SpeechToTextTranscriptStreamWriter(
     SpeechRecognitionDiagnosticsEmitter diagnosticsEmitter,
-    ILogger<SpeechGrpcService> logger)
+    SpeechGrpcLog log)
 {
     private readonly SpeechRecognitionDiagnosticsEmitter _diagnosticsEmitter = diagnosticsEmitter ?? throw new ArgumentNullException(nameof(diagnosticsEmitter));
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public async Task<int> WriteAsync(
         IAsyncEnumerable<SpeechConversationEvent> conversationEvents,

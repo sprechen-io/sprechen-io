@@ -12,7 +12,7 @@ public sealed class SpeechSynthesisDiagnosticsEmitterTests
         var logger = new RecordingLogger<SpeechGrpcService>();
         var emitter = new SpeechSynthesisDiagnosticsEmitter(
             Microsoft.Extensions.Options.Options.Create(new SpeechProviderOptions()),
-            logger);
+            new SpeechGrpcLog(logger));
 
         emitter.LogSpeakRequested("de", AudioMimeType.Pcm, textLength: 20, speechRate: 1.0f);
 
@@ -28,7 +28,7 @@ public sealed class SpeechSynthesisDiagnosticsEmitterTests
         var logger = new RecordingLogger<SpeechGrpcService>();
         var emitter = new SpeechSynthesisDiagnosticsEmitter(
             Microsoft.Extensions.Options.Options.Create(new SpeechProviderOptions()),
-            logger);
+            new SpeechGrpcLog(logger));
 
         emitter.LogSpeakCompleted("de", AudioMimeType.Pcm, speechRate: 1.0f, chunkCount: 42, byteCount: 128_000, firstSampleRateHz: 24_000);
 

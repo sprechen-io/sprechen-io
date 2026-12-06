@@ -8,9 +8,9 @@ namespace Sprechen.Service.Grpc;
 /// <summary>
 /// Überführt Ratenbegrenzungen und andere Anbieterfehler in gRPC-Fehler mit eigenen Fehlercodes.
 /// </summary>
-internal sealed class ProviderExceptionToRpcMapper(ILogger<SpeechGrpcService> logger)
+internal sealed class ProviderExceptionToRpcMapper(SpeechGrpcLog log)
 {
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public RpcException MapRateLimited(
         SpeechProviderRateLimitedException ex,

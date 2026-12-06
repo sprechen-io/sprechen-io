@@ -19,14 +19,14 @@ internal sealed class TextToSpeechToStreamEndpoint(
     ProviderExceptionToRpcMapper exceptionMapper,
     IOptions<SpeechProviderOptions> speechProviderOptions,
     TextToSpeechAudioStreamWriter audioStreamWriter,
-    ILogger<SpeechGrpcService> logger)
+    SpeechGrpcLog log)
 {
     private readonly ICommandDispatcher _commandDispatcher = commandDispatcher ?? throw new ArgumentNullException(nameof(commandDispatcher));
     private readonly SpeechRequestValidator _requestValidator = requestValidator ?? throw new ArgumentNullException(nameof(requestValidator));
     private readonly ProviderExceptionToRpcMapper _exceptionMapper = exceptionMapper ?? throw new ArgumentNullException(nameof(exceptionMapper));
     private readonly IOptions<SpeechProviderOptions> _speechProviderOptions = speechProviderOptions ?? throw new ArgumentNullException(nameof(speechProviderOptions));
     private readonly TextToSpeechAudioStreamWriter _audioStreamWriter = audioStreamWriter ?? throw new ArgumentNullException(nameof(audioStreamWriter));
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public async Task HandleAsync(
         SprechenProto.TextRequest request,

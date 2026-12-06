@@ -84,20 +84,21 @@ internal static class SpeechGrpcServiceTestFactory
         ArgumentNullException.ThrowIfNull(conversationStreamingOptions);
         ArgumentNullException.ThrowIfNull(logger);
 
+        var grpcLog = new SpeechGrpcLog(logger);
         var languageResolver = new LanguageResolver(supportedLanguages);
         var requestValidator = new SpeechRequestValidator(languageResolver);
         var speechProvider = Microsoft.Extensions.Options.Options.Create(speechProviderOptions);
         var diagnostics = new SpeechRecognitionDiagnosticsEmitter(speechProvider);
         var synthesisDiagnostics = new SpeechSynthesisDiagnosticsEmitter(
             speechProvider,
-            logger);
-        var exceptionMapper = new ProviderExceptionToRpcMapper(logger);
-        var transcriptStreamWriter = new SpeechToTextTranscriptStreamWriter(diagnostics, logger);
+            grpcLog);
+        var exceptionMapper = new ProviderExceptionToRpcMapper(grpcLog);
+        var transcriptStreamWriter = new SpeechToTextTranscriptStreamWriter(diagnostics, grpcLog);
         var conversationEventStreamWriter = new SpeechConversationEventStreamWriter(diagnostics);
         var textToSpeechAudioStreamWriter = new TextToSpeechAudioStreamWriter(
             Microsoft.Extensions.Options.Options.Create(audioPacingOptions),
             synthesisDiagnostics,
-            logger);
+            grpcLog);
         var commandDispatcher = new CommandDispatcher();
         commandDispatcher.Register<TranscribeSpeechCommand, TranscribeSpeechResult>(
             new TranscribeSpeechCommandHandler(core, NullLogger<TranscribeSpeechCommandHandler>.Instance));
@@ -117,28 +118,28 @@ internal static class SpeechGrpcServiceTestFactory
             requestValidator,
             diagnostics,
             exceptionMapper,
-            logger);
+            grpcLog);
         var speechToTextStreamEndpoint = new SpeechToTextStreamEndpoint(
             commandDispatcher,
             requestValidator,
             diagnostics,
             transcriptStreamWriter,
             exceptionMapper,
-            logger);
+            grpcLog);
         var speechToConversationStreamEndpoint = new SpeechToConversationStreamEndpoint(
             commandDispatcher,
             requestValidator,
             conversationEventStreamWriter,
             exceptionMapper,
             Microsoft.Extensions.Options.Options.Create(conversationStreamingOptions),
-            logger);
+            grpcLog);
         var textToSpeechToStreamEndpoint = new TextToSpeechToStreamEndpoint(
             commandDispatcher,
             requestValidator,
             exceptionMapper,
             speechProvider,
             textToSpeechAudioStreamWriter,
-            logger);
+            grpcLog);
 
         return new SpeechGrpcService(
             queryDispatcher,

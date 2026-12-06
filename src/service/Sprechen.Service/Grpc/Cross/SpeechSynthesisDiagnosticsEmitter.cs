@@ -10,10 +10,10 @@ namespace Sprechen.Service.Grpc;
 /// </summary>
 internal sealed class SpeechSynthesisDiagnosticsEmitter(
     IOptions<SpeechProviderOptions> speechProviderOptions,
-    ILogger<SpeechGrpcService> logger)
+    SpeechGrpcLog log)
 {
     private readonly IOptions<SpeechProviderOptions> _speechProviderOptions = speechProviderOptions ?? throw new ArgumentNullException(nameof(speechProviderOptions));
-    private readonly ILogger<SpeechGrpcService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly ILogger _logger = (log ?? throw new ArgumentNullException(nameof(log))).Logger;
 
     public SpeechProvider TtsProvider => _speechProviderOptions.Value.TtsProvider;
 
