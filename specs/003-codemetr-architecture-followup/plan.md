@@ -26,3 +26,8 @@ Run the characterization tests before each implementation. Run the affected .NET
 
 4. Let the existing text normalization facade return the first full match index. Convert the boolean API into an index check and remove the private search in the command scorer. Keep position-based scoring and existing normalized inputs in CommandParsing.
 5. Move the spelled-out year limits to the shared input helper that uses them. Exercise the boundary values and keep the existing date and time tests.
+
+## Assigned follow-up
+
+1. Build the existing `WakeRuntimeContext` inside `ListenForWakeWordEffect` in the same pause-cancellation callback. The runtime adapter accepts the prepared input. Prompt lookup receives only the language state and locale it already reads. Run the existing effect, guidance, cancellation and Behavior tests and compare clean source trees.
+2. Enumerate the measured edges between the FormEngine root and its CQRS namespaces. Verify the owning declarations and build boundary for all edges. Review the design independently wherever the source evidence leaves an ownership decision. Exercise the affected Forms behavior after any repair.

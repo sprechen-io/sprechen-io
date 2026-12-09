@@ -109,3 +109,16 @@ Run every repository .NET suite on the clean all-project Release build. Use the 
 ## Complexity tracking
 
 No exceptions to the analyzer limits, source coverage or staged verification are planned. Development work packages can be reviewed and tested independently. Shipping requires the whole migration and the coordinated release gates.
+
+## VC015a — Browser diagnostic delivery
+
+Put admission in the registered HTTP reporter. Keep the wake handler's existing
+call position and keep transport details within browser infrastructure. The
+reporter owns the named client created for its scope. It allows one in-flight
+request and returns after admission, observes failures, and closes the client on
+scope disposal. Keep the caller cancellation token for each admitted send.
+A cancellation stops local HTTP waiting when possible. A server may already have
+received the payload. Body preparation stays inline with report admission.
+Verify the arrangement with the real reporter registration and a blocked HTTP
+response. Assert the existing miss and activation order, feedback and payload,
+plus admission, cancellation, and disposal.

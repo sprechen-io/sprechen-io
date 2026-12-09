@@ -98,3 +98,11 @@ The release owner ships every replacement and consumer together from one source 
 ## Assumptions and scope
 
 The maintainer approved a source and binary breaking cutover for the listed CLR entry points and the interface or extension members that must change with them. The existing V1 wire contracts keep their version. This package defines the implementation and release gates. Product implementation, tests, publishing and deployment require a later authorized execution.
+
+## VC015a — Deliver optional wake diagnostics off the response path
+
+A wake miss still publishes its existing outcome and plays the applicable feedback while the browser is waiting for the diagnostic HTTP response. The report retains the endpoint, field names, session correlation and transcript-free payload.
+
+- Admit one report per browser scope at a time. Drop a new report when a request is already in flight and resume admission when it completes. Delivery is best effort with no backlog or retry.
+- A cancelled wake token prevents admission or cancels an admitted request. Disposing the scoped browser reporter closes admission and cancels its request.
+- An unavailable diagnostic transport has no effect on feedback, event publication, or the next detection attempt.

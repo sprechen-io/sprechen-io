@@ -6,8 +6,8 @@ using Sprechen.Speech.State;
 namespace Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Passt den Assistentenkontext an die gemeinsame Laufzeit für die Aktivierungsworterkennung
-/// an und bereitet deren modellierte Rückmeldetexte in der Sitzungssprache vor.
+/// Führt die Aktivierungsworterkennung mit vorbereiteten Eingaben aus und leitet
+/// ihre Ergebnisse an den Assistenten weiter.
 /// </summary>
 internal sealed class SpeechAssistantWakeWordRuntime
 {
@@ -20,7 +20,7 @@ internal sealed class SpeechAssistantWakeWordRuntime
 
     public async ValueTask RunAsync(
         string selectedIsoCode,
-        SpeechAssistantContext context,
+        WakeRuntimeContext context,
         IEventDispatcher<SpeechAssistantEvent> dispatcher,
         CancellationToken cancellationToken)
     {
@@ -29,34 +29,10 @@ internal sealed class SpeechAssistantWakeWordRuntime
         ArgumentNullException.ThrowIfNull(dispatcher);
 
         var outcomeSink = new SpeechAssistantWakeRuntimeOutcomeSink(dispatcher);
-        var wakeRuntimeContext = CreateWakeRuntimeContext(context, selectedIsoCode);
 
         await _runtime
-            .RunAsync(selectedIsoCode, wakeRuntimeContext, outcomeSink, cancellationToken)
+            .RunAsync(selectedIsoCode, context, outcomeSink, cancellationToken)
             .ConfigureAwait(false);
-    }
-
-    private static WakeRuntimeContext CreateWakeRuntimeContext(SpeechAssistantContext context, string selectedIsoCode)
-    {
-        var interaction = context.InteractionDependencies;
-        var wakeWord = interaction.WakeWordDependencies;
-        var wakeWordInteraction = wakeWord.InteractionDependencies;
-        return new WakeRuntimeContext(
-            wakeWord.CreateDetectionDependencies(),
-            new WakeRuntimeCaptureDependencies(
-                interaction.Capture.SpeechRecognitionWorker,
-                wakeWordInteraction.SegmentStreamSource),
-            new WakeRuntimeFeedbackDependencies(
-                interaction.SpeechInteractionSignals,
-                playback: new(interaction.Playback.EarconPlayer, interaction.Playback.TextToSpeechPlayer),
-                guidance: new(
-                    TryBuildRecoveryGuidance(context, selectedIsoCode),
-                    BuildMicrophoneAvailabilityGuidance(
-                        selectedIsoCode,
-                        context.SetupDependencies.UserLanguageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal)),
-                diagnostics: new(
-                    wakeWordInteraction.WakeWordTelemetrySink,
-                    wakeWordInteraction.WakeMissDiagnosticsReporter)));
     }
 
     internal static MicrophoneAvailabilityGuidance BuildMicrophoneAvailabilityGuidance(
@@ -91,7 +67,7 @@ internal sealed class SpeechAssistantWakeWordRuntime
                 TimeSpan.FromSeconds(policy.MaxCooldownSeconds)));
     }
 
-    private static WakeRecoveryGuidance? TryBuildRecoveryGuidance(SpeechAssistantContext context, string selectedIsoCode)
+    internal static WakeRecoveryGuidance? TryBuildRecoveryGuidance(string selectedIsoCode, IUserLanguageState languageState)
     {
         var settings = VoiceInterfaceModelCatalog.WakeWord.GetRecoveryGuidanceSettings();
         if (settings is null)
@@ -102,7 +78,7 @@ internal sealed class SpeechAssistantWakeWordRuntime
         // Die Hinweise mit der ausgewählten Anrede oder der formalen Standardanrede und der
         // Sprache dieses Erkennungslaufs auflösen. Haupt- und Alternativtext vorab bereitstellen,
         // damit die Rückmelderegel später ohne erneute Katalogauflösung wählen kann.
-        var politenessLevel = context.SetupDependencies.UserLanguageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal;
+        var politenessLevel = languageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal;
         var primaryGuidanceText = WakePromptText.GetSessionWakeWordRecoveryHintPrompt(selectedIsoCode, politenessLevel);
         var alternativesGuidanceText = WakePromptText.GetSessionWakeWordRecoveryHintAlternativesPrompt(selectedIsoCode, politenessLevel);
 

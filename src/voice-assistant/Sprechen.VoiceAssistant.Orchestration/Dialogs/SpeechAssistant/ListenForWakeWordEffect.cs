@@ -1,10 +1,11 @@
+using Sprechen.Mda.Contracts.V1.Catalog;
 using Sprechen.Speech.State;
 
 namespace Sprechen.VoiceAssistant.Orchestration.Dialogs.SpeechAssistant;
 
 /// <summary>
 /// Startet die Erkennung des Aktivierungsworts in der ausgewählten Sprache.
-/// Aufbau, Fehlerbehandlung und Ausführung übernimmt die
+/// Bereitet die Eingaben aus dem Assistentenkontext vor und übergibt sie an
 /// <see cref="SpeechAssistantWakeWordRuntime"/>.
 /// </summary>
 internal sealed class ListenForWakeWordEffect(string? selectedIsoCode)
@@ -29,9 +30,37 @@ internal sealed class ListenForWakeWordEffect(string? selectedIsoCode)
             .CompleteExpectedAsync(
                 async pauseCancellationToken =>
                     await context.InteractionDependencies.WakeWordRuntime
-                        .RunAsync(_selectedIsoCode, context, dispatcher, pauseCancellationToken)
+                        .RunAsync(
+                            _selectedIsoCode,
+                            CreateWakeRuntimeContext(context, _selectedIsoCode),
+                            dispatcher,
+                            pauseCancellationToken)
                         .ConfigureAwait(false),
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private static WakeRuntimeContext CreateWakeRuntimeContext(SpeechAssistantContext context, string selectedIsoCode)
+    {
+        var interaction = context.InteractionDependencies;
+        var wakeWord = interaction.WakeWordDependencies;
+        var wakeWordInteraction = wakeWord.InteractionDependencies;
+        var languageState = context.SetupDependencies.UserLanguageState;
+        return new WakeRuntimeContext(
+            wakeWord.CreateDetectionDependencies(),
+            new WakeRuntimeCaptureDependencies(
+                interaction.Capture.SpeechRecognitionWorker,
+                wakeWordInteraction.SegmentStreamSource),
+            new WakeRuntimeFeedbackDependencies(
+                interaction.SpeechInteractionSignals,
+                playback: new(interaction.Playback.EarconPlayer, interaction.Playback.TextToSpeechPlayer),
+                guidance: new(
+                    SpeechAssistantWakeWordRuntime.TryBuildRecoveryGuidance(selectedIsoCode, languageState),
+                    SpeechAssistantWakeWordRuntime.BuildMicrophoneAvailabilityGuidance(
+                        selectedIsoCode,
+                        languageState.SelectedPolitenessLevel ?? PolitenessLevel.Formal)),
+                diagnostics: new(
+                    wakeWordInteraction.WakeWordTelemetrySink,
+                    wakeWordInteraction.WakeMissDiagnosticsReporter)));
     }
 }

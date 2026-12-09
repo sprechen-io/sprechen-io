@@ -74,3 +74,19 @@ The common spoken-date input helper owns the bounds used by the German and Engli
 - **SC-006** Both full source snapshots use the same Codemetr version and clone threshold. The candidate introduces no new type or namespace cycle, standard violation, or syntax error. Report the scope of any remaining architecture observations.
 - **SC-007** The shared lookup returns the expected index for repeated occurrences, multiword phrases, a prefix and suffix, and an absent or empty pattern. The detected clone disappears and the existing command parser tests pass.
 - **SC-008** The shared helper accepts the two inclusive boundaries and rejects spelled-out years immediately outside them. Numeric parsing accepts all four values. The former temporal parser cycle disappears.
+
+## Assigned follow-up — Wake context and Forms CQRS
+
+### US8 — Keep wake setup at the assistant effect boundary (P2)
+
+The assistant effect builds the wake input for the selected language. Wake execution consumes that input and publishes the same outcomes. Prompt lookup and diagnostics keep using the current session inputs and cancellation boundary.
+
+- **FR-009** The execution adapter MUST have no dependency on the assistant context. Keep effect invocation, explicit and default politeness, guidance thresholds, signals, diagnostics and cancellation behavior.
+- **SC-009** The four-type wake-context group is absent from the source graph. The existing wake runtime and Behavior suites pass.
+
+### US9 — Verify ownership of the Forms namespace edges (P2)
+
+Maintainers can explain both directions of the namespace dependencies in the FormEngine project. Dependency changes require a source-backed finding about responsibility or behavior.
+
+- **FR-010** Account for every member of the seven-namespace group with resolved source edges. Correct confirmed ownership issues and verify affected form behavior.
+- **SC-010** The edge dispositions are reproducible from the pinned source and the actual FormEngine build.

@@ -8,5 +8,6 @@ namespace Sprechen.Speech.App.Contracts.Services;
 /// </remarks>
 public interface IWakeMissDiagnosticsReporter
 {
+    /// <summary>Meldet den Bericht. Die Rückkehr bestätigt keinen Empfang durch den Server.</summary>
     ValueTask ReportAsync(WakeMissDiagnosticsReport report, CancellationToken cancellationToken);
 }

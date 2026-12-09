@@ -45,5 +45,9 @@ public sealed class WebSprechenDialogServiceCollectionExtensionsTests
         Assert.IsType<FormVoiceCommandDialog>(voiceCommandDialog);
         Assert.IsType<SpeechAssistantService>(speechAssistantService);
         Assert.Same(speechAssistantService, silentInputController);
+
+        var wakeInteraction = scope.GetRequiredService<SpeechAssistantContext>()
+            .InteractionDependencies.WakeWordDependencies.InteractionDependencies;
+        Assert.Same(scope.GetRequiredService<IWakeMissDiagnosticsReporter>(), wakeInteraction.WakeMissDiagnosticsReporter);
     }
 }

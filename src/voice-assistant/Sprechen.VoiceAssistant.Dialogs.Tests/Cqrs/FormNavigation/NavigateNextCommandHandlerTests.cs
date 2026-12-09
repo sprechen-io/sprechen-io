@@ -19,15 +19,19 @@ public sealed class NavigateNextCommandHandlerTests
         Assert.Equal("field2", context.State.CurrentFocusedFieldId);
     }
 
-    [Fact]
-    public async Task HandleAsync_AtLastField_ReturnsFalse()
+    [Theory]
+    [InlineData("field2")]
+    [InlineData("field3")]
+    public async Task HandleAsync_AtLastField_ReturnsFalse(string fieldId)
     {
-        var context = NavigationCommandTestContext.WithTwoFields(currentFocus: "field2");
+        var context = fieldId == "field2"
+            ? NavigationCommandTestContext.WithTwoFields(currentFocus: fieldId)
+            : NavigationCommandTestContext.WithThreeFields(currentFocus: fieldId);
 
         var result = await context.NavigateNextAsync();
 
         Assert.False(result.Success);
-        Assert.Equal("field2", context.State.CurrentFocusedFieldId);
+        Assert.Equal(fieldId, context.State.CurrentFocusedFieldId);
     }
 
     [Fact]

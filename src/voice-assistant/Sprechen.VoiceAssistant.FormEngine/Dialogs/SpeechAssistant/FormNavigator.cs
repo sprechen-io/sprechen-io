@@ -1,10 +1,8 @@
-using Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant.Cqrs.FormNavigation;
-
 namespace Sprechen.VoiceAssistant.FormEngine.Dialogs.SpeechAssistant;
 
 /// <summary>
-/// Verbindet Fokusprüfung, Nachbarfeldsuche und Feldgruppennavigation für das Formular,
-/// damit Befehle diese Navigationswege gemeinsam nutzen.
+/// Verbindet gezielte Fokussetzung, Fokusreparatur und Feldgruppennavigation
+/// für die Formularbefehle.
 /// </summary>
 internal sealed class FormNavigator
 {
@@ -19,34 +17,6 @@ internal sealed class FormNavigator
         fieldFocusTargetResolver = new FormFieldFocusTargetResolver(_state);
         fieldGroupFocusResolver = new FormFieldGroupFocusResolver(_state);
         focusRepairService = new FormFocusRepairPolicy(_state);
-    }
-
-    /// <summary>
-    /// Versucht, den Fokus auf das nächste verfügbare Nachbarfeld zu setzen.
-    /// </summary>
-    /// <returns>Ob ein entsprechendes Navigationsziel übernommen wurde.</returns>
-    public bool TryMoveFocusNext()
-    {
-        return FocusNavigationTransitions.TryMoveNext(
-            _state.CurrentFocusedFieldId,
-            _state.OrderedFieldIds,
-            _state.IsFieldInputAvailable,
-            _state.TryGetFieldIndex,
-            _state.SetCurrentFocus).TargetFieldId.HasValue;
-    }
-
-    /// <summary>
-    /// Versucht, den Fokus auf das vorherige verfügbare Nachbarfeld zu setzen.
-    /// </summary>
-    /// <returns>Ob ein entsprechendes Navigationsziel übernommen wurde.</returns>
-    public bool TryMoveFocusBack()
-    {
-        return FocusNavigationTransitions.TryMoveBack(
-            _state.CurrentFocusedFieldId,
-            _state.OrderedFieldIds,
-            _state.IsFieldInputAvailable,
-            _state.TryGetFieldIndex,
-            _state.SetCurrentFocus).TargetFieldId.HasValue;
     }
 
     /// <summary>

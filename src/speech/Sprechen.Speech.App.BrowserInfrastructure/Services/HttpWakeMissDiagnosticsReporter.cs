@@ -13,12 +13,16 @@ namespace Sprechen.Speech.App.BrowserInfrastructure.Services;
 /// Zuordnungsprobleme untersuchen, ohne die erkannte Äußerung zu übertragen.
 /// Ein Versandfehler darf die Hörschleife nicht unterbrechen.
 /// </remarks>
-internal sealed class HttpWakeMissDiagnosticsReporter : IWakeMissDiagnosticsReporter
+internal sealed class HttpWakeMissDiagnosticsReporter : IWakeMissDiagnosticsReporter, IDisposable
 {
     private const string Endpoint = "/api/wake-diagnostics";
+    private const int Idle = 0;
+    private const int Sending = 1;
+    private const int Closed = 2;
 
     private readonly HttpClient _httpClient;
     private readonly IDiagnosticOperatingMode _operatingMode;
+    private int _state;
 
     public HttpWakeMissDiagnosticsReporter(HttpClient httpClient, IDiagnosticOperatingMode operatingMode)
     {
@@ -26,10 +30,31 @@ internal sealed class HttpWakeMissDiagnosticsReporter : IWakeMissDiagnosticsRepo
         _operatingMode = operatingMode ?? throw new ArgumentNullException(nameof(operatingMode));
     }
 
-    public async ValueTask ReportAsync(WakeMissDiagnosticsReport report, CancellationToken cancellationToken)
+    public ValueTask ReportAsync(WakeMissDiagnosticsReport report, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(report);
 
+        if (cancellationToken.IsCancellationRequested
+            || Interlocked.CompareExchange(ref _state, Sending, Idle) != Idle)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        // Der optionale Versand bleibt auf einen laufenden Bericht pro Browsersitzung begrenzt.
+        _ = SendAsync(report, cancellationToken);
+        return ValueTask.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _state, Closed) != Closed)
+        {
+            _httpClient.Dispose();
+        }
+    }
+
+    private async Task SendAsync(WakeMissDiagnosticsReport report, CancellationToken cancellationToken)
+    {
         try
         {
             var payload = new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -58,6 +83,10 @@ internal sealed class HttpWakeMissDiagnosticsReporter : IWakeMissDiagnosticsRepo
         catch
         {
             // Ein Fehler der optionalen Diagnose darf die Hörschleife nicht unterbrechen.
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _state, Idle, Sending);
         }
     }
 }
