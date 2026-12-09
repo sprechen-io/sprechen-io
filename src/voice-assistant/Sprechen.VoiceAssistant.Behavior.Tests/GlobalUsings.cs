@@ -2,6 +2,7 @@ global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Options;
 global using Sprechen.Contracts.MdaFormAccess;
 global using Sprechen.Mda.Contracts.V1.FormContracts;
+global using UserLanguageState = Sprechen.Speech.App.ClientInfrastructure.Services.UserLanguageState;
 global using Sprechen.Speech.App.Contracts.Dialogs.SpeechAssistant;
 global using Sprechen.Speech.App.Contracts.Messages;
 global using Sprechen.Speech.App.Contracts.Services;

@@ -8,11 +8,6 @@ namespace Sprechen.VoiceAssistant.InputParsing.Dialogs.SpeechAssistant;
 /// </summary>
 internal sealed class FormTemporalTranscriptParser
 {
-    // Nur ausgeschriebene deutsche und englische Jahre auf dieses Fenster begrenzen.
-    // Vierstellige Ziffernjahre werden davon unabhängig gelesen.
-    internal const int MinSpelledYear = 1900;
-    internal const int MaxSpelledYear = 2100;
-
     private readonly FormTemporalCultureResolver _cultureResolver = new();
     private readonly FormSpokenDateParser _spokenDateParser;
     private readonly FormEnglishSpokenDateParser? _englishSpokenDateParser;

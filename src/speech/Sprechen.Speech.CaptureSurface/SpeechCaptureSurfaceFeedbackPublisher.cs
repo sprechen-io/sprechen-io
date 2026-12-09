@@ -6,12 +6,12 @@ internal sealed class SpeechCaptureSurfaceFeedbackPublisher
 {
     private readonly ISpeechCaptureFeedback _speechCaptureFeedback;
     private readonly IMicrophoneRecorder _microphoneRecorder;
-    private readonly ILogger<SpeechCaptureSurfaceController> _logger;
+    private readonly ILogger _logger;
 
     public SpeechCaptureSurfaceFeedbackPublisher(
         ISpeechCaptureFeedback speechCaptureFeedback,
         IMicrophoneRecorder microphoneRecorder,
-        ILogger<SpeechCaptureSurfaceController> logger)
+        ILogger logger)
     {
         _speechCaptureFeedback = speechCaptureFeedback;
         _microphoneRecorder = microphoneRecorder;

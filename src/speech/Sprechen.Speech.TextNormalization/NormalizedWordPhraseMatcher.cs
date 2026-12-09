@@ -6,11 +6,11 @@ namespace Sprechen.Speech.TextNormalization;
 /// </summary>
 internal static class NormalizedWordPhraseMatcher
 {
-    public static bool Matches(string normalizedText, string normalizedPattern)
+    public static int IndexOf(string normalizedText, string normalizedPattern)
     {
         if (string.IsNullOrEmpty(normalizedPattern))
         {
-            return false;
+            return -1;
         }
 
         var startIndex = 0;
@@ -18,13 +18,13 @@ internal static class NormalizedWordPhraseMatcher
         {
             if (IsWholeWordOrPhraseMatch(normalizedText, normalizedPattern, index))
             {
-                return true;
+                return index;
             }
 
             startIndex = index + 1;
         }
 
-        return false;
+        return -1;
     }
 
     private static bool TryFindNext(

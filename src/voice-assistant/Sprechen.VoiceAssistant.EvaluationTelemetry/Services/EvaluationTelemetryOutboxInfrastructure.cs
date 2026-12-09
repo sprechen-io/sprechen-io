@@ -14,7 +14,7 @@ internal sealed class EvaluationTelemetryOutboxInfrastructure
         IEvaluationTelemetryExclusiveLease exclusiveLease,
         IEvaluationTelemetryRetryDelay retryDelay,
         IOptions<EvaluationTelemetryOptions> options,
-        ILogger<EvaluationTelemetry> logger)
+        ILogger logger)
     {
         Store = store ?? throw new ArgumentNullException(nameof(store));
         Transport = transport ?? throw new ArgumentNullException(nameof(transport));
@@ -34,5 +34,5 @@ internal sealed class EvaluationTelemetryOutboxInfrastructure
 
     internal EvaluationTelemetryOptions Options { get; }
 
-    internal ILogger<EvaluationTelemetry> Logger { get; }
+    internal ILogger Logger { get; }
 }

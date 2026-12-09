@@ -35,7 +35,7 @@ public sealed class SessionEntryListeningCueWiringTests
         ISpeechInteractionSignals signals,
         ISpeechCaptureRecordingIndicator recordingIndicator)
     {
-        var userLanguageState = new TestDoubles.UserLanguageState();
+        var userLanguageState = new UserLanguageState();
         var speechInputClient = new Mock<ISpeechInputClient>();
 
         return SpeechAssistantContextTestFactory.Create(

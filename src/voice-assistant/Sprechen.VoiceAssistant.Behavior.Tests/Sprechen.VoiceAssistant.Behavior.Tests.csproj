@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\contracts\Sprechen.Contracts.FormSurfaces\Sprechen.Contracts.FormSurfaces.csproj" />
     <ProjectReference Include="..\..\contracts\Sprechen.Contracts.MdaFormAccess\Sprechen.Contracts.MdaFormAccess.csproj" />
     <ProjectReference Include="..\..\mda\Sprechen.Mda.Contracts\Sprechen.Mda.Contracts.csproj" />
+    <ProjectReference Include="..\..\speech\Sprechen.Speech.App.ClientInfrastructure\Sprechen.Speech.App.ClientInfrastructure.csproj" />
     <ProjectReference Include="..\..\speech\Sprechen.Speech.App.Contracts\Sprechen.Speech.App.Contracts.csproj" />
     <ProjectReference Include="..\..\speech\Sprechen.Speech.App.Runtime\Sprechen.Speech.App.Runtime.csproj" />
     <ProjectReference Include="..\..\speech\Sprechen.Speech.DialogRuntime.Contracts\Sprechen.Speech.DialogRuntime.Contracts.csproj" />

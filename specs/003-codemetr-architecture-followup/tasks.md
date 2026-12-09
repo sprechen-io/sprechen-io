@@ -25,3 +25,17 @@
 ## Integration
 
 - [X] T008 Run the three suites and compare complete source snapshots with Codemetr 0.6.0. Record results in `research.md`.
+
+## Second batch — Codemetr 0.8.0
+
+- [x] T010 Pin the second batch to `29ba26120b36dea0df86e061c0a28a1f10ecedae` and verify the standard check and source-graph witnesses.
+- [x] T011 [US4] Prove the diagnostic category with registered outbox composition and remove the typed-facade dependency from its two consumers. Remove the analogous dependencies from Deepgram diagnostics, active capture tracing, and capture surface feedback. Run the outbox, consumer, and provider suites.
+- [x] T012 [US5] Replace the Behavior duplicate language state with the shipped implementation. Run the complete Behavior suite.
+- [x] T013 Verify source deltas and record the disposition of the reviewed observations. Owner for the second batch is Alexander Bleissem.
+- [x] T014 [US6] Share the whole-word lookup, characterize its index, and run the complete command and normalization suites.
+- [x] T015 [US7] Move the year limits to the common date input helper and verify parser and numeric boundary behavior.
+
+## Assigned follow-up
+
+- [ ] **T016 `CM08-WAKE-CONTEXT` (P3), Alexander Bleissem.** The wake adapter traverses the entire assistant context to construct the wake request, while the context exposes the same adapter in its dependencies. Use the existing caller in `ListenForWakeWordEffect` to map the context to `WakeRuntimeContext`, then compare the resolved locale, politeness, incident thresholds, signal order, playback and report delivery against the current wake tests. Preserve the independent delivery decision in [VC015a](../002-versioned-runtime-contracts/tasks.md#phase-4--migrate-selection-and-wake-construction). Acceptance requires the four-member cycle to disappear and the existing wake and behavior suites to pass. [Evidence](research.md#remaining-observations)
+- [ ] **T017 `CM08-FORM-NAMESPACE` (P3), Alexander Bleissem.** The largest namespace group spans the form engine root and six CQRS feature namespaces. Map its observed edges to real project symbols and their current ownership, beginning with FormEditing. Propose a separate change only for an edge with a confirmed direction problem. Acceptance is a source-backed disposition for each of the seven namespace members and execution of the affected form tests for any proposed change. [Evidence](research.md#remaining-observations)

@@ -92,7 +92,7 @@ internal sealed partial class EvaluationTelemetryOutboxState
         EvaluationTelemetryStoredEvent pendingEvent,
         EvaluationTelemetryDeliveryResult result,
         Func<EvaluationTelemetryEnvelopeIdentity, bool> canRestoreIdentity,
-        ILogger<EvaluationTelemetry> logger,
+        ILogger logger,
         out EvaluationTelemetryStoredEvent? terminalEvent,
         out Exception? completionFailure)
     {

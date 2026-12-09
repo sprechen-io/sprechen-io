@@ -9,11 +9,11 @@ namespace Sprechen.Service.Deepgram.Services;
 /// </summary>
 internal sealed class DeepgramPrerecordedTranscriptionDiagnostics
 {
-    private readonly ILogger<DeepgramPrerecordedTranscriptionClient> _logger;
+    private readonly ILogger _logger;
     private readonly string _model;
 
     internal DeepgramPrerecordedTranscriptionDiagnostics(
-        ILogger<DeepgramPrerecordedTranscriptionClient> logger,
+        ILogger logger,
         string model)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
