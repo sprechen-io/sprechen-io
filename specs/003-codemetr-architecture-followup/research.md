@@ -52,6 +52,9 @@ projects. [Baseline GitHub CI](https://github.com/sprechen-io/sprechen-io/action
 
 ## Remaining observations
 
+This section records the handoff after the second batch. The decisions and
+verification for T016 and T017 are recorded below.
+
 - The six-member wake-stitch group is the closed result family and its visitor.
   Each result dispatches itself to one visitor method. Keep the existing typed
   result contract. The JSON enum and ID converters also refer to the attributed
