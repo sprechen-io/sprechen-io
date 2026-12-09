@@ -5,8 +5,8 @@ namespace Sprechen.VoiceAssistant.Dialogs.Tests.Dialogs.SpeechAssistant;
 
 /// <summary>
 /// Prüft ausgewählte Datums-, Zeit- und Zahlwortparser auf statische Sammlungsfelder.
-/// Zusätzlich dürfen zwei Datumsparser keine Felder namens MinSpelledYear oder
-/// MaxSpelledYear deklarieren; die gemeinsamen Konstanten werden auf 1900 und 2100 geprüft.
+/// Die Parser deklarieren keine eigenen Felder für die Jahresgrenzen. Geprüft wird
+/// auch der gemeinsame Bereich für ausgeschriebene Jahre.
 /// Andere Formen doppelten Vokabulars oder doppelter Grenzwerte erfasst dies nicht.
 /// </summary>
 public sealed class FormTemporalParserLexiconAlignmentTests
@@ -35,12 +35,24 @@ public sealed class FormTemporalParserLexiconAlignmentTests
     [Theory]
     [InlineData(typeof(FormSpokenDateParser))]
     [InlineData(typeof(FormEnglishSpokenDateParser))]
+    [InlineData(typeof(FormTemporalTranscriptParser))]
     public void SpelledYearRangeConstants_AreNotDuplicatedInTheParsers(Type parserType)
     {
-
         Assert.Null(parserType.GetField("MinSpelledYear", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
         Assert.Null(parserType.GetField("MaxSpelledYear", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic));
-        Assert.Equal(1900, FormTemporalTranscriptParser.MinSpelledYear);
-        Assert.Equal(2100, FormTemporalTranscriptParser.MaxSpelledYear);
+    }
+
+    [Theory]
+    [InlineData(1899, false)]
+    [InlineData(1900, true)]
+    [InlineData(2100, true)]
+    [InlineData(2101, false)]
+    public void SpelledYearRange_IsIndependentOfFourDigitYears(int year, bool plausible)
+    {
+        Assert.Equal(plausible, FormSpokenDateInput.IsPlausibleSpelledYear(year));
+
+        Assert.True(FormSpokenDateInput.TryParseNumericYear(
+            year.ToString(System.Globalization.CultureInfo.InvariantCulture), out var numericYear));
+        Assert.Equal(year, numericYear);
     }
 }

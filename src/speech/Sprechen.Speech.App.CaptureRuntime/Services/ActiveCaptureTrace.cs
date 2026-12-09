@@ -21,14 +21,6 @@ internal sealed class ActiveCaptureTrace
 
     internal IBrowserDebugConsole BrowserDebugConsole => _browserDebugConsole;
 
-    public ActiveCaptureTrace(
-        IBrowserDebugConsole browserDebugConsole,
-        ILogger<SpeechCaptureActiveCaptureCoordinator> logger,
-        ICaptureDiagnosticsReporter? diagnostics = null)
-        : this(browserDebugConsole, (ILogger)logger, diagnostics)
-    {
-    }
-
     internal ActiveCaptureTrace(
         IBrowserDebugConsole browserDebugConsole,
         ILogger logger,

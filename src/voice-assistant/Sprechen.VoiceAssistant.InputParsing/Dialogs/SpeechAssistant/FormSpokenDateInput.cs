@@ -5,6 +5,11 @@ namespace Sprechen.VoiceAssistant.InputParsing.Dialogs.SpeechAssistant;
 
 internal static class FormSpokenDateInput
 {
+    // Nur ausgeschriebene deutsche und englische Jahre auf dieses Fenster begrenzen.
+    // Vierstellige Ziffernjahre werden davon unabhängig gelesen.
+    private const int MinSpelledYear = 1900;
+    private const int MaxSpelledYear = 2100;
+
     internal static List<string> Tokenize(string transcript, IReadOnlySet<string> particles)
     {
         var normalized = TextNormalizer.NormalizeForPhraseMatching(transcript);
@@ -32,5 +37,5 @@ internal static class FormSpokenDateInput
     }
 
     internal static bool IsPlausibleSpelledYear(int year)
-        => year is >= FormTemporalTranscriptParser.MinSpelledYear and <= FormTemporalTranscriptParser.MaxSpelledYear;
+        => year is >= MinSpelledYear and <= MaxSpelledYear;
 }

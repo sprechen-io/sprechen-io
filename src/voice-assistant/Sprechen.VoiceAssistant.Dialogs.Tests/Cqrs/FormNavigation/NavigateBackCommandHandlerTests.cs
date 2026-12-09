@@ -8,15 +8,17 @@ public sealed class NavigateBackCommandHandlerTests
 {
     #region Navigate Back Tests
 
-    [Fact]
-    public async Task HandleAsync_WithAvailablePreviousField_MovesBack()
+    [Theory]
+    [InlineData("field3", "field2")]
+    [InlineData("field2", "field1")]
+    public async Task HandleAsync_WithAvailablePreviousField_MovesBack(string initialField, string expectedField)
     {
-        var context = NavigationCommandTestContext.WithThreeFields(currentFocus: "field3");
+        var context = NavigationCommandTestContext.WithThreeFields(currentFocus: initialField);
 
         var result = await context.NavigateBackAsync();
 
         Assert.True(result.Success);
-        Assert.Equal("field2", context.State.CurrentFocusedFieldId);
+        Assert.Equal(expectedField, context.State.CurrentFocusedFieldId);
     }
 
     [Fact]

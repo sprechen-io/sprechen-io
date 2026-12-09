@@ -117,6 +117,18 @@ public sealed class TextNormalizerTokenMatchingTests
     }
 
     [Theory]
+    [InlineData("not now but no no", "no", 12)]
+    [InlineData("go now please", "go now", 0)]
+    [InlineData("please go now", "go now", 7)]
+    [InlineData("go nowhere", "go now", -1)]
+    [InlineData("not now", "no", -1)]
+    [InlineData("hello", "", -1)]
+    public void IndexOfWordOrPhrase_FindsTheFirstCompleteOccurrence(string text, string pattern, int expected)
+    {
+        Assert.Equal(expected, TextNormalizer.IndexOfWordOrPhrase(text, pattern));
+    }
+
+    [Theory]
     [InlineData(" Sí, très bien! ", "si, tres bien!")]
     [InlineData("  ", "")]
     public void NormalizeForTokenComparison_ReturnsExpected(string input, string expected)

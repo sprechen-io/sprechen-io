@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Sprechen.Speech.App.CaptureRuntime.Extensions;
 
@@ -28,7 +29,10 @@ public static class SpeechCaptureRuntimeServiceCollectionExtensions
         services.TryAddScoped<InMemorySpeechSampleRing>();
         services.TryAddScoped<SpeechSampleRing>(sp => sp.GetRequiredService<InMemorySpeechSampleRing>());
         services.TryAddScoped<SpeechCaptureSessionCoordinator>();
-        services.TryAddScoped<ActiveCaptureTrace>();
+        services.TryAddScoped<ActiveCaptureTrace>(static provider => new ActiveCaptureTrace(
+            provider.GetRequiredService<IBrowserDebugConsole>(),
+            provider.GetRequiredService<ILogger<SpeechCaptureActiveCaptureCoordinator>>(),
+            provider.GetService<ICaptureDiagnosticsReporter>()));
         services.TryAddScoped<ActiveCaptureRuntimeGraph>();
         services.TryAddScoped<SpeechCaptureActiveCaptureCoordinator>();
         services.TryAddScoped<SpeechCaptureChunkDispatcher>();

@@ -64,7 +64,16 @@ public static class TextNormalizer
     /// </summary>
     public static bool MatchesAsWordOrPhrase(string normalizedText, string normalizedPattern)
     {
-        return NormalizedWordPhraseMatcher.Matches(normalizedText, normalizedPattern);
+        return IndexOfWordOrPhrase(normalizedText, normalizedPattern) >= 0;
+    }
+
+    /// <summary>
+    /// Liefert den Index des ersten vollständigen Worts oder der ersten vollständigen Wortfolge
+    /// im bereits normalisierten Text. Fehlt ein Treffer oder ist das Muster leer, ist das Ergebnis -1.
+    /// </summary>
+    public static int IndexOfWordOrPhrase(string normalizedText, string normalizedPattern)
+    {
+        return NormalizedWordPhraseMatcher.IndexOf(normalizedText, normalizedPattern);
     }
 
     /// <summary>

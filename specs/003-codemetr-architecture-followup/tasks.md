@@ -25,3 +25,17 @@
 ## Integration
 
 - [X] T008 Run the three suites and compare complete source snapshots with Codemetr 0.6.0. Record results in `research.md`.
+
+## Second batch — Codemetr 0.8.0
+
+- [x] T010 Pin the second batch to `29ba26120b36dea0df86e061c0a28a1f10ecedae` and verify the standard check and source-graph witnesses.
+- [x] T011 [US4] Prove the diagnostic category with registered outbox composition and remove the typed-facade dependency from its two consumers. Remove the analogous dependencies from Deepgram diagnostics, active capture tracing, and capture surface feedback. Run the outbox, consumer, and provider suites.
+- [x] T012 [US5] Replace the Behavior duplicate language state with the shipped implementation. Run the complete Behavior suite.
+- [x] T013 Verify source deltas and record the disposition of the reviewed observations. Owner for the second batch is Alexander Bleissem.
+- [x] T014 [US6] Share the whole-word lookup, characterize its index, and run the complete command and normalization suites.
+- [x] T015 [US7] Move the year limits to the common date input helper and verify parser and numeric boundary behavior.
+
+## Assigned follow-up
+
+- [x] **T016 `CM08-WAKE-CONTEXT` (P3), Alexander Bleissem.** Build `WakeRuntimeContext` inside `ListenForWakeWordEffect`. Verified locale, politeness, incident thresholds, signal order, playback and report delivery through the wake and Behavior suites. The four-member cycle is gone. [Verification](research.md#assigned-follow-up--wake-context-and-delivery-verification) · [VC015a](../002-versioned-runtime-contracts/tasks.md#phase-4--migrate-selection-and-wake-construction).
+- [x] **T017 `CM08-FORM-NAMESPACE` (P3), Alexander Bleissem.** Audited all seven namespaces in FormEngine, retired the unused synchronous path and verified the obsolete navigation edge is gone. The related Forms and Dialogs suites passed. [Verification](research.md#assigned-follow-up--forms-cqrs-ownership-audit).

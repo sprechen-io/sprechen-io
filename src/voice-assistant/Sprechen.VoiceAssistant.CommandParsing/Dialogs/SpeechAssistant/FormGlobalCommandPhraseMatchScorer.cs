@@ -12,7 +12,7 @@ internal static class FormGlobalCommandPhraseMatchScorer
         out double score)
     {
         score = 0d;
-        var matchIndex = FindWordOrPhraseMatchIndex(normalizedTranscript, normalizedUtterance);
+        var matchIndex = TextNormalizer.IndexOfWordOrPhrase(normalizedTranscript, normalizedUtterance);
         if (matchIndex < 0)
         {
             return false;
@@ -20,48 +20,6 @@ internal static class FormGlobalCommandPhraseMatchScorer
 
         score = ScorePhraseMatch(normalizedTranscript, normalizedUtterance, matchIndex, options);
         return true;
-    }
-
-    private static int FindWordOrPhraseMatchIndex(string normalizedText, string normalizedPattern)
-    {
-        if (normalizedPattern.Length == 0)
-        {
-            return -1;
-        }
-
-        var startIndex = 0;
-        while (TryFindNext(normalizedText, normalizedPattern, startIndex, out var index))
-        {
-            if (IsWholeWordOrPhraseMatch(normalizedText, normalizedPattern, index))
-            {
-                return index;
-            }
-
-            startIndex = index + 1;
-        }
-
-        return -1;
-    }
-
-    private static bool TryFindNext(
-        string normalizedText,
-        string normalizedPattern,
-        int startIndex,
-        out int index)
-    {
-        index = normalizedText.IndexOf(normalizedPattern, startIndex, StringComparison.Ordinal);
-        return index >= 0;
-    }
-
-    private static bool IsWholeWordOrPhraseMatch(
-        string normalizedText,
-        string normalizedPattern,
-        int index)
-    {
-        var validStart = index == 0 || normalizedText[index - 1] == ' ';
-        var endIndex = index + normalizedPattern.Length;
-        var validEnd = endIndex == normalizedText.Length || normalizedText[endIndex] == ' ';
-        return validStart && validEnd;
     }
 
     private static double ScorePhraseMatch(
